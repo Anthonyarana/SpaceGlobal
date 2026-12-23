@@ -4,8 +4,31 @@ import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 import type { KeyRing } from '../infrastructure/crypto/personal-data-cipher.js';
 
+/**
+ * Límites por origen por defecto (FR-017): 10 registros por hora y 20 accesos fallidos cada 15 minutos.
+ * En producción solo se pueden hacer más estrictos; valores más permisivos se aceptan únicamente con
+ * APP_ENV=local o APP_ENV=test.
+ */
+export const DEFAULT_ORIGIN_LIMITS = {
+  registration: { max: 10, windowSeconds: 60 * 60 },
+  failedLogin: { max: 20, windowSeconds: 15 * 60 },
+} as const;
+
+export interface OriginLimitRule {
+  max: number;
+  windowSeconds: number;
+}
+
+const positiveInt = (max: number) => z.coerce.number().int().min(1).max(max).optional();
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('production'),
+  /** Entorno de despliegue: solo "local" y "test" admiten límites por origen más permisivos. */
+  APP_ENV: z.enum(['local', 'test', 'production']).default('production'),
+  ORIGIN_LIMIT_REGISTRATION_MAX: positiveInt(1_000_000),
+  ORIGIN_LIMIT_REGISTRATION_WINDOW_SECONDS: positiveInt(7 * 24 * 3600),
+  ORIGIN_LIMIT_FAILED_LOGIN_MAX: positiveInt(1_000_000),
+  ORIGIN_LIMIT_FAILED_LOGIN_WINDOW_SECONDS: positiveInt(7 * 24 * 3600),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   /** Orígenes aceptados en el encabezado Origin de las operaciones que cambian datos, separados por comas. */
@@ -37,6 +60,8 @@ const keyRingFileSchema = z.strictObject({
 
 export interface AppConfig {
   env: 'development' | 'test' | 'production';
+  appEnv: 'local' | 'test' | 'production';
+  originLimits: { registration: OriginLimitRule; failedLogin: OriginLimitRule };
   port: number;
   logLevel: string;
   allowedOrigins: readonly string[];
@@ -67,6 +92,24 @@ function decodeKey(value: string, label: string): Buffer {
   return key;
 }
 
+/** En producción un límite solo puede ser igual o más estricto: menos intentos o una ventana más larga. */
+function assertNotLooser(limits: AppConfig['originLimits']): void {
+  const rules = [
+    ['ORIGIN_LIMIT_REGISTRATION', limits.registration, DEFAULT_ORIGIN_LIMITS.registration],
+    ['ORIGIN_LIMIT_FAILED_LOGIN', limits.failedLogin, DEFAULT_ORIGIN_LIMITS.failedLogin],
+  ] as const;
+  for (const [name, actual, allowed] of rules) {
+    if (actual.max > allowed.max) {
+      throw new Error(`${name}_MAX supera ${allowed.max}: solo se permite con APP_ENV=local o APP_ENV=test`);
+    }
+    if (actual.windowSeconds < allowed.windowSeconds) {
+      throw new Error(
+        `${name}_WINDOW_SECONDS es menor que ${allowed.windowSeconds}: solo se permite con APP_ENV=local o APP_ENV=test`,
+      );
+    }
+  }
+}
+
 /** Lee y valida la configuración. Lanza un error sin valores secretos si algo falta o no es válido. */
 export function loadConfig(env: NodeJS.ProcessEnv = process.env, read: ReadFile = readSecret): AppConfig {
   const parsed = envSchema.safeParse(env);
@@ -83,8 +126,22 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, read: ReadFile 
     keys.set(Number(version), decodeKey(value, `de datos personales v${version}`));
   }
 
+  const originLimits = {
+    registration: {
+      max: e.ORIGIN_LIMIT_REGISTRATION_MAX ?? DEFAULT_ORIGIN_LIMITS.registration.max,
+      windowSeconds: e.ORIGIN_LIMIT_REGISTRATION_WINDOW_SECONDS ?? DEFAULT_ORIGIN_LIMITS.registration.windowSeconds,
+    },
+    failedLogin: {
+      max: e.ORIGIN_LIMIT_FAILED_LOGIN_MAX ?? DEFAULT_ORIGIN_LIMITS.failedLogin.max,
+      windowSeconds: e.ORIGIN_LIMIT_FAILED_LOGIN_WINDOW_SECONDS ?? DEFAULT_ORIGIN_LIMITS.failedLogin.windowSeconds,
+    },
+  };
+  if (e.APP_ENV === 'production') assertNotLooser(originLimits);
+
   return {
     env: e.NODE_ENV,
+    appEnv: e.APP_ENV,
+    originLimits,
     port: e.PORT,
     logLevel: e.LOG_LEVEL,
     allowedOrigins: e.ALLOWED_ORIGINS,

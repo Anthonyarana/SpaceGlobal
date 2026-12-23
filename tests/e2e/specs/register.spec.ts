@@ -1,0 +1,141 @@
+// T038: registro completo en el navegador y su accesibilidad (historia 1; SC-008; FR-028, FR-029, FR-030).
+// Usa solo datos inventados (principio IX, regla 8).
+import { randomUUID } from 'node:crypto';
+import type { Page } from '@playwright/test';
+import { expect, test } from '../support/axe.js';
+
+const email = (prefix = 'ana') => `${prefix}.${randomUUID().slice(0, 8)}@ejemplo.com`;
+const PASSWORD = 'caballo correcto batería grapa';
+
+async function fillForm(page: Page, data: { email: string; password?: string; terms?: boolean; adult?: boolean }) {
+  await page.getByLabel('Nombre completo').fill('Ana Pérez');
+  await page.getByLabel('Correo electrónico').fill(data.email);
+  await page.getByLabel('Teléfono (opcional)').fill('+593991234567');
+  await page.getByLabel('Contraseña', { exact: true }).fill(data.password ?? PASSWORD);
+  if (data.adult ?? true) await page.getByLabel('Declaro que tengo 18 años o más').check();
+  if (data.terms ?? true) await page.getByLabel('Acepto los términos del servicio').check();
+}
+
+test.describe('Crear una cuenta', () => {
+  test('la pantalla de registro es accesible y muestra el aviso de privacidad antes de crear la cuenta', async ({
+    page,
+    expectAccessible,
+  }) => {
+    await page.goto('/registro');
+    await expect(page.getByRole('heading', { level: 1, name: 'Crear una cuenta' })).toBeVisible();
+    // FR-006: el aviso se muestra en la pantalla, identificado como borrador.
+    const notice = page.getByRole('region', { name: 'Aviso de privacidad' });
+    await expect(notice).toBeVisible();
+    await expect(notice).toContainText('Borrador');
+    await expectAccessible();
+  });
+
+  test('escenario 1: se registra, entra automáticamente y ve "Mi cuenta"', async ({ page, expectAccessible }) => {
+    const address = email();
+    await page.goto('/registro');
+    await fillForm(page, { email: address });
+    // Se envía con el teclado (FR-028): Enter en un campo de texto envía el formulario.
+    await page.getByLabel('Correo electrónico').press('Enter');
+
+    await expect(page).toHaveURL(/\/cuenta$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Mi cuenta' })).toBeVisible();
+    await expect(page.getByText('Ana Pérez')).toBeVisible();
+    await expect(page.getByText(address)).toBeVisible();
+    await expect(page.getByText('Correo sin confirmar')).toBeVisible();
+    await expectAccessible();
+
+    // La sesión sigue al recargar: la cookie la guarda el navegador, no JavaScript.
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1, name: 'Mi cuenta' })).toBeVisible();
+    expect(await page.evaluate(() => document.cookie)).not.toContain('sg_session');
+  });
+
+  test('escenario 2: un correo ya registrado sugiere iniciar sesión', async ({ page, browser }) => {
+    const address = email();
+    await page.goto('/registro');
+    await fillForm(page, { email: address });
+    await page.getByRole('button', { name: 'Crear cuenta' }).click();
+    await expect(page).toHaveURL(/\/cuenta$/);
+
+    const other = await browser.newContext({ ignoreHTTPSErrors: true });
+    const second = await other.newPage();
+    await second.goto('/registro');
+    await fillForm(second, { email: `  ${address.toUpperCase()} ` });
+    await second.getByRole('button', { name: 'Crear cuenta' }).click();
+    const alert = second.getByRole('alert');
+    await expect(alert).toContainText('Ya existe una cuenta con ese correo');
+    await expect(alert.getByRole('link', { name: 'Iniciar sesión' })).toHaveAttribute('href', '/entrar');
+    await other.close();
+  });
+
+  test('escenario 3: una contraseña corta se rechaza con el motivo junto al campo', async ({ page, expectAccessible }) => {
+    await page.goto('/registro');
+    await fillForm(page, { email: email(), password: 'corta123' });
+    await page.getByRole('button', { name: 'Crear cuenta' }).click();
+
+    const field = page.getByLabel('Contraseña', { exact: true });
+    await expect(field).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.getByText('La contraseña debe tener al menos 12 caracteres.')).toBeVisible();
+    await expect(field).toBeFocused();
+    await expect(page).toHaveURL(/\/registro$/);
+    await expectAccessible();
+  });
+
+  test('escenario 3: una contraseña muy común la rechaza el servidor y lo explica', async ({ page }) => {
+    await page.goto('/registro');
+    await fillForm(page, { email: email(), password: 'qwerty123456' });
+    await page.getByRole('button', { name: 'Crear cuenta' }).click();
+    await expect(page.getByText('Esta contraseña es muy común. Elige otra más difícil de adivinar.')).toBeVisible();
+    await expect(page.getByLabel('Contraseña', { exact: true })).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  test('escenario 4: sin aceptar los términos no se crea la cuenta y se conserva lo escrito, salvo la contraseña', async ({
+    page,
+  }) => {
+    const address = email();
+    await page.goto('/registro');
+    await fillForm(page, { email: address, terms: false });
+    await page.getByRole('button', { name: 'Crear cuenta' }).click();
+
+    await expect(page.getByText('Debes aceptar los términos del servicio.')).toBeVisible();
+    await expect(page).toHaveURL(/\/registro$/);
+    await expect(page.getByLabel('Nombre completo')).toHaveValue('Ana Pérez');
+    await expect(page.getByLabel('Correo electrónico')).toHaveValue(address);
+    await expect(page.getByLabel('Teléfono (opcional)')).toHaveValue('+593991234567');
+    await expect(page.getByLabel('Contraseña', { exact: true })).toHaveValue('');
+  });
+
+  test('el campo de contraseña permite mostrar lo escrito y usar gestores de contraseñas (FR-030)', async ({ page }) => {
+    await page.goto('/registro');
+    const field = page.getByLabel('Contraseña', { exact: true });
+    await expect(field).toHaveAttribute('type', 'password');
+    await expect(field).toHaveAttribute('autocomplete', 'new-password');
+    await field.fill(PASSWORD);
+
+    const toggle = page.getByRole('button', { name: 'Mostrar contraseña' });
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await toggle.click();
+    await expect(field).toHaveAttribute('type', 'text');
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(field).toHaveValue(PASSWORD);
+
+    // Pegar está permitido: el texto pegado llega al campo.
+    await field.fill('');
+    await field.evaluate((el: HTMLInputElement, value) => {
+      const data = new DataTransfer();
+      data.setData('text/plain', value);
+      const accepted = el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, cancelable: true }));
+      if (accepted) el.value = value;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    }, PASSWORD);
+    await expect(field).toHaveValue(PASSWORD);
+  });
+
+  test('"Mi cuenta" sin sesión no muestra datos y ofrece crear una cuenta', async ({ page, expectAccessible }) => {
+    await page.goto('/cuenta');
+    await expect(page.getByRole('heading', { level: 1, name: 'Mi cuenta' })).toBeVisible();
+    await expect(page.getByText('Necesitas una sesión para ver esta página.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Crear una cuenta' })).toHaveAttribute('href', '/registro');
+    await expectAccessible();
+  });
+});

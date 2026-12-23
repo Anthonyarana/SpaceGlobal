@@ -38,7 +38,7 @@ export function createConfig({ tsconfigRootDir, browser = false, ignores = [] })
       rules: {
         'spaceglobal/no-cross-project-imports': 'error',
         '@typescript-eslint/no-floating-promises': 'error',
-        '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+        '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
         'no-console': 'error',
         eqeqeq: ['error', 'always', { null: 'ignore' }],
       },

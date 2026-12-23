@@ -85,24 +85,24 @@ principio.
 
 ### Tests for User Story 1
 
-- [ ] T035 [P] [US1] Probar los 4 criterios de aceptación contra el contrato en `apps/svc-identity/test/accounts.create.int-spec.ts`
-- [ ] T036 [P] [US1] Probar 50 registros simultáneos con el mismo correo desde orígenes distintos (SC-003) en `apps/svc-identity/test/accounts.concurrency.int-spec.ts`
-- [ ] T037 [P] [US1] Probar que la base y los registros no contienen datos legibles (SC-005) en `apps/svc-identity/test/privacy.int-spec.ts`
-- [ ] T038 [P] [US1] Probar el registro completo y su accesibilidad (SC-008) en `tests/e2e/register.spec.ts`
+- [X] T035 [P] [US1] Probar los 4 criterios de aceptación contra el contrato en `apps/svc-identity/test/accounts.create.int-spec.ts`
+- [X] T036 [P] [US1] Probar 50 registros simultáneos con el mismo correo desde orígenes distintos (SC-003) en `apps/svc-identity/test/accounts.concurrency.int-spec.ts`
+- [X] T037 [P] [US1] Probar que la base y los registros no contienen datos legibles (SC-005) en `apps/svc-identity/test/privacy.int-spec.ts`
+- [X] T038 [P] [US1] Probar el registro completo y su accesibilidad (SC-008) en `tests/e2e/register.spec.ts`
 
 ### Implementation for User Story 1
 
-- [ ] T039 [P] [US1] Definir los esquemas de registro y de datos propios (FR-001 a FR-006) en `packages/contracts/src/identity/account.ts`
-- [ ] T040 [P] [US1] Implementar la política de contraseñas y la lista de contraseñas comunes (FR-003, FR-004) en `apps/svc-identity/src/accounts/password-policy.ts`
-- [ ] T041 [P] [US1] Escribir los borradores de textos legales y publicarlos con una migración en `apps/svc-identity/prisma/legal/es/`
-- [ ] T042 [US1] Implementar la consulta de textos legales y el registro de consentimientos (FR-005, FR-006, FR-026) en `apps/svc-identity/src/consents/`
-- [ ] T043 [US1] Implementar el límite de 10 registros por hora y origen (FR-017) en `apps/svc-identity/src/infrastructure/http/origin-limit.service.ts`
-- [ ] T044 [US1] Implementar el acceso a datos de cuentas (FR-002, FR-025) en `apps/svc-identity/src/accounts/accounts.repository.ts`
-- [ ] T045 [US1] Implementar el registro en una sola transacción, con rol de cliente (FR-008), en `apps/svc-identity/src/accounts/accounts.service.ts`
-- [ ] T046 [US1] Exponer `POST /accounts`, `GET /legal-documents` y `GET /me` en `apps/svc-identity/src/accounts/accounts.controller.ts`
-- [ ] T047 [P] [US1] Crear el cliente de la API y el campo de contraseña accesible (FR-030) en `apps/web/src/features/account/api.ts` y `apps/web/src/features/account/password-field.tsx`
-- [ ] T048 [US1] Crear la pantalla `/registro` (FR-028, FR-029) en `apps/web/src/features/account/register-page.tsx`
-- [ ] T049 [US1] Crear la pantalla `/cuenta`, solo de lectura, en `apps/web/src/features/account/account-page.tsx`
+- [X] T039 [P] [US1] Definir los esquemas de registro y de datos propios (FR-001 a FR-006) en `packages/contracts/src/identity/account.ts`
+- [X] T040 [P] [US1] Implementar la política de contraseñas y la lista de contraseñas comunes (FR-003, FR-004) en `apps/svc-identity/src/accounts/password-policy.ts`
+- [X] T041 [P] [US1] Escribir los borradores de textos legales y publicarlos con una migración en `apps/svc-identity/prisma/legal/es/`
+- [X] T042 [US1] Implementar la consulta de textos legales y el registro de consentimientos (FR-005, FR-006, FR-026) en `apps/svc-identity/src/consents/`
+- [X] T043 [US1] Implementar el límite de 10 registros por hora y origen (FR-017) en `apps/svc-identity/src/infrastructure/http/origin-limit.service.ts`
+- [X] T044 [US1] Implementar el acceso a datos de cuentas (FR-002, FR-025) en `apps/svc-identity/src/accounts/accounts.repository.ts`
+- [X] T045 [US1] Implementar el registro en una sola transacción, con rol de cliente (FR-008), en `apps/svc-identity/src/accounts/accounts.service.ts`
+- [X] T046 [US1] Exponer `POST /accounts`, `GET /legal-documents` y `GET /me` en `apps/svc-identity/src/accounts/accounts.controller.ts`
+- [X] T047 [P] [US1] Crear el cliente de la API y el campo de contraseña accesible (FR-030) en `apps/web/src/features/account/api.ts` y `apps/web/src/features/account/password-field.tsx`
+- [X] T048 [US1] Crear la pantalla `/registro` (FR-028, FR-029) en `apps/web/src/features/account/register-page.tsx`
+- [X] T049 [US1] Crear la pantalla `/cuenta`, solo de lectura, en `apps/web/src/features/account/account-page.tsx`
 
 **Checkpoint**: se puede crear una cuenta desde el navegador.
 

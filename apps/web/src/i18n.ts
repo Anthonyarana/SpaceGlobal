@@ -1,15 +1,17 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
+import esAccount from './locales/es/account.json';
 import esCommon from './locales/es/common.json';
 
 // Los textos viven en archivos de idioma (constitución, principio VIII; FR-029). El primer idioma es el español.
 export const defaultNS = 'common';
-export const resources = { es: { common: esCommon } } as const;
+export const resources = { es: { common: esCommon, account: esAccount } } as const;
 
 void i18n.use(initReactI18next).init({
   lng: 'es',
   fallbackLng: 'es',
   defaultNS,
+  ns: ['common', 'account'],
   resources,
   interpolation: { escapeValue: false },
 });

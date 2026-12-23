@@ -1,10 +1,16 @@
 import { randomBytes } from 'node:crypto';
-import type { AppConfig } from '../config/config.js';
+import { type AppConfig, DEFAULT_ORIGIN_LIMITS } from '../config/config.js';
 
 /** Configuración de prueba con claves aleatorias. Nunca usa secretos reales (principio IX, regla 8). */
 export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
   return {
     env: 'test',
+    appEnv: 'test',
+    // Mismos límites que producción: las pruebas usan una dirección de red distinta cuando lo necesitan.
+    originLimits: {
+      registration: { ...DEFAULT_ORIGIN_LIMITS.registration },
+      failedLogin: { ...DEFAULT_ORIGIN_LIMITS.failedLogin },
+    },
     port: 0,
     logLevel: 'silent',
     allowedOrigins: ['https://localhost'],

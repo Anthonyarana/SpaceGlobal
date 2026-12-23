@@ -17,6 +17,7 @@ const TOKEN_FORMAT = /^[A-Za-z0-9_-]{43}$/;
 export interface CreatedSession {
   id: string;
   token: string;
+  createdAt: Date;
   expiresAt: Date;
 }
 
@@ -54,7 +55,7 @@ export class SessionService {
       },
       select: { id: true },
     });
-    return { id: session.id, token, expiresAt };
+    return { id: session.id, token, createdAt, expiresAt };
   }
 
   /**

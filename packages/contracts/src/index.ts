@@ -2,3 +2,4 @@
 // formularios, así las reglas no se duplican (research.md §2).
 export * from './common/problem.js';
 export * from './common/health.js';
+export * from './identity/account.js';

@@ -1,0 +1,80 @@
+{
+  "register": {
+    "title": "Crear una cuenta",
+    "intro": "Con tu cuenta podrás contratar u ofrecer espacios. Los campos marcados como obligatorios son necesarios.",
+    "fullName": "Nombre completo",
+    "email": "Correo electrónico",
+    "phone": "Teléfono (opcional)",
+    "phoneHint": "Con el código de país, por ejemplo +593991234567.",
+    "password": "Contraseña",
+    "passwordHint": "Entre 12 y 128 caracteres. Puedes usar una frase con espacios; no hace falta usar símbolos ni mayúsculas.",
+    "isAdult": "Declaro que tengo 18 años o más",
+    "acceptTerms": "Acepto los términos del servicio",
+    "readTerms": "Leer los términos del servicio",
+    "privacyTitle": "Aviso de privacidad",
+    "privacyIntro": "Lee cómo tratamos tus datos antes de crear la cuenta.",
+    "draft": "Borrador",
+    "submit": "Crear cuenta",
+    "submitting": "Creando la cuenta…",
+    "required": "obligatorio",
+    "loadingLegal": "Cargando los textos legales…",
+    "legalUnavailable": "No se pudieron cargar los textos legales. Inténtalo de nuevo en unos minutos.",
+    "retry": "Reintentar",
+    "errorSummary": "Revisa los campos marcados.",
+    "emailTaken": "Ya existe una cuenta con ese correo.",
+    "goToLogin": "Iniciar sesión",
+    "legalChanged": "Los textos legales se actualizaron. Revísalos y vuelve a aceptarlos.",
+    "tooManyAttempts": "Hubo demasiados intentos desde tu conexión. Vuelve a intentarlo en {{minutes}} minuto(s).",
+    "unavailable": "El servicio no está disponible en este momento. No se creó la cuenta. Inténtalo de nuevo en unos minutos.",
+    "unexpected": "No se pudo crear la cuenta. Inténtalo de nuevo."
+  },
+  "password": {
+    "show": "Mostrar contraseña",
+    "showShort": "Mostrar"
+  },
+  "errors": {
+    "fullName": {
+      "too_small": "Escribe tu nombre completo (al menos 2 caracteres).",
+      "too_big": "El nombre no puede tener más de 200 caracteres."
+    },
+    "email": {
+      "default": "Escribe un correo válido, por ejemplo ana@ejemplo.com."
+    },
+    "phone": {
+      "default": "Escribe el teléfono con el código de país, por ejemplo +593991234567."
+    },
+    "password": {
+      "PASSWORD_TOO_SHORT": "La contraseña debe tener al menos 12 caracteres.",
+      "PASSWORD_TOO_LONG": "La contraseña no puede tener más de 128 caracteres.",
+      "PASSWORD_TOO_COMMON": "Esta contraseña es muy común. Elige otra más difícil de adivinar.",
+      "PASSWORD_CONTAINS_PLATFORM_NAME": "La contraseña no puede contener el nombre de la plataforma.",
+      "default": "Revisa la contraseña."
+    },
+    "isAdult": {
+      "default": "Debes declarar que tienes 18 años o más."
+    },
+    "acceptTerms": {
+      "default": "Debes aceptar los términos del servicio."
+    },
+    "default": "Revisa este campo."
+  },
+  "account": {
+    "title": "Mi cuenta",
+    "loading": "Cargando tus datos…",
+    "needSession": "Necesitas una sesión para ver esta página.",
+    "createAccount": "Crear una cuenta",
+    "unavailable": "No se pudieron cargar tus datos. Inténtalo de nuevo en unos minutos.",
+    "fullName": "Nombre",
+    "email": "Correo",
+    "phone": "Teléfono",
+    "noPhone": "Sin teléfono",
+    "locale": "Idioma",
+    "timeZone": "Zona horaria",
+    "roles": "Tipo de cuenta",
+    "emailUnconfirmed": "Correo sin confirmar",
+    "emailConfirmed": "Correo confirmado",
+    "role": {
+      "CLIENTE": "Cliente"
+    }
+  }
+}

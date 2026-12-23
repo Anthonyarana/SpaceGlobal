@@ -5,7 +5,8 @@
   },
   "home": {
     "title": "Bienvenido a SpaceGlobal 360",
-    "subtitle": "Encuentra y reserva espacios para tus eventos."
+    "subtitle": "Encuentra y reserva espacios para tus eventos.",
+    "createAccount": "Crear una cuenta"
   },
   "notFound": {
     "title": "Página no encontrada",

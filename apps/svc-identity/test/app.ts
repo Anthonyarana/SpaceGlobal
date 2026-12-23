@@ -1,0 +1,98 @@
+// Levanta svc-identity contra la base de integración, con la misma configuración HTTP que en producción
+// (configureApp) y con los registros capturados en memoria para revisarlos (SC-005).
+import { randomInt, randomUUID } from 'node:crypto';
+import { Writable } from 'node:stream';
+import { Test } from '@nestjs/testing';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import request from 'supertest';
+import { AppModule } from '../src/app.module.js';
+import { configureApp } from '../src/bootstrap.js';
+import type { AppConfig } from '../src/config/config.js';
+import { createLogger, LOGGER } from '../src/infrastructure/logging/logger.js';
+import { integrationConfig } from './support.js';
+
+export const ORIGIN = 'https://localhost';
+
+export interface TestApp {
+  app: NestExpressApplication;
+  http: () => ReturnType<typeof request>;
+  logs: () => string;
+  close: () => Promise<void>;
+}
+
+export async function startApp(overrides: Partial<AppConfig> = {}): Promise<TestApp> {
+  const config = integrationConfig(overrides);
+  const lines: string[] = [];
+  const stream = new Writable({
+    write(chunk: Buffer, _enc, cb) {
+      lines.push(chunk.toString('utf8'));
+      cb();
+    },
+  });
+  const moduleRef = await Test.createTestingModule({ imports: [AppModule.forRoot(config)] })
+    .overrideProvider(LOGGER)
+    .useValue(createLogger('trace', stream))
+    .compile();
+  const app = moduleRef.createNestApplication<NestExpressApplication>({ bodyParser: false });
+  configureApp(app, config);
+  await app.init();
+  const server = app.getHttpServer() as Parameters<typeof request>[0];
+  return {
+    app,
+    http: () => request(server),
+    logs: () => lines.join(''),
+    close: () => app.close(),
+  };
+}
+
+/** Dirección de red distinta por prueba: el límite por origen de una prueba no afecta a las demás. */
+export function randomIp(): string {
+  return `10.${randomInt(0, 256)}.${randomInt(0, 256)}.${randomInt(1, 255)}`;
+}
+
+/** Correo inventado y único (principio IX, regla 8: sin datos reales). */
+export function uniqueEmail(prefix = 'persona'): string {
+  return `${prefix}.${randomUUID().slice(0, 8)}@ejemplo.com`;
+}
+
+export interface LegalIds {
+  termsDocumentId: string;
+  privacyDocumentId: string;
+}
+
+export async function currentLegalIds(t: TestApp): Promise<LegalIds> {
+  const res = await t.http().get('/legal-documents').expect(200);
+  const docs = res.body as Array<{ id: string; type: string }>;
+  const find = (type: string) => {
+    const doc = docs.find((d) => d.type === type);
+    if (!doc) throw new Error(`Falta el texto legal ${type}`);
+    return doc.id;
+  };
+  return { termsDocumentId: find('TERMS'), privacyDocumentId: find('PRIVACY') };
+}
+
+export function accountPayload(legal: LegalIds, overrides: Record<string, unknown> = {}) {
+  return {
+    fullName: 'Ana Pérez',
+    email: uniqueEmail('ana'),
+    password: 'caballo correcto batería grapa',
+    phone: '+593991234567',
+    isAdult: true,
+    ...legal,
+    ...overrides,
+  };
+}
+
+/** POST /accounts con Origin permitido y una dirección de red elegida. */
+export function register(t: TestApp, body: unknown, ip = randomIp()) {
+  return t.http().post('/accounts').set('Origin', ORIGIN).set('X-Forwarded-For', ip).send(body as object);
+}
+
+/** Extrae "__Host-sg_session=<valor>" de Set-Cookie para reenviarlo. */
+export function sessionCookieFrom(res: { headers: Record<string, unknown> }): string {
+  const raw = res.headers['set-cookie'];
+  const list = Array.isArray(raw) ? (raw as string[]) : typeof raw === 'string' ? [raw] : [];
+  const cookie = list.find((c) => c.startsWith('__Host-sg_session='));
+  if (!cookie) throw new Error('La respuesta no abrió sesión');
+  return cookie.split(';')[0] as string;
+}

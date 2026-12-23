@@ -41,8 +41,11 @@ CMD ["node", "node_modules/prisma/build/index.js", "migrate", "deploy"]
 
 # --- Servicio ---
 FROM ${NODE_IMAGE} AS runtime
+# MALLOC_ARENA_MAX: Argon2 reserva 19 MiB por cálculo en los hilos de libuv; con las arenas por defecto de glibc
+# esa memoria queda retenida y el proceso se acerca al límite de 256 MB (plan.md, Constraints).
 ENV NODE_ENV=production \
-    PORT=3000
+    PORT=3000 \
+    MALLOC_ARENA_MAX=2
 WORKDIR /app
 # Los archivos pertenecen a root y son de solo lectura para "node": el proceso no puede modificar su código.
 COPY --from=build --chown=root:root /out/package.json ./package.json
