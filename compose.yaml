@@ -1,0 +1,146 @@
+# Entorno local completo (quickstart.md). Antes: `pnpm secrets:dev`.
+# Límites de memoria: constitución ("Restricciones técnicas") y plan.md: 256 MB svc-identity, 64 MB gateway.
+name: spaceglobal
+
+x-db-env: &db-env
+  DB_HOST: postgres
+  DB_PORT: "5432"
+  DB_NAME: sg_identity
+  DB_SSL: ${DB_SSL:-false}
+
+services:
+  postgres:
+    image: postgres:17.12-trixie
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres-superuser-password
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256 --auth-local=trust
+    secrets:
+      - postgres-superuser-password
+      - identity-migrator-password
+      - identity-app-password
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infrastructure/postgres/init-identity.sh:/docker-entrypoint-initdb.d/10-init-identity.sh:ro
+    # Solo en la red interna: PostgreSQL no se publica en el equipo.
+    networks: [backend]
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d sg_identity"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+
+  identity-migrate:
+    build:
+      context: .
+      dockerfile: apps/svc-identity/Dockerfile
+      target: migrate
+    environment:
+      <<: *db-env
+      DB_USER: sg_identity_migrator
+      DB_PASSWORD_FILE: /run/secrets/identity-migrator-password
+    secrets:
+      - identity-migrator-password
+    networks: [backend]
+    mem_limit: 256m
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  svc-identity:
+    build:
+      context: .
+      dockerfile: apps/svc-identity/Dockerfile
+      target: runtime
+    restart: unless-stopped
+    environment:
+      <<: *db-env
+      NODE_ENV: ${NODE_ENV:-production}
+      PORT: "3000"
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-https://localhost}
+      PASSWORD_HASH_CONCURRENCY: ${PASSWORD_HASH_CONCURRENCY:-4}
+      DB_USER: sg_identity_app
+      DB_PASSWORD_FILE: /run/secrets/identity-app-password
+      PII_KEYS_FILE: /run/secrets/identity-pii-keys.json
+      EMAIL_INDEX_KEY_FILE: /run/secrets/identity-email-index-key
+      ORIGIN_KEY_FILE: /run/secrets/identity-origin-key
+    secrets:
+      - identity-app-password
+      - identity-pii-keys.json
+      - identity-email-index-key
+      - identity-origin-key
+    networks: [backend]
+    mem_limit: 256m
+    memswap_limit: 256m
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      identity-migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 15s
+
+  gateway:
+    build:
+      context: .
+      dockerfile: apps/gateway/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${HTTPS_PORT:-443}:8443"
+      - "${HTTP_PORT:-80}:8080"
+    secrets:
+      - source: tls-cert
+        target: /run/secrets/tls.crt
+      - source: tls-key
+        target: /run/secrets/tls.key
+    networks: [backend]
+    mem_limit: 64m
+    memswap_limit: 64m
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      svc-identity:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "--no-check-certificate", "https://127.0.0.1:8443/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 5s
+
+networks:
+  backend: {}
+
+volumes:
+  pgdata: {}
+
+secrets:
+  postgres-superuser-password:
+    file: ./.secrets/postgres-superuser-password
+  identity-migrator-password:
+    file: ./.secrets/identity-migrator-password
+  identity-app-password:
+    file: ./.secrets/identity-app-password
+  identity-pii-keys.json:
+    file: ./.secrets/identity-pii-keys.json
+  identity-email-index-key:
+    file: ./.secrets/identity-email-index-key
+  identity-origin-key:
+    file: ./.secrets/identity-origin-key
+  tls-cert:
+    file: ./.secrets/tls/localhost.crt
+  tls-key:
+    file: ./.secrets/tls/localhost.key

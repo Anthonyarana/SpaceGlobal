@@ -1,0 +1,637 @@
+# Contrato de la API de Identidad. Los tipos se expresan en inglés; las tablas, en español.
+openapi: 3.1.0
+info:
+  title: SpaceGlobal 360 · API de Identidad
+  version: 1.0.0
+  description: Cuentas, sesiones y consentimientos. Las operaciones que cambian datos exigen un encabezado Origin
+    permitido.
+  license:
+    name: Uso académico
+    identifier: LicenseRef-SpaceGlobal
+servers:
+- url: /api/identity
+  description: A través del gateway
+tags:
+- name: Cuentas
+- name: Sesiones
+- name: Datos propios
+- name: Sistema
+paths:
+  /legal-documents:
+    get:
+      operationId: listLegalDocuments
+      tags:
+      - Cuentas
+      summary: Textos legales vigentes
+      x-requisitos:
+      - FR-005
+      - FR-006
+      security: []
+      responses:
+        '200':
+          description: Textos vigentes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegalDocuments'
+  /accounts:
+    post:
+      operationId: createAccount
+      tags:
+      - Cuentas
+      summary: Crear una cuenta e iniciar sesión
+      x-requisitos:
+      - FR-001
+      - FR-002
+      - FR-003
+      - FR-004
+      - FR-005
+      - FR-006
+      - FR-008
+      - FR-017
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAccount'
+      responses:
+        '201':
+          description: Cuenta creada
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+              description: Cookie HttpOnly, Secure y SameSite=Lax
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '400':
+          $ref: '#/components/responses/E400'
+        '403':
+          $ref: '#/components/responses/E403'
+        '409':
+          $ref: '#/components/responses/E409'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /sessions:
+    post:
+      operationId: createSession
+      tags:
+      - Sesiones
+      summary: Iniciar sesión
+      x-requisitos:
+      - FR-009
+      - FR-010
+      - FR-015
+      - FR-016
+      - FR-017
+      description: La respuesta 401 es idéntica si el correo no existe, la contraseña es incorrecta o la cuenta
+        está bloqueada.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Login'
+      responses:
+        '200':
+          description: Sesión abierta
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+              description: Cookie HttpOnly, Secure y SameSite=Lax
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /sessions/current:
+    delete:
+      operationId: deleteCurrentSession
+      tags:
+      - Sesiones
+      summary: Cerrar la sesión actual
+      x-requisitos:
+      - FR-012
+      - FR-013
+      security:
+      - sesion: []
+      responses:
+        '204':
+          description: Sesión cerrada
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+  /me:
+    get:
+      operationId: getMe
+      tags:
+      - Datos propios
+      summary: Ver mis datos
+      x-requisitos:
+      - FR-018
+      - FR-023
+      security:
+      - sesion: []
+      responses:
+        '200':
+          description: Datos propios
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '401':
+          $ref: '#/components/responses/E401'
+    patch:
+      operationId: updateMe
+      tags:
+      - Datos propios
+      summary: Corregir nombre, teléfono, idioma o zona horaria
+      x-requisitos:
+      - FR-019
+      description: Responde 409 si los datos cambiaron desde que se leyeron.
+      security:
+      - sesion: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMe'
+      responses:
+        '200':
+          description: Datos actualizados
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '409':
+          $ref: '#/components/responses/E409'
+  /me/email:
+    put:
+      operationId: changeEmail
+      tags:
+      - Datos propios
+      summary: Cambiar el correo
+      x-requisitos:
+      - FR-002
+      - FR-019
+      - FR-020
+      security:
+      - sesion: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeEmail'
+      responses:
+        '200':
+          description: Correo cambiado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '409':
+          $ref: '#/components/responses/E409'
+        '429':
+          $ref: '#/components/responses/E429'
+  /me/password:
+    put:
+      operationId: changePassword
+      tags:
+      - Datos propios
+      summary: Cambiar la contraseña
+      x-requisitos:
+      - FR-020
+      - FR-021
+      security:
+      - sesion: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePassword'
+      responses:
+        '204':
+          description: Contraseña cambiada; se cierran las demás sesiones
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '429':
+          $ref: '#/components/responses/E429'
+  /me/consents:
+    get:
+      operationId: listConsents
+      tags:
+      - Datos propios
+      summary: Ver mis consentimientos
+      x-requisitos:
+      - FR-018
+      - FR-026
+      security:
+      - sesion: []
+      responses:
+        '200':
+          description: Historial
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Consents'
+        '401':
+          $ref: '#/components/responses/E401'
+  /health:
+    get:
+      operationId: health
+      tags:
+      - Sistema
+      summary: Estado del servicio y de su base de datos
+      x-requisitos: []
+      security: []
+      responses:
+        '200':
+          description: Disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+        '503':
+          description: No disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+components:
+  securitySchemes:
+    sesion:
+      type: apiKey
+      in: cookie
+      name: __Host-sg_session
+  responses:
+    E400:
+      description: Datos no válidos
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    E401:
+      description: Acceso no autorizado o verificación fallida
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    E403:
+      description: Origen no permitido
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    E409:
+      description: Conflicto con el estado actual
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    E429:
+      description: Demasiados intentos
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+          description: Segundos de espera
+    E503:
+      description: Servicio no disponible
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    CreateAccount:
+      type: object
+      additionalProperties: false
+      properties:
+        fullName:
+          type: string
+          minLength: 2
+          maxLength: 200
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          minLength: 12
+          maxLength: 128
+          format: password
+        phone:
+          type:
+          - string
+          - 'null'
+          pattern: ^\+[1-9]\d{7,14}$
+          examples:
+          - '+593991234567'
+        locale:
+          type: string
+          maxLength: 35
+          examples:
+          - es-EC
+        timeZone:
+          type: string
+          maxLength: 80
+          examples:
+          - America/Guayaquil
+        isAdult:
+          const: true
+        termsDocumentId:
+          type: string
+          format: uuid
+        privacyDocumentId:
+          type: string
+          format: uuid
+      required:
+      - fullName
+      - email
+      - password
+      - isAdult
+      - termsDocumentId
+      - privacyDocumentId
+    Login:
+      type: object
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          minLength: 1
+          maxLength: 128
+          format: password
+      required:
+      - email
+      - password
+    Me:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        fullName:
+          type: string
+          minLength: 2
+          maxLength: 200
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        emailConfirmed:
+          type: boolean
+        phone:
+          type:
+          - string
+          - 'null'
+          pattern: ^\+[1-9]\d{7,14}$
+          examples:
+          - '+593991234567'
+        locale:
+          type: string
+          maxLength: 35
+          examples:
+          - es-EC
+        timeZone:
+          type: string
+          maxLength: 80
+          examples:
+          - America/Guayaquil
+        roles:
+          type: array
+          items:
+            type: string
+        version:
+          type: integer
+          minimum: 1
+      required:
+      - id
+      - fullName
+      - email
+      - emailConfirmed
+      - phone
+      - locale
+      - timeZone
+      - roles
+      - version
+    UpdateMe:
+      type: object
+      additionalProperties: false
+      properties:
+        fullName:
+          type: string
+          minLength: 2
+          maxLength: 200
+        phone:
+          type:
+          - string
+          - 'null'
+          pattern: ^\+[1-9]\d{7,14}$
+          examples:
+          - '+593991234567'
+        locale:
+          type: string
+          maxLength: 35
+          examples:
+          - es-EC
+        timeZone:
+          type: string
+          maxLength: 80
+          examples:
+          - America/Guayaquil
+        version:
+          type: integer
+          minimum: 1
+      required:
+      - version
+      minProperties: 2
+    ChangeEmail:
+      type: object
+      additionalProperties: false
+      properties:
+        newEmail:
+          type: string
+          format: email
+          maxLength: 254
+        currentPassword:
+          type: string
+          minLength: 1
+          maxLength: 128
+          format: password
+      required:
+      - newEmail
+      - currentPassword
+    ChangePassword:
+      type: object
+      additionalProperties: false
+      properties:
+        currentPassword:
+          type: string
+          minLength: 1
+          maxLength: 128
+          format: password
+        newPassword:
+          type: string
+          minLength: 12
+          maxLength: 128
+          format: password
+      required:
+      - currentPassword
+      - newPassword
+    LegalDocument:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          enum:
+          - TERMS
+          - PRIVACY
+          - ADULTHOOD
+        version:
+          type: string
+        locale:
+          type: string
+          maxLength: 35
+          examples:
+          - es-EC
+        content:
+          type: string
+        isDraft:
+          type: boolean
+      required:
+      - id
+      - type
+      - version
+      - locale
+      - content
+      - isDraft
+    LegalDocuments:
+      type: array
+      items:
+        $ref: '#/components/schemas/LegalDocument'
+    Consent:
+      type: object
+      additionalProperties: false
+      properties:
+        type:
+          enum:
+          - TERMS
+          - PRIVACY
+          - ADULTHOOD
+        action:
+          enum:
+          - ACCEPTED
+          - INFORMED
+        documentId:
+          type: string
+          format: uuid
+        documentVersion:
+          type: string
+        occurredAt:
+          type: string
+          format: date-time
+      required:
+      - type
+      - action
+      - documentId
+      - documentVersion
+      - occurredAt
+    Consents:
+      type: array
+      items:
+        $ref: '#/components/schemas/Consent'
+    Health:
+      type: object
+      additionalProperties: false
+      properties:
+        status:
+          enum:
+          - ok
+          - error
+      required:
+      - status
+    Problem:
+      type: object
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        code:
+          type: string
+          examples:
+          - EMAIL_ALREADY_REGISTERED
+        correlationId:
+          type: string
+          format: uuid
+        errors:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              field:
+                type: string
+              code:
+                type: string
+            required:
+            - field
+            - code
+      required:
+      - type
+      - title
+      - status
+      - code
+      - correlationId
+      description: Formato de error RFC 9457. Nunca incluye datos personales.

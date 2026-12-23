@@ -1,0 +1,24 @@
+{
+  "name": "@spaceglobal/e2e",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Recorridos de punta a punta y accesibilidad (Playwright + axe) contra el entorno levantado",
+  "nx": {
+    "name": "e2e"
+  },
+  "scripts": {
+    "e2e": "playwright test",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "install-browsers": "playwright install chromium"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1",
+    "@spaceglobal/config": "workspace:*",
+    "@types/node": "24.2.0",
+    "eslint": "10.17.0",
+    "typescript": "6.0.3"
+  }
+}

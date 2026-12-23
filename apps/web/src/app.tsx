@@ -1,0 +1,60 @@
+import { useTranslation } from 'react-i18next';
+import { Link, Outlet, createBrowserRouter } from 'react-router';
+import { Button } from '@/components/ui/button';
+
+function Layout() {
+  const { t } = useTranslation();
+  return (
+    <>
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4">
+        {t('app.skipToContent')}
+      </a>
+      <header className="border-b px-4 py-3">
+        <Link to="/" className="font-semibold">
+          {t('app.name')}
+        </Link>
+      </header>
+      <main id="main" className="mx-auto max-w-3xl px-4 py-8">
+        <Outlet />
+      </main>
+    </>
+  );
+}
+
+export function HomePage() {
+  const { t } = useTranslation();
+  return (
+    <section aria-labelledby="home-title">
+      <h1 id="home-title" className="text-2xl font-bold">
+        {t('home.title')}
+      </h1>
+      <p className="mt-2 text-muted-foreground">{t('home.subtitle')}</p>
+    </section>
+  );
+}
+
+function NotFoundPage() {
+  const { t } = useTranslation();
+  return (
+    <section aria-labelledby="nf-title">
+      <h1 id="nf-title" className="text-2xl font-bold">
+        {t('notFound.title')}
+      </h1>
+      <Button asChild variant="link" className="mt-4 px-0">
+        <Link to="/">{t('notFound.back')}</Link>
+      </Button>
+    </section>
+  );
+}
+
+export const routes = [
+  {
+    element: <Layout />,
+    children: [
+      { index: true, element: <HomePage /> },
+      { path: '*', element: <NotFoundPage /> },
+    ],
+  },
+];
+
+export const createRouter = () => createBrowserRouter(routes);

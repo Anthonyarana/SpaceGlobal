@@ -1,0 +1,30 @@
+{
+  "name": "@spaceglobal/config",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Configuración común de TypeScript y ESLint",
+  "exports": {
+    "./eslint": "./eslint/index.js",
+    "./tsconfig.strict.json": "./tsconfig.strict.json",
+    "./tsconfig.node.json": "./tsconfig.node.json",
+    "./tsconfig.web.json": "./tsconfig.web.json"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "eslint": "10.17.0",
+    "typescript-eslint": "8.77.0"
+  },
+  "devDependencies": {
+    "eslint": "10.17.0",
+    "typescript-eslint": "8.77.0",
+    "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "@eslint/js": "10.0.1",
+    "globals": "17.15.1"
+  }
+}

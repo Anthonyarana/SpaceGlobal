@@ -1,0 +1,8 @@
+{
+  "extends": "@spaceglobal/config/tsconfig.node.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "noEmit": true
+  },
+  "include": ["src", "*.config.ts"]
+}

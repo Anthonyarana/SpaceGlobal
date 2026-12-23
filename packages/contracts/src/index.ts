@@ -1,0 +1,4 @@
+// Esquemas compartidos. Los servicios validan con ellos en el servidor y la web los reutiliza en sus
+// formularios, así las reglas no se duplican (research.md §2).
+export * from './common/problem.js';
+export * from './common/health.js';

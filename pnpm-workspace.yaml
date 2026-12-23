@@ -1,0 +1,19 @@
+packages:
+  - apps/*
+  - packages/*
+  - tests/*
+
+# Versiones exactas (constitución: "Las versiones exactas se fijan en package.json y pnpm-lock.yaml")
+savePrefix: ""
+
+# pnpm 12 no ejecuta scripts de instalación sin permiso explícito.
+allowBuilds:
+  "@prisma/engines": true
+  "@swc/core": true
+  argon2: true
+  nx: true
+  prisma: true
+  # Dependencias opcionales de Testcontainers (ssh2) que no se usan
+  cpu-features: false
+  protobufjs: false
+  ssh2: false

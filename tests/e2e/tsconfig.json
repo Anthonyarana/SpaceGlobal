@@ -1,0 +1,9 @@
+{
+  "extends": "@spaceglobal/config/tsconfig.node.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "noEmit": true,
+    "lib": ["ES2024", "DOM"]
+  },
+  "include": ["specs", "support", "playwright.config.ts"]
+}

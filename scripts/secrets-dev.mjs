@@ -1,0 +1,93 @@
+#!/usr/bin/env node
+// Genera las claves, contraseñas y el certificado TLS del entorno LOCAL en .secrets/ (ignorada por Git).
+// Constitución, principio V: los secretos nunca entran en Git, en las imágenes ni en instrucciones a agentes.
+//
+// Uso:  pnpm secrets:dev            crea solo lo que falta
+//       pnpm secrets:dev --rotate-tls  regenera el certificado local (las claves de datos NUNCA se regeneran)
+//
+// IMPORTANTE: identity-pii-keys.json cifra los datos personales. Si se pierde o se reemplaza, los datos cifrados
+// con esa clave no se pueden recuperar (research.md §6). Por eso este script nunca sobrescribe claves existentes.
+import { randomBytes } from 'node:crypto';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { generate } from 'selfsigned';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const dir = path.join(root, '.secrets');
+const rotateTls = process.argv.includes('--rotate-tls');
+
+const b64 = (bytes) => randomBytes(bytes).toString('base64');
+// Contraseñas sin caracteres que haya que escapar en URL o en shell.
+const password = () => randomBytes(32).toString('base64url');
+
+/** @type {Array<{ name: string, create: () => string | Promise<string>, description: string }>} */
+const secrets = [
+  { name: 'postgres-superuser-password', create: password, description: 'superusuario de PostgreSQL (solo local)' },
+  { name: 'identity-migrator-password', create: password, description: 'rol sg_identity_migrator' },
+  { name: 'identity-app-password', create: password, description: 'rol sg_identity_app' },
+  {
+    name: 'identity-pii-keys.json',
+    description: 'claves AES-256-GCM de datos personales, con versión',
+    create: () => `${JSON.stringify({ current: 1, keys: { 1: b64(32) } }, null, 2)}\n`,
+  },
+  { name: 'identity-email-index-key', create: () => b64(32), description: 'clave HMAC-SHA-256 de la huella del correo' },
+  { name: 'identity-origin-key', create: () => b64(32), description: 'clave HMAC-SHA-256 de la huella del origen' },
+];
+
+function write(file, content) {
+  writeFileSync(file, content, { encoding: 'utf8', mode: 0o600 });
+}
+
+mkdirSync(dir, { recursive: true, mode: 0o700 });
+mkdirSync(path.join(dir, 'tls'), { recursive: true, mode: 0o700 });
+
+let created = 0;
+for (const secret of secrets) {
+  const file = path.join(dir, secret.name);
+  if (existsSync(file)) {
+    console.log(`= ${secret.name} ya existe; se conserva`);
+    continue;
+  }
+  write(file, await secret.create());
+  created += 1;
+  console.log(`+ ${secret.name} (${secret.description})`);
+}
+
+const certFile = path.join(dir, 'tls', 'localhost.crt');
+const keyFile = path.join(dir, 'tls', 'localhost.key');
+if (rotateTls || !existsSync(certFile) || !existsSync(keyFile)) {
+  const now = new Date();
+  const pems = await generate([{ name: 'commonName', value: 'localhost' }], {
+    keyType: 'ec',
+    curve: 'P-256',
+    algorithm: 'sha256',
+    notBeforeDate: now,
+    notAfterDate: new Date(now.getTime() + 397 * 24 * 60 * 60 * 1000),
+    extensions: [
+      { name: 'basicConstraints', cA: false },
+      { name: 'keyUsage', digitalSignature: true, critical: true },
+      { name: 'extKeyUsage', serverAuth: true },
+      {
+        name: 'subjectAltName',
+        altNames: [
+          { type: 2, value: 'localhost' },
+          { type: 7, ip: '127.0.0.1' },
+          { type: 7, ip: '::1' },
+        ],
+      },
+    ],
+  });
+  write(certFile, pems.cert);
+  write(keyFile, pems.private);
+  created += 1;
+  console.log('+ tls/localhost.crt y tls/localhost.key (certificado local, 397 días)');
+} else {
+  console.log('= tls/localhost.crt ya existe; se conserva (usa --rotate-tls para regenerarlo)');
+}
+
+console.log(
+  created > 0
+    ? `\nListo: ${created} secreto(s) nuevo(s) en .secrets/. Respáldalos: sin identity-pii-keys.json los datos no se recuperan.`
+    : '\nNo había nada que generar.',
+);

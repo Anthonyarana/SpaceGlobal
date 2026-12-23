@@ -1,0 +1,41 @@
+# Dependencias y compilados
+node_modules/
+dist/
+build/
+out/
+coverage/
+*.tsbuildinfo
+apps/svc-identity/src/generated/
+
+# Nx
+.nx/cache/
+.nx/workspace-data/
+
+# Secretos: nunca entran en Git (constitución, principio V)
+.secrets/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+
+# Pruebas
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# Registros y temporales
+*.log
+*.tmp
+*.swp
+
+# Sistema y editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Ajustes locales de Claude Code
+.claude/settings.local.json
