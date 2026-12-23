@@ -92,6 +92,14 @@ se reinicia. Nginx reemplaza `X-Forwarded-For` con la dirección real, para que 
 **Alternatives considered**: `@nestjs/throttler` en memoria (se pierde al reiniciar y no distingue los accesos
 fallidos); Redis (todavía innecesario).
 
+**Limitación conocida**: las ventanas son fijas, alineadas a múltiplos de su duración (por ejemplo, de 10:00 a
+11:00), no deslizantes. Alrededor del cambio de ventana un mismo origen puede llegar hasta el doble del límite en
+un lapso igual a la ventana: 10 registros a las 10:59 y otros 10 a las 11:00 suman 20 en un minuto; igual con
+20 + 20 accesos fallidos alrededor del cambio de una ventana de 15 minutos. Se acepta porque el límite por origen
+es una defensa secundaria: el bloqueo por cuenta (§7) sigue impidiendo más de 5 intentos por cuenta, y el doble
+sigue siendo un volumen bajo. Si hiciera falta un tope estricto, se puede cambiar a ventana deslizante (sumar la
+ventana anterior ponderada por el tiempo que se solapa) sin cambiar la tabla.
+
 ## 9. Registro de actividad
 
 **Decision**: tabla propia en `identidad`, en la que el servicio solo puede insertar y leer.

@@ -1,7 +1,8 @@
 {
   "register": {
     "title": "Crear una cuenta",
-    "intro": "Con tu cuenta podrás contratar u ofrecer espacios. Los campos marcados como obligatorios son necesarios.",
+    "intro": "Con tu cuenta podrás alquilar u ofrecer espacios, equipos, mobiliario, personal y servicios. Los campos marcados con * son obligatorios.",
+    "requiredMark": "*",
     "fullName": "Nombre completo",
     "email": "Correo electrónico",
     "phone": "Teléfono (opcional)",
@@ -16,7 +17,6 @@
     "draft": "Borrador",
     "submit": "Crear cuenta",
     "submitting": "Creando la cuenta…",
-    "required": "obligatorio",
     "loadingLegal": "Cargando los textos legales…",
     "legalUnavailable": "No se pudieron cargar los textos legales. Inténtalo de nuevo en unos minutos.",
     "retry": "Reintentar",

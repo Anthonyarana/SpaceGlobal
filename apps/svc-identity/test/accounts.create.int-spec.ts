@@ -163,6 +163,19 @@ describe('Historia 1: crear una cuenta', () => {
       expect(problem(res).code).toBe('LEGAL_DOCUMENT_NOT_CURRENT');
       expect(await accountsWith(body.email)).toBe(0);
     });
+
+    it('rige la versión 0.2 de los términos; la 0.1 se conserva, pero ya no se puede aceptar (409)', async () => {
+      const res = await t.http().get('/legal-documents').expect(200);
+      const terms = (res.body as unknown[]).map((d) => legalDocumentSchema.parse(d)).find((d) => d.type === 'TERMS');
+      expect(terms?.version).toBe('0.2');
+      expect(terms?.content).toContain('horarios ociosos');
+
+      const previous = await prisma.legalDocument.findFirstOrThrow({ where: { type: 'TERMINOS', version: '0.1' } });
+      const body = accountPayload(legal, { termsDocumentId: previous.id });
+      const rejected = await register(t, body).expect(409);
+      expect(problem(rejected).code).toBe('LEGAL_DOCUMENT_NOT_CURRENT');
+      expect(await accountsWith(body.email)).toBe(0);
+    });
   });
 
   describe('Reglas del registro', () => {

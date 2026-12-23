@@ -105,6 +105,67 @@ test.describe('Crear una cuenta', () => {
     await expect(page.getByLabel('Contraseña', { exact: true })).toHaveValue('');
   });
 
+  test('los campos obligatorios se marcan con un asterisco explicado en la introducción', async ({ page }) => {
+    await page.goto('/registro');
+    await expect(page.getByText('Los campos marcados con * son obligatorios.')).toBeVisible();
+    for (const name of ['Nombre completo', 'Correo electrónico', 'Contraseña', 'Declaro que tengo 18 años o más']) {
+      const input = page.getByLabel(name, { exact: true });
+      await expect(input).toHaveAttribute('required', '');
+      const id = await input.getAttribute('id');
+      await expect(page.locator(`label[for="${id}"] + [data-required-mark]`)).toHaveText('*');
+    }
+    await expect(page.getByLabel('Teléfono (opcional)')).not.toHaveAttribute('required');
+  });
+
+  test('si los términos cambian de versión durante el registro, se vuelven a aceptar y se termina sin recargar', async ({
+    page,
+    expectAccessible,
+  }) => {
+    // La primera carga recibe una versión de los términos que ya no rige (como si la página se hubiera abierto
+    // antes de publicar la 0.2). El servidor real responde 409 al enviarla; las cargas siguientes pasan sin cambios.
+    let legalLoads = 0;
+    await page.route('**/api/identity/legal-documents', async (route) => {
+      legalLoads += 1;
+      const response = await route.fetch();
+      if (legalLoads > 1) return route.fulfill({ response });
+      const docs = (await response.json()) as Array<{ type: string; id: string; version: string; content: string }>;
+      const stale = docs.map((d) =>
+        d.type === 'TERMS'
+          ? { ...d, id: randomUUID(), version: '0.1', content: '# Términos\n\nVersión anterior de los términos.' }
+          : d,
+      );
+      return route.fulfill({ response, json: stale });
+    });
+    let fullLoads = 0;
+    page.on('load', () => (fullLoads += 1));
+
+    const address = email('cambio');
+    await page.goto('/registro');
+    await fillForm(page, { email: address });
+    await page.getByRole('button', { name: 'Crear cuenta' }).click();
+
+    await expect(page.getByRole('alert')).toContainText('Los textos legales se actualizaron');
+    await expect(page.getByLabel('Acepto los términos del servicio')).not.toBeChecked();
+    await expect(page.getByLabel('Declaro que tengo 18 años o más')).toBeChecked();
+    await expect(page.getByLabel('Nombre completo')).toHaveValue('Ana Pérez');
+    await expect(page.getByLabel('Correo electrónico')).toHaveValue(address);
+    await expect(page.getByLabel('Teléfono (opcional)')).toHaveValue('+593991234567');
+    await expect(page.getByLabel('Contraseña', { exact: true })).toHaveValue('');
+    // Los términos vigentes se muestran abiertos para leerlos antes de aceptarlos.
+    await expect(page.getByText(/horarios ociosos/)).toBeVisible();
+    await expect(page.getByText('Versión anterior de los términos.')).toHaveCount(0);
+    expect(legalLoads).toBe(2);
+    await expectAccessible();
+
+    await page.getByLabel('Contraseña', { exact: true }).fill(PASSWORD);
+    await page.getByLabel('Acepto los términos del servicio').check();
+    await page.getByRole('button', { name: 'Crear cuenta' }).click();
+
+    await expect(page).toHaveURL(/\/cuenta$/);
+    await expect(page.getByText(address)).toBeVisible();
+    expect(fullLoads).toBe(1);
+  });
+
   test('el campo de contraseña permite mostrar lo escrito y usar gestores de contraseñas (FR-030)', async ({ page }) => {
     await page.goto('/registro');
     const field = page.getByLabel('Contraseña', { exact: true });

@@ -6,6 +6,7 @@
 import { type ComponentProps, forwardRef, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
+import { RequiredMark } from './required-mark';
 
 type PasswordFieldProps = Omit<ComponentProps<'input'>, 'type'> & {
   label: string;
@@ -28,9 +29,12 @@ export const PasswordField = forwardRef<HTMLInputElement, PasswordFieldProps>(fu
 
   return (
     <div className="grid gap-1.5">
-      <label htmlFor={inputId} className="text-sm font-medium">
-        {label}
-      </label>
+      <div className="flex items-baseline">
+        <label htmlFor={inputId} className="text-sm font-medium">
+          {label}
+        </label>
+        {props.required ? <RequiredMark /> : null}
+      </div>
       {hint ? (
         <p id={hintId} className="text-sm text-muted-foreground">
           {hint}

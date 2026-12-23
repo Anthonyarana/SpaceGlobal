@@ -1,11 +1,13 @@
 # Términos del servicio de SpaceGlobal 360
 
-**Borrador 0.1, pendiente de revisión legal profesional.** Este texto no es definitivo y puede cambiar antes de
+**Borrador 0.2, pendiente de revisión legal profesional.** Este texto no es definitivo y puede cambiar antes de
 que el servicio acepte usuarios reales.
 
 ## 1. Qué es SpaceGlobal 360
 
-SpaceGlobal 360 es una plataforma en línea que permite encontrar, contratar y ofrecer espacios para eventos.
+SpaceGlobal 360 es una plataforma en línea para alquilar espacios, equipos, mobiliario, personal y servicios en
+sus horarios ociosos, es decir, cuando quien los ofrece no los está usando. Permite encontrarlos, contratarlos y
+ofrecerlos.
 
 ## 2. Quién puede crear una cuenta
 

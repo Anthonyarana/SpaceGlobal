@@ -5,6 +5,10 @@ test('la portada carga en español y es accesible', async ({ page, expectAccessi
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('lang', 'es');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(
+    page.getByText('Alquila espacios, equipos, mobiliario, personal y servicios en sus horarios ociosos.'),
+  ).toBeVisible();
+  await expect(page.getByText('espacios para tus eventos')).toHaveCount(0);
   await expectAccessible();
 });
 

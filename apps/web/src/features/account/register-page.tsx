@@ -2,6 +2,9 @@
 // - Los mismos esquemas Zod del servidor validan el formulario (research.md §2); el servidor vuelve a validar.
 // - El aviso de privacidad se muestra en la pantalla antes de crear la cuenta (FR-006).
 // - Si algo falla, se conserva lo escrito excepto la contraseña (escenario 4) y el foco va al primer error.
+// - Si los textos legales cambiaron (409 LEGAL_DOCUMENT_NOT_CURRENT), se vuelven a cargar en la misma página, se
+//   desmarca la aceptación de los términos y se abre su texto para leerlo antes de aceptarlo otra vez.
+// - Los campos obligatorios llevan un asterisco visible, explicado en la introducción, y el atributo `required`.
 // - Accesible con teclado y lector de pantalla: etiquetas, errores asociados y avisos con role="alert".
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -22,6 +25,7 @@ import { type ApiError, useCreateAccount, useLegalDocuments } from './api';
 import { fieldMessage, zodCodeMap } from './form-errors';
 import { LegalText } from './legal-text';
 import { PasswordField } from './password-field';
+import { RequiredMark } from './required-mark';
 
 const formSchema = z.object({
   fullName: fullNameSchema,
@@ -51,9 +55,12 @@ function TextField({
   const describedBy = [hint ? `${id}-hint` : null, error ? `${id}-error` : null].filter(Boolean).join(' ') || undefined;
   return (
     <div className="grid gap-1.5">
-      <label htmlFor={id} className="text-sm font-medium">
-        {label}
-      </label>
+      <div className="flex items-baseline">
+        <label htmlFor={id} className="text-sm font-medium">
+          {label}
+        </label>
+        {props.required ? <RequiredMark /> : null}
+      </div>
       {hint ? (
         <p id={`${id}-hint`} className="text-sm text-muted-foreground">
           {hint}
@@ -98,6 +105,7 @@ function Checkbox({
         <label htmlFor={id} className="text-sm">
           {label}
         </label>
+        {props.required ? <RequiredMark /> : null}
       </div>
       {error ? (
         <p id={`${id}-error`} className="pl-8 text-sm font-medium text-destructive">
@@ -142,13 +150,22 @@ function ServerAlert({ error }: { error: ApiError }) {
   );
 }
 
-function RegisterForm({ terms, privacy }: { terms: LegalDocument; privacy: LegalDocument }) {
+function RegisterForm({
+  terms,
+  privacy,
+  reloadLegal,
+}: {
+  terms: LegalDocument;
+  privacy: LegalDocument;
+  reloadLegal: () => Promise<unknown>;
+}) {
   const { t } = useTranslation('account');
   const navigate = useNavigate();
   const createAccount = useCreateAccount();
   const [serverError, setServerError] = useState<ApiError | null>(null);
   const alertRef = useRef<HTMLDivElement>(null);
   const privacyTitleId = useId();
+  const [termsOpen, setTermsOpen] = useState(false);
 
   const {
     register,
@@ -197,6 +214,12 @@ function RegisterForm({ terms, privacy }: { terms: LegalDocument; privacy: Legal
         setFocus(fieldErrors[0]?.field as FieldName);
       } else {
         setServerError(apiError);
+        if (apiError.code === AccountProblemCode.LEGAL_DOCUMENT_NOT_CURRENT) {
+          // Lo aceptado ya no rige: hay que leer y aceptar la versión nueva. Se conserva el resto de lo escrito.
+          setValue('acceptTerms', false as never, { shouldDirty: false, shouldValidate: false });
+          setTermsOpen(true);
+          await reloadLegal();
+        }
       }
     }
   };
@@ -267,14 +290,25 @@ function RegisterForm({ terms, privacy }: { terms: LegalDocument; privacy: Legal
       </section>
 
       <div className="grid gap-3">
-        <Checkbox id="isAdult" label={t('register.isAdult')} error={message('isAdult')} {...register('isAdult')} />
+        <Checkbox
+          id="isAdult"
+          label={t('register.isAdult')}
+          required
+          error={message('isAdult')}
+          {...register('isAdult')}
+        />
         <Checkbox
           id="acceptTerms"
           label={t('register.acceptTerms')}
+          required
           error={message('acceptTerms')}
           {...register('acceptTerms')}
         />
-        <details className="rounded-md border p-3 text-sm">
+        <details
+          className="rounded-md border p-3 text-sm"
+          open={termsOpen}
+          onToggle={(event) => setTermsOpen(event.currentTarget.open)}
+        >
           <summary className="cursor-pointer font-medium">
             {t('register.readTerms')}
             {terms.isDraft ? ` (${t('register.draft')})` : ''}
@@ -317,7 +351,7 @@ export function RegisterPage() {
       {legal.isPending ? (
         <p role="status">{t('register.loadingLegal')}</p>
       ) : terms && privacy ? (
-        <RegisterForm terms={terms} privacy={privacy} />
+        <RegisterForm terms={terms} privacy={privacy} reloadLegal={legal.refetch} />
       ) : (
         <div role="alert" className="grid gap-3 rounded-md border border-destructive p-3 text-sm">
           <p>{t('register.legalUnavailable')}</p>
