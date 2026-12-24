@@ -29,7 +29,7 @@ termina con una comprobación que se ejecuta.
 **Purpose**: partir de `svc-identity` con la carrera del límite por origen ya corregida. T081 se hace en la rama
 `001-user-accounts` y está descrita en `specs/001-user-accounts/tasks.md`; aquí no se repite.
 
-- [ ] T101 Incorporar a `002-organizations-locations` la rama `001-user-accounts` con T081 terminada y probada, sin cambiar su código, y anotar el commit incorporado en `specs/002-organizations-locations/tasks.md` (prerrequisito de FR-024 y research §8)
+- [X] T101 Incorporar a `002-organizations-locations` la rama `001-user-accounts` con T081 terminada y probada, sin cambiar su código, y anotar el commit incorporado en `specs/002-organizations-locations/tasks.md` (prerrequisito de FR-024 y research §8). **Hecho el 2026-12-24**: T081 es `ff2730a` en `001-user-accounts`, incorporado con el merge `1e1735b`; el código de `apps/`, `packages/`, `tests/` y `scripts/` es idéntico al de `ff2730a`, y en esta rama pasan `svc-identity:test` (117) y `svc-identity:integration` (138)
 
 **Checkpoint**: `git log --oneline -1 --grep T081` muestra el commit; `pnpm nx run svc-identity:test` y
 `pnpm nx run svc-identity:integration` pasan, incluida la prueba unitaria de T081 en
