@@ -40,6 +40,14 @@ El certificado es local, así que el navegador mostrará un aviso la primera vez
 
 ## Verificación
 
+Todo en un solo comando (con Docker Desktop abierto); el resultado queda en `out/comprobar/resumen.txt`:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\comprobar.ps1             # agrega -Pantalla para Playwright
+```
+
+O paso por paso:
+
 ```powershell
 pnpm nx run-many -t lint typecheck test build
 pnpm nx run svc-identity:integration   # PostgreSQL real con Testcontainers (requiere Docker)
