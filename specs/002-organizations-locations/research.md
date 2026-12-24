@@ -60,8 +60,31 @@ Si el INEC publica otro archivo con el mismo nombre, la huella cambia y el impor
 
 **Procedimiento**: un script (`scripts/geo/import-inec-dpa.ts`) lee el archivo y produce
 `packages/geo/data/ec.json` con la fuente, la URL, la fecha de corte y la huella SHA-256 del archivo leído. Así
-se sabe exactamente de qué versión salió cada dato. Las parroquias no se cargan: el módulo pide solo provincia y
-ciudad.
+se sabe exactamente de qué versión salió cada dato. Las parroquias no se cargan como lista: el módulo pide solo
+provincia y ciudad.
+
+**Cabecera cantonal** (agregado el 2026-12-24): la lista se llama "Ciudad" pero contiene cantones, y quien busca
+"Puyo", "Macas", "Sangolquí" o "Puerto Ayora" no los encontraba, porque son cabeceras de los cantones Pastaza,
+Morona, Rumiñahui y Santa Cruz. El mismo archivo verificado trae la cabecera en la hoja `PARROQUIAS` (columnas
+`DPA_CANTON`, `DPA_PARROQ`, `DPA_DESPAR`): es la parroquia cuyo código `DPA_PARROQ` termina en `50`, por ejemplo
+`160150` PUYO del cantón `1601` PASTAZA. La hoja repite cada parroquia una vez por cada parroquia urbana (la de
+Cuenca aparece 15 veces), así que el import cuenta **códigos distintos**: cada uno de los 222 cantones tiene
+exactamente uno, siempre con el mismo nombre y dentro del propio cantón; si no, se detiene. Los cantones del código
+`90` no tienen ninguna y quedan fuera, como el resto de esa zona. Verificado al leer el archivo: 222 de 222; en 59
+la cabecera tiene otro nombre que el cantón (p. ej. `1316` 24 de Mayo, cabecera Sucre; `2003` Santa Cruz, cabecera
+Puerto Ayora).
+
+- Cada ciudad del catálogo guarda el nombre oficial de su cabecera y un nombre para mostrar, con las mismas reglas
+  que los demás nombres.
+- La búsqueda encuentra por el nombre del cantón o por el de su cabecera, sin distinguir tildes ni mayúsculas. La
+  opción muestra el cantón y, debajo, la cabecera cuando tiene otro nombre. Lo que se guarda es el código del
+  cantón: no cambia ninguna columna de la persona, la empresa ni el establecimiento.
+
+**Reglas del nombre para mostrar**: se pasa de mayúsculas a la forma habitual, sin cambiar letras ni tildes (vienen
+del archivo). "de", "del" e "y" van en minúscula salvo al inicio; los artículos "el", "la", "los" y "las" van con
+mayúscula porque forman parte del nombre ("Villa La Unión", "Puerto El Carmen de Putumayo"), salvo detrás de "de"
+o "del" ("Santo Domingo de los Colorados"). Las listas completas quedan en la instantánea de
+`packages/geo/src/geo.spec.ts` para revisarlas.
 
 **Lectura del archivo** (decidido el 2026-12-24): el import usa **`read-excel-file` 9.3.25** (MIT), solo como
 dependencia de desarrollo en el `package.json` raíz, con su punto de entrada para Node (`read-excel-file/node`). No

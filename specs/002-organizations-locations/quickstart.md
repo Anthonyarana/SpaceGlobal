@@ -70,6 +70,7 @@ Detalles de datos en [data-model.md](./data-model.md) y de operaciones en
 | 19 | Con dos administradoras, A crea una invitación; B retira a A; A abre su enlace con su cuenta | La invitación aparece cancelada; A ve "ya no es válida", sin datos, y no vuelve a pertenecer | Historia 4, esc. 18 y 19 |
 | 20 | Abrir un enlace en una ventana privada, sin sesión; recargar; crear la cuenta | Vuelve a la invitación sin abrir el enlace otra vez. En las herramientas del navegador, el valor está en `sessionStorage` y no en `localStorage` ni en la barra; tras aceptar, ya no está | Historia 4, esc. 21 y 22 |
 | 21 | Abrir un enlace, cerrar sesión antes de aceptar, o abrir un enlace cancelado | El valor desaparece de `sessionStorage` | Historia 4, esc. 22 |
+| 22 | Elegir Pastaza y escribir "puyo"; elegir Pichincha y escribir "sangolqui" | Aparece "Pastaza" con "Puyo" debajo, y "Rumiñahui" con "Sangolquí" debajo; al guardar, "Mi cuenta" muestra el cantón | Historia 1, esc. 15 |
 
 ## Comprobaciones de privacidad
 

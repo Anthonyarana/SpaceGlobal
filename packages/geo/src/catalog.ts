@@ -12,12 +12,32 @@ export interface CatalogSource {
   fileSha256: string;
 }
 
+/**
+ * Ciudad de la lista "Ciudad". En Ecuador es el cantón; se guarda siempre su código. Como muchas personas buscan por el
+ * nombre de la ciudad cabecera (Puyo, Macas, Sangolquí), cada cantón lleva también su cabecera cantonal.
+ */
 export interface City {
   code: string;
   /** Nombre tal como lo publica la fuente. */
   officialName: string;
   /** Nombre para mostrar. */
   name: string;
+  /** Nombre oficial de la cabecera cantonal (en Ecuador, la parroquia cuyo código termina en 50). */
+  seatOfficialName: string;
+  /** Nombre para mostrar de la cabecera. */
+  seatName: string;
+}
+
+/** Texto de una opción de la lista: el cantón y, debajo, su cabecera cuando es distinta. */
+export interface CityLabel {
+  primary: string;
+  secondary?: string;
+}
+
+export function cityLabel(city: City): CityLabel {
+  return normalizeForSearch(city.seatName) === normalizeForSearch(city.name)
+    ? { primary: city.name }
+    : { primary: city.name, secondary: city.seatName };
 }
 
 export interface Division {
@@ -121,6 +141,8 @@ export function parseCountryData(input: unknown): CountryData {
             code: text(cv['code'], `${at}.cities[${j}].code`),
             officialName: text(cv['officialName'], `${at}.cities[${j}].officialName`),
             name: text(cv['name'], `${at}.cities[${j}].name`),
+            seatOfficialName: text(cv['seatOfficialName'], `${at}.cities[${j}].seatOfficialName`),
+            seatName: text(cv['seatName'], `${at}.cities[${j}].seatName`),
           };
         }),
       };
@@ -187,11 +209,16 @@ export class GeoCatalog {
     return this.division(country, division)?.proposedTimeZone;
   }
 
-  /** Opciones cuyo nombre contiene el texto, sin distinguir tildes ni mayúsculas (FR-004). */
-  search<T extends { name: string }>(options: readonly T[], query: string): T[] {
+  /**
+   * Opciones cuyo nombre contiene el texto, sin distinguir tildes ni mayúsculas (FR-004). En las ciudades también se
+   * busca en el nombre de la cabecera: "puyo" encuentra Pastaza.
+   */
+  search<T extends { name: string; seatName?: string }>(options: readonly T[], query: string): T[] {
     const q = normalizeForSearch(query);
     if (q === '') return [...options];
-    return options.filter((o) => normalizeForSearch(o.name).includes(q));
+    return options.filter(
+      (o) => normalizeForSearch(o.name).includes(q) || (o.seatName !== undefined && normalizeForSearch(o.seatName).includes(q)),
+    );
   }
 
   /**

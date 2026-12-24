@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import xx from '../test/fixtures/xx.json' with { type: 'json' };
-import { GeoCatalog, geo, normalizeForSearch, parseCountryData, type CountryData } from './index.js';
+import { cityLabel, GeoCatalog, geo, normalizeForSearch, parseCountryData, type City, type CountryData } from './index.js';
 
 const EC_SHA256 = '0d0ae33a0a0023ed44abcaa6b38a1c173fbda423e368a8f12bedda59d65d8f3a';
 
@@ -55,9 +55,71 @@ describe('catálogo de Ecuador (INEC, CGE 2026)', () => {
     }
   });
 
-  it('nombres para mostrar de provincias y cantones (instantánea revisada a mano)', () => {
-    const names = divisions.map((d) => `${d.code} ${d.name}: ${geo.cities('EC', d.code).map((c) => c.name).join(', ')}`);
+  it('nombres para mostrar de provincias y cantones, con su cabecera (instantánea revisada a mano)', () => {
+    const names = divisions.map(
+      (d) =>
+        `${d.code} ${d.name}: ${geo
+          .cities('EC', d.code)
+          .map((c) => `${c.name} [${c.seatName}]`)
+          .join(', ')}`,
+    );
     expect(names).toMatchSnapshot();
+  });
+});
+
+describe('cabecera cantonal (PARROQUIAS, código terminado en 50)', () => {
+  const cities = geo.divisions('EC').flatMap((d) => geo.cities('EC', d.code));
+  const byName = (division: string, name: string) => geo.cities('EC', division).find((c) => c.name === name);
+
+  it('cada uno de los 222 cantones tiene su cabecera, con nombre oficial y nombre para mostrar', () => {
+    expect(cities).toHaveLength(222);
+    for (const c of cities) {
+      expect(c.seatOfficialName, c.code).not.toBe('');
+      expect(normalizeForSearch(c.seatName), c.code).toBe(normalizeForSearch(c.seatOfficialName));
+    }
+  });
+
+  it('las cabeceras salen del archivo: Puyo, Macas, Sangolquí y Quito', () => {
+    expect(geo.city('EC', '16', '1601')).toMatchObject({ name: 'Pastaza', seatOfficialName: 'PUYO', seatName: 'Puyo' });
+    expect(geo.city('EC', '14', '1401')?.seatName).toBe('Macas');
+    expect(geo.city('EC', '17', '1705')).toMatchObject({ name: 'Rumiñahui', seatName: 'Sangolquí' });
+    expect(geo.city('EC', '17', '1701')?.seatName).toBe('Quito');
+  });
+
+  it('"puyo" encuentra Pastaza', () => {
+    expect(geo.search(geo.cities('EC', '16'), 'puyo').map((c) => c.name)).toEqual(['Pastaza']);
+  });
+
+  it('"macas" encuentra Morona', () => {
+    expect(geo.search(geo.cities('EC', '14'), 'macas').map((c) => c.code)).toEqual(['1401']);
+  });
+
+  it('"sangolqui", sin tilde, encuentra Rumiñahui', () => {
+    expect(geo.search(geo.cities('EC', '17'), 'sangolqui').map((c) => c.name)).toEqual(['Rumiñahui']);
+  });
+
+  it('"puerto ayora" encuentra Santa Cruz', () => {
+    expect(geo.search(geo.cities('EC', '20'), 'puerto ayora').map((c) => c.name)).toEqual(['Santa Cruz']);
+  });
+
+  it('"sucre" en Manabí encuentra Sucre y también 24 de Mayo, cuya cabecera es Sucre', () => {
+    const found = geo.search(geo.cities('EC', '13'), 'sucre').map((c) => c.name);
+    expect(found).toContain('Sucre');
+    expect(found).toContain('24 de Mayo');
+    expect(byName('13', '24 de Mayo')?.seatName).toBe('Sucre');
+  });
+
+  it('"quito" sigue encontrando Quito (y también Puerto Quito, cuyo nombre lo contiene)', () => {
+    expect(geo.search(geo.cities('EC', '17'), 'quito').map((c) => c.code)).toEqual(['1701', '1709']);
+  });
+
+  it('la opción muestra el cantón y, debajo, la cabecera solo si es distinta', () => {
+    expect(cityLabel(geo.city('EC', '16', '1601') as City)).toEqual({ primary: 'Pastaza', secondary: 'Puyo' });
+    expect(cityLabel(geo.city('EC', '17', '1701') as City)).toEqual({
+      primary: 'Distrito Metropolitano de Quito',
+      secondary: 'Quito',
+    });
+    expect(cityLabel(geo.city('EC', '01', '0101') as City)).toEqual({ primary: 'Cuenca' });
   });
 });
 
@@ -140,6 +202,8 @@ describe('país de prueba (FR-002, SC-008; historia 1, esc. 11)', () => {
     expect(first).toBeDefined();
     expect(test.cities('XX', first?.code ?? '').length).toBeGreaterThan(0);
     expect(test.proposedTimeZone('XX', first?.code ?? '')).toBe(first?.proposedTimeZone);
+    // La cabecera también funciona en un país nuevo, sin cambiar el código.
+    expect(test.search(test.cities('XX', 'D1'), 'villa cabecera uno').map((c) => c.code)).toEqual(['D101']);
   });
 
   it('nunca entra en el catálogo de la aplicación', () => {

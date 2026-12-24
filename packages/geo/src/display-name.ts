@@ -2,7 +2,13 @@
 // las letras y las tildes son las del archivo oficial. Sin importaciones, para que el script del INEC lo use directo.
 
 /** Palabras que van en minúscula salvo al inicio del nombre o de un paréntesis. */
-const CONNECTORS = new Set(['de', 'del', 'la', 'las', 'los', 'el', 'y']);
+const CONNECTORS = new Set(['de', 'del', 'y']);
+/**
+ * Artículos: forman parte del nombre y van con mayúscula ("Villa La Unión", "Puerto El Carmen"), salvo detrás de "de"
+ * o "del", donde van en minúscula ("Santo Domingo de los Colorados").
+ */
+const ARTICLES = new Set(['el', 'la', 'los', 'las']);
+const AFTER_DE = new Set(['de', 'del']);
 
 function capitalize(word: string): string {
   return word
@@ -22,7 +28,9 @@ export function toDisplayName(official: string): string {
       const opensGroup = word.startsWith('(');
       const core = opensGroup ? word.slice(1) : word;
       const lower = core.toLocaleLowerCase('es');
-      const text = index > 0 && !opensGroup && CONNECTORS.has(lower) ? lower : capitalize(core);
+      const previous = (words[index - 1] ?? '').toLocaleLowerCase('es');
+      const lowercase = index > 0 && !opensGroup && (CONNECTORS.has(lower) || (ARTICLES.has(lower) && AFTER_DE.has(previous)));
+      const text = lowercase ? lower : capitalize(core);
       return opensGroup ? `(${text}` : text;
     })
     .join(' ');

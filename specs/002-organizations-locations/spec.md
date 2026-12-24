@@ -120,6 +120,9 @@ entrar con una cuenta antigua sin país y comprobar que se le pide antes de cont
     cambiar las constancias anteriores.
 14. **Given** la versión anterior del aviso de privacidad, **When** se consulta después de publicar la nueva,
     **Then** su texto sigue siendo exactamente el que se mostró.
+15. **Given** un visitante que eligió la provincia de Pastaza, **When** escribe "puyo" en la lista de ciudades,
+    **Then** aparece el cantón Pastaza con "Puyo" debajo, porque Puyo es su cabecera; al elegirlo, queda guardado
+    el cantón Pastaza. De la misma forma, "sangolqui" encuentra Rumiñahui y "puerto ayora" encuentra Santa Cruz.
 
 ---
 
@@ -367,7 +370,9 @@ historial guarda ese primer estado con su fecha y motivo.
 - **FR-003**: La segunda lista MUST llevar el nombre que corresponde al país elegido. Para Ecuador, "Provincia".
 - **FR-004**: Cada lista MUST mostrar solo las opciones que pertenecen a la elección anterior, permitir buscar
   escribiendo parte del nombre sin distinguir tildes ni mayúsculas, y vaciarse cuando cambia la elección
-  anterior.
+  anterior. En la lista de ciudades, cada opción es un cantón y MUST poder encontrarse por el nombre del cantón o
+  por el de su cabecera cantonal; la opción muestra el cantón y, debajo, su cabecera cuando tiene otro nombre (por
+  ejemplo, "Pastaza" y debajo "Puyo"). Lo que se guarda es siempre el cantón. Cabecera agregada el 2026-12-24.
 - **FR-005**: El sistema MUST aceptar solo valores de las listas; no se escriben países, provincias ni ciudades
   a mano.
 
@@ -529,7 +534,7 @@ historial guarda ese primer estado con su fecha y motivo.
 
 | Requisitos | Escenarios |
 |---|---|
-| FR-001 a FR-005 | Historia 1: 2 a 7 y 11 |
+| FR-001 a FR-005 | Historia 1: 2 a 7, 11 y 15 |
 | FR-006 a FR-008 | Historia 1: 1, 8, 9 y 10 |
 | FR-009 a FR-016 | Historia 2: 1 a 12, 17 y 18; SC-004 |
 | FR-017 a FR-024 | Historia 4: 1 a 17; casos límite de invitaciones y administradoras |
@@ -569,7 +574,8 @@ El teléfono no se muestra a nadie del equipo. Todo esto se explica en la nueva 
 - **País**: un mercado habilitado. Tiene código, nombre, el nombre de su segunda lista, sus zonas horarias y su
   tipo de identificación fiscal.
 - **División**: provincia, departamento o estado de un país. Tiene su zona horaria propuesta.
-- **Ciudad**: pertenece a una división. En Ecuador, cada cantón.
+- **Ciudad**: pertenece a una división. En Ecuador, cada cantón, con el nombre de su cabecera cantonal para
+  buscarla y mostrarla.
 - **Ubicación de la persona**: país obligatorio, y división y ciudad opcionales, de cada cuenta.
 - **Empresa**: razón social, tipo de contribuyente, identificación fiscal única por país, país, división,
   ciudad, dirección y estado de verificación.
@@ -630,7 +636,10 @@ El teléfono no se muestra a nadie del equipo. Todo esto se explica en la nueva 
 ## Assumptions
 
 - **Divisiones de Ecuador**: se usan las 24 provincias y, como ciudades, los cantones de la división
-  político-administrativa oficial. Aceptado el 2026-12-24.
+  político-administrativa oficial. Aceptado el 2026-12-24. Como la lista se llama "Ciudad" y muchas personas
+  conocen su ciudad por el nombre de la cabecera cantonal (Puyo, Macas, Sangolquí, Puerto Ayora), cada cantón lleva
+  también el nombre de su cabecera, tomado del mismo archivo oficial, y se puede buscar por él. Lo que se guarda
+  sigue siendo el cantón. Agregado el 2026-12-24.
 - **Ubicación de los establecimientos**: "ubicación" significa país, provincia y ciudad, como dice
   `ROADMAP.md`. La geolocalización que menciona RF-O-003 queda pendiente para R3. Aceptado el 2026-12-24.
 - **RUC de persona natural**: se acepta para registrar una empresa, porque muchos propietarios pequeños

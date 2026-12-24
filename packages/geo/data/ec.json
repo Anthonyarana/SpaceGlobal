@@ -25,77 +25,107 @@
         {
           "code": "0101",
           "officialName": "CUENCA",
-          "name": "Cuenca"
+          "name": "Cuenca",
+          "seatOfficialName": "CUENCA",
+          "seatName": "Cuenca"
         },
         {
           "code": "0102",
           "officialName": "GIRÓN",
-          "name": "Girón"
+          "name": "Girón",
+          "seatOfficialName": "GIRÓN",
+          "seatName": "Girón"
         },
         {
           "code": "0103",
           "officialName": "GUALACEO",
-          "name": "Gualaceo"
+          "name": "Gualaceo",
+          "seatOfficialName": "GUALACEO",
+          "seatName": "Gualaceo"
         },
         {
           "code": "0104",
           "officialName": "NABÓN",
-          "name": "Nabón"
+          "name": "Nabón",
+          "seatOfficialName": "NABÓN",
+          "seatName": "Nabón"
         },
         {
           "code": "0105",
           "officialName": "PAUTE",
-          "name": "Paute"
+          "name": "Paute",
+          "seatOfficialName": "PAUTE",
+          "seatName": "Paute"
         },
         {
           "code": "0106",
           "officialName": "PUCARÁ",
-          "name": "Pucará"
+          "name": "Pucará",
+          "seatOfficialName": "PUCARÁ",
+          "seatName": "Pucará"
         },
         {
           "code": "0107",
           "officialName": "SAN FERNANDO",
-          "name": "San Fernando"
+          "name": "San Fernando",
+          "seatOfficialName": "SAN FERNANDO",
+          "seatName": "San Fernando"
         },
         {
           "code": "0108",
           "officialName": "SANTA ISABEL",
-          "name": "Santa Isabel"
+          "name": "Santa Isabel",
+          "seatOfficialName": "SANTA ISABEL",
+          "seatName": "Santa Isabel"
         },
         {
           "code": "0109",
           "officialName": "SÍGSIG",
-          "name": "Sígsig"
+          "name": "Sígsig",
+          "seatOfficialName": "SÍGSIG",
+          "seatName": "Sígsig"
         },
         {
           "code": "0110",
           "officialName": "OÑA",
-          "name": "Oña"
+          "name": "Oña",
+          "seatOfficialName": "SAN FELIPE DE OÑA",
+          "seatName": "San Felipe de Oña"
         },
         {
           "code": "0111",
           "officialName": "CHORDELEG",
-          "name": "Chordeleg"
+          "name": "Chordeleg",
+          "seatOfficialName": "CHORDELEG",
+          "seatName": "Chordeleg"
         },
         {
           "code": "0112",
           "officialName": "EL PAN",
-          "name": "El Pan"
+          "name": "El Pan",
+          "seatOfficialName": "EL PAN",
+          "seatName": "El Pan"
         },
         {
           "code": "0113",
           "officialName": "SEVILLA DE ORO",
-          "name": "Sevilla de Oro"
+          "name": "Sevilla de Oro",
+          "seatOfficialName": "SEVILLA DE ORO",
+          "seatName": "Sevilla de Oro"
         },
         {
           "code": "0114",
           "officialName": "GUACHAPALA",
-          "name": "Guachapala"
+          "name": "Guachapala",
+          "seatOfficialName": "GUACHAPALA",
+          "seatName": "Guachapala"
         },
         {
           "code": "0115",
           "officialName": "CAMILO PONCE ENRÍQUEZ",
-          "name": "Camilo Ponce Enríquez"
+          "name": "Camilo Ponce Enríquez",
+          "seatOfficialName": "CAMILO PONCE ENRÍQUEZ",
+          "seatName": "Camilo Ponce Enríquez"
         }
       ]
     },
@@ -108,37 +138,51 @@
         {
           "code": "0201",
           "officialName": "GUARANDA",
-          "name": "Guaranda"
+          "name": "Guaranda",
+          "seatOfficialName": "GUARANDA",
+          "seatName": "Guaranda"
         },
         {
           "code": "0202",
           "officialName": "CHILLANES",
-          "name": "Chillanes"
+          "name": "Chillanes",
+          "seatOfficialName": "CHILLANES",
+          "seatName": "Chillanes"
         },
         {
           "code": "0203",
           "officialName": "CHIMBO",
-          "name": "Chimbo"
+          "name": "Chimbo",
+          "seatOfficialName": "SAN JOSÉ DE CHIMBO",
+          "seatName": "San José de Chimbo"
         },
         {
           "code": "0204",
           "officialName": "ECHEANDÍA",
-          "name": "Echeandía"
+          "name": "Echeandía",
+          "seatOfficialName": "ECHEANDÍA",
+          "seatName": "Echeandía"
         },
         {
           "code": "0205",
           "officialName": "SAN MIGUEL",
-          "name": "San Miguel"
+          "name": "San Miguel",
+          "seatOfficialName": "SAN MIGUEL",
+          "seatName": "San Miguel"
         },
         {
           "code": "0206",
           "officialName": "CALUMA",
-          "name": "Caluma"
+          "name": "Caluma",
+          "seatOfficialName": "CALUMA",
+          "seatName": "Caluma"
         },
         {
           "code": "0207",
           "officialName": "LAS NAVES",
-          "name": "Las Naves"
+          "name": "Las Naves",
+          "seatOfficialName": "LAS NAVES",
+          "seatName": "Las Naves"
         }
       ]
     },
@@ -151,37 +195,51 @@
         {
           "code": "0301",
           "officialName": "AZOGUES",
-          "name": "Azogues"
+          "name": "Azogues",
+          "seatOfficialName": "AZOGUES",
+          "seatName": "Azogues"
         },
         {
           "code": "0302",
           "officialName": "BIBLIÁN",
-          "name": "Biblián"
+          "name": "Biblián",
+          "seatOfficialName": "BIBLIÁN",
+          "seatName": "Biblián"
         },
         {
           "code": "0303",
           "officialName": "CAÑAR",
-          "name": "Cañar"
+          "name": "Cañar",
+          "seatOfficialName": "CAÑAR",
+          "seatName": "Cañar"
         },
         {
           "code": "0304",
           "officialName": "LA TRONCAL",
-          "name": "La Troncal"
+          "name": "La Troncal",
+          "seatOfficialName": "LA TRONCAL",
+          "seatName": "La Troncal"
         },
         {
           "code": "0305",
           "officialName": "EL TAMBO",
-          "name": "El Tambo"
+          "name": "El Tambo",
+          "seatOfficialName": "EL TAMBO",
+          "seatName": "El Tambo"
         },
         {
           "code": "0306",
           "officialName": "DÉLEG",
-          "name": "Déleg"
+          "name": "Déleg",
+          "seatOfficialName": "DÉLEG",
+          "seatName": "Déleg"
         },
         {
           "code": "0307",
           "officialName": "SUSCAL",
-          "name": "Suscal"
+          "name": "Suscal",
+          "seatOfficialName": "SUSCAL",
+          "seatName": "Suscal"
         }
       ]
     },
@@ -194,32 +252,44 @@
         {
           "code": "0401",
           "officialName": "TULCÁN",
-          "name": "Tulcán"
+          "name": "Tulcán",
+          "seatOfficialName": "TULCÁN",
+          "seatName": "Tulcán"
         },
         {
           "code": "0402",
           "officialName": "BOLÍVAR",
-          "name": "Bolívar"
+          "name": "Bolívar",
+          "seatOfficialName": "BOLÍVAR",
+          "seatName": "Bolívar"
         },
         {
           "code": "0403",
           "officialName": "ESPEJO",
-          "name": "Espejo"
+          "name": "Espejo",
+          "seatOfficialName": "EL ÁNGEL",
+          "seatName": "El Ángel"
         },
         {
           "code": "0404",
           "officialName": "MIRA",
-          "name": "Mira"
+          "name": "Mira",
+          "seatOfficialName": "MIRA",
+          "seatName": "Mira"
         },
         {
           "code": "0405",
           "officialName": "MONTÚFAR",
-          "name": "Montúfar"
+          "name": "Montúfar",
+          "seatOfficialName": "SAN GABRIEL",
+          "seatName": "San Gabriel"
         },
         {
           "code": "0406",
           "officialName": "SAN PEDRO DE HUACA",
-          "name": "San Pedro de Huaca"
+          "name": "San Pedro de Huaca",
+          "seatOfficialName": "HUACA",
+          "seatName": "Huaca"
         }
       ]
     },
@@ -232,37 +302,51 @@
         {
           "code": "0501",
           "officialName": "LATACUNGA",
-          "name": "Latacunga"
+          "name": "Latacunga",
+          "seatOfficialName": "LATACUNGA",
+          "seatName": "Latacunga"
         },
         {
           "code": "0502",
           "officialName": "LA MANÁ",
-          "name": "La Maná"
+          "name": "La Maná",
+          "seatOfficialName": "LA MANÁ",
+          "seatName": "La Maná"
         },
         {
           "code": "0503",
           "officialName": "PANGUA",
-          "name": "Pangua"
+          "name": "Pangua",
+          "seatOfficialName": "EL CORAZÓN",
+          "seatName": "El Corazón"
         },
         {
           "code": "0504",
           "officialName": "PUJILÍ",
-          "name": "Pujilí"
+          "name": "Pujilí",
+          "seatOfficialName": "PUJILÍ",
+          "seatName": "Pujilí"
         },
         {
           "code": "0505",
           "officialName": "SALCEDO",
-          "name": "Salcedo"
+          "name": "Salcedo",
+          "seatOfficialName": "SAN MIGUEL",
+          "seatName": "San Miguel"
         },
         {
           "code": "0506",
           "officialName": "SAQUISILÍ",
-          "name": "Saquisilí"
+          "name": "Saquisilí",
+          "seatOfficialName": "SAQUISILÍ",
+          "seatName": "Saquisilí"
         },
         {
           "code": "0507",
           "officialName": "SIGCHOS",
-          "name": "Sigchos"
+          "name": "Sigchos",
+          "seatOfficialName": "SIGCHOS",
+          "seatName": "Sigchos"
         }
       ]
     },
@@ -275,52 +359,72 @@
         {
           "code": "0601",
           "officialName": "RIOBAMBA",
-          "name": "Riobamba"
+          "name": "Riobamba",
+          "seatOfficialName": "RIOBAMBA",
+          "seatName": "Riobamba"
         },
         {
           "code": "0602",
           "officialName": "ALAUSÍ",
-          "name": "Alausí"
+          "name": "Alausí",
+          "seatOfficialName": "ALAUSÍ",
+          "seatName": "Alausí"
         },
         {
           "code": "0603",
           "officialName": "COLTA",
-          "name": "Colta"
+          "name": "Colta",
+          "seatOfficialName": "VILLA LA UNIÓN",
+          "seatName": "Villa La Unión"
         },
         {
           "code": "0604",
           "officialName": "CHAMBO",
-          "name": "Chambo"
+          "name": "Chambo",
+          "seatOfficialName": "CHAMBO",
+          "seatName": "Chambo"
         },
         {
           "code": "0605",
           "officialName": "CHUNCHI",
-          "name": "Chunchi"
+          "name": "Chunchi",
+          "seatOfficialName": "CHUNCHI",
+          "seatName": "Chunchi"
         },
         {
           "code": "0606",
           "officialName": "GUAMOTE",
-          "name": "Guamote"
+          "name": "Guamote",
+          "seatOfficialName": "GUAMOTE",
+          "seatName": "Guamote"
         },
         {
           "code": "0607",
           "officialName": "GUANO",
-          "name": "Guano"
+          "name": "Guano",
+          "seatOfficialName": "GUANO",
+          "seatName": "Guano"
         },
         {
           "code": "0608",
           "officialName": "PALLATANGA",
-          "name": "Pallatanga"
+          "name": "Pallatanga",
+          "seatOfficialName": "PALLATANGA",
+          "seatName": "Pallatanga"
         },
         {
           "code": "0609",
           "officialName": "PENIPE",
-          "name": "Penipe"
+          "name": "Penipe",
+          "seatOfficialName": "PENIPE",
+          "seatName": "Penipe"
         },
         {
           "code": "0610",
           "officialName": "CUMANDÁ",
-          "name": "Cumandá"
+          "name": "Cumandá",
+          "seatOfficialName": "CUMANDÁ",
+          "seatName": "Cumandá"
         }
       ]
     },
@@ -333,72 +437,100 @@
         {
           "code": "0701",
           "officialName": "MACHALA",
-          "name": "Machala"
+          "name": "Machala",
+          "seatOfficialName": "MACHALA",
+          "seatName": "Machala"
         },
         {
           "code": "0702",
           "officialName": "ARENILLAS",
-          "name": "Arenillas"
+          "name": "Arenillas",
+          "seatOfficialName": "ARENILLAS",
+          "seatName": "Arenillas"
         },
         {
           "code": "0703",
           "officialName": "ATAHUALPA",
-          "name": "Atahualpa"
+          "name": "Atahualpa",
+          "seatOfficialName": "PACCHA",
+          "seatName": "Paccha"
         },
         {
           "code": "0704",
           "officialName": "BALSAS",
-          "name": "Balsas"
+          "name": "Balsas",
+          "seatOfficialName": "BALSAS",
+          "seatName": "Balsas"
         },
         {
           "code": "0705",
           "officialName": "CHILLA",
-          "name": "Chilla"
+          "name": "Chilla",
+          "seatOfficialName": "CHILLA",
+          "seatName": "Chilla"
         },
         {
           "code": "0706",
           "officialName": "EL GUABO",
-          "name": "El Guabo"
+          "name": "El Guabo",
+          "seatOfficialName": "EL GUABO",
+          "seatName": "El Guabo"
         },
         {
           "code": "0707",
           "officialName": "HUAQUILLAS",
-          "name": "Huaquillas"
+          "name": "Huaquillas",
+          "seatOfficialName": "HUAQUILLAS",
+          "seatName": "Huaquillas"
         },
         {
           "code": "0708",
           "officialName": "MARCABELÍ",
-          "name": "Marcabelí"
+          "name": "Marcabelí",
+          "seatOfficialName": "MARCABELÍ",
+          "seatName": "Marcabelí"
         },
         {
           "code": "0709",
           "officialName": "PASAJE",
-          "name": "Pasaje"
+          "name": "Pasaje",
+          "seatOfficialName": "PASAJE",
+          "seatName": "Pasaje"
         },
         {
           "code": "0710",
           "officialName": "PIÑAS",
-          "name": "Piñas"
+          "name": "Piñas",
+          "seatOfficialName": "PIÑAS",
+          "seatName": "Piñas"
         },
         {
           "code": "0711",
           "officialName": "PORTOVELO",
-          "name": "Portovelo"
+          "name": "Portovelo",
+          "seatOfficialName": "PORTOVELO",
+          "seatName": "Portovelo"
         },
         {
           "code": "0712",
           "officialName": "SANTA ROSA",
-          "name": "Santa Rosa"
+          "name": "Santa Rosa",
+          "seatOfficialName": "SANTA ROSA",
+          "seatName": "Santa Rosa"
         },
         {
           "code": "0713",
           "officialName": "ZARUMA",
-          "name": "Zaruma"
+          "name": "Zaruma",
+          "seatOfficialName": "ZARUMA",
+          "seatName": "Zaruma"
         },
         {
           "code": "0714",
           "officialName": "LAS LAJAS",
-          "name": "Las Lajas"
+          "name": "Las Lajas",
+          "seatOfficialName": "LA VICTORIA",
+          "seatName": "La Victoria"
         }
       ]
     },
@@ -411,37 +543,51 @@
         {
           "code": "0801",
           "officialName": "ESMERALDAS",
-          "name": "Esmeraldas"
+          "name": "Esmeraldas",
+          "seatOfficialName": "ESMERALDAS",
+          "seatName": "Esmeraldas"
         },
         {
           "code": "0802",
           "officialName": "ELOY ALFARO",
-          "name": "Eloy Alfaro"
+          "name": "Eloy Alfaro",
+          "seatOfficialName": "VALDEZ",
+          "seatName": "Valdez"
         },
         {
           "code": "0803",
           "officialName": "MUISNE",
-          "name": "Muisne"
+          "name": "Muisne",
+          "seatOfficialName": "MUISNE",
+          "seatName": "Muisne"
         },
         {
           "code": "0804",
           "officialName": "QUININDÉ",
-          "name": "Quinindé"
+          "name": "Quinindé",
+          "seatOfficialName": "ROSA ZÁRATE",
+          "seatName": "Rosa Zárate"
         },
         {
           "code": "0805",
           "officialName": "SAN LORENZO",
-          "name": "San Lorenzo"
+          "name": "San Lorenzo",
+          "seatOfficialName": "SAN LORENZO",
+          "seatName": "San Lorenzo"
         },
         {
           "code": "0806",
           "officialName": "ATACAMES",
-          "name": "Atacames"
+          "name": "Atacames",
+          "seatOfficialName": "ATACAMES",
+          "seatName": "Atacames"
         },
         {
           "code": "0807",
           "officialName": "RIOVERDE",
-          "name": "Rioverde"
+          "name": "Rioverde",
+          "seatOfficialName": "RIOVERDE",
+          "seatName": "Rioverde"
         }
       ]
     },
@@ -454,127 +600,177 @@
         {
           "code": "0901",
           "officialName": "GUAYAQUIL",
-          "name": "Guayaquil"
+          "name": "Guayaquil",
+          "seatOfficialName": "GUAYAQUIL",
+          "seatName": "Guayaquil"
         },
         {
           "code": "0902",
           "officialName": "ALFREDO BAQUERIZO MORENO (JUJÁN)",
-          "name": "Alfredo Baquerizo Moreno (Juján)"
+          "name": "Alfredo Baquerizo Moreno (Juján)",
+          "seatOfficialName": "ALFREDO BAQUERIZO MORENO (JUJÁN)",
+          "seatName": "Alfredo Baquerizo Moreno (Juján)"
         },
         {
           "code": "0903",
           "officialName": "BALAO",
-          "name": "Balao"
+          "name": "Balao",
+          "seatOfficialName": "BALAO",
+          "seatName": "Balao"
         },
         {
           "code": "0904",
           "officialName": "BALZAR",
-          "name": "Balzar"
+          "name": "Balzar",
+          "seatOfficialName": "BALZAR",
+          "seatName": "Balzar"
         },
         {
           "code": "0905",
           "officialName": "COLIMES",
-          "name": "Colimes"
+          "name": "Colimes",
+          "seatOfficialName": "COLIMES",
+          "seatName": "Colimes"
         },
         {
           "code": "0906",
           "officialName": "DAULE",
-          "name": "Daule"
+          "name": "Daule",
+          "seatOfficialName": "DAULE",
+          "seatName": "Daule"
         },
         {
           "code": "0907",
           "officialName": "DURÁN",
-          "name": "Durán"
+          "name": "Durán",
+          "seatOfficialName": "ELOY ALFARO",
+          "seatName": "Eloy Alfaro"
         },
         {
           "code": "0908",
           "officialName": "EL EMPALME",
-          "name": "El Empalme"
+          "name": "El Empalme",
+          "seatOfficialName": "VELASCO IBARRA",
+          "seatName": "Velasco Ibarra"
         },
         {
           "code": "0909",
           "officialName": "EL TRIUNFO",
-          "name": "El Triunfo"
+          "name": "El Triunfo",
+          "seatOfficialName": "EL TRIUNFO",
+          "seatName": "El Triunfo"
         },
         {
           "code": "0910",
           "officialName": "MILAGRO",
-          "name": "Milagro"
+          "name": "Milagro",
+          "seatOfficialName": "MILAGRO",
+          "seatName": "Milagro"
         },
         {
           "code": "0911",
           "officialName": "NARANJAL",
-          "name": "Naranjal"
+          "name": "Naranjal",
+          "seatOfficialName": "NARANJAL",
+          "seatName": "Naranjal"
         },
         {
           "code": "0912",
           "officialName": "NARANJITO",
-          "name": "Naranjito"
+          "name": "Naranjito",
+          "seatOfficialName": "NARANJITO",
+          "seatName": "Naranjito"
         },
         {
           "code": "0913",
           "officialName": "PALESTINA",
-          "name": "Palestina"
+          "name": "Palestina",
+          "seatOfficialName": "PALESTINA",
+          "seatName": "Palestina"
         },
         {
           "code": "0914",
           "officialName": "PEDRO CARBO",
-          "name": "Pedro Carbo"
+          "name": "Pedro Carbo",
+          "seatOfficialName": "PEDRO CARBO",
+          "seatName": "Pedro Carbo"
         },
         {
           "code": "0916",
           "officialName": "SAMBORONDÓN",
-          "name": "Samborondón"
+          "name": "Samborondón",
+          "seatOfficialName": "SAMBORONDÓN",
+          "seatName": "Samborondón"
         },
         {
           "code": "0918",
           "officialName": "SANTA LUCÍA",
-          "name": "Santa Lucía"
+          "name": "Santa Lucía",
+          "seatOfficialName": "SANTA LUCÍA",
+          "seatName": "Santa Lucía"
         },
         {
           "code": "0919",
           "officialName": "SALITRE",
-          "name": "Salitre"
+          "name": "Salitre",
+          "seatOfficialName": "EL SALITRE",
+          "seatName": "El Salitre"
         },
         {
           "code": "0920",
           "officialName": "SAN JACINTO DE YAGUACHI",
-          "name": "San Jacinto de Yaguachi"
+          "name": "San Jacinto de Yaguachi",
+          "seatOfficialName": "SAN JACINTO DE YAGUACHI",
+          "seatName": "San Jacinto de Yaguachi"
         },
         {
           "code": "0921",
           "officialName": "PLAYAS",
-          "name": "Playas"
+          "name": "Playas",
+          "seatOfficialName": "GENERAL VILLAMIL",
+          "seatName": "General Villamil"
         },
         {
           "code": "0922",
           "officialName": "SIMÓN BOLÍVAR",
-          "name": "Simón Bolívar"
+          "name": "Simón Bolívar",
+          "seatOfficialName": "SIMÓN BOLÍVAR",
+          "seatName": "Simón Bolívar"
         },
         {
           "code": "0923",
           "officialName": "CORONEL MARCELINO MARIDUEÑA",
-          "name": "Coronel Marcelino Maridueña"
+          "name": "Coronel Marcelino Maridueña",
+          "seatOfficialName": "CORONEL MARCELINO MARIDUEÑA",
+          "seatName": "Coronel Marcelino Maridueña"
         },
         {
           "code": "0924",
           "officialName": "LOMAS DE SARGENTILLO",
-          "name": "Lomas de Sargentillo"
+          "name": "Lomas de Sargentillo",
+          "seatOfficialName": "LOMAS DE SARGENTILLO",
+          "seatName": "Lomas de Sargentillo"
         },
         {
           "code": "0925",
           "officialName": "NOBOL",
-          "name": "Nobol"
+          "name": "Nobol",
+          "seatOfficialName": "NARCISA DE JESÚS",
+          "seatName": "Narcisa de Jesús"
         },
         {
           "code": "0927",
           "officialName": "GENERAL ANTONIO ELIZALDE",
-          "name": "General Antonio Elizalde"
+          "name": "General Antonio Elizalde",
+          "seatOfficialName": "GENERAL ANTONIO ELIZALDE",
+          "seatName": "General Antonio Elizalde"
         },
         {
           "code": "0928",
           "officialName": "ISIDRO AYORA",
-          "name": "Isidro Ayora"
+          "name": "Isidro Ayora",
+          "seatOfficialName": "ISIDRO AYORA",
+          "seatName": "Isidro Ayora"
         }
       ]
     },
@@ -587,32 +783,44 @@
         {
           "code": "1001",
           "officialName": "IBARRA",
-          "name": "Ibarra"
+          "name": "Ibarra",
+          "seatOfficialName": "SAN MIGUEL DE IBARRA",
+          "seatName": "San Miguel de Ibarra"
         },
         {
           "code": "1002",
           "officialName": "ANTONIO ANTE",
-          "name": "Antonio Ante"
+          "name": "Antonio Ante",
+          "seatOfficialName": "ATUNTAQUI",
+          "seatName": "Atuntaqui"
         },
         {
           "code": "1003",
           "officialName": "COTACACHI",
-          "name": "Cotacachi"
+          "name": "Cotacachi",
+          "seatOfficialName": "COTACACHI",
+          "seatName": "Cotacachi"
         },
         {
           "code": "1004",
           "officialName": "OTAVALO",
-          "name": "Otavalo"
+          "name": "Otavalo",
+          "seatOfficialName": "OTAVALO",
+          "seatName": "Otavalo"
         },
         {
           "code": "1005",
           "officialName": "PIMAMPIRO",
-          "name": "Pimampiro"
+          "name": "Pimampiro",
+          "seatOfficialName": "PIMAMPIRO",
+          "seatName": "Pimampiro"
         },
         {
           "code": "1006",
           "officialName": "SAN MIGUEL DE URCUQUÍ",
-          "name": "San Miguel de Urcuquí"
+          "name": "San Miguel de Urcuquí",
+          "seatOfficialName": "URCUQUÍ",
+          "seatName": "Urcuquí"
         }
       ]
     },
@@ -625,82 +833,114 @@
         {
           "code": "1101",
           "officialName": "LOJA",
-          "name": "Loja"
+          "name": "Loja",
+          "seatOfficialName": "LOJA",
+          "seatName": "Loja"
         },
         {
           "code": "1102",
           "officialName": "CALVAS",
-          "name": "Calvas"
+          "name": "Calvas",
+          "seatOfficialName": "CARIAMANGA",
+          "seatName": "Cariamanga"
         },
         {
           "code": "1103",
           "officialName": "CATAMAYO",
-          "name": "Catamayo"
+          "name": "Catamayo",
+          "seatOfficialName": "CATAMAYO",
+          "seatName": "Catamayo"
         },
         {
           "code": "1104",
           "officialName": "CELICA",
-          "name": "Celica"
+          "name": "Celica",
+          "seatOfficialName": "CELICA",
+          "seatName": "Celica"
         },
         {
           "code": "1105",
           "officialName": "CHAGUARPAMBA",
-          "name": "Chaguarpamba"
+          "name": "Chaguarpamba",
+          "seatOfficialName": "CHAGUARPAMBA",
+          "seatName": "Chaguarpamba"
         },
         {
           "code": "1106",
           "officialName": "ESPÍNDOLA",
-          "name": "Espíndola"
+          "name": "Espíndola",
+          "seatOfficialName": "AMALUZA",
+          "seatName": "Amaluza"
         },
         {
           "code": "1107",
           "officialName": "GONZANAMÁ",
-          "name": "Gonzanamá"
+          "name": "Gonzanamá",
+          "seatOfficialName": "GONZANAMÁ",
+          "seatName": "Gonzanamá"
         },
         {
           "code": "1108",
           "officialName": "MACARÁ",
-          "name": "Macará"
+          "name": "Macará",
+          "seatOfficialName": "MACARÁ",
+          "seatName": "Macará"
         },
         {
           "code": "1109",
           "officialName": "PALTAS",
-          "name": "Paltas"
+          "name": "Paltas",
+          "seatOfficialName": "CATACOCHA",
+          "seatName": "Catacocha"
         },
         {
           "code": "1110",
           "officialName": "PUYANGO",
-          "name": "Puyango"
+          "name": "Puyango",
+          "seatOfficialName": "ALAMOR",
+          "seatName": "Alamor"
         },
         {
           "code": "1111",
           "officialName": "SARAGURO",
-          "name": "Saraguro"
+          "name": "Saraguro",
+          "seatOfficialName": "SARAGURO",
+          "seatName": "Saraguro"
         },
         {
           "code": "1112",
           "officialName": "SOZORANGA",
-          "name": "Sozoranga"
+          "name": "Sozoranga",
+          "seatOfficialName": "SOZORANGA",
+          "seatName": "Sozoranga"
         },
         {
           "code": "1113",
           "officialName": "ZAPOTILLO",
-          "name": "Zapotillo"
+          "name": "Zapotillo",
+          "seatOfficialName": "ZAPOTILLO",
+          "seatName": "Zapotillo"
         },
         {
           "code": "1114",
           "officialName": "PINDAL",
-          "name": "Pindal"
+          "name": "Pindal",
+          "seatOfficialName": "PINDAL",
+          "seatName": "Pindal"
         },
         {
           "code": "1115",
           "officialName": "QUILANGA",
-          "name": "Quilanga"
+          "name": "Quilanga",
+          "seatOfficialName": "QUILANGA",
+          "seatName": "Quilanga"
         },
         {
           "code": "1116",
           "officialName": "OLMEDO",
-          "name": "Olmedo"
+          "name": "Olmedo",
+          "seatOfficialName": "OLMEDO",
+          "seatName": "Olmedo"
         }
       ]
     },
@@ -713,67 +953,93 @@
         {
           "code": "1201",
           "officialName": "BABAHOYO",
-          "name": "Babahoyo"
+          "name": "Babahoyo",
+          "seatOfficialName": "BABAHOYO",
+          "seatName": "Babahoyo"
         },
         {
           "code": "1202",
           "officialName": "BABA",
-          "name": "Baba"
+          "name": "Baba",
+          "seatOfficialName": "BABA",
+          "seatName": "Baba"
         },
         {
           "code": "1203",
           "officialName": "MONTALVO",
-          "name": "Montalvo"
+          "name": "Montalvo",
+          "seatOfficialName": "MONTALVO",
+          "seatName": "Montalvo"
         },
         {
           "code": "1204",
           "officialName": "PUEBLOVIEJO",
-          "name": "Puebloviejo"
+          "name": "Puebloviejo",
+          "seatOfficialName": "PUEBLOVIEJO",
+          "seatName": "Puebloviejo"
         },
         {
           "code": "1205",
           "officialName": "QUEVEDO",
-          "name": "Quevedo"
+          "name": "Quevedo",
+          "seatOfficialName": "QUEVEDO",
+          "seatName": "Quevedo"
         },
         {
           "code": "1206",
           "officialName": "URDANETA",
-          "name": "Urdaneta"
+          "name": "Urdaneta",
+          "seatOfficialName": "CATARAMA",
+          "seatName": "Catarama"
         },
         {
           "code": "1207",
           "officialName": "VENTANAS",
-          "name": "Ventanas"
+          "name": "Ventanas",
+          "seatOfficialName": "VENTANAS",
+          "seatName": "Ventanas"
         },
         {
           "code": "1208",
           "officialName": "VINCES",
-          "name": "Vinces"
+          "name": "Vinces",
+          "seatOfficialName": "VINCES",
+          "seatName": "Vinces"
         },
         {
           "code": "1209",
           "officialName": "PALENQUE",
-          "name": "Palenque"
+          "name": "Palenque",
+          "seatOfficialName": "PALENQUE",
+          "seatName": "Palenque"
         },
         {
           "code": "1210",
           "officialName": "BUENA FE",
-          "name": "Buena Fe"
+          "name": "Buena Fe",
+          "seatOfficialName": "SAN JACINTO DE BUENA FE",
+          "seatName": "San Jacinto de Buena Fe"
         },
         {
           "code": "1211",
           "officialName": "VALENCIA",
-          "name": "Valencia"
+          "name": "Valencia",
+          "seatOfficialName": "VALENCIA",
+          "seatName": "Valencia"
         },
         {
           "code": "1212",
           "officialName": "MOCACHE",
-          "name": "Mocache"
+          "name": "Mocache",
+          "seatOfficialName": "MOCACHE",
+          "seatName": "Mocache"
         },
         {
           "code": "1213",
           "officialName": "QUINSALOMA",
-          "name": "Quinsaloma"
+          "name": "Quinsaloma",
+          "seatOfficialName": "QUINSALOMA",
+          "seatName": "Quinsaloma"
         }
       ]
     },
@@ -786,112 +1052,156 @@
         {
           "code": "1301",
           "officialName": "PORTOVIEJO",
-          "name": "Portoviejo"
+          "name": "Portoviejo",
+          "seatOfficialName": "PORTOVIEJO",
+          "seatName": "Portoviejo"
         },
         {
           "code": "1302",
           "officialName": "BOLÍVAR",
-          "name": "Bolívar"
+          "name": "Bolívar",
+          "seatOfficialName": "CALCETA",
+          "seatName": "Calceta"
         },
         {
           "code": "1303",
           "officialName": "CHONE",
-          "name": "Chone"
+          "name": "Chone",
+          "seatOfficialName": "CHONE",
+          "seatName": "Chone"
         },
         {
           "code": "1304",
           "officialName": "EL CARMEN",
-          "name": "El Carmen"
+          "name": "El Carmen",
+          "seatOfficialName": "EL CARMEN",
+          "seatName": "El Carmen"
         },
         {
           "code": "1305",
           "officialName": "FLAVIO ALFARO",
-          "name": "Flavio Alfaro"
+          "name": "Flavio Alfaro",
+          "seatOfficialName": "FLAVIO ALFARO",
+          "seatName": "Flavio Alfaro"
         },
         {
           "code": "1306",
           "officialName": "JIPIJAPA",
-          "name": "Jipijapa"
+          "name": "Jipijapa",
+          "seatOfficialName": "JIPIJAPA",
+          "seatName": "Jipijapa"
         },
         {
           "code": "1307",
           "officialName": "JUNÍN",
-          "name": "Junín"
+          "name": "Junín",
+          "seatOfficialName": "JUNÍN",
+          "seatName": "Junín"
         },
         {
           "code": "1308",
           "officialName": "MANTA",
-          "name": "Manta"
+          "name": "Manta",
+          "seatOfficialName": "MANTA",
+          "seatName": "Manta"
         },
         {
           "code": "1309",
           "officialName": "MONTECRISTI",
-          "name": "Montecristi"
+          "name": "Montecristi",
+          "seatOfficialName": "MONTECRISTI",
+          "seatName": "Montecristi"
         },
         {
           "code": "1310",
           "officialName": "PAJÁN",
-          "name": "Paján"
+          "name": "Paján",
+          "seatOfficialName": "PAJÁN",
+          "seatName": "Paján"
         },
         {
           "code": "1311",
           "officialName": "PICHINCHA",
-          "name": "Pichincha"
+          "name": "Pichincha",
+          "seatOfficialName": "PICHINCHA",
+          "seatName": "Pichincha"
         },
         {
           "code": "1312",
           "officialName": "ROCAFUERTE",
-          "name": "Rocafuerte"
+          "name": "Rocafuerte",
+          "seatOfficialName": "ROCAFUERTE",
+          "seatName": "Rocafuerte"
         },
         {
           "code": "1313",
           "officialName": "SANTA ANA",
-          "name": "Santa Ana"
+          "name": "Santa Ana",
+          "seatOfficialName": "SANTA ANA DE VUELTA LARGA",
+          "seatName": "Santa Ana de Vuelta Larga"
         },
         {
           "code": "1314",
           "officialName": "SUCRE",
-          "name": "Sucre"
+          "name": "Sucre",
+          "seatOfficialName": "BAHÍA DE CARÁQUEZ",
+          "seatName": "Bahía de Caráquez"
         },
         {
           "code": "1315",
           "officialName": "TOSAGUA",
-          "name": "Tosagua"
+          "name": "Tosagua",
+          "seatOfficialName": "TOSAGUA",
+          "seatName": "Tosagua"
         },
         {
           "code": "1316",
           "officialName": "24 DE MAYO",
-          "name": "24 de Mayo"
+          "name": "24 de Mayo",
+          "seatOfficialName": "SUCRE",
+          "seatName": "Sucre"
         },
         {
           "code": "1317",
           "officialName": "PEDERNALES",
-          "name": "Pedernales"
+          "name": "Pedernales",
+          "seatOfficialName": "PEDERNALES",
+          "seatName": "Pedernales"
         },
         {
           "code": "1318",
           "officialName": "OLMEDO",
-          "name": "Olmedo"
+          "name": "Olmedo",
+          "seatOfficialName": "OLMEDO",
+          "seatName": "Olmedo"
         },
         {
           "code": "1319",
           "officialName": "PUERTO LÓPEZ",
-          "name": "Puerto López"
+          "name": "Puerto López",
+          "seatOfficialName": "PUERTO LÓPEZ",
+          "seatName": "Puerto López"
         },
         {
           "code": "1320",
           "officialName": "JAMA",
-          "name": "Jama"
+          "name": "Jama",
+          "seatOfficialName": "JAMA",
+          "seatName": "Jama"
         },
         {
           "code": "1321",
           "officialName": "JARAMIJÓ",
-          "name": "Jaramijó"
+          "name": "Jaramijó",
+          "seatOfficialName": "JARAMIJÓ",
+          "seatName": "Jaramijó"
         },
         {
           "code": "1322",
           "officialName": "SAN VICENTE",
-          "name": "San Vicente"
+          "name": "San Vicente",
+          "seatOfficialName": "SAN VICENTE",
+          "seatName": "San Vicente"
         }
       ]
     },
@@ -904,67 +1214,93 @@
         {
           "code": "1401",
           "officialName": "MORONA",
-          "name": "Morona"
+          "name": "Morona",
+          "seatOfficialName": "MACAS",
+          "seatName": "Macas"
         },
         {
           "code": "1402",
           "officialName": "GUALAQUIZA",
-          "name": "Gualaquiza"
+          "name": "Gualaquiza",
+          "seatOfficialName": "GUALAQUIZA",
+          "seatName": "Gualaquiza"
         },
         {
           "code": "1403",
           "officialName": "LIMÓN INDANZA",
-          "name": "Limón Indanza"
+          "name": "Limón Indanza",
+          "seatOfficialName": "GENERAL LEONIDAS PLAZA GUTIÉRREZ",
+          "seatName": "General Leonidas Plaza Gutiérrez"
         },
         {
           "code": "1404",
           "officialName": "PALORA",
-          "name": "Palora"
+          "name": "Palora",
+          "seatOfficialName": "PALORA",
+          "seatName": "Palora"
         },
         {
           "code": "1405",
           "officialName": "SANTIAGO",
-          "name": "Santiago"
+          "name": "Santiago",
+          "seatOfficialName": "SANTIAGO DE MÉNDEZ",
+          "seatName": "Santiago de Méndez"
         },
         {
           "code": "1406",
           "officialName": "SUCÚA",
-          "name": "Sucúa"
+          "name": "Sucúa",
+          "seatOfficialName": "SUCÚA",
+          "seatName": "Sucúa"
         },
         {
           "code": "1407",
           "officialName": "HUAMBOYA",
-          "name": "Huamboya"
+          "name": "Huamboya",
+          "seatOfficialName": "HUAMBOYA",
+          "seatName": "Huamboya"
         },
         {
           "code": "1408",
           "officialName": "SAN JUAN BOSCO",
-          "name": "San Juan Bosco"
+          "name": "San Juan Bosco",
+          "seatOfficialName": "SAN JUAN BOSCO",
+          "seatName": "San Juan Bosco"
         },
         {
           "code": "1409",
           "officialName": "TAISHA",
-          "name": "Taisha"
+          "name": "Taisha",
+          "seatOfficialName": "TAISHA",
+          "seatName": "Taisha"
         },
         {
           "code": "1410",
           "officialName": "LOGROÑO",
-          "name": "Logroño"
+          "name": "Logroño",
+          "seatOfficialName": "LOGROÑO",
+          "seatName": "Logroño"
         },
         {
           "code": "1411",
           "officialName": "PABLO SEXTO",
-          "name": "Pablo Sexto"
+          "name": "Pablo Sexto",
+          "seatOfficialName": "PABLO SEXTO",
+          "seatName": "Pablo Sexto"
         },
         {
           "code": "1412",
           "officialName": "TIWINTZA",
-          "name": "Tiwintza"
+          "name": "Tiwintza",
+          "seatOfficialName": "SANTIAGO",
+          "seatName": "Santiago"
         },
         {
           "code": "1413",
           "officialName": "SEVILLA DON BOSCO",
-          "name": "Sevilla Don Bosco"
+          "name": "Sevilla Don Bosco",
+          "seatOfficialName": "SEVILLA DON BOSCO",
+          "seatName": "Sevilla Don Bosco"
         }
       ]
     },
@@ -977,27 +1313,37 @@
         {
           "code": "1501",
           "officialName": "TENA",
-          "name": "Tena"
+          "name": "Tena",
+          "seatOfficialName": "TENA",
+          "seatName": "Tena"
         },
         {
           "code": "1503",
           "officialName": "ARCHIDONA",
-          "name": "Archidona"
+          "name": "Archidona",
+          "seatOfficialName": "ARCHIDONA",
+          "seatName": "Archidona"
         },
         {
           "code": "1504",
           "officialName": "EL CHACO",
-          "name": "El Chaco"
+          "name": "El Chaco",
+          "seatOfficialName": "EL CHACO",
+          "seatName": "El Chaco"
         },
         {
           "code": "1507",
           "officialName": "QUIJOS",
-          "name": "Quijos"
+          "name": "Quijos",
+          "seatOfficialName": "BAEZA",
+          "seatName": "Baeza"
         },
         {
           "code": "1509",
           "officialName": "CARLOS JULIO AROSEMENA TOLA",
-          "name": "Carlos Julio Arosemena Tola"
+          "name": "Carlos Julio Arosemena Tola",
+          "seatOfficialName": "CARLOS JULIO AROSEMENA TOLA",
+          "seatName": "Carlos Julio Arosemena Tola"
         }
       ]
     },
@@ -1010,22 +1356,30 @@
         {
           "code": "1601",
           "officialName": "PASTAZA",
-          "name": "Pastaza"
+          "name": "Pastaza",
+          "seatOfficialName": "PUYO",
+          "seatName": "Puyo"
         },
         {
           "code": "1602",
           "officialName": "MERA",
-          "name": "Mera"
+          "name": "Mera",
+          "seatOfficialName": "MERA",
+          "seatName": "Mera"
         },
         {
           "code": "1603",
           "officialName": "SANTA CLARA",
-          "name": "Santa Clara"
+          "name": "Santa Clara",
+          "seatOfficialName": "SANTA CLARA",
+          "seatName": "Santa Clara"
         },
         {
           "code": "1604",
           "officialName": "ARAJUNO",
-          "name": "Arajuno"
+          "name": "Arajuno",
+          "seatOfficialName": "ARAJUNO",
+          "seatName": "Arajuno"
         }
       ]
     },
@@ -1038,42 +1392,58 @@
         {
           "code": "1701",
           "officialName": "DISTRITO METROPOLITANO DE QUITO",
-          "name": "Distrito Metropolitano de Quito"
+          "name": "Distrito Metropolitano de Quito",
+          "seatOfficialName": "QUITO",
+          "seatName": "Quito"
         },
         {
           "code": "1702",
           "officialName": "CAYAMBE",
-          "name": "Cayambe"
+          "name": "Cayambe",
+          "seatOfficialName": "CAYAMBE",
+          "seatName": "Cayambe"
         },
         {
           "code": "1703",
           "officialName": "MEJÍA",
-          "name": "Mejía"
+          "name": "Mejía",
+          "seatOfficialName": "MACHACHI",
+          "seatName": "Machachi"
         },
         {
           "code": "1704",
           "officialName": "PEDRO MONCAYO",
-          "name": "Pedro Moncayo"
+          "name": "Pedro Moncayo",
+          "seatOfficialName": "TABACUNDO",
+          "seatName": "Tabacundo"
         },
         {
           "code": "1705",
           "officialName": "RUMIÑAHUI",
-          "name": "Rumiñahui"
+          "name": "Rumiñahui",
+          "seatOfficialName": "SANGOLQUÍ",
+          "seatName": "Sangolquí"
         },
         {
           "code": "1707",
           "officialName": "SAN MIGUEL DE LOS BANCOS",
-          "name": "San Miguel de los Bancos"
+          "name": "San Miguel de los Bancos",
+          "seatOfficialName": "SAN MIGUEL DE LOS BANCOS",
+          "seatName": "San Miguel de los Bancos"
         },
         {
           "code": "1708",
           "officialName": "PEDRO VICENTE MALDONADO",
-          "name": "Pedro Vicente Maldonado"
+          "name": "Pedro Vicente Maldonado",
+          "seatOfficialName": "PEDRO VICENTE MALDONADO",
+          "seatName": "Pedro Vicente Maldonado"
         },
         {
           "code": "1709",
           "officialName": "PUERTO QUITO",
-          "name": "Puerto Quito"
+          "name": "Puerto Quito",
+          "seatOfficialName": "PUERTO QUITO",
+          "seatName": "Puerto Quito"
         }
       ]
     },
@@ -1086,47 +1456,65 @@
         {
           "code": "1801",
           "officialName": "AMBATO",
-          "name": "Ambato"
+          "name": "Ambato",
+          "seatOfficialName": "AMBATO",
+          "seatName": "Ambato"
         },
         {
           "code": "1802",
           "officialName": "BAÑOS DE AGUA SANTA",
-          "name": "Baños de Agua Santa"
+          "name": "Baños de Agua Santa",
+          "seatOfficialName": "BAÑOS",
+          "seatName": "Baños"
         },
         {
           "code": "1803",
           "officialName": "CEVALLOS",
-          "name": "Cevallos"
+          "name": "Cevallos",
+          "seatOfficialName": "CEVALLOS",
+          "seatName": "Cevallos"
         },
         {
           "code": "1804",
           "officialName": "MOCHA",
-          "name": "Mocha"
+          "name": "Mocha",
+          "seatOfficialName": "MOCHA",
+          "seatName": "Mocha"
         },
         {
           "code": "1805",
           "officialName": "PATATE",
-          "name": "Patate"
+          "name": "Patate",
+          "seatOfficialName": "PATATE",
+          "seatName": "Patate"
         },
         {
           "code": "1806",
           "officialName": "QUERO",
-          "name": "Quero"
+          "name": "Quero",
+          "seatOfficialName": "QUERO",
+          "seatName": "Quero"
         },
         {
           "code": "1807",
           "officialName": "SAN PEDRO DE PELILEO",
-          "name": "San Pedro de Pelileo"
+          "name": "San Pedro de Pelileo",
+          "seatOfficialName": "PELILEO",
+          "seatName": "Pelileo"
         },
         {
           "code": "1808",
           "officialName": "SANTIAGO DE PÍLLARO",
-          "name": "Santiago de Píllaro"
+          "name": "Santiago de Píllaro",
+          "seatOfficialName": "PÍLLARO",
+          "seatName": "Píllaro"
         },
         {
           "code": "1809",
           "officialName": "TISALEO",
-          "name": "Tisaleo"
+          "name": "Tisaleo",
+          "seatOfficialName": "TISALEO",
+          "seatName": "Tisaleo"
         }
       ]
     },
@@ -1139,47 +1527,65 @@
         {
           "code": "1901",
           "officialName": "ZAMORA",
-          "name": "Zamora"
+          "name": "Zamora",
+          "seatOfficialName": "ZAMORA",
+          "seatName": "Zamora"
         },
         {
           "code": "1902",
           "officialName": "CHINCHIPE",
-          "name": "Chinchipe"
+          "name": "Chinchipe",
+          "seatOfficialName": "ZUMBA",
+          "seatName": "Zumba"
         },
         {
           "code": "1903",
           "officialName": "NANGARITZA",
-          "name": "Nangaritza"
+          "name": "Nangaritza",
+          "seatOfficialName": "GUAYZIMI",
+          "seatName": "Guayzimi"
         },
         {
           "code": "1904",
           "officialName": "YACUAMBI",
-          "name": "Yacuambi"
+          "name": "Yacuambi",
+          "seatOfficialName": "28 DE MAYO",
+          "seatName": "28 de Mayo"
         },
         {
           "code": "1905",
           "officialName": "YANTZAZA",
-          "name": "Yantzaza"
+          "name": "Yantzaza",
+          "seatOfficialName": "YANTZAZA",
+          "seatName": "Yantzaza"
         },
         {
           "code": "1906",
           "officialName": "EL PANGUI",
-          "name": "El Pangui"
+          "name": "El Pangui",
+          "seatOfficialName": "EL PANGUI",
+          "seatName": "El Pangui"
         },
         {
           "code": "1907",
           "officialName": "CENTINELA DEL CÓNDOR",
-          "name": "Centinela del Cóndor"
+          "name": "Centinela del Cóndor",
+          "seatOfficialName": "ZUMBI",
+          "seatName": "Zumbi"
         },
         {
           "code": "1908",
           "officialName": "PALANDA",
-          "name": "Palanda"
+          "name": "Palanda",
+          "seatOfficialName": "PALANDA",
+          "seatName": "Palanda"
         },
         {
           "code": "1909",
           "officialName": "PAQUISHA",
-          "name": "Paquisha"
+          "name": "Paquisha",
+          "seatOfficialName": "PAQUISHA",
+          "seatName": "Paquisha"
         }
       ]
     },
@@ -1192,17 +1598,23 @@
         {
           "code": "2001",
           "officialName": "SAN CRISTÓBAL",
-          "name": "San Cristóbal"
+          "name": "San Cristóbal",
+          "seatOfficialName": "PUERTO BAQUERIZO MORENO",
+          "seatName": "Puerto Baquerizo Moreno"
         },
         {
           "code": "2002",
           "officialName": "ISABELA",
-          "name": "Isabela"
+          "name": "Isabela",
+          "seatOfficialName": "PUERTO VILLAMIL",
+          "seatName": "Puerto Villamil"
         },
         {
           "code": "2003",
           "officialName": "SANTA CRUZ",
-          "name": "Santa Cruz"
+          "name": "Santa Cruz",
+          "seatOfficialName": "PUERTO AYORA",
+          "seatName": "Puerto Ayora"
         }
       ]
     },
@@ -1215,37 +1627,51 @@
         {
           "code": "2101",
           "officialName": "LAGO AGRIO",
-          "name": "Lago Agrio"
+          "name": "Lago Agrio",
+          "seatOfficialName": "NUEVA LOJA",
+          "seatName": "Nueva Loja"
         },
         {
           "code": "2102",
           "officialName": "GONZALO PIZARRO",
-          "name": "Gonzalo Pizarro"
+          "name": "Gonzalo Pizarro",
+          "seatOfficialName": "LUMBAQUÍ",
+          "seatName": "Lumbaquí"
         },
         {
           "code": "2103",
           "officialName": "PUTUMAYO",
-          "name": "Putumayo"
+          "name": "Putumayo",
+          "seatOfficialName": "PUERTO EL CARMEN DE PUTUMAYO",
+          "seatName": "Puerto El Carmen de Putumayo"
         },
         {
           "code": "2104",
           "officialName": "SHUSHUFINDI",
-          "name": "Shushufindi"
+          "name": "Shushufindi",
+          "seatOfficialName": "SHUSHUFINDI",
+          "seatName": "Shushufindi"
         },
         {
           "code": "2105",
           "officialName": "SUCUMBÍOS",
-          "name": "Sucumbíos"
+          "name": "Sucumbíos",
+          "seatOfficialName": "LA BONITA",
+          "seatName": "La Bonita"
         },
         {
           "code": "2106",
           "officialName": "CASCALES",
-          "name": "Cascales"
+          "name": "Cascales",
+          "seatOfficialName": "EL DORADO DE CASCALES",
+          "seatName": "El Dorado de Cascales"
         },
         {
           "code": "2107",
           "officialName": "CUYABENO",
-          "name": "Cuyabeno"
+          "name": "Cuyabeno",
+          "seatOfficialName": "TARAPOA",
+          "seatName": "Tarapoa"
         }
       ]
     },
@@ -1258,22 +1684,30 @@
         {
           "code": "2201",
           "officialName": "FRANCISCO DE ORELLANA",
-          "name": "Francisco de Orellana"
+          "name": "Francisco de Orellana",
+          "seatOfficialName": "EL COCA (PUERTO FRANCISCO DE ORELLANA)",
+          "seatName": "El Coca (Puerto Francisco de Orellana)"
         },
         {
           "code": "2202",
           "officialName": "AGUARICO",
-          "name": "Aguarico"
+          "name": "Aguarico",
+          "seatOfficialName": "NUEVO ROCAFUERTE",
+          "seatName": "Nuevo Rocafuerte"
         },
         {
           "code": "2203",
           "officialName": "LA JOYA DE LOS SACHAS",
-          "name": "La Joya de los Sachas"
+          "name": "La Joya de los Sachas",
+          "seatOfficialName": "LA JOYA DE LOS SACHAS",
+          "seatName": "La Joya de los Sachas"
         },
         {
           "code": "2204",
           "officialName": "LORETO",
-          "name": "Loreto"
+          "name": "Loreto",
+          "seatOfficialName": "LORETO",
+          "seatName": "Loreto"
         }
       ]
     },
@@ -1286,12 +1720,16 @@
         {
           "code": "2301",
           "officialName": "SANTO DOMINGO",
-          "name": "Santo Domingo"
+          "name": "Santo Domingo",
+          "seatOfficialName": "SANTO DOMINGO DE LOS COLORADOS",
+          "seatName": "Santo Domingo de los Colorados"
         },
         {
           "code": "2302",
           "officialName": "LA CONCORDIA",
-          "name": "La Concordia"
+          "name": "La Concordia",
+          "seatOfficialName": "LA CONCORDIA",
+          "seatName": "La Concordia"
         }
       ]
     },
@@ -1304,17 +1742,23 @@
         {
           "code": "2401",
           "officialName": "SANTA ELENA",
-          "name": "Santa Elena"
+          "name": "Santa Elena",
+          "seatOfficialName": "SANTA ELENA",
+          "seatName": "Santa Elena"
         },
         {
           "code": "2402",
           "officialName": "LA LIBERTAD",
-          "name": "La Libertad"
+          "name": "La Libertad",
+          "seatOfficialName": "LA LIBERTAD",
+          "seatName": "La Libertad"
         },
         {
           "code": "2403",
           "officialName": "SALINAS",
-          "name": "Salinas"
+          "name": "Salinas",
+          "seatOfficialName": "SALINAS",
+          "seatName": "Salinas"
         }
       ]
     }

@@ -10,7 +10,11 @@ describe('toDisplayName', () => {
     ['DISTRITO METROPOLITANO DE QUITO', 'Distrito Metropolitano de Quito'],
     ['SANTO DOMINGO DE LOS TSÁCHILAS', 'Santo Domingo de los Tsáchilas'],
     ['SAN MIGUEL DEL NORTE', 'San Miguel del Norte'],
-    ['LA ORILLA Y EL RÍO', 'La Orilla y el Río'],
+    // El artículo que forma parte del nombre va con mayúscula; solo va en minúscula detrás de "de" o "del".
+    ['VILLA LA UNIÓN', 'Villa La Unión'],
+    ['PUERTO EL CARMEN DE PUTUMAYO', 'Puerto El Carmen de Putumayo'],
+    ['LA JOYA DE LOS SACHAS', 'La Joya de los Sachas'],
+    ['LA ORILLA Y EL RÍO', 'La Orilla y El Río'],
     ['LAS LOMAS', 'Las Lomas'],
     ['PUEBLO NUEVO (EL CRUCE)', 'Pueblo Nuevo (El Cruce)'],
     ['CERRO-ALTO', 'Cerro-Alto'],

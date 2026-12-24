@@ -201,7 +201,9 @@ components:
         city:
           type: ['string', 'null']
           maxLength: 8
-          description: Opcional y solo con división; en Ecuador, código INEC de cantón
+          description: >-
+            Opcional y solo con división; en Ecuador, código INEC de cantón (también cuando la persona lo encontró por
+            el nombre de su cabecera cantonal, p. ej. "Puyo" → 1601)
       required: [country]
     CreateAccountR1:
       description: Esquema CreateAccount de R1, sin cambios

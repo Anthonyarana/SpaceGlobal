@@ -4,11 +4,13 @@ import ec from '../data/ec.json' with { type: 'json' };
 import { GeoCatalog, parseCountryData } from './catalog.js';
 
 export {
+  cityLabel,
   GeoCatalog,
   normalizeForSearch,
   parseCountryData,
   type CatalogSource,
   type City,
+  type CityLabel,
   type CountryData,
   type Division,
   type LocationInput,

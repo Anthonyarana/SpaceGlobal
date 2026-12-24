@@ -19,8 +19,20 @@
       "name": "Departamento Norte de Prueba",
       "proposedTimeZone": "Etc/GMT+5",
       "cities": [
-        { "code": "D101", "officialName": "CIUDAD UNO DE PRUEBA", "name": "Ciudad Uno de Prueba" },
-        { "code": "D102", "officialName": "CIUDAD DOS DE PRUEBA", "name": "Ciudad Dos de Prueba" }
+        {
+          "code": "D101",
+          "officialName": "CIUDAD UNO DE PRUEBA",
+          "name": "Ciudad Uno de Prueba",
+          "seatOfficialName": "VILLA CABECERA UNO",
+          "seatName": "Villa Cabecera Uno"
+        },
+        {
+          "code": "D102",
+          "officialName": "CIUDAD DOS DE PRUEBA",
+          "name": "Ciudad Dos de Prueba",
+          "seatOfficialName": "CIUDAD DOS DE PRUEBA",
+          "seatName": "Ciudad Dos de Prueba"
+        }
       ]
     },
     {
@@ -28,7 +40,15 @@
       "officialName": "DEPARTAMENTO SUR DE PRUEBA",
       "name": "Departamento Sur de Prueba",
       "proposedTimeZone": "Etc/GMT+6",
-      "cities": [{ "code": "D201", "officialName": "CIUDAD TRES DE PRUEBA", "name": "Ciudad Tres de Prueba" }]
+      "cities": [
+        {
+          "code": "D201",
+          "officialName": "CIUDAD TRES DE PRUEBA",
+          "name": "Ciudad Tres de Prueba",
+          "seatOfficialName": "VILLA CABECERA TRES",
+          "seatName": "Villa Cabecera Tres"
+        }
+      ]
     }
   ]
 }

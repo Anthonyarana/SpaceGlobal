@@ -76,10 +76,10 @@ Los dos se crean en la misma transacción.
 | `pais` | `codigo` PK (`char(2)`), `clave_nombre`, `clave_division` (`provincia`, `departamento` o `estado`), `clave_identificacion` (`ruc`), `habilitado` | Las claves apuntan a los archivos de idioma (FR-003, FR-036). Solo `EC` habilitado (RN-022) |
 | `pais_zona_horaria` | `pais_codigo` FK, `zona` (IANA) | PK `(pais_codigo, zona)`. EC: `America/Guayaquil`, `Pacific/Galapagos` |
 | `division` | `pais_codigo` FK, `codigo`, `nombre_oficial`, `nombre`, `zona_horaria_propuesta`, `catalogo_version_id` FK, `vigente` | PK `(pais_codigo, codigo)`. La zona propuesta debe estar en `pais_zona_horaria` |
-| `ciudad` | `pais_codigo`, `codigo`, `division_codigo`, `nombre_oficial`, `nombre`, `catalogo_version_id` FK, `vigente` | PK `(pais_codigo, codigo)`. FK `(pais_codigo, division_codigo)` → `division` |
+| `ciudad` | `pais_codigo`, `codigo`, `division_codigo`, `nombre_oficial`, `nombre`, `cabecera_nombre_oficial`, `cabecera_nombre`, `catalogo_version_id` FK, `vigente` | PK `(pais_codigo, codigo)`. FK `(pais_codigo, division_codigo)` → `division`. `cabecera_nombre_oficial` y `cabecera_nombre` (`text`, obligatorias): cabecera cantonal, para buscar y mostrar la ciudad (FR-004; research §2). Se guarda el código de la ciudad, nunca la cabecera |
 
-- Carga inicial: migración de datos generada desde `packages/geo/data/ec.json`, con 24 provincias y 222 cantones.
-  El código `90` ("Zona en estudio") no se carga.
+- Carga inicial: migración de datos generada desde `packages/geo/data/ec.json`, con 24 provincias y 222 cantones,
+  cada cantón con su cabecera cantonal. El código `90` ("Zona en estudio") no se carga.
 - Lo que deja de existir en un clasificador nuevo se marca `vigente = false`, nunca se borra.
 
 ### Esquema `organizacion`: empresas

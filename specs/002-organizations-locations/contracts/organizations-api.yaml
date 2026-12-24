@@ -534,7 +534,12 @@ components:
       properties:
         country: {type: string, pattern: '^[A-Z]{2}$', description: ISO 3166-1 alfa-2}
         division: {type: string, maxLength: 8, description: En Ecuador, código INEC de provincia}
-        city: {type: string, maxLength: 8, description: En Ecuador, código INEC de cantón}
+        city:
+          type: string
+          maxLength: 8
+          description: >-
+            En Ecuador, código INEC de cantón (también cuando se encontró por el nombre de su cabecera cantonal, p. ej.
+            "Puyo" → 1601)
       required: [country, division, city]
     TaxpayerType:
       type: string
