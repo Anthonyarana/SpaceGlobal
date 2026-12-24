@@ -1,9 +1,23 @@
-// T049: pantalla /cuenta, solo de lectura (historia 1; FR-018). La corrección de datos llega con la historia 4.
-// Es una ruta privada: sin sesión, RequireSession lleva a /entrar (T057). Desde aquí se cierra la sesión (T056).
-import { useEffect } from 'react';
+// T049, T071: pantalla /cuenta (historias 1 y 4; FR-018, FR-019, FR-026, FR-028, FR-029).
+// - Muestra los datos propios y los consentimientos, cada uno con su versión y su fecha en la zona horaria de la
+//   persona (escenario 1).
+// - "Corregir mis datos" abre un formulario con nombre, teléfono, idioma y zona horaria (escenario 2). Se envían solo
+//   los campos que cambiaron y la versión que se leyó al abrirlo. Si otra ventana guardó antes (409), se avisa, se
+//   muestran los datos actuales y se conserva lo escrito; guardar otra vez ya es una decisión informada.
+// - El correo y la contraseña se cambian en /cuenta/seguridad, porque exigen la contraseña actual (FR-020).
+// - Es una ruta privada: sin sesión, RequireSession lleva a /entrar (T057). Desde aquí se cierra la sesión (T056).
+import { zodResolver } from '@hookform/resolvers/zod';
+import { type Consent, fullNameSchema, localeSchema, type Me, timeZoneSchema, type UpdateMe } from '@spaceglobal/contracts';
+import { useEffect, useRef, useState } from 'react';
+import { type FieldPath, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { useMe } from './api';
+import { Link } from 'react-router';
+import { z } from 'zod';
+import { Button } from '@/components/ui/button';
+import { type ApiError, useConsents, useMe, useUpdateMe } from './api';
+import { fieldMessage, zodCodeMap } from './form-errors';
 import { LogoutButton } from './login-page';
+import { TextField } from './text-field';
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -14,9 +28,216 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
+// El formulario usa los mismos esquemas que el servidor (research.md §2). El teléfono vacío equivale a quitarlo.
+const formSchema = z.object({
+  fullName: fullNameSchema,
+  phone: z
+    .string()
+    .transform((v) => v.replace(/[\s-]/g, ''))
+    .pipe(z.union([z.literal(''), z.string().regex(/^\+[1-9]\d{7,14}$/)])),
+  locale: localeSchema,
+  timeZone: timeZoneSchema,
+});
+type FormInput = z.input<typeof formSchema>;
+type FormOutput = z.output<typeof formSchema>;
+type FieldName = FieldPath<FormInput>;
+const FORM_FIELDS: readonly FieldName[] = ['fullName', 'phone', 'locale', 'timeZone'];
+
+const toForm = (me: Me): FormInput => ({
+  fullName: me.fullName,
+  phone: me.phone ?? '',
+  locale: me.locale,
+  timeZone: me.timeZone,
+});
+
+/** Solo lo que cambió respecto de los datos actuales. */
+function changes(current: Me, data: FormOutput): Omit<UpdateMe, 'version'> {
+  const phone = data.phone === '' ? null : data.phone;
+  return {
+    ...(data.fullName !== current.fullName ? { fullName: data.fullName } : {}),
+    ...(phone !== current.phone ? { phone } : {}),
+    ...(data.locale !== current.locale ? { locale: data.locale } : {}),
+    ...(data.timeZone !== current.timeZone ? { timeZone: data.timeZone } : {}),
+  };
+}
+
+function EditForm({ me, onDone, refetch }: { me: Me; onDone: (saved: boolean) => void; refetch: () => Promise<Me | null> }) {
+  const { t } = useTranslation('account');
+  const update = useUpdateMe();
+  // La versión que se leyó al abrir el formulario; tras un aviso de cambios, la de los datos actuales.
+  const [baseVersion, setBaseVersion] = useState(me.version);
+  const [problem, setProblem] = useState<'conflict' | 'unavailable' | null>(null);
+  const alertRef = useRef<HTMLDivElement>(null);
+
+  const {
+    register,
+    handleSubmit,
+    setError,
+    setFocus,
+    formState: { errors, isSubmitting },
+  } = useForm<FormInput, unknown, FormOutput>({
+    resolver: zodResolver(formSchema, { error: zodCodeMap }),
+    defaultValues: toForm(me),
+    shouldFocusError: true,
+  });
+
+  useEffect(() => {
+    if (problem) alertRef.current?.focus();
+  }, [problem]);
+
+  const message = (field: FieldName) => {
+    const error = errors[field];
+    return error ? fieldMessage(t, field, error.message) : undefined;
+  };
+
+  const onValid = async (data: FormOutput) => {
+    setProblem(null);
+    const changed = changes(me, data);
+    if (Object.keys(changed).length === 0) {
+      onDone(false);
+      return;
+    }
+    try {
+      await update.mutateAsync({ ...changed, version: baseVersion });
+      onDone(true);
+    } catch (error) {
+      const apiError = error as ApiError;
+      if (apiError.code === 'VERSION_CONFLICT') {
+        // No se sobrescribe: se cargan los datos actuales y se conserva lo escrito.
+        const current = await refetch();
+        if (current) setBaseVersion(current.version);
+        setProblem('conflict');
+        return;
+      }
+      const fieldErrors = (apiError.problem?.errors ?? []).filter((e) => FORM_FIELDS.includes(e.field as FieldName));
+      if (apiError.code === 'VALIDATION_FAILED' && fieldErrors.length > 0) {
+        for (const e of fieldErrors) setError(e.field as FieldName, { type: 'server', message: e.code });
+        setFocus(fieldErrors[0]?.field as FieldName);
+        return;
+      }
+      setProblem('unavailable');
+    }
+  };
+
+  return (
+    <form
+      aria-labelledby="edit-title"
+      noValidate
+      onSubmit={(event) => void handleSubmit(onValid)(event)}
+      className="grid gap-5 rounded-md border p-4"
+    >
+      <h2 id="edit-title" className="text-lg font-semibold">
+        {t('edit.title')}
+      </h2>
+      <p className="text-sm text-muted-foreground">{t('edit.intro')}</p>
+      <div ref={alertRef} tabIndex={-1} className="outline-none">
+        {problem ? (
+          <div role="alert" className="rounded-md border border-destructive p-3 text-sm">
+            {t(problem === 'conflict' ? 'edit.conflict' : 'edit.unavailable')}
+          </div>
+        ) : null}
+      </div>
+      <TextField
+        id="edit-fullName"
+        label={t('edit.fullName')}
+        autoComplete="name"
+        required
+        error={message('fullName')}
+        {...register('fullName')}
+      />
+      <TextField
+        id="edit-phone"
+        type="tel"
+        label={t('edit.phone')}
+        hint={t('register.phoneHint')}
+        autoComplete="tel"
+        inputMode="tel"
+        error={message('phone')}
+        {...register('phone')}
+      />
+      <TextField
+        id="edit-locale"
+        label={t('edit.locale')}
+        hint={t('edit.localeHint')}
+        autoCapitalize="off"
+        spellCheck={false}
+        required
+        error={message('locale')}
+        {...register('locale')}
+      />
+      <TextField
+        id="edit-timeZone"
+        label={t('edit.timeZone')}
+        hint={t('edit.timeZoneHint')}
+        autoCapitalize="off"
+        spellCheck={false}
+        required
+        error={message('timeZone')}
+        {...register('timeZone')}
+      />
+      <div className="flex flex-wrap gap-3">
+        <Button type="submit" disabled={isSubmitting} aria-disabled={isSubmitting}>
+          {isSubmitting ? t('edit.saving') : t('edit.save')}
+        </Button>
+        <Button type="button" variant="outline" onClick={() => onDone(false)}>
+          {t('edit.cancel')}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function ConsentsTable({ me }: { me: Me }) {
+  const { t, i18n } = useTranslation('account');
+  const consents = useConsents();
+
+  const formatDate = (iso: string) => {
+    try {
+      return new Intl.DateTimeFormat(i18n.language, { dateStyle: 'long', timeStyle: 'short', timeZone: me.timeZone }).format(
+        new Date(iso),
+      );
+    } catch {
+      return iso;
+    }
+  };
+
+  if (consents.isPending) return <p className="text-sm text-muted-foreground">{t('consents.loading')}</p>;
+  if (consents.isError) return <p role="alert">{t('consents.unavailable')}</p>;
+
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full border-collapse text-left text-sm">
+        <caption className="mb-2 text-left text-lg font-semibold">{t('consents.title')}</caption>
+        <thead>
+          <tr>
+            <th scope="col" className="border-b p-2">{t('consents.document')}</th>
+            <th scope="col" className="border-b p-2">{t('consents.version')}</th>
+            <th scope="col" className="border-b p-2">{t('consents.action')}</th>
+            <th scope="col" className="border-b p-2">{t('consents.date')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {consents.data.map((c: Consent) => (
+            <tr key={`${c.documentId}-${c.action}-${c.occurredAt}`}>
+              <td className="border-b p-2">{t(`consents.type.${c.type}`)}</td>
+              <td className="border-b p-2">{c.documentVersion}</td>
+              <td className="border-b p-2">{t(`consents.actions.${c.action}`)}</td>
+              <td className="border-b p-2">
+                <time dateTime={c.occurredAt}>{formatDate(c.occurredAt)}</time>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 export function AccountPage() {
   const { t, i18n } = useTranslation('account');
   const me = useMe();
+  const [editing, setEditing] = useState(false);
+  const [notice, setNotice] = useState<'saved' | 'unchanged' | null>(null);
 
   useEffect(() => {
     document.title = `${t('account.title')} · SpaceGlobal 360`;
@@ -30,6 +251,8 @@ export function AccountPage() {
     }
   };
 
+  const refetch = async () => (await me.refetch()).data ?? null;
+
   let body: React.ReactNode;
   if (me.isPending) {
     body = <p role="status">{t('account.loading')}</p>;
@@ -39,23 +262,59 @@ export function AccountPage() {
   } else {
     const data = me.data;
     body = (
-      <dl>
-        <Row label={t('account.fullName')}>{data.fullName}</Row>
-        <Row label={t('account.email')}>
-          <span className="mr-2">{data.email}</span>
-          <span className="inline-block rounded-full border px-2 py-0.5 text-xs font-medium">
-            {data.emailConfirmed ? t('account.emailConfirmed') : t('account.emailUnconfirmed')}
-          </span>
-        </Row>
-        <Row label={t('account.phone')}>{data.phone ?? t('account.noPhone')}</Row>
-        <Row label={t('account.locale')}>
-          {languageName(data.locale)} <span className="text-muted-foreground">({data.locale})</span>
-        </Row>
-        <Row label={t('account.timeZone')}>{data.timeZone}</Row>
-        <Row label={t('account.roles')}>
-          {data.roles.map((r) => t(`account.role.${r}`, { defaultValue: r })).join(', ')}
-        </Row>
-      </dl>
+      <>
+        <dl>
+          <Row label={t('account.fullName')}>{data.fullName}</Row>
+          <Row label={t('account.email')}>
+            <span className="mr-2">{data.email}</span>
+            <span className="inline-block rounded-full border px-2 py-0.5 text-xs font-medium">
+              {data.emailConfirmed ? t('account.emailConfirmed') : t('account.emailUnconfirmed')}
+            </span>
+          </Row>
+          <Row label={t('account.phone')}>{data.phone ?? t('account.noPhone')}</Row>
+          <Row label={t('account.locale')}>
+            {languageName(data.locale)} <span className="text-muted-foreground">({data.locale})</span>
+          </Row>
+          <Row label={t('account.timeZone')}>{data.timeZone}</Row>
+          <Row label={t('account.roles')}>
+            {data.roles.map((r) => t(`account.role.${r}`, { defaultValue: r })).join(', ')}
+          </Row>
+        </dl>
+
+        {notice ? (
+          <p role="status" className="rounded-md border p-3 text-sm">
+            {t(notice === 'saved' ? 'edit.saved' : 'edit.unchanged')}
+          </p>
+        ) : null}
+
+        {editing ? (
+          <EditForm
+            me={data}
+            refetch={refetch}
+            onDone={(saved) => {
+              setEditing(false);
+              setNotice(saved ? 'saved' : 'unchanged');
+            }}
+          />
+        ) : (
+          <div className="flex flex-wrap items-center gap-4">
+            <Button
+              type="button"
+              onClick={() => {
+                setNotice(null);
+                setEditing(true);
+              }}
+            >
+              {t('edit.open')}
+            </Button>
+            <Link to="/cuenta/seguridad" className="text-sm font-medium underline underline-offset-4">
+              {t('account.securityLink')}
+            </Link>
+          </div>
+        )}
+
+        <ConsentsTable me={data} />
+      </>
     );
   }
 

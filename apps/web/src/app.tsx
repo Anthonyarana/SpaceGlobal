@@ -6,6 +6,7 @@ import { LoginPage } from '@/features/account/login-page';
 import { RegisterPage } from '@/features/account/register-page';
 import { useMe } from '@/features/account/api';
 import { RedirectIfSession, RequireSession } from '@/features/account/require-session';
+import { SecurityPage } from '@/features/account/security-page';
 
 /**
  * Enlaces de cuenta según la sesión: con sesión, "Mi cuenta"; sin sesión, crear una cuenta e iniciar sesión.
@@ -120,7 +121,10 @@ export const routes = [
             <Outlet />
           </RequireSession>
         ),
-        children: [{ path: 'cuenta', element: <AccountPage /> }],
+        children: [
+          { path: 'cuenta', element: <AccountPage /> },
+          { path: 'cuenta/seguridad', element: <SecurityPage /> },
+        ],
       },
       { path: '*', element: <NotFoundPage /> },
     ],

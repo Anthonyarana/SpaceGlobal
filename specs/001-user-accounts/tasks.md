@@ -162,18 +162,18 @@ principio.
 
 ### Tests for User Story 4
 
-- [ ] T064 [P] [US4] Probar los 4 criterios, el aviso por cambios simultáneos y el aislamiento entre personas (FR-023) en `apps/svc-identity/test/me.int-spec.ts`
-- [ ] T065 [P] [US4] Probar la corrección de datos y el cierre en otros dispositivos, y la accesibilidad de las cuatro pantallas (SC-008), en `tests/e2e/account.spec.ts`
+- [X] T064 [P] [US4] Probar los 4 criterios, el aviso por cambios simultáneos y el aislamiento entre personas (FR-023) en `apps/svc-identity/test/me.int-spec.ts`
+- [X] T065 [P] [US4] Probar la corrección de datos y el cierre en otros dispositivos, y la accesibilidad de las cuatro pantallas (SC-008), en `tests/e2e/account.spec.ts`
 
 ### Implementation for User Story 4
 
-- [ ] T066 [P] [US4] Definir los esquemas de corrección en `packages/contracts/src/identity/me.ts`
-- [ ] T067 [US4] Implementar la corrección de datos con control de versión (FR-018, FR-019) en `apps/svc-identity/src/accounts/me.service.ts`
-- [ ] T068 [US4] Implementar el cambio de correo y contraseña; la contraseña actual fallida cuenta para el bloqueo (FR-020, FR-021), en `apps/svc-identity/src/accounts/credentials.service.ts`
-- [ ] T069 [US4] Implementar la consulta del historial de consentimientos propios (FR-018, FR-026) en `apps/svc-identity/src/consents/consents.service.ts`
-- [ ] T070 [US4] Exponer las operaciones de `/me` del contrato en `apps/svc-identity/src/accounts/me.controller.ts`
-- [ ] T071 [US4] Permitir editar los datos y ver los consentimientos en `apps/web/src/features/account/account-page.tsx`
-- [ ] T072 [US4] Crear la pantalla `/cuenta/seguridad` en `apps/web/src/features/account/security-page.tsx`
+- [X] T066 [P] [US4] Definir los esquemas de corrección en `packages/contracts/src/identity/me.ts`
+- [X] T067 [US4] Implementar la corrección de datos con control de versión (FR-018, FR-019) en `apps/svc-identity/src/accounts/me.service.ts`
+- [X] T068 [US4] Implementar el cambio de correo y contraseña; la contraseña actual fallida cuenta para el bloqueo (FR-020, FR-021), en `apps/svc-identity/src/accounts/credentials.service.ts`
+- [X] T069 [US4] Implementar la consulta del historial de consentimientos propios (FR-018, FR-026) en `apps/svc-identity/src/consents/consents.service.ts`
+- [X] T070 [US4] Exponer las operaciones de `/me` del contrato en `apps/svc-identity/src/accounts/me.controller.ts`
+- [X] T071 [US4] Permitir editar los datos y ver los consentimientos en `apps/web/src/features/account/account-page.tsx`
+- [X] T072 [US4] Crear la pantalla `/cuenta/seguridad` en `apps/web/src/features/account/security-page.tsx`
 
 **Checkpoint**: las cuatro historias funcionan.
 

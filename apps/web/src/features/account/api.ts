@@ -4,9 +4,14 @@ import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tansta
 import {
   type CreateAccount,
   legalDocumentsSchema,
+  type ChangeEmail,
+  type ChangePassword,
+  type Consent,
+  consentsSchema,
   type LegalDocument,
   type Login,
   type Me,
+  type UpdateMe,
   meSchema,
   type Problem,
   problemSchema,
@@ -63,7 +68,40 @@ export const identityApi = {
   me: () => request('/me', (d) => meSchema.parse(d)),
   login: (body: Login) => request('/sessions', (d) => meSchema.parse(d), { method: 'POST', body: JSON.stringify(body) }),
   logout: () => request('/sessions/current', () => undefined, { method: 'DELETE' }),
+  updateMe: (body: UpdateMe) => request('/me', (d) => meSchema.parse(d), { method: 'PATCH', body: JSON.stringify(body) }),
+  changeEmail: (body: ChangeEmail) =>
+    request('/me/email', (d) => meSchema.parse(d), { method: 'PUT', body: JSON.stringify(body) }),
+  changePassword: (body: ChangePassword) =>
+    request('/me/password', () => undefined, { method: 'PUT', body: JSON.stringify(body) }),
+  consents: () => request('/me/consents', (d) => consentsSchema.parse(d)),
 };
+
+export const consentsQueryKey = ['identity', 'me', 'consents'] as const;
+
+export function useConsents() {
+  return useQuery<Consent[], ApiError>({ queryKey: consentsQueryKey, queryFn: identityApi.consents });
+}
+
+/** Corrige los datos propios. La respuesta trae los datos nuevos, con su versión, y reemplaza los guardados. */
+export function useUpdateMe() {
+  const queryClient = useQueryClient();
+  return useMutation<Me, ApiError, UpdateMe>({
+    mutationFn: identityApi.updateMe,
+    onSuccess: (me) => queryClient.setQueryData(meQueryKey, me),
+  });
+}
+
+export function useChangeEmail() {
+  const queryClient = useQueryClient();
+  return useMutation<Me, ApiError, ChangeEmail>({
+    mutationFn: identityApi.changeEmail,
+    onSuccess: (me) => queryClient.setQueryData(meQueryKey, me),
+  });
+}
+
+export function useChangePassword() {
+  return useMutation<void, ApiError, ChangePassword>({ mutationFn: identityApi.changePassword });
+}
 
 export const meQueryKey = ['identity', 'me'] as const;
 
@@ -107,7 +145,11 @@ export function useLogin() {
   const queryClient = useQueryClient();
   return useMutation<Me, ApiError, Login>({
     mutationFn: identityApi.login,
-    onSuccess: (me) => queryClient.setQueryData(meQueryKey, me),
+    onSuccess: (me) => {
+      // Los consentimientos guardados podían ser de otra persona que usó esta pestaña.
+      queryClient.removeQueries({ queryKey: consentsQueryKey });
+      queryClient.setQueryData(meQueryKey, me);
+    },
   });
 }
 
@@ -129,5 +171,6 @@ export function useLogout() {
 
 /** Olvida los datos de la persona guardados en la página y deja constancia de que no hay sesión. */
 export function forgetSession(queryClient: QueryClient): void {
+  queryClient.removeQueries({ queryKey: consentsQueryKey });
   queryClient.setQueryData<Me | null>(meQueryKey, null);
 }

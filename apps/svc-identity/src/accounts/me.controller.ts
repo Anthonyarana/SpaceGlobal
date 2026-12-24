@@ -1,0 +1,68 @@
+// T070: operaciones de /me del contrato identity-api.yaml: updateMe, changeEmail, changePassword y listConsents.
+// getMe sigue en AccountsController (T046). Todas exigen una sesión vigente y actúan solo sobre su cuenta (FR-023);
+// las que cambian datos exigen además un Origin permitido (OriginGuard global, research.md §5).
+import { Body, Controller, Get, Header, HttpCode, Patch, Put, UseGuards } from '@nestjs/common';
+import {
+  type ChangeEmail,
+  changeEmailSchema,
+  type ChangePassword,
+  changePasswordSchema,
+  type Consent,
+  type Me,
+  type UpdateMe,
+  updateMeSchema,
+} from '@spaceglobal/contracts';
+import { ConsentsService } from '../consents/consents.service.js';
+import { ZodValidationPipe } from '../infrastructure/http/zod-validation.pipe.js';
+import { CurrentSession, SessionGuard } from '../sessions/session.guard.js';
+import type { ActiveSession } from '../sessions/session.service.js';
+import { CredentialsService } from './credentials.service.js';
+import { MeService } from './me.service.js';
+
+@Controller('me')
+@UseGuards(SessionGuard)
+export class MeController {
+  constructor(
+    private readonly me: MeService,
+    private readonly credentials: CredentialsService,
+    private readonly consents: ConsentsService,
+  ) {}
+
+  /** operationId: updateMe (FR-019). 409 si los datos cambiaron desde que se leyeron. */
+  @Patch()
+  @Header('Cache-Control', 'no-store')
+  updateMe(
+    @CurrentSession() session: ActiveSession,
+    @Body(new ZodValidationPipe(updateMeSchema)) body: UpdateMe,
+  ): Promise<Me> {
+    return this.me.update(session.userId, body);
+  }
+
+  /** operationId: changeEmail (FR-002, FR-019, FR-020). */
+  @Put('email')
+  @Header('Cache-Control', 'no-store')
+  changeEmail(
+    @CurrentSession() session: ActiveSession,
+    @Body(new ZodValidationPipe(changeEmailSchema)) body: ChangeEmail,
+  ): Promise<Me> {
+    return this.credentials.changeEmail(session, body);
+  }
+
+  /** operationId: changePassword (FR-020, FR-021). 204; se cierran las demás sesiones. */
+  @Put('password')
+  @HttpCode(204)
+  @Header('Cache-Control', 'no-store')
+  changePassword(
+    @CurrentSession() session: ActiveSession,
+    @Body(new ZodValidationPipe(changePasswordSchema)) body: ChangePassword,
+  ): Promise<void> {
+    return this.credentials.changePassword(session, body);
+  }
+
+  /** operationId: listConsents (FR-018, FR-026). */
+  @Get('consents')
+  @Header('Cache-Control', 'no-store')
+  listConsents(@CurrentSession() session: ActiveSession): Promise<Consent[]> {
+    return this.consents.listOwn(session.userId);
+  }
+}

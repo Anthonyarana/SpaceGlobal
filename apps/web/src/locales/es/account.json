@@ -81,7 +81,76 @@
     "acceptTerms": {
       "default": "Debes aceptar los términos del servicio."
     },
+    "locale": {
+      "default": "Escribe un código de idioma válido, por ejemplo es-EC o en-US."
+    },
+    "timeZone": {
+      "default": "Escribe una zona horaria válida, por ejemplo America/Guayaquil."
+    },
+    "currentPassword": {
+      "too_small": "Escribe tu contraseña actual.",
+      "default": "Revisa la contraseña actual."
+    },
     "default": "Revisa este campo."
+  },
+  "edit": {
+    "open": "Corregir mis datos",
+    "title": "Corregir mis datos",
+    "intro": "Cambia lo que necesites y guarda. El correo y la contraseña se cambian en la pantalla de seguridad. Los campos marcados con * son obligatorios.",
+    "fullName": "Nombre completo",
+    "phone": "Teléfono (opcional)",
+    "locale": "Idioma",
+    "localeHint": "Código de idioma, por ejemplo es-EC.",
+    "timeZone": "Zona horaria",
+    "timeZoneHint": "Por ejemplo America/Guayaquil.",
+    "save": "Guardar cambios",
+    "saving": "Guardando…",
+    "cancel": "Cancelar",
+    "saved": "Se guardaron tus datos.",
+    "unchanged": "No cambiaste ningún dato.",
+    "conflict": "Tus datos cambiaron en otra ventana o dispositivo. Arriba ves los datos actuales; lo que escribiste sigue en el formulario. Si quieres conservarlo, vuelve a guardar.",
+    "unavailable": "No se pudieron guardar tus datos. Inténtalo de nuevo en unos minutos."
+  },
+  "consents": {
+    "title": "Mis consentimientos",
+    "loading": "Cargando tus consentimientos…",
+    "unavailable": "No se pudieron cargar tus consentimientos. Inténtalo de nuevo en unos minutos.",
+    "document": "Documento",
+    "version": "Versión",
+    "action": "Qué hiciste",
+    "date": "Fecha",
+    "type": {
+      "TERMS": "Términos del servicio",
+      "PRIVACY": "Aviso de privacidad",
+      "ADULTHOOD": "Declaración de mayoría de edad"
+    },
+    "actions": {
+      "ACCEPTED": "Aceptado",
+      "INFORMED": "Informado (se te mostró)"
+    }
+  },
+  "security": {
+    "title": "Seguridad de la cuenta",
+    "intro": "Para cambiar el correo o la contraseña hace falta tu contraseña actual.",
+    "currentEmail": "Correo actual:",
+    "back": "Volver a Mi cuenta",
+    "emailTitle": "Cambiar el correo",
+    "newEmail": "Correo nuevo",
+    "currentPassword": "Contraseña actual",
+    "changeEmail": "Cambiar el correo",
+    "emailChanged": "Se cambió tu correo. Desde ahora entra con el correo nuevo.",
+    "emailTaken": "Ese correo ya pertenece a otra cuenta.",
+    "passwordTitle": "Cambiar la contraseña",
+    "passwordIntro": "Al cambiarla se cierran las sesiones abiertas en tus otros dispositivos; esta sigue abierta.",
+    "newPassword": "Contraseña nueva",
+    "changePassword": "Cambiar la contraseña",
+    "passwordChanged": "Se cambió tu contraseña. Se cerraron las sesiones de tus otros dispositivos.",
+    "sending": "Enviando…",
+    "currentPasswordIncorrect": "La contraseña actual no es correcta. Tras 5 intentos fallidos, el acceso se bloquea 15 minutos.",
+    "locked_one": "Por seguridad, la cuenta está bloqueada. Vuelve a intentarlo en {{count}} minuto.",
+    "locked_other": "Por seguridad, la cuenta está bloqueada. Vuelve a intentarlo en {{count}} minutos.",
+    "unavailable": "El servicio no está disponible en este momento. No se hizo ningún cambio. Inténtalo de nuevo en unos minutos.",
+    "unexpected": "No se pudo hacer el cambio. Inténtalo de nuevo."
   },
   "account": {
     "title": "Mi cuenta",
@@ -96,6 +165,7 @@
     "roles": "Tipo de cuenta",
     "emailUnconfirmed": "Correo sin confirmar",
     "emailConfirmed": "Correo confirmado",
+    "securityLink": "Cambiar el correo o la contraseña",
     "role": {
       "CLIENTE": "Cliente"
     }
