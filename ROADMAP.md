@@ -8,7 +8,7 @@ y recibir la confirmación. Cada fila tendrá su propia especificación en `spec
 | ID | Módulo | Resultado | Incluye | Queda fuera | Depende de | Estado | Especificación |
 |---|---|---|---|---|---|---|---|
 | R1 | Identidad | Registrarse, entrar, salir y corregir los datos propios | CU-O-001, consentimientos y la base técnica del proyecto | Cuentas internas (CU-O-002), permisos detallados, recuperación de contraseña, confirmación de correo, segundo factor | — | in-progress | [001-user-accounts](specs/001-user-accounts/spec.md) |
-| R2 | Organizaciones y ubicación | Indicar país, provincia y ciudad; registrar una empresa, invitar a su equipo y registrar sus establecimientos | CU-O-003 y verificación básica de CU-O-004; país, provincia y ciudad de la persona | Evaluación y suspensión de proveedores; reservar a nombre de la empresa (R4) | R1 | planned | — |
+| R2 | Organizaciones y ubicación | Indicar país, provincia y ciudad; registrar una empresa, invitar a su equipo y registrar sus establecimientos | CU-O-003 y verificación básica de CU-O-004; país, provincia y ciudad de la persona | Evaluación y suspensión de proveedores; reservar a nombre de la empresa (R4) | R1 | planned | [002-organizations-locations](specs/002-organizations-locations/spec.md) |
 | R3 | Catálogo | Publicar un espacio con foto, precio y horario | CU-O-005, CU-O-007, CU-O-009 | Inventario, equipos y personal | R2 | planned | — |
 | R4 | Reservaciones | Buscar, cotizar y reservar sin reservas dobles | CU-O-010, CU-O-011, CU-O-012, CU-O-013, CU-O-015a, pago simulado | Cambios y cancelaciones | R3 | planned | — |
 | R5 | Notificaciones | Recibir la confirmación por correo | CU-O-036, solo correo; confirmación del correo de la cuenta, recuperación de contraseña y segundo factor por correo | SMS y push | R4 | planned | — |
@@ -24,6 +24,9 @@ Decidido el 2026-12-24. Tendrá su propia especificación.
    sus establecimientos, las tres son obligatorias, con la dirección.
 5. Cada lista depende de la anterior, y la segunda se llama como en cada país: provincia, departamento o estado.
 6. Se empieza solo con Ecuador, preparado para agregar otros países.
+7. La verificación de la empresa en R2 es solo automática: RUC con estructura válida y no repetido. La empresa
+   queda "pendiente", con el historial listo para los demás estados. Una empresa pendiente podrá alquilar (R4),
+   pero no publicar.
 
 ## Segundo factor (R5)
 
@@ -45,6 +48,11 @@ retirar en cualquier momento (constitución, principio IX, regla 2).
 
 - **R3**: el modelo guarda la tarifa base en el esquema `precios`, de `svc-commercial`, que aún no
   existe en esta fase. Hay que decidir quién guarda el precio al publicar.
+- **R3**: especificar la revisión de documentos de la empresa y quién la hace, antes de publicar (RN-010,
+  RF-O-004). Hasta entonces ninguna empresa queda verificada. Decidido el 2026-12-24.
+- **R3**: la geolocalización de los establecimientos que pide RF-O-003 queda pendiente. En R2, la ubicación es
+  país, provincia, ciudad y dirección. Decidido el 2026-12-24.
+- **R3**: decidir qué papel de la empresa (administradora o miembro) puede publicar espacios.
 
 ## Antes de aceptar usuarios reales
 

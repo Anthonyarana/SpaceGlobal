@@ -14,9 +14,31 @@ compañeros y les retira el acceso, y registra sus establecimientos con direcci�
 empieza solo con Ecuador."
 
 **Trazabilidad**: CU-O-003 · RF-O-003 · HU-O-003 · CU-O-004 y RF-O-004 (solo verificación básica) · RN-010 ·
-RN-011 · RN-014 · RN-021 · RN-022 · RNF-001, 002, 004, 008, 009, 010, 011, 014, 016, 019 y 020
+RN-011 · RN-013 · RN-014 · RN-021 · RN-022 · RNF-001, 002, 004, 008, 009, 010, 011, 014, 016, 019 y 020
+
+## Clarifications
+
+### Session 2026-12-24
+
+- Q: ¿Cómo se invita a un compañero antes de que existan los correos (R5)? → A: Con un enlace de un solo uso
+  para una sola persona, que vence a los 7 días y se puede cancelar. La administradora elige el papel al crearlo
+  y lo comparte por su cuenta. Quien no tenga cuenta la crea y vuelve a la invitación. El correo no se usa como
+  prueba de identidad, porque en R1 los correos no se confirman.
+- Q: ¿Qué puede hacer cada papel? → A: Administradora: datos de la empresa, equipo y verificación; puede haber
+  varias. Miembro: ve la empresa y registra y corrige establecimientos. Quién publica espacios se decide en R3.
+- Q: ¿En qué consiste la verificación básica de CU-O-004? → A: En R2, solo comprobaciones automáticas (RUC con
+  estructura válida y no repetido) y estado "pendiente", con el historial listo para los demás estados. Una
+  empresa pendiente podrá alquilar (R4), pero no publicar. La revisión de documentos y quién la hace se
+  especifican en R3, antes de publicar (RN-010).
+- Q: ¿Se exige el dígito verificador del RUC? → A: Solo al RUC de personas naturales con cédula. En sociedades y
+  entidades públicas no se rechaza por módulo 11, porque el SRI genera números válidos que no lo cumplen
+  [1]. Se revisan 13 dígitos, provincia, tercer dígito y terminación.
+- Se aceptan los supuestos sobre los cantones como ciudades, la geolocalización fuera de R2 y el RUC de
+  persona natural.
 
 ## User Scenarios & Testing *(mandatory)*
+
+Todos los RUC de los ejemplos son ficticios.
 
 ### User Story 1 - Indicar mi país y mi ubicación (Priority: P1)
 
@@ -34,19 +56,29 @@ entrar con una cuenta antigua sin país y comprobar que se le pide antes de cont
 1. **Given** un visitante en el formulario de registro, **When** no elige país y envía, **Then** no se crea la
    cuenta y se le indica junto al campo que el país es obligatorio, conservando lo que escribió excepto la
    contraseña.
-2. **Given** un visitante que eligió Ecuador, **When** abre la segunda lista, **Then** esta se llama
-   "Provincia" y muestra solo las provincias de Ecuador.
-3. **Given** un visitante que eligió una provincia, **When** abre la lista de ciudades, **Then** solo aparecen
-   las ciudades de esa provincia, y puede escribir parte del nombre para filtrarlas, sin importar tildes ni
+2. **Given** un visitante en el formulario de registro, **When** abre la lista de países, **Then** solo aparece
+   Ecuador, que es el único país habilitado.
+3. **Given** un visitante que eligió Ecuador, **When** abre la segunda lista, **Then** esta se llama
+   "Provincia" y muestra solo las 24 provincias de Ecuador.
+4. **Given** un visitante que eligió una provincia, **When** abre la lista de ciudades, **Then** solo aparecen
+   los cantones de esa provincia, y puede escribir parte del nombre para filtrarlos, sin importar tildes ni
    mayúsculas ("quito", "Quitó" y "QUI" encuentran Quito).
-4. **Given** un visitante que ya eligió provincia y ciudad, **When** cambia de provincia, **Then** la ciudad se
+5. **Given** un visitante que escribe en el buscador un nombre que no está en la lista, **When** intenta
+   elegirlo, **Then** la lista dice que no hay resultados y no acepta el texto escrito como valor.
+6. **Given** un visitante que ya eligió provincia y ciudad, **When** cambia de provincia, **Then** la ciudad se
    vacía; y si cambia de país, se vacían la provincia y la ciudad.
-5. **Given** un visitante que solo elige el país, **When** envía el formulario completo, **Then** la cuenta se
+7. **Given** un visitante que no eligió provincia, **When** intenta elegir ciudad, **Then** la lista de ciudades
+   no está disponible hasta que elija una provincia.
+8. **Given** un visitante que solo elige el país, **When** envía el formulario completo, **Then** la cuenta se
    crea sin provincia ni ciudad.
-6. **Given** una cuenta creada antes de este módulo, sin país, **When** la persona inicia sesión, **Then** se le
-   pide su país (y, opcionalmente, provincia y ciudad) antes de usar cualquier otra página privada.
-7. **Given** una sesión abierta, **When** la persona abre "Mi cuenta", **Then** ve su país, provincia y ciudad, y
-   puede corregirlos con las mismas reglas.
+9. **Given** una cuenta creada antes de este módulo, sin país, **When** la persona inicia sesión, **Then** se le
+   pide su país (y, opcionalmente, provincia y ciudad) antes de usar cualquier otra página privada, y sus datos,
+   consentimientos y sesiones se conservan.
+10. **Given** una sesión abierta, **When** la persona abre "Mi cuenta", **Then** ve su país, provincia y ciudad,
+    y puede corregirlos con las mismas reglas.
+11. **Given** un segundo país de prueba cargado con su segunda lista llamada "Departamento", sus divisiones,
+    ciudades, zonas horarias y su identificación fiscal, **When** se elige ese país, **Then** las mismas
+    pantallas muestran "Departamento" y sus opciones, sin cambios en las pantallas.
 
 ---
 
@@ -58,8 +90,8 @@ espacios en nombre de ella (HU-O-003).
 **Why this priority**: es el núcleo de CU-O-003; sin empresa no hay a quién asociar los establecimientos ni,
 en R3, los espacios publicados.
 
-**Independent Test**: al terminar el registro elegir "para mi empresa", registrar una empresa con un RUC
-válido y comprobar que la persona aparece como administradora de esa empresa.
+**Independent Test**: al terminar el registro elegir "para mi empresa", registrar una empresa con un RUC de
+estructura válida y comprobar que la persona aparece como administradora de esa empresa.
 
 **Acceptance Scenarios**:
 
@@ -70,22 +102,33 @@ válido y comprobar que la persona aparece como administradora de esa empresa.
 3. **Given** una persona que elige "para mi empresa" o abre "Registrar empresa", **When** completa razón
    social, país, identificación fiscal, provincia, ciudad y dirección, **Then** se crea la empresa y la persona
    queda como su administradora.
-4. **Given** el país Ecuador, **When** la persona llena la identificación fiscal, **Then** el campo se llama
-   "RUC" y el sistema rechaza, explicando el motivo, un número que no tenga 13 dígitos o cuyo dígito
-   verificador no sea válido.
-5. **Given** que ya existe una empresa con el RUC 1790012345001 en Ecuador, **When** otra persona intenta
-   registrar ese mismo RUC, **Then** el registro se rechaza y se le explica qué puede hacer.
-6. **Given** una persona que deja de completar el registro de la empresa, **When** vuelve más tarde, **Then** su
+4. **Given** una persona que deja vacío cualquiera de esos datos, **When** envía, **Then** no se crea la empresa
+   y se indica junto a cada campo qué falta.
+5. **Given** el país Ecuador, **When** la persona llena la identificación fiscal, **Then** el campo se llama
+   "RUC" y el sistema rechaza, explicando el motivo, un número que no tenga 13 dígitos, cuyo código de provincia
+   no exista, cuyo tercer dígito no corresponda a un tipo de contribuyente o que no termine en 001.
+6. **Given** un RUC de persona natural con cédula (tercer dígito del 0 al 5), **When** su dígito verificador no
+   es válido, como en 1712345670001, **Then** el RUC se rechaza.
+7. **Given** un RUC de sociedad privada o entidad pública con estructura válida, como 1790000000001, **When** su
+   décimo dígito no cumple el módulo 11, **Then** el RUC se acepta igualmente [1].
+8. **Given** que ya existe una empresa con el RUC 1790000000001 en Ecuador, **When** otra persona intenta
+   registrar ese mismo RUC, **Then** el registro se rechaza y se le sugiere pedir una invitación a la
+   administradora de esa empresa.
+9. **Given** una persona que deja de completar el registro de la empresa, **When** vuelve más tarde, **Then** su
    cuenta sigue funcionando y puede registrar la empresa desde "Mi cuenta".
-7. **Given** una empresa recién registrada, **When** su administradora la consulta, **Then** ve el estado de
-   verificación de la empresa.
+10. **Given** una empresa registrada, **When** una administradora corrige su razón social, RUC, ubicación o
+    dirección, **Then** se aplican las mismas reglas que al registrarla y queda constancia de quién lo hizo.
+11. **Given** una empresa registrada, **When** un miembro que no administra intenta corregir sus datos, **Then**
+    se le niega, aunque envíe la petición sin pasar por la pantalla.
+12. **Given** una empresa registrada, **When** se consultan sus datos, **Then** no tiene ningún tipo que la
+    limite a ofrecer o a alquilar.
 
 ---
 
 ### User Story 3 - Registrar los establecimientos de la empresa (Priority: P2)
 
-Como administradora de una empresa, quiero registrar sus establecimientos con su dirección, ubicación y zona
-horaria, para ofrecer espacios en varias ubicaciones (HU-O-003).
+Como persona de una empresa, quiero registrar sus establecimientos con su dirección, ubicación y zona horaria,
+para ofrecer espacios en varias ubicaciones (HU-O-003).
 
 **Why this priority**: R3 publica cada espacio dentro de un establecimiento; necesita que la empresa exista.
 
@@ -94,15 +137,20 @@ y comprobar que cada uno muestra su propia zona horaria.
 
 **Acceptance Scenarios**:
 
-1. **Given** una empresa registrada, **When** su administradora completa nombre, país, provincia, ciudad,
-   dirección y zona horaria del establecimiento, **Then** el establecimiento queda registrado en esa empresa.
-2. **Given** un establecimiento en una provincia con una sola zona horaria, **When** se elige la provincia,
-   **Then** la zona horaria se propone sola y se puede revisar antes de guardar.
-3. **Given** un establecimiento en Galápagos, **When** se elige esa provincia, **Then** se propone la zona horaria
+1. **Given** una empresa registrada, **When** una administradora o un miembro completa nombre, país,
+   provincia, ciudad, dirección y zona horaria del establecimiento, **Then** el establecimiento queda
+   registrado en esa empresa.
+2. **Given** un establecimiento al que le falta cualquiera de esos datos, **When** se envía, **Then** no se
+   registra y se indica qué falta.
+3. **Given** un establecimiento en Pichincha, **When** se elige la provincia, **Then** se propone la zona
+   horaria del Ecuador continental, que se puede revisar antes de guardar, entre las zonas horarias de Ecuador.
+4. **Given** un establecimiento en Galápagos, **When** se elige esa provincia, **Then** se propone la zona horaria
    de Galápagos, distinta de la del Ecuador continental.
-4. **Given** un establecimiento registrado, **When** la administradora corrige sus datos o lo desactiva, **Then**
-   el cambio se guarda y queda constancia de quién lo hizo y cuándo.
-5. **Given** una persona que no pertenece a la empresa, **When** intenta ver o cambiar sus establecimientos,
+5. **Given** un establecimiento registrado, **When** una administradora o un miembro corrige sus datos o lo
+   desactiva, **Then** el cambio se guarda y queda constancia de quién lo hizo y cuándo.
+6. **Given** un establecimiento desactivado, **When** se consulta la lista de establecimientos de la empresa,
+   **Then** sigue apareciendo como inactivo y no se ha borrado (RN-013).
+7. **Given** una persona que no pertenece a la empresa, **When** intenta ver o cambiar sus establecimientos,
    **Then** se le niega el acceso.
 
 ---
@@ -115,65 +163,84 @@ el acceso cuando dejen la empresa, para trabajar en equipo sin compartir contras
 **Why this priority**: es lo que hace de la empresa algo distinto de una cuenta personal; sin esto, varias
 personas compartirían una sola contraseña.
 
-**Independent Test**: invitar a una segunda persona, comprobar que ve la empresa, retirarle el acceso y
-comprobar que ya no la ve.
+**Independent Test**: crear una invitación de miembro, aceptarla con una segunda cuenta, comprobar que esa
+persona ve la empresa, retirarle el acceso y comprobar que ya no la ve.
 
 **Acceptance Scenarios**:
 
-1. **Given** una administradora, **When** invita a un compañero, **Then** la invitación queda pendiente
-   [NEEDS CLARIFICATION: ¿cómo recibe la persona la invitación antes de que existan los correos (R5) y qué
-   ocurre si aún no tiene cuenta?].
-2. **Given** una invitación pendiente, **When** la persona invitada la acepta con su propia cuenta, **Then**
-   pasa a pertenecer a la empresa; si la rechaza, no pertenece.
-3. **Given** un miembro de la empresa, **When** la administradora le retira el acceso, **Then** desde su
+1. **Given** una administradora, **When** crea una invitación y elige el papel (administradora o miembro),
+   **Then** obtiene un enlace para copiar y compartir por su cuenta, que vence a los 7 días.
+2. **Given** un enlace de invitación vigente, **When** una persona con sesión lo abre y acepta, **Then** pasa a
+   pertenecer a la empresa con el papel elegido, y el enlace deja de servir.
+3. **Given** un enlace de invitación vigente, **When** lo abre alguien sin cuenta, **Then** puede crear su cuenta
+   y, al terminar, vuelve a la invitación para aceptarla.
+4. **Given** un enlace de invitación, **When** la persona lo rechaza, **Then** no pertenece a la empresa y el
+   enlace deja de servir.
+5. **Given** un enlace ya aceptado, vencido o cancelado, **When** alguien lo abre, **Then** se le informa que la
+   invitación ya no es válida y no obtiene acceso.
+6. **Given** una invitación pendiente, **When** una administradora la cancela, **Then** el enlace deja de servir
+   de inmediato.
+7. **Given** una empresa, **When** una administradora revisa su equipo, **Then** ve cada invitación con su papel,
+   quién la creó, su estado y, si se aceptó, qué cuenta la aceptó y cuándo.
+8. **Given** un miembro de la empresa, **When** una administradora le retira el acceso, **Then** desde su
    siguiente acción ya no puede ver ni cambiar nada de esa empresa, y su cuenta personal sigue funcionando.
-4. **Given** una persona que pertenece a dos empresas, **When** entra, **Then** puede elegir en cuál trabajar y
+9. **Given** una persona que pertenece a dos empresas, **When** entra, **Then** puede elegir en cuál trabajar y
    solo ve los datos de la empresa elegida.
-5. **Given** una empresa con una sola administradora, **When** se intenta retirar su acceso o ella intenta
-   salir, **Then** el sistema no lo permite hasta que haya otra administradora.
-6. **Given** un miembro de la empresa, **When** intenta hacer algo reservado a quien administra, **Then** se le
-   niega [NEEDS CLARIFICATION: ¿qué puede hacer un miembro que no administra y puede haber varias
-   administradoras?].
+10. **Given** una empresa con una sola administradora, **When** se intenta retirar su acceso o cambiar su
+    papel, **Then** el sistema no lo permite hasta que haya otra administradora.
+11. **Given** una empresa con varias administradoras, **When** una retira el acceso a otra, **Then** se permite.
+12. **Given** un miembro que no administra, **When** intenta invitar, cancelar invitaciones o retirar accesos,
+    **Then** se le niega, aunque envíe la petición sin pasar por la pantalla.
 
 ---
 
 ### User Story 5 - Verificación básica de la empresa (Priority: P3)
 
-Como plataforma, quiero que cada empresa tenga un estado de verificación, para que, cuando la política lo exija,
-solo las empresas verificadas puedan publicar ofertas (RN-010, RF-O-004).
+Como plataforma, quiero que cada empresa tenga un estado de verificación con su historial, para que en R3 solo
+las empresas verificadas puedan publicar ofertas (RN-010, RF-O-004).
 
-**Why this priority**: R3 la necesitará para decidir quién publica; en R2 basta con dejar el estado y su
-historial listos.
+**Why this priority**: R3 lo necesitará para decidir quién publica; en R2 basta con las comprobaciones
+automáticas, el estado y su historial.
 
-**Independent Test**: registrar una empresa, comprobar su estado inicial, pasarla por la verificación y
-comprobar que el resultado y su motivo quedan registrados.
+**Independent Test**: registrar una empresa, comprobar que queda "pendiente de verificación" y que el
+historial guarda ese primer estado con su fecha y motivo.
 
 **Acceptance Scenarios**:
 
-1. **Given** una empresa recién registrada, **When** se consulta su estado, **Then** aparece como "pendiente de
+1. **Given** una persona que registra una empresa, **When** el RUC no supera las comprobaciones automáticas
+   (estructura válida y no repetido), **Then** la empresa no se crea.
+2. **Given** una empresa recién registrada, **When** se consulta su estado, **Then** aparece como "pendiente de
    verificación".
-2. **Given** una empresa pendiente, **When** se realiza la verificación básica [NEEDS CLARIFICATION: ¿en qué
-   consiste la verificación básica de R2 y quién la hace, si aún no existen cuentas internas (CU-O-002)?],
-   **Then** la empresa queda "verificada" o "rechazada", con fecha, responsable y motivo.
-3. **Given** una empresa rechazada, **When** su administradora la consulta, **Then** ve el motivo.
+3. **Given** una empresa pendiente, **When** se consulta su historial de verificación, **Then** tiene una
+   entrada con el estado, la fecha, el responsable (el sistema) y el motivo ("comprobaciones automáticas
+   superadas").
+4. **Given** una administradora de la empresa, **When** abre la página de la empresa, **Then** ve su estado de
+   verificación y una explicación: mientras esté pendiente podrá alquilar espacios, pero no publicarlos.
+5. **Given** un miembro que no administra, **When** abre la página de la empresa, **Then** no ve el historial
+   de verificación.
 
 ### Edge Cases
 
 - Dos personas registran el mismo RUC al mismo tiempo: solo se crea una empresa.
 - La persona pulsa "Registrar empresa" dos veces seguidas: no se crean empresas repetidas.
-- El RUC se escribe con espacios o guiones ("1790012345-001"): se compara sin ellos.
+- El RUC se escribe con espacios o guiones ("1790000000-001"): se compara sin ellos.
 - La misma identificación fiscal en dos países distintos: se permite, porque la unicidad es por país.
-- La persona escribe en el buscador una ciudad que no existe en la provincia elegida: la lista dice que no hay
-  resultados y no se acepta un valor escrito a mano.
+- Un RUC de sociedad con secuencial de 7 dígitos, cuyo décimo dígito no es verificador: se acepta si su
+  estructura es válida [1].
 - Un país, provincia o ciudad deja de estar disponible: las cuentas, empresas y establecimientos que ya lo usan
   lo conservan y siguen funcionando.
-- Alguien intenta registrar una empresa en un país que aún no está habilitado: el país no aparece en la lista y,
-  si se envía igual, se rechaza (RN-022).
-- Una persona invitada a una empresa a la que ya pertenece: el sistema lo indica y no duplica la pertenencia.
+- Alguien envía un país no habilitado, aunque no aparezca en la lista: se rechaza (RN-022).
+- Dos personas abren el mismo enlace de invitación a la vez y aceptan: solo una pertenece a la empresa.
+- Una persona que ya pertenece a la empresa abre una invitación: se le indica que ya es parte, no se duplica la
+  pertenencia y el enlace sigue vigente para otra persona.
+- La administradora abre su propio enlace de invitación: se le indica que ya pertenece a la empresa.
 - Se retira el acceso a una persona mientras tiene la página de la empresa abierta: su siguiente acción se
   rechaza.
+- Alguien prueba enlaces de invitación al azar: no puede adivinar uno vigente y el sistema limita los intentos
+  desde el mismo origen.
 - Dos administradoras corrigen los datos de la empresa a la vez: la segunda recibe un aviso de que los datos
   cambiaron y no los sobrescribe sin saberlo.
+- Las dos únicas administradoras intentan retirarse el acceso una a la otra a la vez: queda al menos una.
 - El RUC de una persona natural contiene su cédula: se protege como dato personal.
 
 ## Requirements *(mandatory)*
@@ -209,61 +276,102 @@ comprobar que el resultado y su motivo quedan registrados.
   personas que pertenecen a ella.
 - **FR-011**: Para registrar una empresa MUST pedirse razón social, país, identificación fiscal, provincia,
   ciudad y dirección. Todos son obligatorios.
-- **FR-012**: La identificación fiscal MUST validarse según el país. En Ecuador se llama RUC: 13 dígitos con
-  dígito verificador válido.
+- **FR-012**: La identificación fiscal MUST validarse según el país. En Ecuador se llama RUC y el sistema
+  comprueba que:
+  - tenga 13 dígitos;
+  - sus dos primeros dígitos sean un código de provincia válido;
+  - su tercer dígito corresponda a un tipo de contribuyente: del 0 al 5, persona natural; 6, entidad pública;
+    9, sociedad privada;
+  - termine en 001;
+  - si es de persona natural, los diez primeros dígitos formen una cédula con dígito verificador válido.
+
+  A los RUC de sociedades privadas y entidades públicas no se les exige el dígito verificador por módulo 11,
+  porque el SRI genera desde 2021 números válidos que no lo cumplen y recomienda no aplicar esa validación [1].
 - **FR-013**: La identificación fiscal MUST ser única dentro de cada país, sin distinguir espacios ni guiones,
   incluso ante registros simultáneos.
 - **FR-014**: Quien registra la empresa MUST quedar como su administradora.
-- **FR-015**: La administradora MUST poder ver y corregir los datos de la empresa, con las mismas reglas que al
-  registrarla.
+- **FR-015**: Las administradoras MUST poder ver y corregir los datos de la empresa, con las mismas reglas que
+  al registrarla.
 - **FR-016**: Una misma empresa MUST poder ofrecer y alquilar espacios; el sistema no la clasifica como una u
   otra cosa.
 
 **Equipo**
 
-- **FR-017**: La administradora MUST poder invitar a otras personas a la empresa. Cada una entra con su propia
-  cuenta.
-- **FR-018**: La persona invitada MUST aceptar la invitación para pertenecer a la empresa, y puede rechazarla.
-- **FR-019**: La administradora MUST poder cancelar invitaciones pendientes y retirar el acceso a cualquier
-  miembro. El retiro tiene efecto inmediato y no afecta a la cuenta personal de esa persona.
-- **FR-020**: Una empresa MUST tener siempre al menos una administradora.
-- **FR-021**: Una persona MUST poder pertenecer a varias empresas y elegir con cuál trabaja. Solo ve los datos
+- **FR-017**: Una administradora MUST poder crear invitaciones. Cada una es un enlace de un solo uso, para una
+  sola persona, con el papel que ella elige (administradora o miembro), y vence a los 7 días.
+- **FR-018**: Quien abre un enlace vigente MUST poder aceptarlo o rechazarlo con su propia cuenta, o crear una
+  cuenta y volver a la invitación. Al aceptarlo o rechazarlo, el enlace deja de servir.
+- **FR-019**: El sistema MUST NOT usar el correo de la persona para decidir a quién pertenece una invitación:
+  vale para la cuenta que la acepte primero con el enlace.
+- **FR-020**: Una administradora MUST poder ver el estado de cada invitación y qué cuenta la aceptó, cancelar
+  las pendientes y retirar el acceso a cualquier persona de la empresa. El retiro tiene efecto inmediato y no
+  afecta a la cuenta personal de esa persona.
+- **FR-021**: Una empresa MUST tener siempre al menos una administradora, incluso ante retiros simultáneos.
+  Puede tener varias.
+- **FR-022**: Una persona MUST poder pertenecer a varias empresas y elegir con cuál trabaja. Solo ve los datos
   de las empresas a las que pertenece (RNF-020).
-- **FR-022**: Lo que puede hacer cada miembro MUST depender de su papel en la empresa, y verificarse en el
-  servidor aunque la pantalla ya lo haya impedido.
+- **FR-023**: Los papeles MUST permitir lo siguiente, y el sistema MUST verificarlo en el servidor aunque la
+  pantalla ya lo haya impedido:
+
+  | Acción | Administradora | Miembro |
+  |---|---|---|
+  | Ver los datos de la empresa | Sí | Sí |
+  | Corregir los datos de la empresa | Sí | No |
+  | Ver y corregir establecimientos, registrarlos y desactivarlos | Sí | Sí |
+  | Invitar, cancelar invitaciones y retirar accesos | Sí | No |
+  | Ver el estado y el historial de verificación | Sí | Solo el estado |
+
+- **FR-024**: El sistema MUST limitar los intentos de abrir enlaces de invitación desde un mismo origen, para
+  que no se puedan adivinar.
 
 **Establecimientos**
 
-- **FR-023**: La administradora MUST poder registrar establecimientos de la empresa con nombre, país,
-  provincia, ciudad, dirección y zona horaria. Todos son obligatorios.
-- **FR-024**: La zona horaria MUST elegirse entre las del país, y el sistema MUST proponer la que corresponde a
+- **FR-025**: Las personas de la empresa MUST poder registrar establecimientos con nombre, país, provincia,
+  ciudad, dirección y zona horaria. Todos son obligatorios.
+- **FR-026**: La zona horaria MUST elegirse entre las del país, y el sistema MUST proponer la que corresponde a
   la provincia elegida.
-- **FR-025**: La administradora MUST poder corregir y desactivar establecimientos. Un establecimiento
+- **FR-027**: Las personas de la empresa MUST poder corregir y desactivar establecimientos. Un establecimiento
   desactivado no se borra (RN-013).
 
 **Verificación**
 
-- **FR-026**: Toda empresa MUST tener un estado de verificación: pendiente, verificada o rechazada. Al
-  registrarse, queda pendiente.
-- **FR-027**: Cada cambio de estado MUST guardar fecha, responsable y motivo, sin sobrescribir los anteriores.
-- **FR-028**: La administradora MUST poder ver el estado de su empresa y, si fue rechazada, el motivo.
+- **FR-028**: Antes de crear la empresa, el sistema MUST hacer las comprobaciones automáticas de FR-012 y FR-013.
+- **FR-029**: Toda empresa MUST tener un estado de verificación. En R2 queda "pendiente" al registrarse; los
+  demás estados y quién los asigna se definen en R3.
+- **FR-030**: Cada cambio de estado MUST guardarse en un historial con fecha, responsable y motivo, sin
+  sobrescribir los anteriores.
+- **FR-031**: Las administradoras MUST poder ver el estado y el historial de verificación de su empresa, con la
+  explicación de lo que permite cada estado.
 
 **Privacidad y registro**
 
-- **FR-029**: El sistema MUST registrar el registro y la corrección de empresas y establecimientos, las
-  invitaciones, aceptaciones, rechazos y retiros de acceso, y los cambios de verificación, con responsable,
-  fecha y motivo, sin datos personales legibles (RN-014).
-- **FR-030**: El RUC de una persona natural MUST protegerse como dato personal, igual que el nombre y el correo
+- **FR-032**: El sistema MUST registrar el registro y la corrección de empresas y establecimientos, la creación,
+  cancelación, aceptación y rechazo de invitaciones, los retiros de acceso y los cambios de verificación, con
+  responsable, fecha y motivo, sin datos personales legibles (RN-014).
+- **FR-033**: El RUC de una persona natural MUST protegerse como dato personal, igual que el nombre y el correo
   (RN-021).
-- **FR-031**: La razón social, el RUC, la dirección y los establecimientos de una empresa MUST NOT ser visibles
+- **FR-034**: La razón social, el RUC, la dirección y los establecimientos de una empresa MUST NOT ser visibles
   para personas que no pertenecen a ella. Lo que se mostrará al público llega con la publicación (R3).
 
 **Presentación**
 
-- **FR-032**: Las pantallas MUST poder usarse con teclado y lector de pantalla, incluidas las listas con
+- **FR-035**: Las pantallas MUST poder usarse con teclado y lector de pantalla, incluidas las listas con
   búsqueda, y funcionar en teléfono y computador.
-- **FR-033**: Los textos, incluidos los nombres de la segunda lista y de la identificación fiscal, MUST estar
+- **FR-036**: Los textos, incluidos los nombres de la segunda lista y de la identificación fiscal, MUST estar
   preparados para traducirse. El primer idioma es el español.
+
+### Qué escenarios comprueban cada requisito
+
+| Requisitos | Escenarios |
+|---|---|
+| FR-001 a FR-005 | Historia 1: 2 a 7 y 11 |
+| FR-006 a FR-008 | Historia 1: 1, 8, 9 y 10 |
+| FR-009 a FR-016 | Historia 2: 1 a 12 |
+| FR-017 a FR-024 | Historia 4: 1 a 12; casos límite de invitaciones |
+| FR-025 a FR-027 | Historia 3: 1 a 7 |
+| FR-028 a FR-031 | Historia 5: 1 a 5 |
+| FR-032 a FR-034 | Historia 3: 5 y 7; historia 4: 8; SC-006 y SC-011 |
+| FR-035 y FR-036 | SC-010 |
 
 ### Datos personales y finalidad
 
@@ -281,13 +389,14 @@ establecimiento.
 
 - **País**: un mercado habilitado. Tiene código, nombre, el nombre de su segunda lista, sus zonas horarias y su
   tipo de identificación fiscal.
-- **División**: provincia, departamento o estado de un país.
-- **Ciudad**: pertenece a una división.
+- **División**: provincia, departamento o estado de un país. Tiene su zona horaria propuesta.
+- **Ciudad**: pertenece a una división. En Ecuador, cada cantón.
 - **Ubicación de la persona**: país obligatorio, y división y ciudad opcionales, de cada cuenta.
 - **Empresa**: razón social, identificación fiscal única por país, país, división, ciudad, dirección y estado de
   verificación.
-- **Miembro**: una persona que pertenece a una empresa, con su papel (al menos, administradora) y desde cuándo.
-- **Invitación**: a quién se invitó, a qué empresa, quién lo hizo, cuándo y en qué estado está.
+- **Miembro**: una persona que pertenece a una empresa, con su papel (administradora o miembro) y desde cuándo.
+- **Invitación**: enlace de un solo uso de una empresa, con el papel ofrecido, quién lo creó, cuándo vence, su
+  estado (pendiente, aceptada, rechazada, cancelada o vencida) y qué cuenta la aceptó.
 - **Establecimiento**: sede de una empresa con nombre, país, división, ciudad, dirección, zona horaria y si
   está activo.
 - **Verificación**: cada cambio de estado de una empresa, con fecha, responsable y motivo.
@@ -299,33 +408,51 @@ establecimiento.
 - **SC-001**: Elegir país, provincia y ciudad añade menos de 30 segundos al registro.
 - **SC-002**: Una persona registra su empresa en menos de 3 minutos.
 - **SC-003**: De 50 registros simultáneos con el mismo RUC en Ecuador, se crea exactamente una empresa.
-- **SC-004**: El 100 % de los RUC con dígito verificador inválido de un conjunto de prueba se rechaza, y el
-  100 % de los válidos se acepta.
+- **SC-004**: Con un conjunto de RUC de prueba ficticios, el sistema rechaza el 100 % de los que tienen
+  longitud, provincia, tercer dígito o terminación inválidos y de los de persona natural con dígito verificador
+  inválido, y acepta el 100 % de los de sociedad o entidad pública con estructura válida aunque no cumplan el
+  módulo 11.
 - **SC-005**: Al escribir en una lista, el 95 % de las búsquedas muestra resultados en menos de 1 segundo.
 - **SC-006**: En el 100 % de las pruebas, una persona sin acceso a una empresa, o a la que se le retiró, no ve
   ni cambia ninguno de sus datos.
 - **SC-007**: El 100 % de las cuentas creadas en R1 sigue entrando y completa su país en su siguiente acceso.
 - **SC-008**: Agregar un segundo país de prueba no requiere cambiar las pantallas.
-- **SC-009**: Al menos 9 de cada 10 personas de prueba registran su empresa y un establecimiento sin ayuda.
+- **SC-009**: Al menos 9 de cada 10 personas de prueba registran su empresa, invitan a un compañero y
+  registran un establecimiento sin ayuda.
 - **SC-010**: Las pantallas no presentan incumplimientos conocidos de accesibilidad de nivel AA.
+- **SC-011**: En el 100 % de las pruebas, un enlace de invitación aceptado, rechazado, cancelado o vencido no da
+  acceso a nadie, y de 20 aceptaciones simultáneas del mismo enlace solo una tiene efecto.
 
 ## Assumptions
 
 - **Divisiones de Ecuador**: se usan las 24 provincias y, como ciudades, los cantones de la división
-  político-administrativa oficial. A confirmar en `/speckit-clarify`.
+  político-administrativa oficial. Aceptado el 2026-12-24.
 - **Ubicación de los establecimientos**: "ubicación" significa país, provincia y ciudad, como dice
-  `ROADMAP.md`. RF-O-003 menciona geolocalización; marcar el punto en un mapa queda fuera de R2. A confirmar en
-  `/speckit-clarify`.
+  `ROADMAP.md`. La geolocalización que menciona RF-O-003 queda pendiente para R3. Aceptado el 2026-12-24.
 - **RUC de persona natural**: se acepta para registrar una empresa, porque muchos propietarios pequeños
-  facturan así. A confirmar.
+  facturan así. Aceptado el 2026-12-24.
+- **Personas naturales extranjeras sin cédula**: el SRI les genera el RUC con la misma lógica que a las
+  sociedades [1], así que no se les exige dígito verificador. Cómo se reconocen se define en el plan.
+- **Validación en línea con el SRI**: el SRI recomienda verificar el RUC con su consulta pública o con servicios
+  de intercambio por convenio [1]. En R2 no se consulta al SRI; las comprobaciones son solo de estructura.
 - **RUC ya registrado**: si otra persona ya registró el RUC, el sistema lo informa y sugiere pedir una
-  invitación a la administradora de esa empresa. Resolver una suplantación queda fuera de R2.
-- **Corrección de los datos fiscales**: la administradora puede corregir todos los datos, también la
+  invitación a la administradora de esa empresa. Resolver una suplantación llega con la revisión de documentos
+  de R3.
+- **Corrección de los datos fiscales**: las administradoras pueden corregir todos los datos, también la
   identificación fiscal, con las mismas reglas de unicidad y validación.
 - **Cuentas existentes**: se les pide el país al entrar; no se les asigna Ecuador automáticamente.
-- **Una misma empresa ofrece y alquila**: en R2 no hay diferencia; reservar a nombre de la empresa llega en R4
-  (CU-O-013).
-- **Fuera de alcance**: publicar espacios (R3), reservar a nombre de la empresa (R4), evaluar, aprobar y
-  suspender proveedores (CU-T-013, CU-T-014), condiciones comerciales (CU-T-015), cuentas internas (CU-O-002),
-  avisos por correo (R5), eliminar empresas y transferir establecimientos entre empresas.
-- **Dependencias**: R1 (cuentas, sesiones, "Mi cuenta" y registro de actividad).
+- **Empresa pendiente**: podrá alquilar en R4, pero no publicar en R3 hasta estar verificada.
+- **Fuera de alcance**: publicar espacios y quién publica (R3), revisión de documentos y quién verifica (R3),
+  geolocalización (R3), reservar a nombre de la empresa (R4, CU-O-013), evaluar, aprobar y suspender proveedores
+  (CU-T-013, CU-T-014), condiciones comerciales (CU-T-015), cuentas internas (CU-O-002), avisos por correo (R5),
+  eliminar empresas y transferir establecimientos entre empresas.
+- **Dependencias**: R1 (cuentas, sesiones, "Mi cuenta", límite por origen y registro de actividad).
+
+## Referencias
+
+[1] Servicio de Rentas Internas (SRI), "Comunicado Registro Único de Contribuyentes - RUC", mensaje del SRI a
+las entidades con convenio de intercambio de información, 20 de octubre de 2021. Aclara el oficio
+SRI-NAC-SGD-2020-0092-O del 6 de julio de 2020. Copia publicada por el Ministerio de Telecomunicaciones y de la
+Sociedad de la Información (MINTEL) en la plataforma Gob.EC, incidencia 32 de `gobec_forms`:
+<https://minka.gob.ec/mintel/ge/rutr/gobec_forms/-/issues/32> (adjunto `comunicado_cambio_generacion_RUC.pdf`).
+Consultado el 2026-12-24.

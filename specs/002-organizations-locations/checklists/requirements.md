@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -24,15 +24,16 @@
 
 ## Feature Readiness
 
-- [ ] All functional requirements have clear acceptance criteria
+- [x] All functional requirements have clear acceptance criteria
 - [x] User scenarios cover primary flows
 - [x] Feature meets measurable outcomes defined in Success Criteria
 - [x] No implementation details leak into specification
 
 ## Notes
 
-- Quedan 3 marcas [NEEDS CLARIFICATION] (historias 4 y 5): forma de invitar, permisos de los miembros y
-  contenido de la verificación básica. FR-017, FR-022 y FR-026/027 no tienen criterio completo hasta resolverlas.
-- Supuestos a confirmar en `/speckit-clarify`: cantones como ciudades, geolocalización fuera de R2, RUC de
-  persona natural.
-- Items marked incomplete require spec updates before `/speckit-clarify` or `/speckit-plan`
+- Revisión del 2026-12-24, segunda iteración: todos los puntos se cumplen.
+- Las 3 marcas [NEEDS CLARIFICATION] se resolvieron con las respuestas del 2026-12-24 (sección Clarifications).
+- Cada requisito tiene escenarios que lo comprueban (tabla "Qué escenarios comprueban cada requisito").
+- La regla del RUC cita el comunicado del SRI del 20 de octubre de 2021 [1]; los ejemplos son ficticios.
+- Para el plan: la lista de códigos de provincia válidos y cómo se reconoce el RUC de una persona natural
+  extranjera sin cédula.
