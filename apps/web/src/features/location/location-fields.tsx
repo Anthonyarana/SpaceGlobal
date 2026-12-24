@@ -1,0 +1,107 @@
+// R2 T153: país, provincia y ciudad como listas dependientes (FR-002 a FR-005, FR-035, FR-036). Los nombres y los
+// códigos salen de @spaceglobal/geo; lo que se guarda es siempre el código. Cambiar una elección vacía las de abajo.
+import { cityLabel, geo, type GeoCatalog } from '@spaceglobal/geo';
+import { useTranslation } from 'react-i18next';
+import { type Option, SearchSelect } from './search-select';
+
+export interface LocationValue {
+  country: string;
+  division: string;
+  city: string;
+}
+
+export const EMPTY_LOCATION: LocationValue = { country: '', division: '', city: '' };
+
+export interface LocationFieldsProps {
+  value: LocationValue;
+  onChange: (next: LocationValue) => void;
+  errors?: { country?: string | undefined; division?: string | undefined; city?: string | undefined };
+  refs?: { country?: React.Ref<HTMLButtonElement>; division?: React.Ref<HTMLButtonElement>; city?: React.Ref<HTMLButtonElement> };
+  catalog?: GeoCatalog;
+}
+
+export function useLocationNames(catalog: GeoCatalog = geo) {
+  const { t } = useTranslation('location');
+  const countryName = (code: string) => t(`country.${code}` as 'country.EC', { defaultValue: code });
+  const divisionLabel = (code: string) => {
+    const key = catalog.country(code)?.divisionKey ?? 'provincia';
+    return t(`division.${key}.label` as 'division.provincia.label');
+  };
+  return { countryName, divisionLabel };
+}
+
+export function LocationFields({ value, onChange, errors, refs, catalog = geo }: LocationFieldsProps) {
+  const { t } = useTranslation('location');
+  const { countryName, divisionLabel } = useLocationNames(catalog);
+  const divisionKey = (catalog.country(value.country)?.divisionKey ?? 'provincia') as 'provincia';
+
+  const countries = catalog.enabledCountries().map((c) => ({ code: c.code, name: countryName(c.code) }));
+  const divisions = catalog.divisions(value.country);
+  const cities = value.division ? catalog.cities(value.country, value.division) : [];
+
+  const toOption = (o: { code: string; name: string }): Option => ({ value: o.code, label: o.name });
+  const toCityOption = (c: (typeof cities)[number]): Option => {
+    const { primary, secondary } = cityLabel(c);
+    return { value: c.code, label: primary, secondary };
+  };
+
+  return (
+    <>
+      <SearchSelect
+        id="country"
+        label={t('countryLabel')}
+        required
+        value={value.country}
+        options={countries.map(toOption)}
+        filter={(q) => catalog.search(countries, q).map(toOption)}
+        onSelect={(country) => {
+          if (country !== value.country) onChange({ country, division: '', city: '' });
+        }}
+        placeholder={t('countryPlaceholder')}
+        searchLabel={t('countrySearch')}
+        emptyText={t('noResults')}
+        error={errors?.country}
+        buttonRef={refs?.country}
+      />
+      <SearchSelect
+        id="division"
+        label={t('optional', { label: divisionLabel(value.country) })}
+        value={value.division}
+        options={divisions.map(toOption)}
+        filter={(q) => catalog.search(divisions, q).map(toOption)}
+        onSelect={(division) => {
+          if (division !== value.division) onChange({ ...value, division, city: '' });
+        }}
+        placeholder={t(`division.${divisionKey}.placeholder`)}
+        searchLabel={t(`division.${divisionKey}.search`)}
+        emptyText={t('noResults')}
+        clearLabel={t('clear')}
+        disabled={!value.country}
+        error={errors?.division}
+        buttonRef={refs?.division}
+      />
+      <SearchSelect
+        id="city"
+        label={t('optional', { label: t('cityLabel') })}
+        value={value.city}
+        options={cities.map(toCityOption)}
+        filter={(q) => catalog.search(cities, q).map(toCityOption)}
+        onSelect={(city) => onChange({ ...value, city })}
+        placeholder={t('cityPlaceholder')}
+        searchLabel={t('citySearch')}
+        emptyText={t('noResults')}
+        clearLabel={t('clear')}
+        disabled={!value.division}
+        error={errors?.city}
+        buttonRef={refs?.city}
+      />
+    </>
+  );
+}
+
+/** De los valores del formulario (vacío = sin elegir) al cuerpo de la petición. */
+export const toPersonLocation = (v: LocationValue) => ({
+  country: v.country,
+  division: v.division || null,
+  city: v.city || null,
+});

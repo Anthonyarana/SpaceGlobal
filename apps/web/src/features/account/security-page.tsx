@@ -14,9 +14,9 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { type ApiError, useChangeEmail, useChangePassword, useMe } from './api';
-import { fieldMessage, zodCodeMap } from './form-errors';
-import { PasswordField } from './password-field';
-import { TextField } from './text-field';
+import { fieldMessage, zodCodeMap } from '@/components/forms/form-errors';
+import { PasswordField } from '@/components/forms/password-field';
+import { TextField } from '@/components/forms/text-field';
 
 /** Mensaje del aviso según el problema del servidor. */
 function failureMessage(t: TFunction<'account'>, error: ApiError): string {

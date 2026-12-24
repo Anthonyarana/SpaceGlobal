@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: SpaceGlobal 360 · API de Identidad
-  version: 1.0.0
+  version: 1.1.0
   description: Cuentas, sesiones y consentimientos. Las operaciones que cambian datos exigen un encabezado Origin
     permitido.
   license:
@@ -230,6 +230,56 @@ paths:
           $ref: '#/components/responses/E409'
         '429':
           $ref: '#/components/responses/E429'
+  /me/location:
+    put:
+      operationId: updateMyLocation
+      tags:
+      - Datos propios
+      summary: Completar o corregir país, provincia y ciudad
+      x-requisitos:
+      - FR-007
+      - FR-008
+      - FR-045
+      description: Exige version (409 VERSION_CONFLICT). Si la cuenta no tenía país, exige privacyDocumentId del
+        aviso vigente (400 PRIVACY_NOTICE_REQUIRED, 409 LEGAL_DOCUMENT_NOT_CURRENT) y guarda un consentimiento
+        INFORMADO. Permitida a cuentas sin país, igual que GET /me, GET /me/consents y cerrar sesión; las demás
+        operaciones de /me responden 403 COUNTRY_REQUIRED.
+      security:
+      - sesion: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                location:
+                  $ref: '#/components/schemas/PersonLocation'
+                privacyDocumentId:
+                  type: string
+                  format: uuid
+                version:
+                  type: integer
+                  minimum: 1
+              required:
+              - location
+              - version
+      responses:
+        '200':
+          description: Ubicación guardada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '409':
+          $ref: '#/components/responses/E409'
   /me/password:
     put:
       operationId: changePassword
@@ -348,6 +398,26 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
   schemas:
+    PersonLocation:
+      type: object
+      additionalProperties: false
+      properties:
+        country:
+          type: string
+          pattern: ^[A-Z]{2}$
+        division:
+          type:
+          - string
+          - 'null'
+          maxLength: 8
+        city:
+          type:
+          - string
+          - 'null'
+          maxLength: 8
+          description: Solo con división
+      required:
+      - country
     CreateAccount:
       type: object
       additionalProperties: false
@@ -382,6 +452,8 @@ components:
           maxLength: 80
           examples:
           - America/Guayaquil
+        location:
+          $ref: '#/components/schemas/PersonLocation'
         isAdult:
           const: true
         termsDocumentId:
@@ -394,6 +466,7 @@ components:
       - fullName
       - email
       - password
+      - location
       - isAdult
       - termsDocumentId
       - privacyDocumentId
@@ -454,6 +527,12 @@ components:
         version:
           type: integer
           minimum: 1
+        location:
+          oneOf:
+          - $ref: '#/components/schemas/PersonLocation'
+          - type: 'null'
+        countryRequired:
+          type: boolean
       required:
       - id
       - fullName
@@ -464,6 +543,8 @@ components:
       - timeZone
       - roles
       - version
+      - location
+      - countryRequired
     UpdateMe:
       type: object
       additionalProperties: false

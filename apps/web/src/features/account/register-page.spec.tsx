@@ -70,6 +70,8 @@ function fakeServer() {
           phone: body['phone'],
           locale: 'es',
           timeZone: 'America/Guayaquil',
+          location: { country: 'EC', division: null, city: null },
+          countryRequired: false,
           roles: ['CLIENTE'],
           version: 1,
         }),
@@ -149,6 +151,8 @@ describe('/registro', () => {
     type('Nombre completo', 'Ana Pérez');
     type('Correo electrónico', 'ana.cambio@ejemplo.com');
     type('Teléfono (opcional)', '+593991234567');
+    fireEvent.click(screen.getByRole('combobox', { name: /País/ }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Ecuador' }));
     type(/^Contraseña$/, PASSWORD);
     fireEvent.click(field('Declaro que tengo 18 años o más'));
     fireEvent.click(field('Acepto los términos del servicio'));

@@ -5,6 +5,7 @@ const valid = {
   fullName: '  Ana Pérez ',
   email: ' Ana@Ejemplo.com ',
   password: 'caballo correcto batería grapa',
+  location: { country: 'EC' },
   isAdult: true,
   termsDocumentId: '0193f3a8-6b5e-7cc2-9a65-3f1d2b3c4d5e',
   privacyDocumentId: '0193f3a8-6b5e-7cc2-9a65-3f1d2b3c4d5f',
@@ -75,6 +76,8 @@ describe('meSchema', () => {
         timeZone: 'America/Guayaquil',
         roles: ['CLIENTE'],
         version: 1,
+        location: null,
+        countryRequired: true,
       }).success,
     ).toBe(true);
   });

@@ -21,6 +21,7 @@ async function createAccount(request: APIRequestContext): Promise<string> {
       email: address,
       password: PASSWORD,
       phone: '+593991234567',
+      location: { country: 'EC' },
       isAdult: true,
       termsDocumentId: id('TERMS'),
       privacyDocumentId: id('PRIVACY'),

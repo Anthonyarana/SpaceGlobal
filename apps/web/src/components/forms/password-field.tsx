@@ -6,7 +6,7 @@
 import { type ComponentProps, forwardRef, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
-import { RequiredMark } from './required-mark';
+import { RequiredMark } from '@/components/forms/required-mark';
 
 type PasswordFieldProps = Omit<ComponentProps<'input'>, 'type'> & {
   label: string;

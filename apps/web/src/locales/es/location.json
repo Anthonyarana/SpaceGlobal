@@ -1,0 +1,34 @@
+{
+  "country": { "EC": "Ecuador" },
+  "countryLabel": "País",
+  "countryPlaceholder": "Elige tu país",
+  "countrySearch": "Buscar país",
+  "division": {
+    "provincia": { "label": "Provincia", "placeholder": "Elige una provincia", "search": "Buscar provincia" },
+    "departamento": { "label": "Departamento", "placeholder": "Elige un departamento", "search": "Buscar departamento" },
+    "estado": { "label": "Estado", "placeholder": "Elige un estado", "search": "Buscar estado" }
+  },
+  "cityLabel": "Ciudad",
+  "cityPlaceholder": "Elige una ciudad",
+  "citySearch": "Buscar ciudad o cantón",
+  "optional": "{{label}} (opcional)",
+  "clear": "Sin especificar",
+  "noResults": "Sin resultados.",
+  "errors": {
+    "country": "Elige tu país.",
+    "division": "Elige una provincia de la lista.",
+    "city": "Elige una ciudad de la lista."
+  },
+  "page": {
+    "title": "Mi ubicación",
+    "intro": "Corrige tu país, provincia o ciudad. Los campos marcados con * son obligatorios.",
+    "introRequired": "Antes de continuar, dinos en qué país estás. La provincia y la ciudad son opcionales.",
+    "save": "Guardar ubicación",
+    "saving": "Guardando…",
+    "cancel": "Cancelar",
+    "conflict": "Tus datos cambiaron en otra ventana. Revisa la ubicación y guarda otra vez.",
+    "legalChanged": "El aviso de privacidad se actualizó. Léelo y guarda otra vez.",
+    "unavailable": "No se pudo guardar. Inténtalo de nuevo en unos minutos."
+  },
+  "account": { "notSet": "Sin especificar", "change": "Cambiar mi ubicación" }
+}

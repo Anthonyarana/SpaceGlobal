@@ -14,18 +14,20 @@ import {
   type LegalDocument,
   newPasswordSchema,
 } from '@spaceglobal/contracts';
-import { useEffect, useId, useRef, useState } from 'react';
-import { type FieldPath, useForm } from 'react-hook-form';
+import { useEffect, useRef, useState } from 'react';
+import { type FieldPath, useController, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
+import { LocationFields, type LocationValue, toPersonLocation } from '@/features/location/location-fields';
 import { type ApiError, useCreateAccount, useLegalDocuments } from './api';
-import { fieldMessage, zodCodeMap } from './form-errors';
+import { fieldMessage, zodCodeMap } from '@/components/forms/form-errors';
 import { LegalText } from './legal-text';
-import { PasswordField } from './password-field';
-import { RequiredMark } from './required-mark';
-import { TextField } from './text-field';
+import { PasswordField } from '@/components/forms/password-field';
+import { PrivacyNotice } from './privacy-notice';
+import { RequiredMark } from '@/components/forms/required-mark';
+import { TextField } from '@/components/forms/text-field';
 
 const formSchema = z.object({
   fullName: fullNameSchema,
@@ -35,6 +37,10 @@ const formSchema = z.object({
     .string()
     .transform((v) => v.replace(/[\s-]/g, ''))
     .pipe(z.union([z.literal(''), z.string().regex(/^\+[1-9]\d{7,14}$/)])),
+  // Las listas solo entregan códigos del catálogo; vacío es "sin elegir".
+  country: z.string().min(1),
+  division: z.string(),
+  city: z.string(),
   password: newPasswordSchema,
   isAdult: z.literal(true),
   acceptTerms: z.literal(true),
@@ -43,7 +49,7 @@ type FormInput = z.input<typeof formSchema>;
 type FormOutput = z.output<typeof formSchema>;
 type FieldName = FieldPath<FormInput>;
 
-const FORM_FIELDS: readonly FieldName[] = ['fullName', 'email', 'phone', 'password', 'isAdult', 'acceptTerms'];
+const FORM_FIELDS: readonly FieldName[] = ['fullName', 'email', 'phone', 'country', 'division', 'city', 'password', 'isAdult', 'acceptTerms'];
 
 function Checkbox({
   id,
@@ -124,7 +130,6 @@ function RegisterForm({
   const createAccount = useCreateAccount();
   const [serverError, setServerError] = useState<ApiError | null>(null);
   const alertRef = useRef<HTMLDivElement>(null);
-  const privacyTitleId = useId();
   const [termsOpen, setTermsOpen] = useState(false);
 
   const {
@@ -133,12 +138,23 @@ function RegisterForm({
     setValue,
     setError,
     setFocus,
+    control,
     formState: { errors, isSubmitting },
   } = useForm<FormInput, unknown, FormOutput>({
     resolver: zodResolver(formSchema, { error: zodCodeMap }),
-    defaultValues: { fullName: '', email: '', phone: '', password: '', isAdult: false as never, acceptTerms: false as never },
+    defaultValues: { fullName: '', email: '', phone: '', country: '', division: '', city: '', password: '', isAdult: false as never, acceptTerms: false as never },
     shouldFocusError: true,
   });
+
+  const country = useController({ control, name: 'country' }).field;
+  const division = useController({ control, name: 'division' }).field;
+  const city = useController({ control, name: 'city' }).field;
+  const location: LocationValue = { country: country.value, division: division.value, city: city.value };
+  const changeLocation = (next: LocationValue) => {
+    country.onChange(next.country);
+    division.onChange(next.division);
+    city.onChange(next.city);
+  };
 
   useEffect(() => {
     if (serverError) alertRef.current?.focus();
@@ -163,13 +179,17 @@ function RegisterForm({
         isAdult: true,
         termsDocumentId: terms.id,
         privacyDocumentId: privacy.id,
+        location: toPersonLocation(data),
       });
       await navigate('/cuenta', { replace: true });
     } catch (error) {
       clearPassword();
       const apiError = error as ApiError;
-      const fieldErrors = (apiError.problem?.errors ?? []).filter((e) => FORM_FIELDS.includes(e.field as FieldName));
-      if (apiError.code === 'VALIDATION_FAILED' && fieldErrors.length > 0) {
+      const fieldErrors = (apiError.problem?.errors ?? [])
+        // El servidor nombra "location.city"; el formulario, "city".
+        .map((e) => ({ ...e, field: e.field.replace(/^location\./, '') }))
+        .filter((e) => FORM_FIELDS.includes(e.field as FieldName));
+      if (['VALIDATION_FAILED', 'LOCATION_INVALID'].includes(apiError.code) && fieldErrors.length > 0) {
         for (const e of fieldErrors) setError(e.field as FieldName, { type: 'server', message: e.code });
         setFocus(fieldErrors[0]?.field as FieldName);
       } else {
@@ -225,6 +245,16 @@ function RegisterForm({
         error={message('phone')}
         {...register('phone')}
       />
+      <LocationFields
+        value={location}
+        onChange={changeLocation}
+        errors={{
+          country: errors.country ? t('location:errors.country') : undefined,
+          division: errors.division ? t('location:errors.division') : undefined,
+          city: errors.city ? t('location:errors.city') : undefined,
+        }}
+        refs={{ country: country.ref, division: division.ref, city: city.ref }}
+      />
       <PasswordField
         id="password"
         label={t('register.password')}
@@ -235,19 +265,7 @@ function RegisterForm({
         {...register('password')}
       />
 
-      <section aria-labelledby={privacyTitleId} className="grid gap-2 rounded-md border p-4">
-        <h2 id={privacyTitleId} className="flex items-center gap-2 text-lg font-semibold">
-          {t('register.privacyTitle')}
-          {privacy.isDraft ? (
-            <span className="rounded-full border px-2 py-0.5 text-xs font-medium">{t('register.draft')}</span>
-          ) : null}
-        </h2>
-        <p className="text-sm text-muted-foreground">{t('register.privacyIntro')}</p>
-        {/* Región desplazable alcanzable con el teclado (WCAG 2.1.1). */}
-        <div tabIndex={0} role="group" aria-labelledby={privacyTitleId} className="max-h-64 overflow-y-auto rounded-md bg-muted p-3">
-          <LegalText source={privacy.content} headingOffset={2} />
-        </div>
-      </section>
+      <PrivacyNotice privacy={privacy} />
 
       <div className="grid gap-3">
         <Checkbox

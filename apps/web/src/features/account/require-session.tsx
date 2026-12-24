@@ -9,6 +9,7 @@ import { useMe } from './api';
 export const LOGIN_PATH = '/entrar';
 export const RETURN_PARAM = 'volver';
 export const DEFAULT_AFTER_LOGIN = '/cuenta';
+export const LOCATION_PATH = '/cuenta/ubicacion';
 
 /** Aviso que /entrar muestra según cómo se llegó a ella. */
 export type LoginNotice = 'needSession' | 'loggedOut';
@@ -69,6 +70,8 @@ export function RequireSession({ children }: { children: ReactNode }) {
     const state: LoginLocationState = { notice: 'needSession' };
     return <Navigate to={loginPathFor(`${location.pathname}${location.search}${location.hash}`)} replace state={state} />;
   }
+  // R2 FR-007: una cuenta sin país lo completa antes de cualquier otra página privada.
+  if (me.data.countryRequired && location.pathname !== LOCATION_PATH) return <Navigate to={LOCATION_PATH} replace />;
   return children;
 }
 

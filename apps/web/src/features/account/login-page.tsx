@@ -14,10 +14,10 @@ import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { type ApiError, forgetSession, useLogin, useLogout } from './api';
-import { fieldMessage, zodCodeMap } from './form-errors';
-import { PasswordField } from './password-field';
+import { fieldMessage, zodCodeMap } from '@/components/forms/form-errors';
+import { PasswordField } from '@/components/forms/password-field';
 import { LOGIN_PATH, type LoginLocationState, RETURN_PARAM, safeReturnPath } from './require-session';
-import { TextField } from './text-field';
+import { TextField } from '@/components/forms/text-field';
 
 function failureMessage(t: TFunction<'account'>, error: ApiError): string {
   switch (error.code) {

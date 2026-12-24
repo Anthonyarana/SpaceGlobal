@@ -1,7 +1,7 @@
 // Campo de texto accesible de los formularios de cuenta (WCAG 2.2: 1.3.1, 3.3.1, 3.3.2, 4.1.2): etiqueta
 // asociada, ayuda y error unidos con aria-describedby, y marca visible si es obligatorio.
 import { cn } from '@/lib/utils';
-import { RequiredMark } from './required-mark';
+import { RequiredMark } from '@/components/forms/required-mark';
 
 export function TextField({
   id,

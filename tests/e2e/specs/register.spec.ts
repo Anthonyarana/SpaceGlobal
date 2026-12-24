@@ -12,6 +12,8 @@ async function fillForm(page: Page, data: { email: string; password?: string; te
   await page.getByLabel('Correo electrónico').fill(data.email);
   await page.getByLabel('Teléfono (opcional)').fill('+593991234567');
   await page.getByLabel('Contraseña', { exact: true }).fill(data.password ?? PASSWORD);
+  await page.getByRole('combobox', { name: /^País/ }).click();
+  await page.getByRole('option', { name: 'Ecuador' }).click();
   if (data.adult ?? true) await page.getByLabel('Declaro que tengo 18 años o más').check();
   if (data.terms ?? true) await page.getByLabel('Acepto los términos del servicio').check();
 }

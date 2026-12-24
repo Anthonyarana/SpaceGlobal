@@ -13,6 +13,8 @@ const ME = {
   phone: null,
   locale: 'es-EC',
   timeZone: 'America/Guayaquil',
+  location: { country: 'EC', division: null, city: null },
+  countryRequired: false,
   roles: ['CLIENTE'],
   version: 1,
 };

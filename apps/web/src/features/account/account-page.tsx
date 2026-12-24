@@ -8,16 +8,18 @@
 // - Es una ruta privada: sin sesión, RequireSession lleva a /entrar (T057). Desde aquí se cierra la sesión (T056).
 import { zodResolver } from '@hookform/resolvers/zod';
 import { type Consent, fullNameSchema, localeSchema, type Me, timeZoneSchema, type UpdateMe } from '@spaceglobal/contracts';
+import { geo, cityLabel } from '@spaceglobal/geo';
 import { useEffect, useRef, useState } from 'react';
 import { type FieldPath, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
+import { useLocationNames } from '@/features/location/location-fields';
 import { type ApiError, useConsents, useMe, useUpdateMe } from './api';
-import { fieldMessage, zodCodeMap } from './form-errors';
+import { fieldMessage, zodCodeMap } from '@/components/forms/form-errors';
 import { LogoutButton } from './login-page';
-import { TextField } from './text-field';
+import { TextField } from '@/components/forms/text-field';
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -203,6 +205,24 @@ function EditForm({ me, onDone, refetch }: { me: Me; onDone: (saved: boolean) =>
   );
 }
 
+function LocationRows({ me }: { me: Me }) {
+  const { t } = useTranslation('location');
+  const { countryName, divisionLabel } = useLocationNames();
+  const { country = '', division, city } = me.location ?? {};
+  const found = division ? geo.division(country, division) : undefined;
+  const town = division && city ? geo.city(country, division, city) : undefined;
+  const label = town ? cityLabel(town) : undefined;
+  return (
+    <>
+      <Row label={t('countryLabel')}>{country ? countryName(country) : t('account.notSet')}</Row>
+      <Row label={divisionLabel(country)}>{found?.name ?? t('account.notSet')}</Row>
+      <Row label={t('cityLabel')}>
+        {label ? [label.primary, label.secondary].filter(Boolean).join(' · ') : t('account.notSet')}
+      </Row>
+    </>
+  );
+}
+
 function ConsentsTable({ me }: { me: Me }) {
   const { t, i18n } = useTranslation('account');
   const consents = useConsents();
@@ -292,6 +312,7 @@ export function AccountPage() {
             {languageName(data.locale)} <span className="text-muted-foreground">({data.locale})</span>
           </Row>
           <Row label={t('account.timeZone')}>{data.timeZone}</Row>
+          <LocationRows me={data} />
           <Row label={t('account.roles')}>
             {data.roles.map((r) => t(`account.role.${r}`, { defaultValue: r })).join(', ')}
           </Row>
@@ -323,6 +344,9 @@ export function AccountPage() {
             >
               {t('edit.open')}
             </Button>
+            <Link to="/cuenta/ubicacion" className="text-sm font-medium underline underline-offset-4">
+              {t('location:account.change')}
+            </Link>
             <Link to="/cuenta/seguridad" className="text-sm font-medium underline underline-offset-4">
               {t('account.securityLink')}
             </Link>

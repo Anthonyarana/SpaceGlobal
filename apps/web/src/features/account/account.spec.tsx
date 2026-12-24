@@ -1,9 +1,9 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import i18n from '../../i18n';
-import { fieldMessage } from './form-errors';
+import { fieldMessage } from '@/components/forms/form-errors';
 import { LegalText, parseLegalText } from './legal-text';
-import { PasswordField } from './password-field';
+import { PasswordField } from '@/components/forms/password-field';
 
 afterEach(cleanup);
 

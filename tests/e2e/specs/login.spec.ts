@@ -19,6 +19,7 @@ async function createAccount(request: APIRequestContext): Promise<string> {
       fullName: 'Ana Pérez',
       email,
       password: PASSWORD,
+      location: { country: 'EC' },
       isAdult: true,
       termsDocumentId: id('TERMS'),
       privacyDocumentId: id('PRIVACY'),

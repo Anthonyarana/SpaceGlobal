@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, Outlet, createBrowserRouter } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { AccountPage } from '@/features/account/account-page';
+import { LocationPage } from '@/features/account/location-page';
 import { LoginPage } from '@/features/account/login-page';
 import { RegisterPage } from '@/features/account/register-page';
 import { useMe } from '@/features/account/api';
@@ -124,6 +125,7 @@ export const routes = [
         children: [
           { path: 'cuenta', element: <AccountPage /> },
           { path: 'cuenta/seguridad', element: <SecurityPage /> },
+          { path: 'cuenta/ubicacion', element: <LocationPage /> },
         ],
       },
       { path: '*', element: <NotFoundPage /> },

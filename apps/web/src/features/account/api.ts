@@ -12,6 +12,7 @@ import {
   type Login,
   type Me,
   type UpdateMe,
+  type UpdateMyLocation,
   meSchema,
   type Problem,
   problemSchema,
@@ -69,6 +70,8 @@ export const identityApi = {
   login: (body: Login) => request('/sessions', (d) => meSchema.parse(d), { method: 'POST', body: JSON.stringify(body) }),
   logout: () => request('/sessions/current', () => undefined, { method: 'DELETE' }),
   updateMe: (body: UpdateMe) => request('/me', (d) => meSchema.parse(d), { method: 'PATCH', body: JSON.stringify(body) }),
+  updateLocation: (body: UpdateMyLocation) =>
+    request('/me/location', (d) => meSchema.parse(d), { method: 'PUT', body: JSON.stringify(body) }),
   changeEmail: (body: ChangeEmail) =>
     request('/me/email', (d) => meSchema.parse(d), { method: 'PUT', body: JSON.stringify(body) }),
   changePassword: (body: ChangePassword) =>
@@ -88,6 +91,18 @@ export function useUpdateMe() {
   return useMutation<Me, ApiError, UpdateMe>({
     mutationFn: identityApi.updateMe,
     onSuccess: (me) => queryClient.setQueryData(meQueryKey, me),
+  });
+}
+
+export function useUpdateLocation() {
+  const queryClient = useQueryClient();
+  return useMutation<Me, ApiError, UpdateMyLocation>({
+    mutationFn: identityApi.updateLocation,
+    onSuccess: (me) => {
+      // Completar el país agrega un consentimiento.
+      queryClient.removeQueries({ queryKey: consentsQueryKey });
+      queryClient.setQueryData(meQueryKey, me);
+    },
   });
 }
 
