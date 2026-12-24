@@ -11,6 +11,8 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     sourcemap: false,
+    // Nada incrustado como data: la política de seguridad del gateway solo admite fuentes del propio sitio.
+    assetsInlineLimit: 0,
   },
   server: {
     // En desarrollo la API se sirve por el gateway (https://localhost), igual que en producción.
@@ -19,5 +21,7 @@ export default defineConfig({
   test: {
     environment: 'happy-dom',
     include: ['src/**/*.spec.{ts,tsx}'],
+    setupFiles: ['src/test-setup.ts'],
+    testTimeout: 20_000,
   },
 });

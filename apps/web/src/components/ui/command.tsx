@@ -26,7 +26,7 @@ export function CommandEmpty(props: React.ComponentProps<typeof CommandPrimitive
 export function CommandItem({ className, ...props }: React.ComponentProps<typeof CommandPrimitive.Item>) {
   return (
     <CommandPrimitive.Item
-      className={cn('cursor-pointer rounded-sm px-3 py-2 text-sm data-[selected=true]:bg-muted', className)}
+      className={cn('cursor-pointer rounded-sm px-3 py-2 text-sm data-[selected=true]:bg-soft', className)}
       {...props}
     />
   );

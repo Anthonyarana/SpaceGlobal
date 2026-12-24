@@ -76,4 +76,33 @@ describe('cuenta sin país', () => {
     ]);
     expect(await screen.findByText('Ecuador')).toBeDefined();
   });
+
+  it('si el aviso no carga, lo explica, no deja guardar y permite reintentar', async () => {
+    let works = false;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string) => {
+        if (input.endsWith('/legal-documents')) return Promise.resolve(works ? json(200, [PRIVACY]) : json(503, {}));
+        if (input.endsWith('/me')) return Promise.resolve(json(200, ME));
+        return Promise.resolve(json(404, {}));
+      }),
+    );
+    const router = createMemoryRouter(routes, { initialEntries: ['/cuenta/ubicacion'] });
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByText(/No se pudo cargar el aviso de privacidad/)).toBeDefined();
+    const save = screen.getByRole<HTMLButtonElement>('button', { name: 'Guardar ubicación' });
+    expect(save.disabled).toBe(true);
+    // Sin país no se ofrecen las demás secciones de la cuenta.
+    expect(screen.queryByRole('link', { name: 'Seguridad' })).toBeNull();
+
+    works = true;
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByText(/Texto de la versión 0\.2/)).toBeDefined();
+    expect(save.disabled).toBe(false);
+  });
 });

@@ -58,14 +58,14 @@ function Feedback({ result }: { result: { ok: true; text: string } | { ok: false
     if (result && !result.ok) ref.current?.focus();
   }, [result]);
   return (
-    <div ref={ref} tabIndex={-1} className="outline-none">
+    <div ref={ref} tabIndex={-1} className="outline-none empty:hidden">
       {result ? (
         result.ok ? (
-          <p role="status" className="rounded-md border p-3 text-sm">
+          <p role="status" className="rounded-md bg-soft p-3 text-sm font-medium">
             {result.text}
           </p>
         ) : (
-          <div role="alert" className="rounded-md border border-destructive p-3 text-sm">
+          <div role="alert" className="rounded-md border border-destructive bg-destructive-soft p-3 text-sm">
             {result.text}
           </div>
         )
@@ -112,7 +112,7 @@ function ChangeEmailForm() {
   };
 
   return (
-    <section aria-labelledby="email-title" className="grid gap-4 rounded-md border p-4">
+    <section aria-labelledby="email-title" className="grid gap-4 rounded-xl border bg-background p-5 sm:p-6">
       <h2 id="email-title" className="text-lg font-semibold">
         {t('security.emailTitle')}
       </h2>
@@ -181,7 +181,7 @@ function ChangePasswordForm() {
   };
 
   return (
-    <section aria-labelledby="password-title" className="grid gap-4 rounded-md border p-4">
+    <section aria-labelledby="password-title" className="grid gap-4 rounded-xl border bg-background p-5 sm:p-6">
       <h2 id="password-title" className="text-lg font-semibold">
         {t('security.passwordTitle')}
       </h2>
@@ -222,9 +222,9 @@ export function SecurityPage() {
   }, [t]);
 
   return (
-    <section aria-labelledby="security-title" className="mx-auto grid max-w-xl gap-6">
+    <section aria-labelledby="security-title" className="grid gap-6">
       <div className="grid gap-2">
-        <h1 id="security-title" className="text-2xl font-bold">
+        <h1 id="security-title" className="text-3xl font-bold tracking-tight">
           {t('security.title')}
         </h1>
         <p className="text-muted-foreground">{t('security.intro')}</p>
@@ -234,7 +234,7 @@ export function SecurityPage() {
           </p>
         ) : null}
         <p>
-          <Link to="/cuenta" className="text-sm font-medium underline underline-offset-4">
+          <Link to="/cuenta" className="text-sm font-semibold text-primary underline underline-offset-4">
             {t('security.back')}
           </Link>
         </p>

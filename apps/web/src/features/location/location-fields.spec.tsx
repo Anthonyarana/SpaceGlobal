@@ -102,4 +102,18 @@ describe('LocationFields', () => {
     fireEvent.click(combo(/^Ciudad/));
     expect(screen.queryByRole('option', { name: 'Cuenca' })).toBeNull();
   });
+
+  it('ofrece provincias y ciudades en orden alfabético en español', () => {
+    render(<Harness />);
+    const names = () => screen.getAllByRole('option').map((o) => o.querySelector('span')?.textContent ?? '');
+    const sorted = (items: string[]) => [...items].sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base', numeric: true }));
+    pick(/^País/, 'Ecuador');
+    fireEvent.click(combo(/^Provincia/));
+    expect(names()).toHaveLength(24);
+    expect(names()).toEqual(sorted(names()));
+    fireEvent.click(screen.getByRole('option', { name: 'Azuay' }));
+    fireEvent.click(combo(/^Ciudad/));
+    expect(names()[0]).toBe('Camilo Ponce Enríquez');
+    expect(names()).toEqual(sorted(names()));
+  });
 });

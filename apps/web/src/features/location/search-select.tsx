@@ -67,7 +67,7 @@ export function SearchSelect({
   return (
     <div className="grid gap-1.5">
       <div className="flex items-baseline">
-        <label id={`${id}-label`} htmlFor={id} className="text-sm font-medium">
+        <label id={`${id}-label`} htmlFor={id} className="text-sm font-semibold">
           {label}
         </label>
         {required ? <RequiredMark /> : null}
@@ -91,13 +91,16 @@ export function SearchSelect({
             aria-labelledby={`${id}-label ${id}-value`}
             disabled={disabled}
             className={cn(
-              'flex h-11 items-center rounded-md border bg-background px-3 text-left text-base focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50',
+              'flex h-11 w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-3 text-left text-base focus-visible:outline-2 focus-visible:outline-offset-2 disabled:border-border disabled:bg-muted',
               error && 'border-destructive',
             )}
           >
             <span id={`${id}-value`} className={cn('truncate', !selected && 'text-muted-foreground')}>
-              {selected?.label ?? placeholder}
+              {selected ? [selected.label, selected.secondary].filter(Boolean).join(' · ') : placeholder}
             </span>
+            <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4 shrink-0 fill-none stroke-current stroke-2">
+              <path d="m4 6 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
           </button>
         </PopoverTrigger>
         <PopoverContent>

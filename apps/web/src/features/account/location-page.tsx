@@ -65,11 +65,11 @@ function LocationForm({ me }: { me: Me }) {
   };
 
   return (
-    <form noValidate onSubmit={(event) => void submit(event)} className="grid gap-5">
+    <form noValidate onSubmit={(event) => void submit(event)} className="grid gap-5 rounded-xl border bg-background p-5 sm:p-6">
       <p className="text-muted-foreground">{t(required ? 'page.introRequired' : 'page.intro')}</p>
-      <div ref={alertRef} tabIndex={-1} className="outline-none">
+      <div ref={alertRef} tabIndex={-1} className="outline-none empty:hidden">
         {problem ? (
-          <div role="alert" className="rounded-md border border-destructive p-3 text-sm">
+          <div role="alert" className="rounded-md border border-destructive bg-destructive-soft p-3 text-sm">
             {t(`page.${problem}`)}
           </div>
         ) : null}
@@ -84,6 +84,21 @@ function LocationForm({ me }: { me: Me }) {
         refs={{ country: countryRef }}
       />
       {required && privacy ? <PrivacyNotice privacy={privacy} /> : null}
+      {/* Sin el aviso no se puede guardar (FR-045): se explica y se ofrece cargarlo otra vez. */}
+      {required && !privacy ? (
+        legal.isFetching ? (
+          <p role="status" className="text-sm text-muted-foreground">
+            {t('account:register.loadingLegal')}
+          </p>
+        ) : (
+          <div role="alert" className="grid gap-3 rounded-md border border-destructive bg-destructive-soft p-3 text-sm">
+            <p>{t('page.legalUnavailable')}</p>
+            <Button type="button" variant="outline" className="justify-self-start" onClick={() => void legal.refetch()}>
+              {t('account:register.retry')}
+            </Button>
+          </div>
+        )
+      ) : null}
       <div className="flex flex-wrap gap-3">
         <Button type="submit" disabled={update.isPending || (required && !privacy)}>
           {update.isPending ? t('page.saving') : t('page.save')}
@@ -107,8 +122,8 @@ export function LocationPage() {
   }, [t]);
 
   return (
-    <section aria-labelledby="location-title" className="mx-auto grid max-w-xl gap-4">
-      <h1 id="location-title" className="text-2xl font-bold">
+    <section aria-labelledby="location-title" className="grid gap-6">
+      <h1 id="location-title" className="text-3xl font-bold tracking-tight">
         {t('page.title')}
       </h1>
       {/* RequireSession garantiza la sesión. */}

@@ -6,6 +6,9 @@ const baseURL = process.env['E2E_BASE_URL'] ?? 'https://localhost';
 export default defineConfig({
   testDir: './specs',
   fullyParallel: true,
+  // En una PC con Docker encendido, más navegadores a la vez agotan el tiempo de los recorridos largos (30 s).
+  workers: 4,
+  timeout: 60_000,
   forbidOnly: !!process.env['CI'],
   retries: process.env['CI'] ? 1 : 0,
   reporter: process.env['CI'] ? [['list'], ['html', { open: 'never' }]] : 'list',

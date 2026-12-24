@@ -28,6 +28,7 @@
     "cancel": "Cancelar",
     "conflict": "Tus datos cambiaron en otra ventana. Revisa la ubicación y guarda otra vez.",
     "legalChanged": "El aviso de privacidad se actualizó. Léelo y guarda otra vez.",
+    "legalUnavailable": "No se pudo cargar el aviso de privacidad. Hay que mostrártelo antes de guardar tu país.",
     "unavailable": "No se pudo guardar. Inténtalo de nuevo en unos minutos."
   },
   "account": { "notSet": "Sin especificar", "change": "Cambiar mi ubicación" }

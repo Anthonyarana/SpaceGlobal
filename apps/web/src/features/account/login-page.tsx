@@ -88,9 +88,9 @@ export function LoginPage() {
   };
 
   return (
-    <section aria-labelledby="login-title" className="mx-auto grid max-w-md gap-6">
+    <section aria-labelledby="login-title" className="mx-auto grid w-full max-w-md gap-7">
       <div className="grid gap-2">
-        <h1 id="login-title" className="text-2xl font-bold">
+        <h1 id="login-title" className="text-3xl font-bold tracking-tight">
           {t('login.title')}
         </h1>
         <p id="login-intro" className="text-muted-foreground">
@@ -104,7 +104,7 @@ export function LoginPage() {
       </div>
 
       {notice ? (
-        <p role="status" className="rounded-md border p-3 text-sm">
+        <p role="status" className="rounded-md bg-soft p-3 text-sm font-medium">
           {t(`login.notice.${notice}`)}
         </p>
       ) : null}
@@ -115,9 +115,9 @@ export function LoginPage() {
         className="grid gap-5"
         aria-describedby="login-intro login-rule"
       >
-        <div ref={alertRef} tabIndex={-1} className="outline-none">
+        <div ref={alertRef} tabIndex={-1} className="outline-none empty:hidden">
           {serverError ? (
-            <div role="alert" className="rounded-md border border-destructive p-3 text-sm">
+            <div role="alert" className="rounded-md border border-destructive bg-destructive-soft p-3 text-sm">
               {failureMessage(t, serverError)}
             </div>
           ) : null}
@@ -151,7 +151,7 @@ export function LoginPage() {
 
       <p className="text-sm">
         {t('login.noAccount')}{' '}
-        <Link to="/registro" className="font-medium underline underline-offset-4">
+        <Link to="/registro" className="font-semibold text-primary underline underline-offset-4">
           {t('login.createAccount')}
         </Link>
       </p>

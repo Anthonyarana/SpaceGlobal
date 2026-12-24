@@ -23,7 +23,7 @@ import { TextField } from '@/components/forms/text-field';
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="grid gap-1 border-b py-3 sm:grid-cols-3 sm:gap-4">
+    <div className="grid gap-1 border-b py-3.5 last:border-b-0 sm:grid-cols-3 sm:gap-4">
       <dt className="text-sm font-medium text-muted-foreground">{label}</dt>
       <dd className="break-words sm:col-span-2">{children}</dd>
     </div>
@@ -142,15 +142,15 @@ function EditForm({ me, onDone, refetch }: { me: Me; onDone: (saved: boolean) =>
       aria-labelledby="edit-title"
       noValidate
       onSubmit={(event) => void handleSubmit(onValid)(event)}
-      className="grid gap-5 rounded-md border p-4"
+      className="grid gap-5 rounded-xl border bg-background p-5 sm:p-6"
     >
       <h2 id="edit-title" className="text-lg font-semibold">
         {t('edit.title')}
       </h2>
       <p className="text-sm text-muted-foreground">{t('edit.intro')}</p>
-      <div ref={alertRef} tabIndex={-1} className="outline-none">
+      <div ref={alertRef} tabIndex={-1} className="outline-none empty:hidden">
         {problem ? (
-          <div role="alert" className="rounded-md border border-destructive p-3 text-sm">
+          <div role="alert" className="rounded-md border border-destructive bg-destructive-soft p-3 text-sm">
             {t(problem === 'conflict' ? 'edit.conflict' : 'edit.unavailable')}
           </div>
         ) : null}
@@ -241,7 +241,7 @@ function ConsentsTable({ me }: { me: Me }) {
   if (consents.isError) return <p role="alert">{t('consents.unavailable')}</p>;
 
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto rounded-xl border bg-background p-5 sm:p-6">
       <table className="w-full border-collapse text-left text-sm">
         <caption className="mb-2 text-left text-lg font-semibold">{t('consents.title')}</caption>
         <thead>
@@ -299,11 +299,11 @@ export function AccountPage() {
     const data = me.data;
     body = (
       <>
-        <dl>
+        <dl className="rounded-xl border bg-background px-5 py-2 sm:px-6">
           <Row label={t('account.fullName')}>{data.fullName}</Row>
           <Row label={t('account.email')}>
             <span className="mr-2">{data.email}</span>
-            <span className="inline-block rounded-full border px-2 py-0.5 text-xs font-medium">
+            <span className="inline-block rounded-full bg-soft px-2 py-0.5 text-xs font-medium">
               {data.emailConfirmed ? t('account.emailConfirmed') : t('account.emailUnconfirmed')}
             </span>
           </Row>
@@ -319,7 +319,7 @@ export function AccountPage() {
         </dl>
 
         {notice ? (
-          <p role="status" className="rounded-md border p-3 text-sm">
+          <p role="status" className="rounded-md bg-soft p-3 text-sm font-medium">
             {t(notice === 'saved' ? 'edit.saved' : 'edit.unchanged')}
           </p>
         ) : null}
@@ -344,10 +344,10 @@ export function AccountPage() {
             >
               {t('edit.open')}
             </Button>
-            <Link to="/cuenta/ubicacion" className="text-sm font-medium underline underline-offset-4">
+            <Link to="/cuenta/ubicacion" className="text-sm font-semibold text-primary underline underline-offset-4">
               {t('location:account.change')}
             </Link>
-            <Link to="/cuenta/seguridad" className="text-sm font-medium underline underline-offset-4">
+            <Link to="/cuenta/seguridad" className="text-sm font-semibold text-primary underline underline-offset-4">
               {t('account.securityLink')}
             </Link>
           </div>
@@ -359,8 +359,8 @@ export function AccountPage() {
   }
 
   return (
-    <section aria-labelledby="account-title" className="mx-auto grid max-w-xl gap-4">
-      <h1 id="account-title" className="text-2xl font-bold">
+    <section aria-labelledby="account-title" className="grid gap-6">
+      <h1 id="account-title" className="text-3xl font-bold tracking-tight">
         {t('account.title')}
       </h1>
       {body}

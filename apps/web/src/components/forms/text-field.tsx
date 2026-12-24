@@ -14,7 +14,7 @@ export function TextField({
   return (
     <div className="grid gap-1.5">
       <div className="flex items-baseline">
-        <label htmlFor={id} className="text-sm font-medium">
+        <label htmlFor={id} className="text-sm font-semibold">
           {label}
         </label>
         {props.required ? <RequiredMark /> : null}
@@ -29,7 +29,7 @@ export function TextField({
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
         className={cn(
-          'h-11 rounded-md border bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2',
+          'h-11 w-full rounded-md border border-input bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2',
           error && 'border-destructive',
         )}
         {...props}

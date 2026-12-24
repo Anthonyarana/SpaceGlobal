@@ -90,7 +90,7 @@ function ServerAlert({ error }: { error: ApiError }) {
       content = (
         <>
           {t('register.emailTaken')}{' '}
-          <Link to="/entrar" className="font-medium underline underline-offset-4">
+          <Link to="/entrar" className="font-semibold text-primary underline underline-offset-4">
             {t('register.goToLogin')}
           </Link>
         </>
@@ -110,7 +110,7 @@ function ServerAlert({ error }: { error: ApiError }) {
       content = error.status >= 500 ? t('register.unavailable') : t('register.unexpected');
   }
   return (
-    <div role="alert" className="rounded-md border border-destructive p-3 text-sm">
+    <div role="alert" className="rounded-md border border-destructive bg-destructive-soft p-3 text-sm">
       {content}
     </div>
   );
@@ -211,7 +211,7 @@ function RegisterForm({
       className="grid gap-5"
       aria-describedby="register-intro"
     >
-      <div ref={alertRef} tabIndex={-1} className="outline-none">
+      <div ref={alertRef} tabIndex={-1} className="outline-none empty:hidden">
         {serverError ? <ServerAlert error={serverError} /> : null}
       </div>
 
@@ -283,7 +283,7 @@ function RegisterForm({
           {...register('acceptTerms')}
         />
         <details
-          className="rounded-md border p-3 text-sm"
+          className="rounded-lg border bg-canvas p-4 text-sm"
           open={termsOpen}
           onToggle={(event) => setTermsOpen(event.currentTarget.open)}
         >
@@ -317,9 +317,9 @@ export function RegisterPage() {
   const privacy = find('PRIVACY');
 
   return (
-    <section aria-labelledby="register-title" className="mx-auto grid max-w-xl gap-6">
+    <section aria-labelledby="register-title" className="mx-auto grid w-full max-w-xl gap-7">
       <div className="grid gap-2">
-        <h1 id="register-title" className="text-2xl font-bold">
+        <h1 id="register-title" className="text-3xl font-bold tracking-tight">
           {t('register.title')}
         </h1>
         <p id="register-intro" className="text-muted-foreground">
@@ -331,7 +331,7 @@ export function RegisterPage() {
       ) : terms && privacy ? (
         <RegisterForm terms={terms} privacy={privacy} reloadLegal={legal.refetch} />
       ) : (
-        <div role="alert" className="grid gap-3 rounded-md border border-destructive p-3 text-sm">
+        <div role="alert" className="grid gap-3 rounded-md border border-destructive bg-destructive-soft p-3 text-sm">
           <p>{t('register.legalUnavailable')}</p>
           <Button variant="outline" onClick={() => void legal.refetch()} className="justify-self-start">
             {t('register.retry')}

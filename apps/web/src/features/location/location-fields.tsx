@@ -12,6 +12,11 @@ export interface LocationValue {
 
 export const EMPTY_LOCATION: LocationValue = { country: '', division: '', city: '' };
 
+/** Orden alfabético en español; el catálogo viene por código oficial. */
+const collator = new Intl.Collator('es', { sensitivity: 'base', numeric: true });
+const byName = <T extends { name: string }>(items: readonly T[]): T[] =>
+  [...items].sort((a, b) => collator.compare(a.name, b.name));
+
 export interface LocationFieldsProps {
   value: LocationValue;
   onChange: (next: LocationValue) => void;
@@ -35,9 +40,9 @@ export function LocationFields({ value, onChange, errors, refs, catalog = geo }:
   const { countryName, divisionLabel } = useLocationNames(catalog);
   const divisionKey = (catalog.country(value.country)?.divisionKey ?? 'provincia') as 'provincia';
 
-  const countries = catalog.enabledCountries().map((c) => ({ code: c.code, name: countryName(c.code) }));
-  const divisions = catalog.divisions(value.country);
-  const cities = value.division ? catalog.cities(value.country, value.division) : [];
+  const countries = byName(catalog.enabledCountries().map((c) => ({ code: c.code, name: countryName(c.code) })));
+  const divisions = byName(catalog.divisions(value.country));
+  const cities = value.division ? byName(catalog.cities(value.country, value.division)) : [];
 
   const toOption = (o: { code: string; name: string }): Option => ({ value: o.code, label: o.name });
   const toCityOption = (c: (typeof cities)[number]): Option => {
@@ -63,38 +68,40 @@ export function LocationFields({ value, onChange, errors, refs, catalog = geo }:
         error={errors?.country}
         buttonRef={refs?.country}
       />
-      <SearchSelect
-        id="division"
-        label={t('optional', { label: divisionLabel(value.country) })}
-        value={value.division}
-        options={divisions.map(toOption)}
-        filter={(q) => catalog.search(divisions, q).map(toOption)}
-        onSelect={(division) => {
-          if (division !== value.division) onChange({ ...value, division, city: '' });
-        }}
-        placeholder={t(`division.${divisionKey}.placeholder`)}
-        searchLabel={t(`division.${divisionKey}.search`)}
-        emptyText={t('noResults')}
-        clearLabel={t('clear')}
-        disabled={!value.country}
-        error={errors?.division}
-        buttonRef={refs?.division}
-      />
-      <SearchSelect
-        id="city"
-        label={t('optional', { label: t('cityLabel') })}
-        value={value.city}
-        options={cities.map(toCityOption)}
-        filter={(q) => catalog.search(cities, q).map(toCityOption)}
-        onSelect={(city) => onChange({ ...value, city })}
-        placeholder={t('cityPlaceholder')}
-        searchLabel={t('citySearch')}
-        emptyText={t('noResults')}
-        clearLabel={t('clear')}
-        disabled={!value.division}
-        error={errors?.city}
-        buttonRef={refs?.city}
-      />
+      <div className="grid items-start gap-5 sm:grid-cols-2">
+        <SearchSelect
+          id="division"
+          label={t('optional', { label: divisionLabel(value.country) })}
+          value={value.division}
+          options={divisions.map(toOption)}
+          filter={(q) => catalog.search(divisions, q).map(toOption)}
+          onSelect={(division) => {
+            if (division !== value.division) onChange({ ...value, division, city: '' });
+          }}
+          placeholder={t(`division.${divisionKey}.placeholder`)}
+          searchLabel={t(`division.${divisionKey}.search`)}
+          emptyText={t('noResults')}
+          clearLabel={t('clear')}
+          disabled={!value.country}
+          error={errors?.division}
+          buttonRef={refs?.division}
+        />
+        <SearchSelect
+          id="city"
+          label={t('optional', { label: t('cityLabel') })}
+          value={value.city}
+          options={cities.map(toCityOption)}
+          filter={(q) => catalog.search(cities, q).map(toCityOption)}
+          onSelect={(city) => onChange({ ...value, city })}
+          placeholder={t('cityPlaceholder')}
+          searchLabel={t('citySearch')}
+          emptyText={t('noResults')}
+          clearLabel={t('clear')}
+          disabled={!value.division}
+          error={errors?.city}
+          buttonRef={refs?.city}
+        />
+      </div>
     </>
   );
 }

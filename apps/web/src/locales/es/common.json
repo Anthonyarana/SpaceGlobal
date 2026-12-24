@@ -16,5 +16,18 @@
   "notFound": {
     "title": "Página no encontrada",
     "back": "Volver al inicio"
+  },
+  "auth": {
+    "panel": "Tus reservas y tus espacios, en un solo lugar."
+  },
+  "accountNav": {
+    "label": "Secciones de mi cuenta",
+    "data": "Mis datos",
+    "location": "Ubicación",
+    "security": "Seguridad"
+  },
+  "dayBars": {
+    "idle": "Hora ociosa: pagas menos",
+    "description": "Ejemplo de un día, de 7:00 a 21:00: unas horas están ocupadas, otras libres, y de 14:00 a 17:00 son horas ociosas, con mejor precio."
   }
 }
