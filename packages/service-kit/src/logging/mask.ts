@@ -33,7 +33,13 @@ export const DEFAULT_SENSITIVE_KEYS: readonly string[] = [
   'agenteUsuario',
 ];
 
-const normalizeKey = (key: string) => key.replace(/[-_\s]/g, '').toLowerCase();
+/** Nombre de campo comparable: sin separadores, sin tildes y en minúsculas ("razón_social" = "razonSocial"). */
+const normalizeKey = (key: string) =>
+  key
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[-_\s]/g, '')
+    .toLowerCase();
 
 const EMAIL = /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.[\p{L}]{2,}/gu;
 // Teléfonos: un "+" seguido de 7 a 15 dígitos (E.164), con espacios o guiones opcionales.

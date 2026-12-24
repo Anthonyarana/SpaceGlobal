@@ -33,6 +33,21 @@ const secrets = [
   },
   { name: 'identity-email-index-key', create: () => b64(32), description: 'clave HMAC-SHA-256 de la huella del correo' },
   { name: 'identity-origin-key', create: () => b64(32), description: 'clave HMAC-SHA-256 de la huella del origen' },
+  // R2 T118: svc-organizations (research.md §5 y §6). Claves propias: cada servicio descifra solo sus datos.
+  { name: 'organizations-migrator-password', create: password, description: 'rol sg_organizations_migrator' },
+  { name: 'organizations-app-password', create: password, description: 'rol sg_organizations_app' },
+  {
+    name: 'organizations-pii-keys.json',
+    description: 'claves AES-256-GCM de razón social, RUC y direcciones, con versión',
+    create: () => `${JSON.stringify({ current: 1, keys: { 1: b64(32) } }, null, 2)}\n`,
+  },
+  { name: 'organizations-ruc-index-key', create: () => b64(32), description: 'clave HMAC-SHA-256 de la huella del RUC' },
+  { name: 'organizations-origin-key', create: () => b64(32), description: 'clave HMAC-SHA-256 de la huella del origen' },
+  {
+    name: 'organizations-to-identity-token',
+    create: password,
+    description: 'token de servicio de svc-organizations ante la API interna de svc-identity',
+  },
 ];
 
 function write(file, content) {
@@ -88,6 +103,6 @@ if (rotateTls || !existsSync(certFile) || !existsSync(keyFile)) {
 
 console.log(
   created > 0
-    ? `\nListo: ${created} secreto(s) nuevo(s) en .secrets/. Respáldalos: sin identity-pii-keys.json los datos no se recuperan.`
+    ? `\nListo: ${created} secreto(s) nuevo(s) en .secrets/. Respáldalos: sin identity-pii-keys.json ni organizations-pii-keys.json los datos no se recuperan.`
     : '\nNo había nada que generar.',
 );

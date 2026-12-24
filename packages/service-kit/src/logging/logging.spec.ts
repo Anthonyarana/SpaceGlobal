@@ -121,6 +121,14 @@ describe('registros de cada servicio (R2 T106)', () => {
     expect(all()).toContain(MASK);
   });
 
+  it('compara los nombres de campo también sin tildes (R2 T207)', () => {
+    const masker = createMasker(['razonSocial', 'direccion']);
+    for (const key of ['razónSocial', 'RAZÓN_SOCIAL', 'dirección', 'Dirección', 'contraseña']) {
+      expect(masker.isSensitiveKey(key), key).toBe(true);
+    }
+    expect(masker.isSensitiveKey('distrito')).toBe(false);
+  });
+
   it('un servicio puede ocultar campos además de los comunes, sin quitar ninguno', () => {
     const { logger, all } = capture(['razonSocial', 'ruc']);
     logger.info({ razon_social: 'Comercial Ficticia S.A.', RUC: '1790000000001', email: 'ana@ejemplo.com' }, 'empresa');

@@ -17,3 +17,15 @@ allowBuilds:
   cpu-features: false
   protobufjs: false
   ssh2: false
+
+# Overrides de seguridad (R2 T228, 2026-12-24). Prisma 7.10.1 fija versiones con vulnerabilidades altas que detecta
+# `pnpm audit --dev --audit-level high`; se fuerza la primera versión corregida, sin cambiar de versión mayor:
+# - effect 3.20.0 -> 3.22.1: ReDoS en Schema.TemplateLiteral (GHSA-7589-6fvf-x4pw). Llega por prisma > @prisma/config.
+# - mysql2 3.24.4 -> 3.25.0: inyección SQL con NO_BACKSLASH_ESCAPES (GHSA-f763-mv98-7rv9). Llega por prisma; el
+#   proyecto usa solo PostgreSQL.
+# Quitarlos cuando Prisma (o la versión a la que se actualice) traiga ya effect >= 3.22.1 y mysql2 >= 3.25.0, o deje
+# de depender de ellos: borrar estas líneas, `pnpm install` y comprobar que `pnpm audit --dev --audit-level high`
+# sigue sin hallazgos altos.
+overrides:
+  effect: 3.22.1
+  mysql2: 3.25.0

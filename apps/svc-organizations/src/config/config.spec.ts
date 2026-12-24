@@ -1,0 +1,68 @@
+// R2 T119: la configuración falla al arrancar, sin mostrar secretos, si falta algo o una clave no es válida.
+import { randomBytes } from 'node:crypto';
+import { describe, expect, it } from 'vitest';
+import { loadConfig } from './config.js';
+
+const key = () => randomBytes(32).toString('base64');
+
+function files(overrides: Record<string, string> = {}) {
+  const content: Record<string, string> = {
+    '/run/secrets/organizations-app-password': 'contrasena-de-prueba',
+    '/run/secrets/organizations-pii-keys.json': JSON.stringify({ current: 1, keys: { 1: key() } }),
+    '/run/secrets/organizations-ruc-index-key': key(),
+    '/run/secrets/organizations-origin-key': key(),
+    ...overrides,
+  };
+  return (path: string) => {
+    const value = content[path];
+    if (value === undefined) throw new Error(`no existe ${path}`);
+    return value;
+  };
+}
+
+const env = {
+  ALLOWED_ORIGINS: 'https://localhost',
+  DB_HOST: 'postgres',
+  DB_USER: 'sg_organizations_app',
+  DB_PASSWORD_FILE: '/run/secrets/organizations-app-password',
+  PII_KEYS_FILE: '/run/secrets/organizations-pii-keys.json',
+  RUC_INDEX_KEY_FILE: '/run/secrets/organizations-ruc-index-key',
+  ORIGIN_KEY_FILE: '/run/secrets/organizations-origin-key',
+};
+
+describe('loadConfig de svc-organizations', () => {
+  it('usa la base sg_organizations por defecto y lee las claves de los archivos', () => {
+    const config = loadConfig(env, files());
+    expect(config.database).toMatchObject({ database: 'sg_organizations', user: 'sg_organizations_app' });
+    expect(config.rucIndexKey).toHaveLength(32);
+    expect(config.piiKeys.keys.get(1)).toHaveLength(32);
+  });
+
+  it('informa los nombres de las variables que faltan, sin valores', () => {
+    expect(() => loadConfig({ ALLOWED_ORIGINS: 'https://localhost' }, files())).toThrow(/DB_HOST.*DB_USER/);
+  });
+
+  it('rechaza claves que no miden 32 bytes', () => {
+    const short = randomBytes(16).toString('base64');
+    expect(() => loadConfig(env, files({ '/run/secrets/organizations-ruc-index-key': short }))).toThrow(/32 bytes/);
+  });
+
+  it('rechaza usar la misma clave para la huella del RUC y la del origen', () => {
+    const same = key();
+    const read = files({
+      '/run/secrets/organizations-ruc-index-key': same,
+      '/run/secrets/organizations-origin-key': same,
+    });
+    expect(() => loadConfig(env, read)).toThrow(/distintas/);
+  });
+
+  it('el mensaje de error no contiene la contraseña ni las claves', () => {
+    const secret = 'contrasena-que-no-debe-aparecer';
+    try {
+      loadConfig({ ...env, DB_PORT: 'no-es-un-numero' }, files({ '/run/secrets/organizations-app-password': secret }));
+      throw new Error('se esperaba un error');
+    } catch (error) {
+      expect((error as Error).message).not.toContain(secret);
+    }
+  });
+});

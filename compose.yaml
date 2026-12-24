@@ -1,5 +1,7 @@
 # Entorno local completo (quickstart.md). Antes: `pnpm secrets:dev`.
-# Límites de memoria: constitución ("Restricciones técnicas") y plan.md: 256 MB svc-identity, 64 MB gateway.
+# Límites de memoria: constitución ("Restricciones técnicas") y plan.md de R2, "Límites de memoria": 384 MB
+# svc-identity (justificado), 256 MB svc-organizations, 64 MB gateway.
+# En local está prohibido borrar el volumen pgdata o usar `docker compose down -v`: tiene los datos de R1.
 name: spaceglobal
 
 x-db-env: &db-env
@@ -20,9 +22,13 @@ services:
       - postgres-superuser-password
       - identity-migrator-password
       - identity-app-password
+      - organizations-migrator-password
+      - organizations-app-password
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./infrastructure/postgres/init-identity.sh:/docker-entrypoint-initdb.d/10-init-identity.sh:ro
+      # Con el volumen vacío lo ejecuta PostgreSQL al iniciar; con datos de R1, `pnpm db:init:organizations` (R2 T227).
+      - ./infrastructure/postgres/init-organizations.sh:/docker-entrypoint-initdb.d/20-init-organizations.sh:ro
     # Solo en la red interna: PostgreSQL no se publica en el equipo.
     networks: [backend]
     mem_limit: 512m
@@ -80,8 +86,9 @@ services:
       - identity-email-index-key
       - identity-origin-key
     networks: [backend]
-    mem_limit: 256m
-    memswap_limit: 256m
+    # R2: 384 MB (plan.md, "Límites de memoria": 93 % de 256 MB en R1 y ahora valida sesiones de svc-organizations).
+    mem_limit: 384m
+    memswap_limit: 384m
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]
@@ -89,6 +96,51 @@ services:
     depends_on:
       identity-migrate:
         condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 15s
+
+  # R2 T122. En la Fase 4 arranca sin tablas; organizations-migrate llega con Prisma y las migraciones en la Fase 5
+  # (T125), y entonces svc-organizations dependerá de que termine bien, como svc-identity.
+  svc-organizations:
+    build:
+      context: .
+      dockerfile: apps/svc-organizations/Dockerfile
+      target: runtime
+    restart: unless-stopped
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: sg_organizations
+      DB_SSL: ${DB_SSL:-false}
+      DB_USER: sg_organizations_app
+      DB_PASSWORD_FILE: /run/secrets/organizations-app-password
+      NODE_ENV: ${NODE_ENV:-production}
+      APP_ENV: local
+      PORT: "3000"
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-https://localhost}
+      PII_KEYS_FILE: /run/secrets/organizations-pii-keys.json
+      RUC_INDEX_KEY_FILE: /run/secrets/organizations-ruc-index-key
+      ORIGIN_KEY_FILE: /run/secrets/organizations-origin-key
+    secrets:
+      - organizations-app-password
+      - organizations-pii-keys.json
+      - organizations-ruc-index-key
+      - organizations-origin-key
+    networks: [backend]
+    mem_limit: 256m
+    memswap_limit: 256m
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      postgres:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 10s
@@ -119,6 +171,9 @@ services:
     depends_on:
       svc-identity:
         condition: service_healthy
+      # Nginx resuelve sus upstreams al arrancar: sin el servicio, no inicia.
+      svc-organizations:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "--no-check-certificate", "https://127.0.0.1:8443/healthz"]
       interval: 10s
@@ -145,6 +200,16 @@ secrets:
     file: ./.secrets/identity-email-index-key
   identity-origin-key:
     file: ./.secrets/identity-origin-key
+  organizations-migrator-password:
+    file: ./.secrets/organizations-migrator-password
+  organizations-app-password:
+    file: ./.secrets/organizations-app-password
+  organizations-pii-keys.json:
+    file: ./.secrets/organizations-pii-keys.json
+  organizations-ruc-index-key:
+    file: ./.secrets/organizations-ruc-index-key
+  organizations-origin-key:
+    file: ./.secrets/organizations-origin-key
   tls-cert:
     file: ./.secrets/tls/localhost.crt
   tls-key:

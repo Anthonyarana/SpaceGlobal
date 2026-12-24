@@ -12,10 +12,28 @@ implementación. Usa solo datos inventados: los RUC de esta guía son ficticios.
 
 ```powershell
 pnpm install
-pnpm secrets:dev          # ahora genera también las claves de svc-organizations y el token entre servicios
+pnpm secrets:dev              # crea solo lo que falta: las claves de svc-organizations y el token entre servicios
+pnpm db:init:organizations    # base sg_organizations y sus roles en el PostgreSQL que ya existe (ver abajo)
 docker compose up -d --build
-docker compose ps         # gateway, svc-identity, svc-organizations y postgres en "healthy"
+docker compose ps             # gateway, svc-identity, svc-organizations y postgres en "healthy"
 ```
+
+**Base nueva con datos existentes (R2 T227).** Los scripts de `/docker-entrypoint-initdb.d` solo se ejecutan cuando
+el volumen de PostgreSQL está vacío, y el volumen local ya tiene los datos de R1. Por eso
+`infrastructure/postgres/init-organizations.sh` se aplica a mano con `pnpm db:init:organizations`, que hace:
+
+1. `docker compose up -d --wait postgres`: recrea solo el contenedor de PostgreSQL para que tenga montados el
+   script y las contraseñas nuevas (`organizations-migrator-password` y `organizations-app-password`). El volumen
+   `pgdata` se conserva.
+2. `docker compose exec -T -u postgres postgres bash /docker-entrypoint-initdb.d/20-init-organizations.sh`: crea la
+   base y los roles si no existen y vuelve a fijar las contraseñas y los permisos.
+
+El script se puede repetir sin daño y no toca `sg_identity`. Con un volumen nuevo no hace falta: PostgreSQL lo
+ejecuta solo al iniciar.
+
+> **Prohibido en local**: borrar el volumen `pgdata`, recrearlo o usar `docker compose down -v`. Tiene las cuentas
+> de R1. Para comprobar que siguen ahí:
+> `docker compose exec -u postgres postgres psql -d sg_identity -tAc "select count(*) from identidad.usuario"`.
 
 Para volver a generar el catálogo desde el archivo del INEC (research §2):
 

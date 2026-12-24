@@ -1,0 +1,50 @@
+# syntax=docker/dockerfile:1
+# R2 T121: imagen de svc-organizations. Se construye desde la raíz del monorepo:
+#   docker build -f apps/svc-organizations/Dockerfile --target runtime .
+# - runtime: el servicio, como usuario sin privilegios "node", solo con dependencias de producción.
+# - migrate: llega en la Fase 5 (T125), con Prisma y las migraciones de sg_organizations.
+# Ningún secreto entra en la imagen: llegan en ejecución por /run/secrets (constitución, principio V).
+
+ARG NODE_IMAGE=node:24.24.0-trixie-slim
+
+FROM ${NODE_IMAGE} AS base
+ENV PNPM_HOME=/pnpm \
+    PATH=/pnpm:$PATH \
+    COREPACK_ENABLE_DOWNLOAD_PROMPT=0 \
+    CI=true
+RUN corepack enable
+WORKDIR /repo
+
+# --- Dependencias (capa reutilizable mientras no cambie el lockfile) ---
+FROM base AS deps
+COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store pnpm fetch --frozen-lockfile
+
+# --- Compilación ---
+FROM deps AS build
+COPY . .
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
+    pnpm install --offline --frozen-lockfile --filter "@spaceglobal/svc-organizations..."
+# Primero, en orden, los paquetes del monorepo de los que depende el servicio ("<app>^...", R2 T225); después el
+# servicio. Cuando llegue Prisma (T125), aquí se agrega "run generate" antes de "run build", como en svc-identity.
+RUN pnpm --filter "@spaceglobal/svc-organizations^..." run build \
+ && pnpm --filter "@spaceglobal/svc-organizations" run build
+# Solo dependencias de producción, con los paquetes del monorepo copiados (no enlazados).
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
+    pnpm --filter "@spaceglobal/svc-organizations" deploy --prod --legacy /out \
+ && cp -r apps/svc-organizations/dist /out/dist
+
+# --- Servicio ---
+FROM ${NODE_IMAGE} AS runtime
+ENV NODE_ENV=production \
+    PORT=3000 \
+    MALLOC_ARENA_MAX=2
+WORKDIR /app
+# Los archivos pertenecen a root y son de solo lectura para "node": el proceso no puede modificar su código.
+COPY --from=build --chown=root:root /out/package.json ./package.json
+COPY --from=build --chown=root:root /out/node_modules ./node_modules
+COPY --from=build --chown=root:root /out/dist ./dist
+USER node
+EXPOSE 3000
+STOPSIGNAL SIGTERM
+CMD ["node", "--enable-source-maps", "dist/main.js"]

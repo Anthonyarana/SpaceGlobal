@@ -38,6 +38,9 @@ jobs:
         run: pnpm nx run-many -t lint typecheck test build --outputStyle=static
       - name: Dependencias con vulnerabilidades conocidas (producción)
         run: pnpm audit --prod --audit-level high
+      # R2 T228: también las de desarrollo, como read-excel-file del import del INEC (research.md §2).
+      - name: Dependencias con vulnerabilidades conocidas (desarrollo)
+        run: pnpm audit --dev --audit-level high
 
   integration:
     name: Integración con PostgreSQL real
@@ -53,6 +56,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # Testcontainers usa el Docker del runner.
       - run: pnpm nx run svc-identity:integration --outputStyle=static
+      # R2 T228: servicio de organizaciones (permisos entre bases, arranque y, desde la Fase 5, sus migraciones).
+      - run: pnpm nx run svc-organizations:integration --outputStyle=static
 
   e2e:
     name: Entorno completo, recorridos y accesibilidad
