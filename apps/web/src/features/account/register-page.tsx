@@ -65,10 +65,10 @@ function Checkbox({
           type="checkbox"
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
-          className="mt-0.5 size-5 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2"
+          className="size-6 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2"
           {...props}
         />
-        <label htmlFor={id} className="text-sm">
+        <label htmlFor={id}>
           {label}
         </label>
         {props.required ? <RequiredMark /> : null}
@@ -90,7 +90,7 @@ function ServerAlert({ error }: { error: ApiError }) {
       content = (
         <>
           {t('register.emailTaken')}{' '}
-          <Link to="/entrar" className="font-semibold text-primary underline underline-offset-4">
+          <Link to="/entrar" className="font-medium text-primary underline underline-offset-4">
             {t('register.goToLogin')}
           </Link>
         </>
@@ -317,9 +317,9 @@ export function RegisterPage() {
   const privacy = find('PRIVACY');
 
   return (
-    <section aria-labelledby="register-title" className="mx-auto grid w-full max-w-xl gap-7">
+    <section aria-labelledby="register-title" className="mx-auto grid w-full max-w-[480px] gap-7">
       <div className="grid gap-2">
-        <h1 id="register-title" className="text-3xl font-bold tracking-tight">
+        <h1 id="register-title" className="text-[32px] leading-[1.1] font-bold tracking-tight sm:text-[40px]">
           {t('register.title')}
         </h1>
         <p id="register-intro" className="text-muted-foreground">
@@ -338,6 +338,12 @@ export function RegisterPage() {
           </Button>
         </div>
       )}
+      <p className="border-t pt-6">
+        {t('register.haveAccount')}{' '}
+        <Link to="/entrar" className="font-medium text-primary underline underline-offset-4">
+          {t('register.goToLogin')}
+        </Link>
+      </p>
     </section>
   );
 }

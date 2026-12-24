@@ -224,7 +224,7 @@ export function SecurityPage() {
   return (
     <section aria-labelledby="security-title" className="grid gap-6">
       <div className="grid gap-2">
-        <h1 id="security-title" className="text-3xl font-bold tracking-tight">
+        <h1 id="security-title" className="text-[32px] leading-[1.1] font-bold tracking-tight sm:text-[40px]">
           {t('security.title')}
         </h1>
         <p className="text-muted-foreground">{t('security.intro')}</p>

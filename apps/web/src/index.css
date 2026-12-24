@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
-@import '@fontsource-variable/hanken-grotesk';
+@import '@fontsource-variable/plus-jakarta-sans';
 
 /*
  * Paleta provisional: petróleo, celeste y amarillo. Todo el color sale de estas variables, así que el diseño final
@@ -9,15 +9,22 @@
  */
 :root {
   color-scheme: light;
-  --radius: 0.625rem;
   --background: #ffffff;
   --foreground: #10242b;
   --primary: #0b5f6b;
   --primary-hover: #084a54;
   --primary-foreground: #ffffff;
-  /* Celeste: fondos y realces suaves. */
+  /* Celeste vivo: portada y panel de acceso. El texto encima va en petróleo oscuro, nunca en blanco. */
+  --brand: #a3dde5;
+  --brand-foreground: #07323b;
+  --brand-muted: #1b4c56;
+  /* Petróleo oscuro: lo elegido, la alta demanda y el cierre. */
+  --deep: #0a3a44;
+  --deep-hover: #124f5b;
+  --deep-muted: #bfe3e8;
+  /* Celeste claro: fondos y realces suaves. */
   --soft: #ddeff1;
-  --canvas: #f1f8f9;
+  --canvas: #f3f9fa;
   --muted: #eef4f5;
   --muted-foreground: #4b5f66;
   --border: #d3dfe2;
@@ -26,15 +33,19 @@
   --ring: #0b5f6b;
   --destructive: #b3261e;
   --destructive-soft: #fdf0ef;
-  /* Reservado para las horas ociosas. Nunca como color de texto. */
-  --idle: #ffc247;
+  /* Amarillo: reservado para la hora ociosa. Nunca en botones ni como color de texto. */
+  --idle: #ffcb2e;
+  --free: #cdeaee;
+  --free-line: #4f8d97;
 }
 
 @theme inline {
-  --font-sans: 'Hanken Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 20px;
+  --tracking-tight: -0.015em;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-primary: var(--primary);
@@ -50,6 +61,12 @@
   --color-destructive: var(--destructive);
   --color-destructive-soft: var(--destructive-soft);
   --color-idle: var(--idle);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-muted: var(--brand-muted);
+  --color-deep: var(--deep);
+  --color-deep-hover: var(--deep-hover);
+  --color-deep-muted: var(--deep-muted);
 }
 
 @layer base {
@@ -63,22 +80,66 @@
   h2 {
     text-wrap: balance;
   }
+  p {
+    text-wrap: pretty;
+  }
+  ::selection {
+    background: var(--idle);
+    color: var(--foreground);
+  }
   button:not(:disabled),
   summary {
     cursor: pointer;
   }
 }
 
-/* Barras del día: crecen una vez al abrir la página. */
-@keyframes bar-rise {
-  from {
-    transform: scaleY(0);
-  }
+/* Hora ocupada: la trama la distingue sin depender del color. */
+@utility hour-busy {
+  background-image: repeating-linear-gradient(135deg, var(--input) 0 1px, transparent 1px 5px);
+  box-shadow: inset 0 0 0 1px var(--border);
 }
-.day-bar {
-  transform-box: fill-box;
-  transform-origin: bottom;
-  animation: bar-rise 700ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+@utility hour-free {
+  background-color: var(--free);
+  box-shadow: inset 0 0 0 1px var(--free-line);
+}
+
+/* Control de hora del tablero: su manija queda centrada en la columna elegida (14 horas). */
+.hour-slider {
+  appearance: none;
+  background: transparent;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.hour-slider:active {
+  cursor: grabbing;
+}
+.hour-slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--border);
+}
+.hour-slider::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--border);
+}
+.hour-slider::-webkit-slider-thumb {
+  appearance: none;
+  box-sizing: border-box;
+  width: calc(100% / 14);
+  height: 22px;
+  margin-top: -8px;
+  border: 0;
+  border-radius: 6px;
+  background: linear-gradient(var(--idle), var(--idle)) center / 4px 10px no-repeat var(--foreground);
+}
+.hour-slider::-moz-range-thumb {
+  box-sizing: border-box;
+  width: calc(100% / 14);
+  height: 22px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--foreground);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -86,7 +147,6 @@
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
-    animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
   }
 }

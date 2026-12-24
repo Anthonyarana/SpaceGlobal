@@ -12,7 +12,7 @@ export function PopoverContent({ className, ...props }: React.ComponentProps<typ
         align="start"
         sideOffset={4}
         className={cn(
-          'z-50 w-[var(--radix-popover-trigger-width)] rounded-md border bg-background text-foreground shadow-md',
+          'z-50 w-[var(--radix-popover-trigger-width)] rounded-lg border bg-background text-foreground shadow-md',
           className,
         )}
         {...props}

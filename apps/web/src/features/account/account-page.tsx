@@ -360,7 +360,7 @@ export function AccountPage() {
 
   return (
     <section aria-labelledby="account-title" className="grid gap-6">
-      <h1 id="account-title" className="text-3xl font-bold tracking-tight">
+      <h1 id="account-title" className="text-[32px] leading-[1.1] font-bold tracking-tight sm:text-[40px]">
         {t('account.title')}
       </h1>
       {body}

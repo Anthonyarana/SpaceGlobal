@@ -8,26 +8,61 @@
     "myAccount": "Mi cuenta"
   },
   "home": {
-    "title": "Bienvenido a SpaceGlobal 360",
-    "subtitle": "Alquila espacios, equipos, mobiliario, personal y servicios en sus horarios ociosos.",
+    "title": "Alquila las horas vacías y paga menos",
+    "subtitle": "Espacios, equipos, mobiliario, personal y servicios, con descuento en sus horarios ociosos.",
     "createAccount": "Crear una cuenta",
-    "login": "Iniciar sesión"
+    "login": "Iniciar sesión",
+    "places": "Un lugar para reunirte",
+    "resources": "Y lo que hace falta para montarlo",
+    "catalogSoon": "El catálogo llegará pronto. Esto es lo que podrás alquilar.",
+    "categories": {
+      "meetingRoom": "Salas de reuniones",
+      "office": "Oficinas",
+      "auditorium": "Auditorios",
+      "technology": "Equipos",
+      "furniture": "Mobiliario",
+      "tools": "Herramientas",
+      "staff": "Personal técnico",
+      "logistics": "Logística"
+    },
+    "board": {
+      "title_zero": "A las {{hour}}, ninguna opción tiene descuento",
+      "title_one": "A las {{hour}}, {{count}} opción tiene descuento",
+      "title_many": "A las {{hour}}, {{count}} opciones tienen descuento",
+      "title_other": "A las {{hour}}, {{count}} opciones tienen descuento",
+      "note": "Ejemplo con datos inventados. Precios por hora.",
+      "legend": "Significado de los colores",
+      "slider": "Mueve la hora",
+      "sliderValue": "De {{from}} a {{to}}",
+      "run": "{{state}} de {{from}} a {{to}}",
+      "states": {
+        "idle": "Ociosa",
+        "free": "Libre",
+        "demand": "Alta demanda",
+        "busy": "Ocupada"
+      },
+      "normalPrice": "Precio normal:",
+      "highDemand": "alta demanda",
+      "perHour": "por hora"
+    },
+    "offer": {
+      "title": "¿Tienes un espacio o un equipo sin usar?",
+      "text": "Con la misma cuenta podrás ofrecerlo en sus horas libres.",
+      "action": "Quiero ofrecer"
+    }
   },
   "notFound": {
     "title": "Página no encontrada",
     "back": "Volver al inicio"
   },
   "auth": {
-    "panel": "Tus reservas y tus espacios, en un solo lugar."
+    "register": "Una cuenta para alquilar y para ofrecer.",
+    "login": "Tus reservas y tus espacios, en un solo lugar."
   },
   "accountNav": {
     "label": "Secciones de mi cuenta",
     "data": "Mis datos",
     "location": "Ubicación",
     "security": "Seguridad"
-  },
-  "dayBars": {
-    "idle": "Hora ociosa: pagas menos",
-    "description": "Ejemplo de un día, de 7:00 a 21:00: unas horas están ocupadas, otras libres, y de 14:00 a 17:00 son horas ociosas, con mejor precio."
   }
 }

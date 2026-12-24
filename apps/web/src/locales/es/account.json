@@ -20,6 +20,7 @@
     "loadingLegal": "Cargando los textos legales…",
     "legalUnavailable": "No se pudieron cargar los textos legales. Inténtalo de nuevo en unos minutos.",
     "retry": "Reintentar",
+    "haveAccount": "¿Ya tienes una cuenta?",
     "errorSummary": "Revisa los campos marcados.",
     "emailTaken": "Ya existe una cuenta con ese correo.",
     "goToLogin": "Iniciar sesión",

@@ -71,7 +71,7 @@ const main = () => within(screen.getByRole('main'));
 describe('aplicación web', () => {
   it('muestra la portada con textos del archivo de idioma', async () => {
     renderAt('/');
-    expect(screen.getByRole('heading', { level: 1, name: 'Bienvenido a SpaceGlobal 360' })).toBeDefined();
+    expect(screen.getByRole('heading', { level: 1, name: 'Alquila las horas vacías y paga menos' })).toBeDefined();
     expect(screen.getByRole('link', { name: 'Saltar al contenido' })).toBeDefined();
     await main().findByRole('link', { name: 'Crear una cuenta' });
   });

@@ -88,9 +88,9 @@ export function LoginPage() {
   };
 
   return (
-    <section aria-labelledby="login-title" className="mx-auto grid w-full max-w-md gap-7">
+    <section aria-labelledby="login-title" className="mx-auto grid w-full max-w-[440px] gap-7">
       <div className="grid gap-2">
-        <h1 id="login-title" className="text-3xl font-bold tracking-tight">
+        <h1 id="login-title" className="text-[32px] leading-[1.1] font-bold tracking-tight sm:text-[40px]">
           {t('login.title')}
         </h1>
         <p id="login-intro" className="text-muted-foreground">
@@ -149,9 +149,9 @@ export function LoginPage() {
         </Button>
       </form>
 
-      <p className="text-sm">
+      <p className="border-t pt-6">
         {t('login.noAccount')}{' '}
-        <Link to="/registro" className="font-semibold text-primary underline underline-offset-4">
+        <Link to="/registro" className="font-medium text-primary underline underline-offset-4">
           {t('login.createAccount')}
         </Link>
       </p>

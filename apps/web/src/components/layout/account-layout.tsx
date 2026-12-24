@@ -16,7 +16,7 @@ export function AccountLayout() {
   const me = useMe();
   return (
     <div className="flex-1 bg-canvas px-4 py-8 sm:py-12">
-      <div className="mx-auto grid max-w-3xl gap-8">
+      <div className="mx-auto grid max-w-4xl gap-8">
         {me.data && !me.data.countryRequired ? (
           <nav aria-label={t('accountNav.label')} className="border-b">
             <ul className="-mb-px flex gap-6 overflow-x-auto">
@@ -27,7 +27,7 @@ export function AccountLayout() {
                     end
                     className={({ isActive }) =>
                       cn(
-                        'block border-b-2 border-transparent py-3 text-sm font-medium whitespace-nowrap text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2',
+                        'block border-b-2 border-transparent py-3 font-medium whitespace-nowrap text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2',
                         isActive && 'border-primary text-primary',
                       )
                     }

@@ -30,17 +30,12 @@ export const PasswordField = forwardRef<HTMLInputElement, PasswordFieldProps>(fu
   return (
     <div className="grid gap-1.5">
       <div className="flex items-baseline">
-        <label htmlFor={inputId} className="text-sm font-semibold">
+        <label htmlFor={inputId} className="text-sm font-medium">
           {label}
         </label>
         {props.required ? <RequiredMark /> : null}
       </div>
-      {hint ? (
-        <p id={hintId} className="text-sm text-muted-foreground">
-          {hint}
-        </p>
-      ) : null}
-      <div className="flex gap-2">
+      <div className="relative">
         <input
           ref={ref}
           id={inputId}
@@ -52,7 +47,7 @@ export const PasswordField = forwardRef<HTMLInputElement, PasswordFieldProps>(fu
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
           className={cn(
-            'h-11 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2',
+            'h-12 w-full rounded-lg border border-input bg-background pr-24 pl-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2',
             error && 'border-destructive',
             className,
           )}
@@ -64,11 +59,16 @@ export const PasswordField = forwardRef<HTMLInputElement, PasswordFieldProps>(fu
           aria-pressed={visible}
           aria-label={t('password.show')}
           onClick={() => setVisible((v) => !v)}
-          className="h-11 min-w-20 rounded-md border border-input bg-background px-3 text-sm font-semibold hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+          className="absolute top-1.5 right-1.5 h-9 rounded-md px-3 text-sm font-medium text-primary hover:bg-muted focus-visible:outline-2 aria-pressed:bg-soft"
         >
           {t('password.showShort')}
         </button>
       </div>
+      {hint ? (
+        <p id={hintId} className="text-sm text-muted-foreground">
+          {hint}
+        </p>
+      ) : null}
       {error ? (
         <p id={errorId} className="text-sm font-medium text-destructive">
           {error}
