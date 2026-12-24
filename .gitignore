@@ -41,3 +41,5 @@ Thumbs.db
 .claude/settings.local.json
 # Worktrees temporales de Claude Code
 .claude/worktrees/
+# Archivos generados por Claude fuera del código
+Claude outputs/

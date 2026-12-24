@@ -71,6 +71,33 @@ describe('FR-017: límite de accesos fallidos por origen', () => {
     await unknown().expect(401);
   });
 
+  it.each([30, 40])(
+    'con %i cuentas distintas entrando bien a la vez desde un origen, ninguna recibe 429 (un acceso correcto no cuenta)',
+    async (count) => {
+      // Muchas personas detrás de la misma dirección (una oficina, una red móvil) que entran a la vez. Mientras se
+      // comprueban sus contraseñas, sus reservas ocupan el cupo; quien lo encuentra lleno espera a que se devuelvan.
+      const accounts = await Promise.all(Array.from({ length: count }, () => createAccount(t)));
+      const responses = await Promise.all(
+        accounts.map((a) => login(t, { email: a.email, password: a.password }, ip)),
+      );
+      expect(responses.map((r) => r.status)).toEqual(accounts.map(() => 200));
+
+      // Al terminar no queda nada contado: siguen disponibles los 20 fallos.
+      for (let i = 0; i < 20; i += 1) await unknown().expect(401);
+      await unknown().expect(429);
+    },
+  );
+
+  it('con el cupo lleno de fallos, un acceso correcto espera como máximo unos 2 segundos antes del 429', async () => {
+    const account = await createAccount(t);
+    for (let i = 0; i < 20; i += 1) await unknown().expect(401);
+    const start = performance.now();
+    await login(t, { email: account.email, password: account.password }, ip).expect(429);
+    const waited = performance.now() - start;
+    expect(waited).toBeGreaterThanOrEqual(1900);
+    expect(waited).toBeLessThan(3500);
+  });
+
   it('con 50 fallos simultáneos desde un origen, como máximo 20 llegan a comprobarse', async () => {
     const responses = await Promise.all(Array.from({ length: 50 }, () => unknown()));
     const statuses = responses.map((r) => r.status);

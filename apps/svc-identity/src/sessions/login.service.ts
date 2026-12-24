@@ -21,7 +21,7 @@ import { type Clock, CLOCK } from '../infrastructure/clock.js';
 import { PasswordHasher } from '../infrastructure/crypto/password-hasher.js';
 import { Fingerprinter } from '../infrastructure/crypto/personal-data-cipher.js';
 import type { ClientInfo } from '../infrastructure/http/client-info.js';
-import { OriginLimitService } from '../infrastructure/http/origin-limit.service.js';
+import { FAILED_LOGIN_WAIT_MS, OriginLimitService } from '../infrastructure/http/origin-limit.service.js';
 import { ProblemException, Problems } from '../infrastructure/http/problem.js';
 import { toBytes } from '../infrastructure/persistence/bytes.js';
 import { PrismaService } from '../infrastructure/persistence/prisma.service.js';
@@ -64,7 +64,8 @@ export class LoginService {
   ) {}
 
   async login(input: Login, client: ClientInfo): Promise<LoginResult> {
-    const limit = await this.originLimit.consume('ACCESO_FALLIDO', client.ip);
+    // Con el cupo lleno se espera un poco: puede estar ocupado por accesos en curso que resulten correctos.
+    const limit = await this.originLimit.consume('ACCESO_FALLIDO', client.ip, { waitMs: FAILED_LOGIN_WAIT_MS });
     if (!limit.allowed) throw Problems.tooManyRequests(limit.retryAfterSeconds);
 
     const user = await this.prisma.user.findUnique({
@@ -93,6 +94,10 @@ export class LoginService {
     }
     if (user.status !== 'ACTIVO') return this.fail(user.id, LoginFailure.INACTIVE_ACCOUNT);
 
+    // Un acceso correcto no cuenta para el límite por origen (FR-017). Se devuelve en cuanto se sabe, para que
+    // quien espera un hueco no tenga que aguardar a que se abra la sesión.
+    await this.originLimit.refund(limit.slot);
+
     const session = await this.prisma.$transaction(async (tx) => {
       await this.attempts.reset(tx, user.id, this.clock.now());
       const created = await this.sessions.create(user.id, client, tx);
@@ -102,8 +107,6 @@ export class LoginService {
       );
       return created;
     });
-    // Un acceso correcto no cuenta para el límite por origen (FR-017).
-    await this.originLimit.refund(limit.slot);
 
     const me = await this.accounts.findMe(user.id);
     if (!me) throw invalidCredentials();

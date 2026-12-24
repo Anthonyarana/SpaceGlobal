@@ -93,9 +93,12 @@ se reinicia. Nginx reemplaza `X-Forwarded-For` con la dirección real, para que 
 fallidos); Redis (todavía innecesario).
 
 **Accesos fallidos (T062)**: el intento se reserva antes de comprobar la contraseña y se devuelve si el acceso
-resulta correcto, así el tope se mantiene con peticiones simultáneas y un acceso correcto no cuenta. Consecuencia:
-con los 20 fallos de la ventana ya usados, desde ese origen tampoco se puede entrar con la contraseña correcta
-hasta la ventana siguiente.
+resulta correcto, así el tope se mantiene con peticiones simultáneas y un acceso correcto no cuenta. Si el cupo
+está lleno, el acceso espera hasta 2 segundos, reintentando, a que se devuelvan reservas de accesos en curso:
+muchas personas que entran bien a la vez desde la misma dirección (una oficina) no reciben 429 por las reservas
+de las demás. El tope sigue siendo estricto: un hueco solo aparece cuando una reserva se devuelve de verdad.
+Consecuencia: con los 20 fallos de la ventana ya usados, desde ese origen tampoco se puede entrar con la
+contraseña correcta hasta la ventana siguiente (tras esperar esos 2 segundos).
 
 **Limitación conocida**: las ventanas son fijas, alineadas a múltiplos de su duración (por ejemplo, de 10:00 a
 11:00), no deslizantes. Alrededor del cambio de ventana un mismo origen puede llegar hasta el doble del límite en
