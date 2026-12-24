@@ -188,6 +188,7 @@ principio.
 - [X] T075 [P] Actualizar el modelo entidad-relación con las 9 tablas en `docs/database/identidad.md`
 - [X] T076 [P] Programar la limpieza diaria de `limite_origen` en `apps/svc-identity/src/infrastructure/persistence/cleanup.service.ts`
 - [X] T077 Medir memoria y tiempo de acceso (SC-002) y anotar el resultado en `docs/adr/`
+- [ ] T081 Corregir en `OriginLimitService` la carrera por la que una petición recibe 429 y `rememberFull` marca la ventana como llena, aunque la última reserva en curso se haya devuelto mientras esperaba la base. Probar ese orden con una prueba unitaria. Obligatoria antes de T078.
 - [ ] T078 Preparar el despliegue de la VM 1, con TLS hacia PostgreSQL en la VM 3, en `compose.vm.yaml`
 - [ ] T079 Escribir la guía de despliegue, respaldo de datos y respaldo de claves en `docs/deployment/identity.md`
 - [ ] T080 Completar todas las comprobaciones de `specs/001-user-accounts/quickstart.md`, incluida la prueba con personas (SC-001, SC-007)

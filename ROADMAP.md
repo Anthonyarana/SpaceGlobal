@@ -8,10 +8,22 @@ y recibir la confirmación. Cada fila tendrá su propia especificación en `spec
 | ID | Módulo | Resultado | Incluye | Queda fuera | Depende de | Estado | Especificación |
 |---|---|---|---|---|---|---|---|
 | R1 | Identidad | Registrarse, entrar, salir y corregir los datos propios | CU-O-001, consentimientos y la base técnica del proyecto | Cuentas internas (CU-O-002), permisos detallados, recuperación de contraseña, confirmación de correo, segundo factor | — | in-progress | [001-user-accounts](specs/001-user-accounts/spec.md) |
-| R2 | Organizaciones | Registrar una empresa y su establecimiento | CU-O-003 y verificación básica de CU-O-004 | Evaluación y suspensión de proveedores | R1 | planned | — |
+| R2 | Organizaciones y ubicación | Indicar país, provincia y ciudad; registrar una empresa, invitar a su equipo y registrar sus establecimientos | CU-O-003 y verificación básica de CU-O-004; país, provincia y ciudad de la persona | Evaluación y suspensión de proveedores; reservar a nombre de la empresa (R4) | R1 | planned | — |
 | R3 | Catálogo | Publicar un espacio con foto, precio y horario | CU-O-005, CU-O-007, CU-O-009 | Inventario, equipos y personal | R2 | planned | — |
-| R4 | Reservaciones | Buscar, cotizar y reservar sin reservas dobles | CU-O-010, CU-O-011, CU-O-012, CU-O-015a, pago simulado | Reservas empresariales, cambios y cancelaciones | R3 | planned | — |
+| R4 | Reservaciones | Buscar, cotizar y reservar sin reservas dobles | CU-O-010, CU-O-011, CU-O-012, CU-O-013, CU-O-015a, pago simulado | Cambios y cancelaciones | R3 | planned | — |
 | R5 | Notificaciones | Recibir la confirmación por correo | CU-O-036, solo correo; confirmación del correo de la cuenta, recuperación de contraseña y segundo factor por correo | SMS y push | R4 | planned | — |
+
+## Empresas y ubicación (R2)
+
+Decidido el 2026-12-24. Tendrá su propia especificación.
+
+1. La cuenta siempre es de una persona. La empresa se agrega después y es opcional.
+2. Una persona puede pertenecer a varias empresas, y una empresa puede tener varias personas, cada una con su cuenta.
+3. Una misma empresa puede ofrecer y también alquilar. Reservar a su nombre llega en R4 (CU-O-013).
+4. Al crear la cuenta se elige el país (obligatorio); la provincia y la ciudad son opcionales. Para la empresa y
+   sus establecimientos, las tres son obligatorias, con la dirección.
+5. Cada lista depende de la anterior, y la segunda se llama como en cada país: provincia, departamento o estado.
+6. Se empieza solo con Ecuador, preparado para agregar otros países.
 
 ## Segundo factor (R5)
 
