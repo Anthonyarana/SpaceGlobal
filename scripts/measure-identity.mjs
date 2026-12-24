@@ -64,6 +64,7 @@ async function main() {
         fullName: 'Persona de Medición',
         email,
         password: PASSWORD,
+        location: { country: 'EC' },
         isAdult: true,
         termsDocumentId: id('TERMS'),
         privacyDocumentId: id('PRIVACY'),

@@ -1,6 +1,6 @@
 # Aviso de privacidad de SpaceGlobal 360
 
-**Borrador 0.1, pendiente de revisión legal profesional.** Este texto no es definitivo y puede cambiar antes de
+**Borrador 0.2, pendiente de revisión legal profesional.** Este texto no es definitivo y puede cambiar antes de
 que el servicio acepte usuarios reales. Se toma como referencia la Ley Orgánica de Protección de Datos
 Personales del Ecuador.
 
@@ -11,10 +11,14 @@ Personales del Ecuador.
 | Nombre completo | Sí | Identificarte en tus contrataciones |
 | Correo | Sí | Iniciar sesión y, más adelante, enviarte avisos |
 | Teléfono | No | Contactarte durante una contratación |
+| País | Sí | Aplicar las reglas y listas de tu país |
+| Provincia y ciudad | No | Mostrarte opciones cercanas |
 | Idioma y zona horaria | Sí, con valor inicial | Mostrarte textos, fechas y horas correctamente |
 | Dirección de red y dispositivo | Se registran automáticamente | Detectar accesos indebidos a tu cuenta |
 
-No pedimos cédula, fecha de nacimiento, dirección ni datos de pago.
+No pedimos fecha de nacimiento ni datos de pago. No pedimos tu cédula ni tu dirección personal. Si registras una
+empresa, pedimos su razón social, su RUC y su dirección. El RUC de una persona natural contiene su número de
+cédula; la razón social, el RUC y la dirección se guardan cifrados.
 
 ## 2. Cómo protegemos tus datos
 
@@ -26,6 +30,9 @@ No pedimos cédula, fecha de nacimiento, dirección ni datos de pago.
   de datos.
 
 ## 3. Con quién se comparten
+
+Si perteneces al equipo de una empresa, las demás personas del equipo ven tu nombre. Tu correo solo lo ven las
+administradoras. Tu teléfono no lo ve nadie del equipo. Quien recibe una invitación ve el nombre de quien invita.
 
 Tus datos no se venden ni se usan para publicidad. Por ahora la plataforma no envía publicidad y, si algún día
 lo hace, te pedirá permiso por separado.

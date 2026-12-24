@@ -18,6 +18,7 @@ import { ProblemException, Problems } from '../infrastructure/http/problem.js';
 import { PrismaService } from '../infrastructure/persistence/prisma.service.js';
 import { type CreatedSession, SessionService } from '../sessions/session.service.js';
 import { AccountsRepository, isUniqueEmailViolation } from './accounts.repository.js';
+import { toLocationColumns } from './location.js';
 import { checkPassword } from './password-policy.js';
 
 export interface RegistrationResult {
@@ -43,6 +44,8 @@ export class AccountsService {
     const issues = checkPassword(input.password);
     if (issues.length > 0) throw Problems.validation(issues.map((code) => ({ field: 'password', code })));
 
+    const location = toLocationColumns(input.location);
+
     const docs = await this.legal.forRegistration(input.termsDocumentId, input.privacyDocumentId);
 
     const decision = await this.originLimit.consume('REGISTRO', client.ip);
@@ -64,6 +67,7 @@ export class AccountsService {
             locale: input.locale,
             timeZone: input.timeZone,
             passwordHash,
+            location,
           },
           now,
         );

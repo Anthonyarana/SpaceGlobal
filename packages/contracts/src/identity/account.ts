@@ -2,6 +2,7 @@
 // components.schemas.CreateAccount, Me y LegalDocument. Los usan svc-identity (validación en el servidor)
 // y la web (formularios), así las reglas no se duplican (research.md §2).
 import { z } from 'zod';
+import { personLocationSchema } from './location.js';
 
 /** Códigos de error de campo propios (los de Zod, como "too_small", se usan tal cual para el resto). */
 export const FieldCode = {
@@ -90,6 +91,8 @@ export const createAccountSchema = z.strictObject({
   phone: phoneSchema.optional(),
   locale: localeSchema.optional(),
   timeZone: timeZoneSchema.optional(),
+  /** R2 FR-006: el país es obligatorio. */
+  location: personLocationSchema,
   /** FR-005: declaración de mayoría de edad. */
   isAdult: z.literal(true),
   /** FR-005: aceptación de la versión vigente de los términos. */
@@ -109,6 +112,9 @@ export const meSchema = z.strictObject({
   timeZone: z.string().max(80),
   roles: z.array(z.string()),
   version: z.int().min(1),
+  /** R2: nulo en las cuentas anteriores que todavía no eligieron país. */
+  location: personLocationSchema.nullable(),
+  countryRequired: z.boolean(),
 });
 export type Me = z.infer<typeof meSchema>;
 

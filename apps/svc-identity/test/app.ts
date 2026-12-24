@@ -86,6 +86,7 @@ export function accountPayload(legal: LegalIds, overrides: Record<string, unknow
     email: uniqueEmail('ana'),
     password: 'caballo correcto batería grapa',
     phone: '+593991234567',
+    location: { country: 'EC' },
     isAdult: true,
     ...legal,
     ...overrides,

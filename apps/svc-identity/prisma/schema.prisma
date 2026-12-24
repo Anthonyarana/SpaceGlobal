@@ -38,6 +38,10 @@ model User {
   updatedAt         DateTime  @default(now()) @updatedAt @map("actualizado_en") @db.Timestamptz(6)
   /// Aumenta con cada cambio; evita sobrescribir cambios ajenos (FR-019).
   version           Int       @default(1)
+  /// R2: ubicación de la persona (FR-001 a FR-008). Vacío solo en cuentas anteriores a R2.
+  countryCode       String?   @map("pais_codigo") @db.Char(2)
+  divisionCode      String?   @map("division_codigo") @db.VarChar(8)
+  cityCode          String?   @map("ciudad_codigo") @db.VarChar(8)
 
   credential Credential?
   sessions   Session[]

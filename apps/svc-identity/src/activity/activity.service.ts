@@ -19,6 +19,7 @@ export const ActivityAction = {
   PASSWORD_CHANGED: 'CONTRASENA_CAMBIADA',
   CONSENT_RECORDED: 'CONSENTIMIENTO_REGISTRADO',
   ORIGIN_LIMITED: 'ORIGEN_LIMITADO',
+  LOCATION_UPDATED: 'UBICACION_ACTUALIZADA',
 } as const;
 export type ActivityAction = (typeof ActivityAction)[keyof typeof ActivityAction];
 
@@ -31,6 +32,9 @@ export const TRACKED_FIELDS = [
   'zona_horaria',
   'contrasena',
   'estado',
+  'pais_codigo',
+  'division_codigo',
+  'ciudad_codigo',
 ] as const;
 export type TrackedField = (typeof TRACKED_FIELDS)[number];
 

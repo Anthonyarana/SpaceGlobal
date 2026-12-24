@@ -6,7 +6,12 @@
 // - Nombre y teléfono se cifran antes de guardarse (FR-025). El registro de actividad nombra los campos, nunca los
 //   valores (FR-027), y va en la misma transacción.
 import { Inject, Injectable } from '@nestjs/common';
-import { type Me, MeProblemCode, type UpdateMe } from '@spaceglobal/contracts';
+import {
+  type Me,
+  MeProblemCode,
+  type UpdateMe,
+  type UpdateMyLocation,
+} from '@spaceglobal/contracts';
 import { ActivityAction, ActivityService, type TrackedField } from '../activity/activity.service.js';
 import { type Clock, CLOCK } from '../infrastructure/clock.js';
 import { PersonalDataCipher } from '../infrastructure/crypto/personal-data-cipher.js';
@@ -14,7 +19,9 @@ import { ProblemException, Problems } from '../infrastructure/http/problem.js';
 import { toBytes } from '../infrastructure/persistence/bytes.js';
 import { PrismaService } from '../infrastructure/persistence/prisma.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
+import { LegalDocumentsService } from '../consents/legal-documents.service.js';
 import { AccountsRepository } from './accounts.repository.js';
+import { toLocationColumns } from './location.js';
 
 export const versionConflict = () =>
   new ProblemException({
@@ -30,6 +37,7 @@ export class MeService {
     private readonly accounts: AccountsRepository,
     private readonly cipher: PersonalDataCipher,
     private readonly activity: ActivityService,
+    private readonly legal: LegalDocumentsService,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
@@ -61,6 +69,44 @@ export class MeService {
       if (count === 0) throw versionConflict();
       await this.activity.record(
         { action: ActivityAction.PROFILE_UPDATED, userId, actorId: userId, reason: 'CORRECCION_POR_LA_PERSONA', fields },
+        tx,
+      );
+    });
+
+    const me = await this.accounts.findMe(userId);
+    if (!me) throw Problems.unauthenticated();
+    return me;
+  }
+
+  /**
+   * R2 T149: completar o corregir la ubicación, con el mismo control de versión. Si la cuenta no tenía país, exige el
+   * aviso vigente y guarda el consentimiento INFORMADO en la misma transacción (FR-045).
+   */
+  async updateLocation(userId: string, input: UpdateMyLocation): Promise<Me> {
+    const location = toLocationColumns(input.location);
+    const current = await this.prisma.user.findUnique({ where: { id: userId }, select: { countryCode: true } });
+    if (!current) throw Problems.unauthenticated();
+    // Si otra petición cambia la cuenta después de esta lectura, la versión ya no coincide y no se guarda nada.
+    const noticeId = current.countryCode ? null : await this.legal.currentPrivacyId(input.privacyDocumentId);
+
+    await this.prisma.$transaction(async (tx) => {
+      const now = this.clock.now();
+      const { count } = await tx.user.updateMany({
+        where: { id: userId, version: input.version },
+        data: { ...location, version: { increment: 1 }, updatedAt: now },
+      });
+      if (count === 0) throw versionConflict();
+      if (noticeId) {
+        await tx.consent.create({ data: { userId, documentId: noticeId, action: 'INFORMADO', occurredAt: now } });
+      }
+      await this.activity.record(
+        {
+          action: ActivityAction.LOCATION_UPDATED,
+          userId,
+          actorId: userId,
+          reason: 'CORRECCION_POR_LA_PERSONA',
+          fields: ['pais_codigo', 'division_codigo', 'ciudad_codigo'],
+        },
         tx,
       );
     });

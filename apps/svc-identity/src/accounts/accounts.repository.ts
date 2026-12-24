@@ -10,6 +10,7 @@ import { PASSWORD_ALGORITHM } from '../infrastructure/crypto/password-hasher.js'
 import { toBytes } from '../infrastructure/persistence/bytes.js';
 import { PrismaService, type PrismaTx } from '../infrastructure/persistence/prisma.service.js';
 import { Prisma } from '../generated/prisma/client.js';
+import type { LocationColumns } from './location.js';
 
 export const CLIENT_ROLE = 'CLIENTE';
 
@@ -27,6 +28,7 @@ export interface NewAccount {
   locale: string | undefined;
   timeZone: string | undefined;
   passwordHash: string;
+  location: LocationColumns;
 }
 
 /** Violación de la restricción única del correo (también cuando llega dentro de una transacción). */
@@ -59,6 +61,7 @@ export class AccountsRepository {
         phoneEncrypted: account.phone === null ? null : toBytes(this.cipher.encrypt(account.phone, 'usuario.telefono')),
         ...(account.locale ? { preferredLanguage: account.locale } : {}),
         ...(account.timeZone ? { timeZone: account.timeZone } : {}),
+        ...account.location,
         createdAt: at,
         updatedAt: at,
         credential: {
@@ -96,6 +99,10 @@ export class AccountsRepository {
       timeZone: user.timeZone,
       roles: [...new Set(user.roles.map((r) => r.role.code))].sort(),
       version: user.version,
+      location: user.countryCode
+        ? { country: user.countryCode, division: user.divisionCode, city: user.cityCode }
+        : null,
+      countryRequired: !user.countryCode,
     };
   }
 }

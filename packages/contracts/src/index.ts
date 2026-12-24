@@ -3,5 +3,6 @@
 export * from './common/problem.js';
 export * from './common/health.js';
 export * from './identity/account.js';
+export * from './identity/location.js';
 export * from './identity/session.js';
 export * from './identity/me.js';

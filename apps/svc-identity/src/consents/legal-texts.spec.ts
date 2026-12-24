@@ -11,9 +11,10 @@ const migration = (name: string) => read(`prisma/migrations/${name}/migration.sq
 
 const PUBLISHED = [
   ['20261223000600_textos_legales_borrador', 'TERMINOS', '0.1', 'terminos-0.1.md'],
-  ['20261223000600_textos_legales_borrador', 'PRIVACIDAD', '0.1', 'privacidad.md'],
+  ['20261223000600_textos_legales_borrador', 'PRIVACIDAD', '0.1', 'privacidad-0.1.md'],
   ['20261223000600_textos_legales_borrador', 'MAYORIA_EDAD', '0.1', 'mayoria-edad.md'],
   ['20261223000700_terminos_0_2', 'TERMINOS', '0.2', 'terminos.md'],
+  ['20261225000200_privacidad_0_2', 'PRIVACIDAD', '0.2', 'privacidad.md'],
 ] as const;
 
 describe('textos legales en borrador (T041)', () => {
@@ -32,7 +33,7 @@ describe('textos legales en borrador (T041)', () => {
 
   it('el aviso de privacidad nombra cada dato personal que se pide y su finalidad (principio IX, regla 1)', () => {
     const notice = read('prisma/legal/es/privacidad.md');
-    for (const data of ['Nombre completo', 'Correo', 'Teléfono', 'Idioma y zona horaria', 'Dirección de red']) {
+    for (const data of ['Nombre completo', 'Correo', 'Teléfono', 'Idioma y zona horaria', 'Dirección de red', 'País', 'Provincia y ciudad']) {
       expect(notice).toContain(data);
     }
   });

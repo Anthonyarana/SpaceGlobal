@@ -1,7 +1,12 @@
 // T042: consulta de los textos legales vigentes y comprobación de los que se aceptaron (FR-005, FR-006, FR-026).
 // El texto de cada versión se guarda una sola vez y es común para todas las personas.
 import { Inject, Injectable } from '@nestjs/common';
-import { AccountProblemCode, type LegalDocument, type LegalDocumentType } from '@spaceglobal/contracts';
+import {
+  AccountProblemCode,
+  type LegalDocument,
+  type LegalDocumentType,
+  LocationProblemCode,
+} from '@spaceglobal/contracts';
 import { type Clock, CLOCK } from '../infrastructure/clock.js';
 import { ProblemException } from '../infrastructure/http/problem.js';
 import { PrismaService } from '../infrastructure/persistence/prisma.service.js';
@@ -60,6 +65,26 @@ export class LegalDocumentsService {
       if (!latest.has(key)) latest.set(key, doc);
     }
     return [...latest.values()].sort((a, b) => a.type.localeCompare(b.type) || a.language.localeCompare(b.language));
+  }
+
+  /** R2 FR-045: el aviso que se mostró debe ser el vigente. */
+  async currentPrivacyId(shownId: string | undefined): Promise<string> {
+    if (!shownId) {
+      throw new ProblemException({
+        status: 400,
+        code: LocationProblemCode.PRIVACY_NOTICE_REQUIRED,
+        title: 'Falta el aviso de privacidad que se mostró',
+      });
+    }
+    const found = (await this.current()).find((d) => d.id === shownId && d.type === 'PRIVACIDAD');
+    if (!found) {
+      throw new ProblemException({
+        status: 409,
+        code: AccountProblemCode.LEGAL_DOCUMENT_NOT_CURRENT,
+        title: 'Los textos legales cambiaron; vuelve a leerlos',
+      });
+    }
+    return found.id;
   }
 
   /**

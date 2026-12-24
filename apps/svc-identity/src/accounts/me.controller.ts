@@ -11,16 +11,19 @@ import {
   type Me,
   type UpdateMe,
   updateMeSchema,
+  type UpdateMyLocation,
+  updateMyLocationSchema,
 } from '@spaceglobal/contracts';
 import { ConsentsService } from '../consents/consents.service.js';
 import { ZodValidationPipe } from '../infrastructure/http/zod-validation.pipe.js';
 import { CurrentSession, SessionGuard } from '../sessions/session.guard.js';
 import type { ActiveSession } from '../sessions/session.service.js';
+import { AllowWithoutCountry, CountryRequiredGuard } from './country-required.guard.js';
 import { CredentialsService } from './credentials.service.js';
 import { MeService } from './me.service.js';
 
 @Controller('me')
-@UseGuards(SessionGuard)
+@UseGuards(SessionGuard, CountryRequiredGuard)
 export class MeController {
   constructor(
     private readonly me: MeService,
@@ -36,6 +39,17 @@ export class MeController {
     @Body(new ZodValidationPipe(updateMeSchema)) body: UpdateMe,
   ): Promise<Me> {
     return this.me.update(session.userId, body);
+  }
+
+  /** operationId: updateMyLocation (R2 FR-007, FR-008, FR-045). */
+  @Put('location')
+  @AllowWithoutCountry()
+  @Header('Cache-Control', 'no-store')
+  updateLocation(
+    @CurrentSession() session: ActiveSession,
+    @Body(new ZodValidationPipe(updateMyLocationSchema)) body: UpdateMyLocation,
+  ): Promise<Me> {
+    return this.me.updateLocation(session.userId, body);
   }
 
   /** operationId: changeEmail (FR-002, FR-019, FR-020). */
@@ -61,6 +75,7 @@ export class MeController {
 
   /** operationId: listConsents (FR-018, FR-026). */
   @Get('consents')
+  @AllowWithoutCountry()
   @Header('Cache-Control', 'no-store')
   listConsents(@CurrentSession() session: ActiveSession): Promise<Consent[]> {
     return this.consents.listOwn(session.userId);
