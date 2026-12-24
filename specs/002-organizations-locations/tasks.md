@@ -73,17 +73,23 @@ sin errores y `docker compose up -d svc-identity` queda "healthy".
 **Purpose**: provincias, cantones y zonas horarias de Ecuador generados desde el archivo del INEC, con su fuente y
 huella (research §2 y §3).
 
-- [ ] T112 Crear el paquete con su API (países habilitados, divisiones de un país, ciudades de una división, zonas horarias del país, zona propuesta por división, normalización para buscar sin tildes ni mayúsculas) en `packages/geo/src/index.ts` y `packages/geo/package.json` (FR-001, FR-003, FR-004, FR-026)
-- [ ] T113 [P] Escribir las pruebas del catálogo en `packages/geo/src/geo.spec.ts`: 24 provincias, 222 cantones, sin el código `90`; Galápagos propone `Pacific/Galapagos` y las demás `America/Guayaquil`; instantánea de los nombres para mostrar; "quito", "Quitó" y "QUI" encuentran Quito (FR-001, FR-004, FR-026, SC-005; historia 1, esc. 3 y 4; historia 3, esc. 3 y 4)
-- [ ] T114 Escribir el import del INEC, que primero comprueba el SHA-256 de `cdpa2026.xlsx` contra research §2 y solo entonces lee por nombre las hojas `PROVINCIAS` y `CANTONES`, y genera los datos con fuente, URL, fecha de corte y huella, en `scripts/geo/import-inec-dpa.ts`, con el script `geo:import` y `read-excel-file` **9.3.25** como dependencia de desarrollo en versión exacta en `package.json`. **No se usa el paquete `xlsx` de npm** (research §2, "Lectura del archivo")
-- [ ] T115 Generar y guardar el catálogo de Ecuador en `packages/geo/data/ec.json` ejecutando `pnpm geo:import --file <ruta>/cdpa2026.xlsx` (research §2)
-- [ ] T116 [P] Crear un país de prueba ficticio con segunda lista "Departamento", sus divisiones, ciudades, zonas horarias e identificación fiscal, solo para pruebas, en `packages/geo/test/fixtures/xx.json` (FR-002, SC-008; historia 1, esc. 11)
-- [ ] T226 Publicar `data/ec.json` y la compilación en los `files` del paquete, sin los fixtures de prueba, para que `pnpm deploy` los copie a las imágenes, en `packages/geo/package.json` (research §2)
+- [X] T112 Crear el paquete con su API (países habilitados, divisiones de un país, ciudades de una división, zonas horarias del país, zona propuesta por división, normalización para buscar sin tildes ni mayúsculas) en `packages/geo/src/index.ts` y `packages/geo/package.json` (FR-001, FR-003, FR-004, FR-026)
+- [X] T113 [P] Escribir las pruebas del catálogo en `packages/geo/src/geo.spec.ts`: 24 provincias, 222 cantones, sin el código `90`; Galápagos propone `Pacific/Galapagos` y las demás `America/Guayaquil`; instantánea de los nombres para mostrar; "quito", "Quitó" y "QUI" encuentran Quito (FR-001, FR-004, FR-026, SC-005; historia 1, esc. 3 y 4; historia 3, esc. 3 y 4)
+- [X] T114 Escribir el import del INEC, que primero comprueba el SHA-256 de `cdpa2026.xlsx` contra research §2 y solo entonces lee por nombre las hojas `PROVINCIAS` y `CANTONES`, y genera los datos con fuente, URL, fecha de corte y huella, en `scripts/geo/import-inec-dpa.ts`, con el script `geo:import` y `read-excel-file` **9.3.25** como dependencia de desarrollo en versión exacta en `package.json`. **No se usa el paquete `xlsx` de npm** (research §2, "Lectura del archivo")
+- [X] T115 Generar y guardar el catálogo de Ecuador en `packages/geo/data/ec.json` ejecutando `pnpm geo:import --file <ruta>/cdpa2026.xlsx` (research §2)
+- [X] T116 [P] Crear un país de prueba ficticio con segunda lista "Departamento", sus divisiones, ciudades, zonas horarias e identificación fiscal, solo para pruebas, en `packages/geo/test/fixtures/xx.json` (FR-002, SC-008; historia 1, esc. 11)
+- [X] T226 Publicar `data/ec.json` y la compilación en los `files` del paquete, sin los fixtures de prueba, para que `pnpm deploy` los copie a las imágenes, en `packages/geo/package.json` (research §2)
 
 **Checkpoint**: `pnpm geo:import --file <ruta>/cdpa2026.xlsx` seguido de `git diff --exit-code packages/geo/data/ec.json`
 (sin cambios) y `pnpm nx run geo:test` pasan; `pnpm why xlsx` no encuentra el paquete; `docker compose build` termina
 sin errores.
 
+**Resultado (2026-12-24)**, registros en `out/fase3-*.log`: `cdpa2026.xlsx` descargado de la URL oficial a
+`out/inec/` (fuera de Git) con SHA-256 `0d0ae33a…59d65d8f3a`, igual a research §2; con otro archivo el import se
+detiene antes de leer y no escribe nada. Salieron 24 provincias y 222 cantones; quedan fuera 1 fila de provincia y 2
+de cantón con el código 90. Regenerar da el mismo `ec.json` (SHA-256 `0f007e03…60bb2d1ee`). `run-many -t lint
+typecheck test build` en 7 proyectos (`geo` 35 pruebas); `pnpm pack` de `geo` publica solo `dist/` y `package.json`;
+el país de prueba no está en ninguna de las tres imágenes (`.dockerignore` excluye `packages/geo/test`).
 ---
 
 ## Phase 4: Base de `svc-organizations`
@@ -98,6 +104,7 @@ sin errores.
 - [ ] T122 Agregar `svc-organizations` (256 MB) y `organizations-migrate`, subir `svc-identity` a `mem_limit: 384m` y `memswap_limit: 384m`, y en el servicio `postgres` montar `init-organizations.sh` como `/docker-entrypoint-initdb.d/20-init-organizations.sh` (para volúmenes nuevos) junto con los secretos de la base nueva, en `compose.yaml` (plan.md, "Límites de memoria")
 - [ ] T123 Agregar el upstream `svc_organizations` y la ruta `/api/organizations/`, sin registrar cuerpos de petición, en `apps/gateway/nginx.conf` (research §7)
 - [ ] T124 [P] Preparar las pruebas de integración con PostgreSQL real y un servidor falso de la API interna de identidad en `apps/svc-organizations/test/setup.ts`, `apps/svc-organizations/test/support.ts` y `apps/svc-organizations/test/identity-stub.ts`
+- [ ] T207 Crear el registrador de `svc-organizations` con `createLogger` de `@spaceglobal/service-kit` (servicio `svc-organizations`) y, además de los campos comunes (que ya incluyen `token`), ocultar `legalName`, `razonSocial`, `taxId`, `ruc`, `identificacion`, `address` y `direccion`, con sus variantes de columna (`razon_social_cifrada`, `identificacion_cifrada`, `identificacion_indice`, `direccion_cifrada`), en `apps/svc-organizations/src/config/logging.ts`. Las variantes de mayúsculas, `snake_case`, `kebab-case` y espacios ya las cubre la normalización del paquete; las de **tilde** (`razónSocial`, `identificación`, `dirección`) no, así que se agrega a `normalizeKey` de `packages/service-kit/src/logging/mask.ts` que quite las tildes, con su prueba en `packages/service-kit/src/logging/logging.spec.ts`. Probar en `apps/svc-organizations/src/config/logging.spec.ts` que cada campo y cada variante (`legalName`, `legal_name`, `LEGAL-NAME`, `razónSocial`, `RUC`, `tax_id`, `identificación`, `dirección`, `address`) se ocultan, también dentro de objetos anidados, y que se mantienen los comunes (FR-033, research §7, principio IX regla 5)
 - [ ] T227 Documentar y crear el comando que aplica `init-organizations.sh` sobre el PostgreSQL **que ya tiene los datos de R1** (los scripts de `/docker-entrypoint-initdb.d` solo corren con el volumen vacío): `docker compose up -d postgres` recrea el contenedor con los secretos nuevos montados y conserva el volumen, y después `docker compose exec -u postgres postgres bash /docker-entrypoint-initdb.d/20-init-organizations.sh`; el script `db:init:organizations` va en `package.json` y la explicación en la sección "Preparación" de `specs/002-organizations-locations/quickstart.md`, con la advertencia de que **en local está prohibido borrar el volumen `pgdata` o usar `docker compose down -v`**
 - [ ] T228 Agregar `pnpm nx run svc-organizations:integration` al trabajo `integration`, y comprobar que `service-kit`, `geo` y `svc-organizations` tienen `lint`, `typecheck`, `test` y `build` para que el trabajo `verify` los ejecute con `run-many`, y agregar en `verify` la auditoría de las dependencias de desarrollo (`pnpm audit --dev --audit-level high`), que cubre `read-excel-file` (research §2), en `.github/workflows/ci.yml` (constitución, flujo de desarrollo, punto 5)
 
@@ -319,7 +326,7 @@ sirve; retirar a una administradora y comprobar que sus enlaces pendientes no si
 - [ ] T204 [US4] Crear invitaciones con la fila de la empresa bloqueada y la pertenencia releída, y aceptar, rechazar y cancelar con una sentencia condicionada, en `apps/svc-organizations/src/invitations/invitations.repository.ts` y `apps/svc-organizations/src/invitations/invitations.service.ts`, según data-model.md: `invitacion.papel`, data-model.md: `invitacion.creada_por`, data-model.md: `invitacion.vence_en`, data-model.md: `invitacion.estado`, data-model.md: `invitacion.resuelta_en`, data-model.md: `invitacion.resuelta_por` (FR-017, FR-018, FR-019, FR-046)
 - [ ] T205 [US4] Cancelar, en la misma transacción del retiro, la salida o el paso a miembro, todas las invitaciones pendientes de la creadora, con `resuelta_por` y la actividad de data-model.md: `registro_actividad.motivo` (`CREADORA_DEJO_DE_ADMINISTRAR`), en `apps/svc-organizations/src/team/team.service.ts` (FR-046)
 - [ ] T206 [US4] Exponer la lista, la creación y la cancelación por empresa, y la vista previa, la aceptación y el rechazo públicos con `OriginLimitService` (acción `VER_INVITACION` de data-model.md: `limite_origen.accion`), finalidades `INVITATION_PREVIEW` e `INVITATION_LIST` y `Cache-Control: no-store`, en `apps/svc-organizations/src/invitations/invitations.controller.ts` (FR-017, FR-018, FR-020, FR-024, FR-040)
-- [ ] T207 [US4] Enmascarar el campo `token` en los registros de `svc-organizations` en `apps/svc-organizations/src/config/logging.ts` (research §7)
+- T207 se adelantó a la Fase 4 (revisión del 2026-12-24): los registros existen desde que arranca el servicio.
 
 **Checkpoint**: `pnpm nx run svc-organizations:integration -- invitations` pasa, incluidas las dos pruebas de
 concurrencia; comprobación manual 19 de quickstart.md.
@@ -399,6 +406,7 @@ Fase 1 (T081 incorporada)
   T122, y antes del checkpoint; T228 después de T119 a T121; T229 después de T143, T144 y T147 (cuando el registro
   ya exige ubicación); T230 después de T146 y T153, y con T225 hecha.
 - T134 se termina antes de aplicar por primera vez cualquier migración de la Fase 5.
+- T207 está en la Fase 4, después de T119: el registrador enmascara desde el primer arranque del servicio.
 - La Fase 6 solo agrega migraciones nuevas a `svc-identity` (`20261225000100` y `20261225000200`); las de R1 no se
   editan.
 

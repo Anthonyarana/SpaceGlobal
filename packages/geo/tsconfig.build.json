@@ -1,0 +1,12 @@
+{
+  "extends": "@spaceglobal/config/tsconfig.node.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "dist",
+    "resolveJsonModule": true
+  },
+  // Solo el código y el catálogo oficial. Las pruebas y el país de prueba (test/fixtures) nunca se compilan ni se
+  // publican: no llegan a las imágenes ni a la aplicación.
+  "include": ["src", "data/ec.json"],
+  "exclude": ["src/**/*.spec.ts", "test"]
+}

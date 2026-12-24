@@ -10,6 +10,7 @@
   },
   "scripts": {
     "secrets:dev": "node scripts/secrets-dev.mjs",
+    "geo:import": "node scripts/geo/import-inec-dpa.ts",
     "lint": "nx run-many -t lint",
     "typecheck": "nx run-many -t typecheck",
     "test": "nx run-many -t test",
@@ -22,6 +23,7 @@
     "eslint": "10.17.0",
     "globals": "17.15.1",
     "nx": "24.1.1",
+    "read-excel-file": "9.3.25",
     "selfsigned": "5.5.0",
     "typescript": "6.0.3",
     "typescript-eslint": "8.77.0",

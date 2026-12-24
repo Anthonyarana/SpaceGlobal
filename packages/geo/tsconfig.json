@@ -1,0 +1,9 @@
+{
+  "extends": "@spaceglobal/config/tsconfig.node.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "noEmit": true,
+    "resolveJsonModule": true
+  },
+  "include": ["src", "data/*.json", "test", "*.config.ts"]
+}

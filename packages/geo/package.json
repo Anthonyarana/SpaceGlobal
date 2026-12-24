@@ -1,0 +1,31 @@
+{
+  "name": "@spaceglobal/geo",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "nx": {
+    "name": "geo"
+  },
+  "description": "Catálogo de países, divisiones, ciudades y zonas horarias, generado desde fuentes oficiales (Ecuador: INEC, CGE 2026)",
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "default": "./dist/src/index.js"
+    },
+    "./data/ec.json": "./dist/data/ec.json"
+  },
+  "files": ["dist/src", "dist/data"],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@spaceglobal/config": "workspace:*",
+    "@types/node": "24.2.0",
+    "eslint": "10.17.0",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

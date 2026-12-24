@@ -1,0 +1,1322 @@
+{
+  "code": "EC",
+  "enabled": true,
+  "nameKey": "country.EC",
+  "divisionKey": "provincia",
+  "taxIdKey": "ruc",
+  "timeZones": [
+    "America/Guayaquil",
+    "Pacific/Galapagos"
+  ],
+  "source": {
+    "institution": "Instituto Nacional de Estadística y Censos (INEC), Dirección de Cartografía Estadística y Operaciones de Campo",
+    "title": "Clasificador Geográfico Estadístico 2026, Códigos DPA 2026 (división político administrativa actualizada al 31 de diciembre de 2025)",
+    "cutoffDate": "2025-12-31",
+    "url": "https://aplicaciones2.ecuadorencifras.gob.ec/SIN/descargas/cdpa2026.xlsx",
+    "fileSha256": "0d0ae33a0a0023ed44abcaa6b38a1c173fbda423e368a8f12bedda59d65d8f3a"
+  },
+  "divisions": [
+    {
+      "code": "01",
+      "officialName": "AZUAY",
+      "name": "Azuay",
+      "proposedTimeZone": "America/Guayaquil",
+      "cities": [
+        {
+          "code": "0101",
+          "officialName": "CUENCA",
+          "name": "Cuenca"
+        },
+        {
+          "code": "0102",
+          "officialName": "GIRÓN",
+          "name": "Girón"
+        },
+        {
+          "code": "0103",
+          "officialName": "GUALACEO",
+          "name": "Gualaceo"
+        },
+        {
+          "code": "0104",
+          "officialName": "NABÓN",
+          "name": "Nabón"
+        },
+        {
+          "code": "0105",
+          "officialName": "PAUTE",
+          "name": "Paute"
+        },
+        {
+          "code": "0106",
+          "officialName": "PUCARÁ",
+          "name": "Pucará"
+        },
+        {
+          "code": "0107",
+          "officialName": "SAN FERNANDO",
+          "name": "San Fernando"
+        },
+        {
+          "code": "0108",
+          "officialName": "SANTA ISABEL",
+          "name": "Santa Isabel"
+        },
+        {
+          "code": "0109",
+          "officialName": "SÍGSIG",
+          "name": "Sígsig"
+        },
+        {
+          "code": "0110",
+          "officialName": "OÑA",
+          "name": "Oña"
+        },
+        {
+          "code": "0111",
+          "officialName": "CHORDELEG",
+          "name": "Chordeleg"
+        },
+        {
+          "code": "0112",
+          "officialName": "EL PAN",
+          "name": "El Pan"
+        },
+        {
+          "code": "0113",
+          "officialName": "SEVILLA DE ORO",
+          "name": "Sevilla de Oro"
+        },
+        {
+          "code": "0114",
+          "officialName": "GUACHAPALA",
+          "name": "Guachapala"
+        },
+        {
+          "code": "0115",
+          "officialName": "CAMILO PONCE ENRÍQUEZ",
+          "name": "Camilo Ponce Enríquez"
+        }
+      ]
+    },
+    {
+      "code": "02",
+      "officialName": "BOLÍVAR",
+      "name": "Bolívar",
+      "proposedTimeZone": "America/Guayaquil",
+      "cities": [
+        {
+          "code": "0201",
+          "officialName": "GUARANDA",
+          "name": "Guaranda"
+        },
+        {
+          "code": "0202",
+          "officialName": "CHILLANES",
+          "name": "Chillanes"
+        },
+        {
+          "code": "0203",
+          "officialName": "CHIMBO",
+          "name": "Chimbo"
+        },
+        {
+          "code": "0204",
+          "officialName": "ECHEANDÍA",
+          "name": "Echeandía"
+        },
+        {
+          "code": "0205",
+          "officialName": "SAN MIGUEL",
+          "name": "San Miguel"
+        },
+        {
+          "code": "0206",
+          "officialName": "CALUMA",
+          "name": "Caluma"
+        },
+        {
+          "code": "0207",
+          "officialName": "LAS NAVES",
+          "name": "Las Naves"
+        }
+      ]
+    },
+    {
+      "code": "03",
+      "officialName": "CAÑAR",
+      "name": "Cañar",
+      "proposedTimeZone": "America/Guayaquil",
+      "cities": [
+        {
+          "code": "0301",
+          "officialName": "AZOGUES",
+          "name": "Azogues"
+        },
+        {
+          "code": "0302",
+          "officialName": "BIBLIÁN",
+          "name": "Biblián"
+        },
+        {
+          "code": "0303",
+          "officialName": "CAÑAR",
+          "name": "Cañar"
+        },
+        {
+          "code": "0304",
+          "officialName": "LA TRONCAL",
+          "name": "La Troncal"
+        },
+        {
+          "code": "0305",
+          "officialName": "EL TAMBO",
+          "name": "El Tambo"
+        },
+        {
+          "code": "0306",
+          "officialName": "DÉLEG",
+          "name": "Déleg"
+        },
+        {
+          "code": "0307",
+          "officialName": "SUSCAL",
+          "name": "Suscal"
+        }
+      ]
+    },
+    {
+      "code": "04",
+      "officialName": "CARCHI",
+      "name": "Carchi",
+      "proposedTimeZone": "America/Guayaquil",
+      "cities": [
+        {
+          "code": "0401",
+          "officialName": "TULCÁN",
+          "name": "Tulcán"
+        },
+        {
+          "code": "0402",
+          "officialName": "BOLÍVAR",
+          "name": "Bolívar"
+        },
+        {
+          "code": "0403",
+          "officialName": "ESPEJO",
+          "name": "Espejo"
+        },
+        {
+          "code": "0404",
+          "officialName": "MIRA",
+          "name": "Mira"
+        },
+        {
+          "code": "0405",
+          "officialName": "MONTÚFAR",
+          "name": "Montúfar"
+        },
+        {
+          "code": "0406",
+          "officialName": "SAN PEDRO DE HUACA",
+          "name": "San Pedro de Huaca"
+        }
+      ]
+    },
+    {
+      "code": "05",
+      "officialName": "COTOPAXI",
+      "name": "Cotopaxi",
+      "proposedTimeZone": "America/Guayaquil",
+      "cities": [
+        {
+          "code": "0501",
+          "officialName": "LATACUNGA",
+          "name": "Latacunga"
+        },
+        {
+          "code": "0502",
+          "officialName": "LA MANÁ",
+          "name": "La Maná"
+        },
+        {
+          "code": "0503",
+          "officialName": "PANGUA",
+          "name": "Pangua"
+        },
+        {
+          "code": "0504",
+          "officialName": "PUJILÍ",
+          "name": "Pujilí"
+        },
+        {
+          "code": "0505",
+          "officialName": "SALCEDO",
+          "name": "Salcedo"
+        },
+        {
+          "code": "0506",
+          "officialName": "SAQUISILÍ",
+          "name": "Saquisilí"
+        },
+        {
+          "code": "0507",
+          "officialName": "SIGCHOS",
+          "name": "Sigchos"
+        }
+      ]
+    },
+    {
+      "code": "06",
+      "officialName": "CHIMBORAZO",
+      "name": "Chimborazo",
+      "proposedTimeZone": "America/Guayaquil",
+      "cities": [
+        {
+          "code": "0601",
+          "officialName": "RIOBAMBA",
+          "name": "Riobamba"
+        },
+        {
+          "code": "0602",
+          "officialName": "ALAUSÍ",
+          "name": "Alausí"
+        },
+        {
+          "code": "0603",
+          "officialName": "COLTA",
+          "name": "Colta"
+        },
+        {
+          "code": "0604",
+          "officialName": "CHAMBO",
+          "name": "Chambo"
+        },
+        {
+          "code": "0605",
+          "officialName": "CHUNCHI",
+          "name": "Chunchi"
+        },
+        {
+          "code": "0606",
+          "officialName": "GUAMOTE",
+          "name": "Guamote"
+        },
+        {
+          "code": "0607",
+          "officialName": "GUANO",
+          "name": "Guano"
+        },
+        {
+          "code": "0608",
+          "officialName": "PALLATANGA",
+          "name": "Pallatanga"
+        },
+        {
+          "code": "0609",
+          "officialName": "PENIPE",
+          "name": "Penipe"
+        },
+        {
+          "code": "0610",
+          "officialName": "CUMANDÁ",
+          "name": "Cumandá"
+        }
+      ]
+    },
+    {
+      "code": "07",
+      "officialName": "EL ORO",
+      "name": "El Oro",
+      "proposedTimeZone": "America/Guayaquil",
+      "cities": [
+        {
+          "code": "0701",
+          "officialName": "MACHALA",
+          "name": "Machala"
+        },
+        {
+          "code": "0702",
+          "officialName": "ARENILLAS",
+          "name": "Arenillas"
+        },
+        {
+          "code": "0703",
+          "officialName": "ATAHUALPA",
+          "name": "Atahualpa"
+        },
+        {
+          "code": "0704",
+          "officialName": "BALSAS",
+          "name": "Balsas"
+        },
+        {
+          "code": "0705",
+          "officialName": "CHILLA",
+          "name": "Chilla"
+        },
+        {
+          "code": "0706",
+          "officialName": "EL GUABO",
+          "name": "El Guabo"
+        },
+        {
+          "code": "0707",
+          "officialName": "HUAQUILLAS",
+          "name": "Huaquillas"
+        },
+        {
+          "code": "0708",
+          "officialName": "MARCABELÍ",
+          "name": "Marcabelí"
+        },
+        {
+          "code": "0709",
+          "officialName": "PASAJE",
+          "name": "Pasaje"
+        },
+        {
+          "code": "0710",
+          "officialName": "PIÑAS",
+          "name": "Piñas"
+        },
+        {
+          "code": "0711",
+          "officialName": "PORTOVELO",
+          "name": "Portovelo"
+        },
+        {
+          "code": "0712",
+          "officialName": "SANTA ROSA",
+          "name": "Santa Rosa"
+        },
+        {
+          "code": "0713",
+          "officialName": "ZARUMA",
+          "name": "Zaruma"
+        },
+        {
+          "code": "0714",
+          "officialName": "LAS LAJAS",
+          "name": "Las Lajas"
+        }
+      ]
+    },
+    {
+      "code": "08",
+      "officialName": "ESMERALDAS",
+      "name": "Esmeraldas",
+      "proposedTimeZone": "America/Guayaquil",
+      "cities": [
+        {
+          "code": "0801",
+          "officialName": "ESMERALDAS",
+          "name": "Esmeraldas"
+        },
+        {
+          "code": "0802",
+          "officialName": "ELOY ALFARO",
+          "name": "Eloy Alfaro"
+        },
+        {
+          "code": "0803",
+          "officialName": "MUISNE",
+          "name": "Muisne"
+        },
+        {
+          "code": "0804",
+          "officialName": "QUININDÉ",
+          "name": "Quinindé"
+        },
+        {
+          "code": "0805",
+          "officialName": "SAN LORENZO",
+          "name": "San Lorenzo"
+        },
+        {
+          "code": "0806",
+          "officialName": "ATACAMES",
+          "name": "Atacames"
+        },
+        {
+          "code": "0807",
+          "officialName": "RIOVERDE",
+          "name": "Rioverde"
+        }
+      ]
+    },
+    {
+      "code": "09",
+      "officialName": "GUAYAS",
+      "name": "Guayas",
+      "proposedTimeZone": "America/Guayaquil",
+      "cities": [
+        {
+          "code": "0901",
+          "officialName": "GUAYAQUIL",
+          "name": "Guayaquil"
+        },
+        {
+          "code": "0902",
+          "officialName": "ALFREDO BAQUERIZO MORENO (JUJÁN)",
+          "name": "Alfredo Baquerizo Moreno (Juján)"
+        },
+        {
+          "code": "0903",
+          "officialName": "BALAO",
+          "name": "Balao"
+        },
+        {
+          "code": "0904",
+          "officialName": "BALZAR",
+          "name": "Balzar"
+        },
+        {
+          "code": "0905",
+          "officialName": "COLIMES",
+          "name": "Colimes"
+        },
+        {
+          "code": "0906",
+          "officialName": "DAULE",
+          "name": "Daule"
+        },
+        {
+          "code": "0907",
+          "officialName": "DURÁN",
+          "name": "Durán"
+        },
+        {
+          "code": "0908",
+          "officialName": "EL EMPALME",
+          "name": "El Empalme"
+        },
+        {
+          "code": "0909",
+          "officialName": "EL TRIUNFO",
+          "name": "El Triunfo"
+        },
+        {
+          "code": "0910",
+          "officialName": "MILAGRO",
+          "name": "Milagro"
+        },
+        {
+          "code": "0911",
+          "officialName": "NARANJAL",
+          "name": "Naranjal"
+        },
+        {
+          "code": "0912",
+          "officialName": "NARANJITO",
+          "name": "Naranjito"
+        },
+        {
+          "code": "0913",
+          "officialName": "PALESTINA",
+          "name": "Palestina"
+        },
+        {
+          "code": "0914",
+          "officialName": "PEDRO CARBO",
+          "name": "Pedro Carbo"
+        },
+        {
+          "code": "0916",
+          "officialName": "SAMBORONDÓN",
+          "name": "Samborondón"
+        },
+        {
+          "code": "0918",
+          "officialName": "SANTA LUCÍA",
+          "name": "Santa Lucía"
+        },
+        {
+          "code": "0919",
+          "officialName": "SALITRE",
+          "name": "Salitre"
+        },
+        {
+          "code": "0920",
+          "officialName": "SAN JACINTO DE YAGUACHI",
+          "name": "San Jacinto de Yaguachi"
+        },
+        {
+          "code": "0921",
+          "officialName": "PLAYAS",
+          "name": "Playas"
+        },
+        {
+          "code": "0922",
+          "officialName": "SIMÓN BOLÍVAR",
+          "name": "Simón Bolívar"
+        },
+        {
+          "code": "0923",
+          "officialName": "CORONEL MARCELINO MARIDUEÑA",
+          "name": "Coronel Marcelino Maridueña"
+        },
+        {
+          "code": "0924",
+          "officialName": "LOMAS DE SARGENTILLO",
+          "name": "Lomas de Sargentillo"
+        },
+        {
+          "code": "0925",
+          "officialName": "NOBOL",
+          "name": "Nobol"
+        },
+        {
+          "code": "0927",
+          "officialName": "GENERAL ANTONIO ELIZALDE",
+          "name": "General Antonio Elizalde"
+        },
+        {
+          "code": "0928",
+          "officialName": "ISIDRO AYORA",
+          "name": "Isidro Ayora"
+        }
+      ]
+    },
+    {
+      "code": "10",
+      "officialName": "IMBABURA",
+      "name": "Imbabura",
+      "proposedTimeZone": "America/Guayaquil",
+      "cities": [
+        {
+          "code": "1001",
+          "officialName": "IBARRA",
+          "name": "Ibarra"
+        },
+        {
+          "code": "1002",
+          "officialName": "ANTONIO ANTE",
+          "name": "Antonio Ante"
+        },
+        {
+          "code": "1003",
+          "officialName": "COTACACHI",
+          "name": "Cotacachi"
+        },
+        {
+          "code": "1004",
+          "officialName": "OTAVALO",
+          "name": "Otavalo"
+        },
+        {
+          "code": "1005",
+          "officialName": "PIMAMPIRO",
+          "name": "Pimampiro"
+        },
+        {
+          "code": "1006",
+          "officialName": "SAN MIGUEL DE URCUQUÍ",
+          "name": "San Miguel de Urcuquí"
+        }
+      ]
+    },
+    {
+      "code": "11",
+      "officialName": "LOJA",
+      "name": "Loja",
+      "proposedTimeZone": "America/Guayaquil",
+      "cities": [
+        {
+          "code": "1101",
+          "officialName": "LOJA",
+          "name": "Loja"
+        },
+        {
+          "code": "1102",
+          "officialName": "CALVAS",
+          "name": "Calvas"
+        },
+        {
+          "code": "1103",
+          "officialName": "CATAMAYO",
+          "name": "Catamayo"
+        },
+        {
+          "code": "1104",
+          "officialName": "CELICA",
+          "name": "Celica"
+        },
+        {
+          "code": "1105",
+          "officialName": "CHAGUARPAMBA",
+          "name": "Chaguarpamba"
+        },
+        {
+          "code": "1106",
+          "officialName": "ESPÍNDOLA",
+          "name": "Espíndola"
+        },
+        {
+          "code": "1107",
+          "officialName": "GONZANAMÁ",
+          "name": "Gonzanamá"
+        },
+        {
+          "code": "1108",
+          "officialName": "MACARÁ",
+          "name": "Macará"
+        },
+        {
+          "code": "1109",
+          "officialName": "PALTAS",
+          "name": "Paltas"
+        },
+        {
+          "code": "1110",
+          "officialName": "PUYANGO",
+          "name": "Puyango"
+        },
+        {
+          "code": "1111",
+          "officialName": "SARAGURO",
+          "name": "Saraguro"
+        },
+        {
+          "code": "1112",
+          "officialName": "SOZORANGA",
+          "name": "Sozoranga"
+        },
+        {
+          "code": "1113",
+          "officialName": "ZAPOTILLO",
+          "name": "Zapotillo"
+        },
+        {
+          "code": "1114",
+          "officialName": "PINDAL",
+          "name": "Pindal"
+        },
+        {
+          "code": "1115",
+          "officialName": "QUILANGA",
+          "name": "Quilanga"
+        },
+        {
+          "code": "1116",
+          "officialName": "OLMEDO",
+          "name": "Olmedo"
+        }
+      ]
+    },
+    {
+      "code": "12",
+      "officialName": "LOS RÍOS",
+      "name": "Los Ríos",
+      "proposedTimeZone": "America/Guayaquil",
+      "cities": [
+        {
+          "code": "1201",
+          "officialName": "BABAHOYO",
+          "name": "Babahoyo"
+        },
+        {
+          "code": "1202",
+          "officialName": "BABA",
+          "name": "Baba"
+        },
+        {
+          "code": "1203",
+          "officialName": "MONTALVO",
+          "name": "Montalvo"
+        },
+        {
+          "code": "1204",
+          "officialName": "PUEBLOVIEJO",
+          "name": "Puebloviejo"
+        },
+        {
+          "code": "1205",
+          "officialName": "QUEVEDO",
+          "name": "Quevedo"
+        },
+        {
+          "code": "1206",
+          "officialName": "URDANETA",
+          "name": "Urdaneta"
+        },
+        {
+          "code": "1207",
+          "officialName": "VENTANAS",
+          "name": "Ventanas"
+        },
+        {
+          "code": "1208",
+          "officialName": "VINCES",
+          "name": "Vinces"
+        },
+        {
+          "code": "1209",
+          "officialName": "PALENQUE",
+          "name": "Palenque"
+        },
+        {
+          "code": "1210",
+          "officialName": "BUENA FE",
+          "name": "Buena Fe"
+        },
+        {
+          "code": "1211",
+          "officialName": "VALENCIA",
+          "name": "Valencia"
+        },
+        {
+          "code": "1212",
+          "officialName": "MOCACHE",
+          "name": "Mocache"
+        },
+        {
+          "code": "1213",
+          "officialName": "QUINSALOMA",
+          "name": "Quinsaloma"
+        }
+      ]
+    },
+    {
+      "code": "13",
+      "officialName": "MANABÍ",
+      "name": "Manabí",
+      "proposedTimeZone": "America/Guayaquil",
+      "cities": [
+        {
+          "code": "1301",
+          "officialName": "PORTOVIEJO",
+          "name": "Portoviejo"
+        },
+        {
+          "code": "1302",
+          "officialName": "BOLÍVAR",
+          "name": "Bolívar"
+        },
+        {
+          "code": "1303",
+          "officialName": "CHONE",
+          "name": "Chone"
+        },
+        {
+          "code": "1304",
+          "officialName": "EL CARMEN",
+          "name": "El Carmen"
+        },
+        {
+          "code": "1305",
+          "officialName": "FLAVIO ALFARO",
+          "name": "Flavio Alfaro"
+        },
+        {
+          "code": "1306",
+          "officialName": "JIPIJAPA",
+          "name": "Jipijapa"
+        },
+        {
+          "code": "1307",
+          "officialName": "JUNÍN",
+          "name": "Junín"
+        },
+        {
+          "code": "1308",
+          "officialName": "MANTA",
+          "name": "Manta"
+        },
+        {
+          "code": "1309",
+          "officialName": "MONTECRISTI",
+          "name": "Montecristi"
+        },
+        {
+          "code": "1310",
+          "officialName": "PAJÁN",
+          "name": "Paján"
+        },
+        {
+          "code": "1311",
+          "officialName": "PICHINCHA",
+          "name": "Pichincha"
+        },
+        {
+          "code": "1312",
+          "officialName": "ROCAFUERTE",
+          "name": "Rocafuerte"
+        },
+        {
+          "code": "1313",
+          "officialName": "SANTA ANA",
+          "name": "Santa Ana"
+        },
+        {
+          "code": "1314",
+          "officialName": "SUCRE",
+          "name": "Sucre"
+        },
+        {
+          "code": "1315",
+          "officialName": "TOSAGUA",
+          "name": "Tosagua"
+        },
+        {
+          "code": "1316",
+          "officialName": "24 DE MAYO",
+          "name": "24 de Mayo"
+        },
+        {
+          "code": "1317",
+          "officialName": "PEDERNALES",
+          "name": "Pedernales"
+        },
+        {
+          "code": "1318",
+          "officialName": "OLMEDO",
+          "name": "Olmedo"
+        },
+        {
+          "code": "1319",
+          "officialName": "PUERTO LÓPEZ",
+          "name": "Puerto López"
+        },
+        {
+          "code": "1320",
+          "officialName": "JAMA",
+          "name": "Jama"
+        },
+        {
+          "code": "1321",
+          "officialName": "JARAMIJÓ",
+          "name": "Jaramijó"
+        },
+        {
+          "code": "1322",
+          "officialName": "SAN VICENTE",
+          "name": "San Vicente"
+        }
+      ]
+    },
+    {
+      "code": "14",
+      "officialName": "MORONA SANTIAGO",
+      "name": "Morona Santiago",
+      "proposedTimeZone": "America/Guayaquil",
+      "cities": [
+        {
+          "code": "1401",
+          "officialName": "MORONA",
+          "name": "Morona"
+        },
+        {
+          "code": "1402",
+          "officialName": "GUALAQUIZA",
+          "name": "Gualaquiza"
+        },
+        {
+          "code": "1403",
+          "officialName": "LIMÓN INDANZA",
+          "name": "Limón Indanza"
+        },
+        {
+          "code": "1404",
+          "officialName": "PALORA",
+          "name": "Palora"
+        },
+        {
+          "code": "1405",
+          "officialName": "SANTIAGO",
+          "name": "Santiago"
+        },
+        {
+          "code": "1406",
+          "officialName": "SUCÚA",
+          "name": "Sucúa"
+        },
+        {
+          "code": "1407",
+          "officialName": "HUAMBOYA",
+          "name": "Huamboya"
+        },
+        {
+          "code": "1408",
+          "officialName": "SAN JUAN BOSCO",
+          "name": "San Juan Bosco"
+        },
+        {
+          "code": "1409",
+          "officialName": "TAISHA",
+          "name": "Taisha"
+        },
+        {
+          "code": "1410",
+          "officialName": "LOGROÑO",
+          "name": "Logroño"
+        },
+        {
+          "code": "1411",
+          "officialName": "PABLO SEXTO",
+          "name": "Pablo Sexto"
+        },
+        {
+          "code": "1412",
+          "officialName": "TIWINTZA",
+          "name": "Tiwintza"
+        },
+        {
+          "code": "1413",
+          "officialName": "SEVILLA DON BOSCO",
+          "name": "Sevilla Don Bosco"
+        }
+      ]
+    },
+    {
+      "code": "15",
+      "officialName": "NAPO",
+      "name": "Napo",
+      "proposedTimeZone": "America/Guayaquil",
+      "cities": [
+        {
+          "code": "1501",
+          "officialName": "TENA",
+          "name": "Tena"
+        },
+        {
+          "code": "1503",
+          "officialName": "ARCHIDONA",
+          "name": "Archidona"
+        },
+        {
+          "code": "1504",
+          "officialName": "EL CHACO",
+          "name": "El Chaco"
+        },
+        {
+          "code": "1507",
+          "officialName": "QUIJOS",
+          "name": "Quijos"
+        },
+        {
+          "code": "1509",
+          "officialName": "CARLOS JULIO AROSEMENA TOLA",
+          "name": "Carlos Julio Arosemena Tola"
+        }
+      ]
+    },
+    {
+      "code": "16",
+      "officialName": "PASTAZA",
+      "name": "Pastaza",
+      "proposedTimeZone": "America/Guayaquil",
+      "cities": [
+        {
+          "code": "1601",
+          "officialName": "PASTAZA",
+          "name": "Pastaza"
+        },
+        {
+          "code": "1602",
+          "officialName": "MERA",
+          "name": "Mera"
+        },
+        {
+          "code": "1603",
+          "officialName": "SANTA CLARA",
+          "name": "Santa Clara"
+        },
+        {
+          "code": "1604",
+          "officialName": "ARAJUNO",
+          "name": "Arajuno"
+        }
+      ]
+    },
+    {
+      "code": "17",
+      "officialName": "PICHINCHA",
+      "name": "Pichincha",
+      "proposedTimeZone": "America/Guayaquil",
+      "cities": [
+        {
+          "code": "1701",
+          "officialName": "DISTRITO METROPOLITANO DE QUITO",
+          "name": "Distrito Metropolitano de Quito"
+        },
+        {
+          "code": "1702",
+          "officialName": "CAYAMBE",
+          "name": "Cayambe"
+        },
+        {
+          "code": "1703",
+          "officialName": "MEJÍA",
+          "name": "Mejía"
+        },
+        {
+          "code": "1704",
+          "officialName": "PEDRO MONCAYO",
+          "name": "Pedro Moncayo"
+        },
+        {
+          "code": "1705",
+          "officialName": "RUMIÑAHUI",
+          "name": "Rumiñahui"
+        },
+        {
+          "code": "1707",
+          "officialName": "SAN MIGUEL DE LOS BANCOS",
+          "name": "San Miguel de los Bancos"
+        },
+        {
+          "code": "1708",
+          "officialName": "PEDRO VICENTE MALDONADO",
+          "name": "Pedro Vicente Maldonado"
+        },
+        {
+          "code": "1709",
+          "officialName": "PUERTO QUITO",
+          "name": "Puerto Quito"
+        }
+      ]
+    },
+    {
+      "code": "18",
+      "officialName": "TUNGURAHUA",
+      "name": "Tungurahua",
+      "proposedTimeZone": "America/Guayaquil",
+      "cities": [
+        {
+          "code": "1801",
+          "officialName": "AMBATO",
+          "name": "Ambato"
+        },
+        {
+          "code": "1802",
+          "officialName": "BAÑOS DE AGUA SANTA",
+          "name": "Baños de Agua Santa"
+        },
+        {
+          "code": "1803",
+          "officialName": "CEVALLOS",
+          "name": "Cevallos"
+        },
+        {
+          "code": "1804",
+          "officialName": "MOCHA",
+          "name": "Mocha"
+        },
+        {
+          "code": "1805",
+          "officialName": "PATATE",
+          "name": "Patate"
+        },
+        {
+          "code": "1806",
+          "officialName": "QUERO",
+          "name": "Quero"
+        },
+        {
+          "code": "1807",
+          "officialName": "SAN PEDRO DE PELILEO",
+          "name": "San Pedro de Pelileo"
+        },
+        {
+          "code": "1808",
+          "officialName": "SANTIAGO DE PÍLLARO",
+          "name": "Santiago de Píllaro"
+        },
+        {
+          "code": "1809",
+          "officialName": "TISALEO",
+          "name": "Tisaleo"
+        }
+      ]
+    },
+    {
+      "code": "19",
+      "officialName": "ZAMORA CHINCHIPE",
+      "name": "Zamora Chinchipe",
+      "proposedTimeZone": "America/Guayaquil",
+      "cities": [
+        {
+          "code": "1901",
+          "officialName": "ZAMORA",
+          "name": "Zamora"
+        },
+        {
+          "code": "1902",
+          "officialName": "CHINCHIPE",
+          "name": "Chinchipe"
+        },
+        {
+          "code": "1903",
+          "officialName": "NANGARITZA",
+          "name": "Nangaritza"
+        },
+        {
+          "code": "1904",
+          "officialName": "YACUAMBI",
+          "name": "Yacuambi"
+        },
+        {
+          "code": "1905",
+          "officialName": "YANTZAZA",
+          "name": "Yantzaza"
+        },
+        {
+          "code": "1906",
+          "officialName": "EL PANGUI",
+          "name": "El Pangui"
+        },
+        {
+          "code": "1907",
+          "officialName": "CENTINELA DEL CÓNDOR",
+          "name": "Centinela del Cóndor"
+        },
+        {
+          "code": "1908",
+          "officialName": "PALANDA",
+          "name": "Palanda"
+        },
+        {
+          "code": "1909",
+          "officialName": "PAQUISHA",
+          "name": "Paquisha"
+        }
+      ]
+    },
+    {
+      "code": "20",
+      "officialName": "GALÁPAGOS",
+      "name": "Galápagos",
+      "proposedTimeZone": "Pacific/Galapagos",
+      "cities": [
+        {
+          "code": "2001",
+          "officialName": "SAN CRISTÓBAL",
+          "name": "San Cristóbal"
+        },
+        {
+          "code": "2002",
+          "officialName": "ISABELA",
+          "name": "Isabela"
+        },
+        {
+          "code": "2003",
+          "officialName": "SANTA CRUZ",
+          "name": "Santa Cruz"
+        }
+      ]
+    },
+    {
+      "code": "21",
+      "officialName": "SUCUMBÍOS",
+      "name": "Sucumbíos",
+      "proposedTimeZone": "America/Guayaquil",
+      "cities": [
+        {
+          "code": "2101",
+          "officialName": "LAGO AGRIO",
+          "name": "Lago Agrio"
+        },
+        {
+          "code": "2102",
+          "officialName": "GONZALO PIZARRO",
+          "name": "Gonzalo Pizarro"
+        },
+        {
+          "code": "2103",
+          "officialName": "PUTUMAYO",
+          "name": "Putumayo"
+        },
+        {
+          "code": "2104",
+          "officialName": "SHUSHUFINDI",
+          "name": "Shushufindi"
+        },
+        {
+          "code": "2105",
+          "officialName": "SUCUMBÍOS",
+          "name": "Sucumbíos"
+        },
+        {
+          "code": "2106",
+          "officialName": "CASCALES",
+          "name": "Cascales"
+        },
+        {
+          "code": "2107",
+          "officialName": "CUYABENO",
+          "name": "Cuyabeno"
+        }
+      ]
+    },
+    {
+      "code": "22",
+      "officialName": "ORELLANA",
+      "name": "Orellana",
+      "proposedTimeZone": "America/Guayaquil",
+      "cities": [
+        {
+          "code": "2201",
+          "officialName": "FRANCISCO DE ORELLANA",
+          "name": "Francisco de Orellana"
+        },
+        {
+          "code": "2202",
+          "officialName": "AGUARICO",
+          "name": "Aguarico"
+        },
+        {
+          "code": "2203",
+          "officialName": "LA JOYA DE LOS SACHAS",
+          "name": "La Joya de los Sachas"
+        },
+        {
+          "code": "2204",
+          "officialName": "LORETO",
+          "name": "Loreto"
+        }
+      ]
+    },
+    {
+      "code": "23",
+      "officialName": "SANTO DOMINGO DE LOS TSÁCHILAS",
+      "name": "Santo Domingo de los Tsáchilas",
+      "proposedTimeZone": "America/Guayaquil",
+      "cities": [
+        {
+          "code": "2301",
+          "officialName": "SANTO DOMINGO",
+          "name": "Santo Domingo"
+        },
+        {
+          "code": "2302",
+          "officialName": "LA CONCORDIA",
+          "name": "La Concordia"
+        }
+      ]
+    },
+    {
+      "code": "24",
+      "officialName": "SANTA ELENA",
+      "name": "Santa Elena",
+      "proposedTimeZone": "America/Guayaquil",
+      "cities": [
+        {
+          "code": "2401",
+          "officialName": "SANTA ELENA",
+          "name": "Santa Elena"
+        },
+        {
+          "code": "2402",
+          "officialName": "LA LIBERTAD",
+          "name": "La Libertad"
+        },
+        {
+          "code": "2403",
+          "officialName": "SALINAS",
+          "name": "Salinas"
+        }
+      ]
+    }
+  ]
+}

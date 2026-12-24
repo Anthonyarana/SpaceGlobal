@@ -1,0 +1,34 @@
+{
+  "code": "XX",
+  "enabled": true,
+  "nameKey": "country.XX",
+  "divisionKey": "departamento",
+  "taxIdKey": "nif-prueba",
+  "timeZones": ["Etc/GMT+5", "Etc/GMT+6"],
+  "source": {
+    "institution": "País ficticio, solo para pruebas (FR-002, SC-008). Nunca se publica ni llega a la aplicación.",
+    "title": "Catálogo de prueba",
+    "cutoffDate": "2026-12-24",
+    "url": "about:blank",
+    "fileSha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "divisions": [
+    {
+      "code": "D1",
+      "officialName": "DEPARTAMENTO NORTE DE PRUEBA",
+      "name": "Departamento Norte de Prueba",
+      "proposedTimeZone": "Etc/GMT+5",
+      "cities": [
+        { "code": "D101", "officialName": "CIUDAD UNO DE PRUEBA", "name": "Ciudad Uno de Prueba" },
+        { "code": "D102", "officialName": "CIUDAD DOS DE PRUEBA", "name": "Ciudad Dos de Prueba" }
+      ]
+    },
+    {
+      "code": "D2",
+      "officialName": "DEPARTAMENTO SUR DE PRUEBA",
+      "name": "Departamento Sur de Prueba",
+      "proposedTimeZone": "Etc/GMT+6",
+      "cities": [{ "code": "D201", "officialName": "CIUDAD TRES DE PRUEBA", "name": "Ciudad Tres de Prueba" }]
+    }
+  ]
+}

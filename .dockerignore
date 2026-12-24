@@ -18,3 +18,5 @@ specs
 docs
 **/Dockerfile*
 .dockerignore
+# País ficticio de las pruebas del catálogo (R2 T116): nunca entra en una imagen.
+packages/geo/test
