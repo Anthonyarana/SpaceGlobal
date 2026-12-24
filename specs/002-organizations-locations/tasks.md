@@ -18,6 +18,9 @@ termina con una comprobación que se ejecuta.
 - Entre paréntesis, los requisitos (FR), criterios (SC) o escenarios que cubre la tarea.
 - Las citas `data-model.md: tabla.columna` indican dónde está la regla de cada campo.
 - La numeración empieza en T101 para no confundirse con las tareas de R1 (`specs/001-user-accounts/tasks.md`).
+- Las tareas T225 a T230 se agregaron en la revisión del 2026-12-24 y están dentro de su fase, aunque su número
+  sea mayor: el orden de trabajo es el de la fase.
+- **En local está prohibido borrar el volumen `pgdata` o usar `docker compose down -v`**: tiene los datos de R1.
 
 ---
 
@@ -50,9 +53,12 @@ rutas antiguas quedan archivos que reexportan desde el paquete.
 - [ ] T109 Mover `OriginLimitService` y su módulo, con la corrección de T081, a `packages/service-kit/src/limits/` (`origin-limit.service.ts`, `origin-limit.module.ts`), con la tabla de cada servicio configurable, y reexportaciones en `apps/svc-identity/src/infrastructure/http/` (FR-024, research §8)
 - [ ] T110 [P] Copiar al paquete las pruebas unitarias de las piezas movidas, incluida la de T081, en `packages/service-kit/src/**/*.spec.ts`, sin borrar las de `apps/svc-identity/src/`
 - [ ] T111 Cambiar los imports de `svc-identity` a `@spaceglobal/service-kit` y agregar la dependencia `workspace:*` en `apps/svc-identity/package.json`
+- [ ] T225 Compilar en las imágenes los paquetes del monorepo de los que depende cada aplicación antes que la aplicación (`pnpm --filter "<app>^..." run build` y después la app), para que `service-kit` y luego `geo` se compilen solos, y comprobar que `pnpm deploy` los copia, en `apps/svc-identity/Dockerfile` y `apps/gateway/Dockerfile` (research §10)
 
 **Checkpoint**: `git diff --exit-code <commit de T101> -- apps/svc-identity/test "apps/svc-identity/src/**/*.spec.ts"`
-no muestra cambios; `pnpm verify`, `pnpm nx run service-kit:test` y `pnpm nx run svc-identity:integration` pasan.
+no muestra cambios (la regla de no modificar pruebas rige en esta fase); `pnpm verify`, `pnpm nx run service-kit:test`
+y `pnpm nx run svc-identity:integration` pasan; `docker compose build svc-identity identity-migrate gateway` termina
+sin errores y `docker compose up -d svc-identity` queda "healthy".
 
 ---
 
@@ -63,12 +69,14 @@ huella (research §2 y §3).
 
 - [ ] T112 Crear el paquete con su API (países habilitados, divisiones de un país, ciudades de una división, zonas horarias del país, zona propuesta por división, normalización para buscar sin tildes ni mayúsculas) en `packages/geo/src/index.ts` y `packages/geo/package.json` (FR-001, FR-003, FR-004, FR-026)
 - [ ] T113 [P] Escribir las pruebas del catálogo en `packages/geo/src/geo.spec.ts`: 24 provincias, 222 cantones, sin el código `90`; Galápagos propone `Pacific/Galapagos` y las demás `America/Guayaquil`; instantánea de los nombres para mostrar; "quito", "Quitó" y "QUI" encuentran Quito (FR-001, FR-004, FR-026, SC-005; historia 1, esc. 3 y 4; historia 3, esc. 3 y 4)
-- [ ] T114 Escribir el import del INEC, que lee `cdpa2026.xlsx`, comprueba su SHA-256 y genera los datos con fuente, URL, fecha de corte y huella, en `scripts/geo/import-inec-dpa.ts`, con el script `geo:import` en `package.json` y la biblioteca de lectura de xlsx fijada en versión exacta (research §2)
+- [ ] T114 Escribir el import del INEC, que primero comprueba el SHA-256 de `cdpa2026.xlsx` contra research §2 y solo entonces lee por nombre las hojas `PROVINCIAS` y `CANTONES`, y genera los datos con fuente, URL, fecha de corte y huella, en `scripts/geo/import-inec-dpa.ts`, con el script `geo:import` y `read-excel-file` **9.3.25** como dependencia de desarrollo en versión exacta en `package.json`. **No se usa el paquete `xlsx` de npm** (research §2, "Lectura del archivo")
 - [ ] T115 Generar y guardar el catálogo de Ecuador en `packages/geo/data/ec.json` ejecutando `pnpm geo:import --file <ruta>/cdpa2026.xlsx` (research §2)
 - [ ] T116 [P] Crear un país de prueba ficticio con segunda lista "Departamento", sus divisiones, ciudades, zonas horarias e identificación fiscal, solo para pruebas, en `packages/geo/test/fixtures/xx.json` (FR-002, SC-008; historia 1, esc. 11)
+- [ ] T226 Publicar `data/ec.json` y la compilación en los `files` del paquete, sin los fixtures de prueba, para que `pnpm deploy` los copie a las imágenes, en `packages/geo/package.json` (research §2)
 
 **Checkpoint**: `pnpm geo:import --file <ruta>/cdpa2026.xlsx` seguido de `git diff --exit-code packages/geo/data/ec.json`
-(sin cambios) y `pnpm nx run geo:test` pasan.
+(sin cambios) y `pnpm nx run geo:test` pasan; `pnpm why xlsx` no encuentra el paquete; `docker compose build` termina
+sin errores.
 
 ---
 
@@ -76,24 +84,36 @@ huella (research §2 y §3).
 
 **Purpose**: el servicio nuevo arranca, se ve a través del gateway y tiene su base y sus secretos.
 
-- [ ] T117 Crear la base `sg_organizations` y los roles `sg_organizations_migrator` y `sg_organizations_app` en `infrastructure/postgres/init-organizations.sh` (data-model.md §2)
+- [ ] T117 Crear la base `sg_organizations` y los roles `sg_organizations_migrator` y `sg_organizations_app` en `infrastructure/postgres/init-organizations.sh`, que se puede **repetir sin daño** igual que `infrastructure/postgres/init-identity.sh`: roles y base solo si no existen (`\gexec` con `WHERE NOT EXISTS`), contraseñas leídas de `/run/secrets` y vueltas a fijar, permisos concedidos de nuevo, y sin tocar `sg_identity` (data-model.md §2)
 - [ ] T118 [P] Generar las claves `organizations-pii-keys.json`, `organizations-ruc-index-key` y `organizations-origin-key`, el token `organizations-to-identity-token` y las contraseñas de la base nueva en `scripts/secrets-dev.mjs` (research §5 y §6)
 - [ ] T119 Crear la aplicación NestJS con configuración validada por Zod, usando `@spaceglobal/service-kit`, en `apps/svc-organizations/src/main.ts`, `apps/svc-organizations/src/app.module.ts`, `apps/svc-organizations/src/bootstrap.ts`, `apps/svc-organizations/src/config/config.ts` y `apps/svc-organizations/package.json`
 - [ ] T120 [P] Escribir la prueba y crear `/health` en `apps/svc-organizations/src/health/health.controller.ts` y `apps/svc-organizations/src/app.http.spec.ts`
-- [ ] T121 [P] Crear la imagen del servicio y de su migrador en `apps/svc-organizations/Dockerfile`
-- [ ] T122 Agregar `svc-organizations` (256 MB) y `organizations-migrate`, y subir `svc-identity` a `mem_limit: 384m` y `memswap_limit: 384m`, en `compose.yaml` (plan.md, "Límites de memoria")
+- [ ] T121 [P] Crear la imagen del servicio y de su migrador, compilando antes sus paquetes del monorepo como en T225, en `apps/svc-organizations/Dockerfile`
+- [ ] T122 Agregar `svc-organizations` (256 MB) y `organizations-migrate`, subir `svc-identity` a `mem_limit: 384m` y `memswap_limit: 384m`, y en el servicio `postgres` montar `init-organizations.sh` como `/docker-entrypoint-initdb.d/20-init-organizations.sh` (para volúmenes nuevos) junto con los secretos de la base nueva, en `compose.yaml` (plan.md, "Límites de memoria")
 - [ ] T123 Agregar el upstream `svc_organizations` y la ruta `/api/organizations/`, sin registrar cuerpos de petición, en `apps/gateway/nginx.conf` (research §7)
 - [ ] T124 [P] Preparar las pruebas de integración con PostgreSQL real y un servidor falso de la API interna de identidad en `apps/svc-organizations/test/setup.ts`, `apps/svc-organizations/test/support.ts` y `apps/svc-organizations/test/identity-stub.ts`
+- [ ] T227 Documentar y crear el comando que aplica `init-organizations.sh` sobre el PostgreSQL **que ya tiene los datos de R1** (los scripts de `/docker-entrypoint-initdb.d` solo corren con el volumen vacío): `docker compose up -d postgres` recrea el contenedor con los secretos nuevos montados y conserva el volumen, y después `docker compose exec -u postgres postgres bash /docker-entrypoint-initdb.d/20-init-organizations.sh`; el script `db:init:organizations` va en `package.json` y la explicación en la sección "Preparación" de `specs/002-organizations-locations/quickstart.md`, con la advertencia de que **en local está prohibido borrar el volumen `pgdata` o usar `docker compose down -v`**
+- [ ] T228 Agregar `pnpm nx run svc-organizations:integration` al trabajo `integration`, y comprobar que `service-kit`, `geo` y `svc-organizations` tienen `lint`, `typecheck`, `test` y `build` para que el trabajo `verify` los ejecute con `run-many`, y agregar en `verify` la auditoría de las dependencias de desarrollo (`pnpm audit --dev --audit-level high`), que cubre `read-excel-file` (research §2), en `.github/workflows/ci.yml` (constitución, flujo de desarrollo, punto 5)
 
-**Checkpoint**: `pnpm secrets:dev; docker compose up -d --build; docker compose ps` muestra `svc-organizations`
-en "healthy"; `curl -k https://localhost/api/organizations/health` responde 200;
-`docker inspect` de `svc-identity` muestra 384 MB; `pnpm nx run svc-organizations:test` pasa.
+**Checkpoint**, sobre el volumen local con datos de R1, sin borrarlo:
+1. `docker compose exec -u postgres postgres psql -d sg_identity -tAc "select count(*) from identidad.usuario"` y anotar el número.
+2. `pnpm secrets:dev`, `pnpm db:init:organizations` dos veces seguidas (la segunda no falla ni cambia nada) y
+   `docker compose up -d --build`.
+3. `docker compose ps` muestra `svc-organizations` en "healthy"; `curl -k https://localhost/api/organizations/health`
+   responde 200; `docker inspect` de `svc-identity` muestra 384 MB.
+4. La consulta del paso 1 da el mismo número y una cuenta de R1 sigue entrando (SC-007).
+5. `pnpm nx run svc-organizations:test` pasa y `pnpm nx show projects` lista `service-kit`, `geo` y
+   `svc-organizations`; `grep "svc-organizations:integration" .github/workflows/ci.yml` lo encuentra.
 
 ---
 
 ## Phase 5: Modelo de datos de `sg_organizations`
 
 **Purpose**: todas las tablas, restricciones y permisos de data-model.md §2, antes de las historias.
+
+**Regla**: ninguna migración de esta fase se aplica a una base (local, CI o VM) hasta terminar T134. Las
+restricciones se escriben dentro de la migración que crea cada tabla; una migración ya aplicada no se edita: si hace
+falta un cambio después, va en una migración nueva.
 
 - [ ] T125 Configurar Prisma con los esquemas `organizacion` y `proveedores` y la migración `20261225100100_esquemas`, con roles y permisos, en `apps/svc-organizations/prisma/schema.prisma` y `apps/svc-organizations/prisma/migrations/`
 - [ ] T126 Agregar el catálogo en `apps/svc-organizations/prisma/schema.prisma` y la migración `20261225100200_catalogo` según data-model.md: `catalogo_version.id`, data-model.md: `catalogo_version.pais_codigo`, data-model.md: `catalogo_version.fuente`, data-model.md: `catalogo_version.titulo`, data-model.md: `catalogo_version.fecha_corte`, data-model.md: `catalogo_version.url`, data-model.md: `catalogo_version.archivo_sha256`, data-model.md: `catalogo_version.cargado_en`, data-model.md: `pais.codigo`, data-model.md: `pais.clave_nombre`, data-model.md: `pais.clave_division`, data-model.md: `pais.clave_identificacion`, data-model.md: `pais.habilitado`, data-model.md: `pais_zona_horaria.pais_codigo`, data-model.md: `pais_zona_horaria.zona`, data-model.md: `division.pais_codigo`, data-model.md: `division.codigo`, data-model.md: `division.nombre_oficial`, data-model.md: `division.nombre`, data-model.md: `division.zona_horaria_propuesta`, data-model.md: `division.catalogo_version_id`, data-model.md: `division.vigente`, data-model.md: `ciudad.pais_codigo`, data-model.md: `ciudad.codigo`, data-model.md: `ciudad.division_codigo`, data-model.md: `ciudad.nombre_oficial`, data-model.md: `ciudad.nombre`, data-model.md: `ciudad.catalogo_version_id`, data-model.md: `ciudad.vigente` (FR-001, FR-002, FR-003, RN-022)
@@ -104,11 +124,12 @@ en "healthy"; `curl -k https://localhost/api/organizations/health` responde 200;
 - [ ] T131 Agregar `invitacion` en `apps/svc-organizations/prisma/schema.prisma` según data-model.md: `invitacion.id`, data-model.md: `invitacion.empresa_id`, data-model.md: `invitacion.token_hash`, data-model.md: `invitacion.papel`, data-model.md: `invitacion.creada_por`, data-model.md: `invitacion.creada_en`, data-model.md: `invitacion.vence_en`, data-model.md: `invitacion.estado`, data-model.md: `invitacion.resuelta_en`, data-model.md: `invitacion.resuelta_por`, con el índice parcial por `(empresa_id, creada_por)` de las pendientes, y crear la migración `20261225100400_empresas` (FR-017, FR-046)
 - [ ] T132 Agregar los límites y la actividad en `apps/svc-organizations/prisma/schema.prisma` y la migración `20261225100500_limites_y_actividad` según data-model.md: `limite_origen.accion`, data-model.md: `limite_origen.origen_hash`, data-model.md: `limite_origen.ventana_inicio`, data-model.md: `limite_origen.cantidad`, data-model.md: `intento_limitado.id`, data-model.md: `intento_limitado.usuario_id`, data-model.md: `intento_limitado.accion`, data-model.md: `intento_limitado.ocurrido_en`, data-model.md: `registro_actividad.id`, data-model.md: `registro_actividad.tipo`, data-model.md: `registro_actividad.actor_usuario_id`, data-model.md: `registro_actividad.empresa_id`, data-model.md: `registro_actividad.objeto_id`, data-model.md: `registro_actividad.motivo`, data-model.md: `registro_actividad.ocurrido_en`, data-model.md: `registro_actividad.correlacion_id`, data-model.md: `registro_actividad.detalle` (FR-024, FR-032, FR-041, FR-042)
 - [ ] T133 Agregar la verificación en `apps/svc-organizations/prisma/schema.prisma` y la migración `20261225100600_verificacion` según data-model.md: `expediente.id`, data-model.md: `expediente.empresa_id`, data-model.md: `expediente.estado`, data-model.md: `expediente.actualizado_en`, data-model.md: `verificacion.id`, data-model.md: `verificacion.expediente_id`, data-model.md: `verificacion.estado`, data-model.md: `verificacion.responsable_tipo`, data-model.md: `verificacion.responsable_usuario_id`, data-model.md: `verificacion.motivo`, data-model.md: `verificacion.ocurrido_en` (FR-029, FR-030)
-- [ ] T134 Escribir en SQL las restricciones `UNIQUE (pais_codigo, identificacion_indice)`, la unicidad parcial de `miembro`, las claves foráneas compuestas hacia `ciudad` y los permisos de solo inserción de `catalogo_version`, `registro_actividad` y `verificacion` en `apps/svc-organizations/prisma/migrations/`, y probarlos en `apps/svc-organizations/test/schema.int-spec.ts` (FR-013, FR-030, RN-014)
+- [ ] T134 Escribir en SQL, **dentro de las migraciones de T126 y de T128 a T133 y antes de aplicarlas** (no en una migración aparte), las restricciones `UNIQUE (pais_codigo, identificacion_indice)` y la unicidad parcial de `miembro` en `20261225100400_empresas`, las claves foráneas compuestas hacia `ciudad` en `20261225100200_catalogo` y `20261225100400_empresas`, y los permisos de solo inserción de `catalogo_version` en `20261225100200_catalogo`, de `registro_actividad` en `20261225100500_limites_y_actividad` y de `verificacion` en `20261225100600_verificacion`, todo en `apps/svc-organizations/prisma/migrations/`, y probarlos en `apps/svc-organizations/test/schema.int-spec.ts` (FR-013, FR-030, RN-014)
 - [ ] T135 [P] Escribir la prueba y crear el registro de actividad sin datos personales legibles en `apps/svc-organizations/src/activity/activity.service.ts` y `apps/svc-organizations/src/activity/activity.service.spec.ts` (FR-032, RN-014)
 
-**Checkpoint**: `docker compose run --rm organizations-migrate` aplica las 6 migraciones;
-`pnpm nx run svc-organizations:integration` pasa `catalog.int-spec.ts` y `schema.int-spec.ts`.
+**Checkpoint**: con T134 terminada, `docker compose run --rm organizations-migrate` aplica las 6 migraciones por
+primera vez; `pnpm nx run svc-organizations:integration` pasa `catalog.int-spec.ts` y `schema.int-spec.ts`; la
+consulta de cuentas de R1 del checkpoint de la Fase 4 sigue dando el mismo número.
 
 ---
 
@@ -129,6 +150,7 @@ de R1 sin país y comprobar que se le pide antes de continuar.
 - [ ] T140 [P] [US1] Probar las listas dependientes en `apps/web/src/features/location/location-fields.spec.tsx`: nombre de la segunda lista según el país ("Provincia" y "Departamento" con el país de prueba), solo opciones de la elección anterior, búsqueda sin tildes ni mayúsculas en menos de 1 s, sin resultados no acepta texto, vaciado al cambiar la anterior, ciudad deshabilitada sin provincia, uso con teclado y textos desde los archivos de idioma (FR-002, FR-003, FR-004, FR-005, FR-035, FR-036, SC-005, SC-008; historia 1, esc. 2 a 7 y 11)
 - [ ] T141 [P] [US1] Probar las pantallas de registro y ubicación en `apps/web/src/features/account/location-page.spec.tsx`: el registro sin país marca el campo y conserva lo escrito salvo la contraseña, la cuenta sin país va a `/cuenta/ubicacion` antes de otra página privada y "Mi cuenta" muestra la ubicación (FR-006, FR-007, FR-008; historia 1, esc. 1, 9 y 10)
 - [ ] T142 [P] [US1] Escribir el recorrido con axe en `tests/e2e/specs/location.spec.ts`: registro con Ecuador, Pichincha y Quito; registro solo con el país; cuenta de R1 que completa el país y ve el aviso 0.2 en sus consentimientos (FR-006, FR-007, FR-035, SC-007, SC-010)
+- [ ] T229 [US1] Adaptar las pruebas y la medición de R1 al país obligatorio y al aviso 0.2 en `apps/svc-identity/test/app.ts` (`accountPayload` con ubicación de Ecuador por defecto), `apps/svc-identity/test/accounts.create.int-spec.ts`, `apps/web/src/features/account/register-page.spec.tsx`, `tests/e2e/specs/account.spec.ts`, `tests/e2e/specs/login.spec.ts` y `scripts/measure-identity.mjs`, y también en `apps/svc-identity/test/accounts.concurrency.int-spec.ts`, `apps/svc-identity/test/privacy.int-spec.ts` y `tests/e2e/specs/register.spec.ts`, que arman su propio cuerpo de registro. **Solo se agregan la ubicación y el aviso 0.2**: no se quita, se salta ni se debilita ninguna comprobación. Las únicas líneas quitadas que se aceptan son las que se reemplazan por la misma comprobación con ubicación o con la versión 0.2, y se revisan con `git diff -U0 -- <archivos> | grep '^-[^-]'` (FR-006, FR-044, FR-045, SC-007). La regla de no modificar pruebas de la Fase 2 sigue vigente para esa fase
 
 ### Implementation for User Story 1
 
@@ -145,9 +167,12 @@ de R1 sin país y comprobar que se le pide antes de continuar.
 - [ ] T153 [US1] Crear las listas dependientes con búsqueda en `apps/web/src/features/location/location-fields.tsx` y sus textos en `apps/web/src/locales/es/location.json` (FR-002, FR-003, FR-004, FR-005, FR-035, FR-036)
 - [ ] T154 [US1] Agregar país, provincia, ciudad y el aviso 0.2 al registro en `apps/web/src/features/account/register-page.tsx` (FR-006, FR-044)
 - [ ] T155 [US1] Crear `/cuenta/ubicacion` en `apps/web/src/features/account/location-page.tsx`, llevar allí a las cuentas sin país desde `apps/web/src/features/account/require-session.tsx` y mostrar la ubicación en `apps/web/src/features/account/account-page.tsx` (FR-007, FR-008, FR-045)
+- [ ] T230 [US1] Agregar `@spaceglobal/geo` como dependencia `workspace:*` en `apps/svc-identity/package.json` y `apps/web/package.json`, y comprobar que las imágenes lo compilan e incluyen `data/ec.json` (en `/app/node_modules/@spaceglobal/geo` de `svc-identity` y dentro del paquete de la web) con los cambios de T225 en `apps/svc-identity/Dockerfile` y `apps/gateway/Dockerfile` (FR-001, FR-004)
 
-**Checkpoint (primera demostración)**: `pnpm verify`, `pnpm nx run svc-identity:integration` y
-`pnpm nx run e2e:e2e -- specs/location.spec.ts` pasan; comprobaciones manuales 1 a 5 de quickstart.md.
+**Checkpoint (primera demostración)**: `pnpm verify`, `pnpm nx run svc-identity:integration` (con las pruebas de R1
+adaptadas en T229) y `pnpm nx run e2e:e2e` completo (R1 y `specs/location.spec.ts`) pasan; `docker compose build`
+termina sin errores y `docker compose up -d` aplica las dos migraciones de identidad sobre el volumen existente; la
+consulta de cuentas de R1 de la Fase 4 sigue dando el mismo número; comprobaciones manuales 1 a 5 de quickstart.md.
 
 ---
 
@@ -364,6 +389,12 @@ Fase 1 (T081 incorporada)
 - La Fase 12 extiende `team.service.ts` de la Fase 11 (T205) para FR-046.
 - La Fase 13 usa `/cuenta/ubicacion` de la Fase 6 y el servidor de la Fase 12.
 - T222 depende de `compose.vm.yaml`, que crea T078 en R1.
+- Dentro de cada fase, las tareas nuevas van así: T225 después de T111; T226 después de T115; T227 después de T117 y
+  T122, y antes del checkpoint; T228 después de T119 a T121; T229 después de T143, T144 y T147 (cuando el registro
+  ya exige ubicación); T230 después de T146 y T153, y con T225 hecha.
+- T134 se termina antes de aplicar por primera vez cualquier migración de la Fase 5.
+- La Fase 6 solo agrega migraciones nuevas a `svc-identity` (`20261225000100` y `20261225000200`); las de R1 no se
+  editan.
 
 ### Within Each Phase
 
@@ -405,8 +436,8 @@ T201 invitations.privacy.int-spec.ts
 
 | Requisito | Tareas |
 |---|---|
-| FR-001 a FR-005 | T112, T113, T126, T136, T137, T140, T146, T153 |
-| FR-006 a FR-008 | T136 a T138, T141, T142, T145, T147 a T149, T154, T155 |
+| FR-001 a FR-005 | T112, T113, T126, T136, T137, T140, T146, T153, T230 |
+| FR-006 a FR-008 | T136 a T138, T141, T142, T145, T147 a T149, T154, T155, T229 |
 | FR-009 a FR-016 | T163, T164, T166, T168, T170, T171, T173 a T178 |
 | FR-017 a FR-024 | T109, T174, T190, T191, T193, T194, T196 a T198, T201 a T206 |
 | FR-025 a FR-027 | T183, T185 a T189 |
@@ -415,9 +446,10 @@ T201 invitations.privacy.int-spec.ts
 | FR-035 y FR-036 | T140, T153, T176, T220, T221 |
 | FR-037 a FR-040 | T190, T192 a T197, T206 |
 | FR-041 a FR-043 | T164, T165, T172, T175, T179 |
-| FR-044 y FR-045 | T139, T144, T147, T149, T154 |
+| FR-044 y FR-045 | T139, T144, T147, T149, T154, T229 |
 | FR-046 | T131, T199, T200, T204, T205, T211 |
 | FR-047 | T208 a T210, T212 a T214 |
 | SC-001, SC-002, SC-009 | T169, T224 |
-| SC-003 a SC-008 | T113, T116, T138, T140, T163, T166, T190 |
+| SC-003 a SC-008 | T113, T116, T138, T140, T163, T166, T190, T227 y T229 (SC-007: las cuentas de R1 siguen) |
 | SC-010 a SC-019 | T139, T165, T184, T191, T197, T198, T200, T210, T211, T220 |
+| Infraestructura y calidad (constitución: flujo de desarrollo, puntos 5 y 8) | T117, T122, T134, T225 a T228 |

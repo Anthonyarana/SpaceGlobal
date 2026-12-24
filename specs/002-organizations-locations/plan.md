@@ -18,7 +18,8 @@ de corregir T081.
 
 **Primary Dependencies**: NestJS 12.7, Prisma 7.10.1, Zod 4.6; React 19.3, Vite 8.4, React Router 8, TanStack
 Query 5, React Hook Form 7, Tailwind CSS 4, shadcn/ui, i18next. Nuevas en la web: `cmdk` 1.1.1 y
-`@radix-ui/react-popover` 1.4.1 (research §13). No hay dependencias nuevas en el servidor
+`@radix-ui/react-popover` 1.4.1 (research §13). No hay dependencias nuevas en el servidor. Solo de desarrollo:
+`read-excel-file` 9.3.25 para el import del INEC, en lugar de `xlsx` (research §2)
 
 **Storage**: PostgreSQL 17. Base nueva `sg_organizations` (esquemas `organizacion` y `proveedores`) y cambios en
 `sg_identity` (`identidad`). Redis no se usa

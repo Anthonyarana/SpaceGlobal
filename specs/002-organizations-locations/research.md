@@ -63,6 +63,26 @@ Si el INEC publica otro archivo con el mismo nombre, la huella cambia y el impor
 se sabe exactamente de qué versión salió cada dato. Las parroquias no se cargan: el módulo pide solo provincia y
 ciudad.
 
+**Lectura del archivo** (decidido el 2026-12-24): el import usa **`read-excel-file` 9.3.25** (MIT), solo como
+dependencia de desarrollo en el `package.json` raíz, con su punto de entrada para Node (`read-excel-file/node`). No
+entra en ninguna imagen ni en el código de los servicios.
+
+- **No se usa el paquete `xlsx` de npm**. Su última versión en el registro, 0.18.5, tiene dos vulnerabilidades
+  sin corregir allí: CVE-2023-30533 (contaminación de prototipos al leer un archivo preparado; corregida en 0.19.3)
+  y CVE-2024-22363 (expresión regular con tiempo de ejecución excesivo, ReDoS; corregida en 0.20.2). Las versiones
+  corregidas solo se distribuyen fuera del registro de npm, desde el sitio de SheetJS.
+- **Por qué `read-excel-file`**: se mantiene activamente (varias versiones en diciembre de 2026), tiene licencia
+  MIT, pocas dependencias (`fflate`, `saxen`, `unzipper-esm`, `worker-f`) y lee las hojas por nombre, que es lo único
+  que hace falta. Se fija la 9.3.25, publicada el 2026-12-07, en lugar de la más reciente: el paquete publica casi
+  a diario, y así la versión lleva más de dos semanas publicada. Datos tomados del registro de npm el 2026-12-24.
+- **Defensa adicional**: el script comprueba la huella SHA-256 de `cdpa2026.xlsx` (arriba) **antes** de leerlo, así
+  que solo procesa el archivo oficial ya verificado. El CI de R1 audita solo las dependencias de producción
+  (`pnpm audit --prod`); por eso se agrega una auditoría de las de desarrollo con nivel alto (tasks.md, T228).
+- **Alternativas descartadas**: `exceljs` 4.4.0 (sin versiones nuevas desde 2023 y con más dependencias de
+  compresión y archivos temporales); SheetJS 0.20 desde su sitio (corrige las dos CVE, pero queda fuera del registro
+  y de la revisión de dependencias de CI); convertir a CSV a mano (paso manual que no se puede repetir igual);
+  leer el XML del archivo con código propio (más código que mantener).
+
 **Rationale**: los nombres y códigos vienen de la fuente y no de memoria. El paquete evita que `svc-identity`
 dependa de `svc-organizations` para registrar una cuenta, lo que crearía una dependencia en ambos sentidos (ver
 §6). Las tablas en `sg_organizations` dan integridad referencial a empresas y establecimientos (RNF-008).
