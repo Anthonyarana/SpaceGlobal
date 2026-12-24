@@ -11,6 +11,7 @@
   "scripts": {
     "secrets:dev": "node scripts/secrets-dev.mjs",
     "geo:import": "node scripts/geo/import-inec-dpa.ts",
+    "geo:migration": "node scripts/geo/generate-catalog-migration.ts",
     "db:init:organizations": "docker compose up -d --wait postgres && docker compose exec -T -u postgres postgres bash /docker-entrypoint-initdb.d/20-init-organizations.sh",
     "lint": "nx run-many -t lint",
     "typecheck": "nx run-many -t typecheck",

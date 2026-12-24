@@ -1,0 +1,301 @@
+// Base `sg_organizations`, esquemas `organizacion` y `proveedores`. Dueño único: svc-organizations (constitución,
+// principio III; data-model.md §2). Las tablas y columnas usan los nombres en español de data-model.md; el código
+// usa inglés y Prisma traduce. Los CHECK y los permisos por tabla están en SQL, dentro de las migraciones (T134).
+// Identificadores uuid y fechas timestamptz. Los datos de la empresa y del establecimiento se guardan cifrados.
+
+generator client {
+  provider               = "prisma-client"
+  output                 = "../src/generated/prisma"
+  moduleFormat           = "esm"
+  runtime                = "nodejs"
+  importFileExtension    = "js"
+  generatedFileExtension = "ts"
+  // Índices únicos parciales: una sola pertenencia activa por persona y empresa; invitaciones pendientes.
+  previewFeatures        = ["partialIndexes"]
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["organizacion", "proveedores"]
+}
+
+// =========================================================================================================
+// Catálogo (T126). Lo cargan las migraciones desde packages/geo; la aplicación solo lo lee.
+
+model CatalogVersion {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  countryCode String   @map("pais_codigo") @db.Char(2)
+  source      String   @map("fuente") @db.VarChar(200)
+  title       String   @map("titulo") @db.VarChar(300)
+  cutoffDate  DateTime @map("fecha_corte") @db.Date
+  url         String   @db.VarChar(500)
+  fileSha256  String   @map("archivo_sha256") @db.Char(64)
+  loadedAt    DateTime @default(now()) @map("cargado_en") @db.Timestamptz(6)
+
+  country   Country    @relation(fields: [countryCode], references: [code])
+  divisions Division[]
+  cities    City[]
+
+  @@map("catalogo_version")
+  @@schema("organizacion")
+}
+
+model Country {
+  /// ISO 3166-1 alfa-2
+  code        String  @id @map("codigo") @db.Char(2)
+  /// Claves de los archivos de idioma (FR-003, FR-036)
+  nameKey     String  @map("clave_nombre") @db.VarChar(60)
+  /// provincia, departamento o estado
+  divisionKey String  @map("clave_division") @db.VarChar(20)
+  taxIdKey    String  @map("clave_identificacion") @db.VarChar(20)
+  /// Solo los habilitados se ofrecen (RN-022)
+  enabled     Boolean @default(false) @map("habilitado")
+
+  catalogVersions CatalogVersion[]
+  timeZones       CountryTimeZone[]
+  divisions       Division[]
+
+  @@map("pais")
+  @@schema("organizacion")
+}
+
+model CountryTimeZone {
+  countryCode String @map("pais_codigo") @db.Char(2)
+  /// IANA
+  zone        String @map("zona") @db.VarChar(64)
+
+  country        Country         @relation(fields: [countryCode], references: [code])
+  divisions      Division[]
+  establishments Establishment[]
+
+  @@id([countryCode, zone])
+  @@map("pais_zona_horaria")
+  @@schema("organizacion")
+}
+
+model Division {
+  countryCode      String  @map("pais_codigo") @db.Char(2)
+  code             String  @map("codigo") @db.VarChar(8)
+  officialName     String  @map("nombre_oficial") @db.VarChar(150)
+  name             String  @map("nombre") @db.VarChar(150)
+  /// Zona propuesta a los establecimientos (FR-026); debe ser una zona del país
+  proposedTimeZone String  @map("zona_horaria_propuesta") @db.VarChar(64)
+  catalogVersionId String  @map("catalogo_version_id") @db.Uuid
+  current          Boolean @default(true) @map("vigente")
+
+  country        Country         @relation(fields: [countryCode], references: [code])
+  proposedZone   CountryTimeZone @relation(fields: [countryCode, proposedTimeZone], references: [countryCode, zone])
+  catalogVersion CatalogVersion  @relation(fields: [catalogVersionId], references: [id])
+  cities         City[]
+
+  @@id([countryCode, code])
+  @@map("division")
+  @@schema("organizacion")
+}
+
+model City {
+  countryCode      String  @map("pais_codigo") @db.Char(2)
+  code             String  @map("codigo") @db.VarChar(8)
+  divisionCode     String  @map("division_codigo") @db.VarChar(8)
+  officialName     String  @map("nombre_oficial") @db.VarChar(150)
+  name             String  @map("nombre") @db.VarChar(150)
+  /// Cabecera cantonal, para buscar y mostrar la ciudad (FR-004; research.md §2)
+  seatOfficialName String  @map("cabecera_nombre_oficial") @db.Text
+  seatName         String  @map("cabecera_nombre") @db.Text
+  catalogVersionId String  @map("catalogo_version_id") @db.Uuid
+  current          Boolean @default(true) @map("vigente")
+
+  division       Division        @relation(fields: [countryCode, divisionCode], references: [countryCode, code])
+  catalogVersion CatalogVersion  @relation(fields: [catalogVersionId], references: [id])
+  companies      Company[]
+  establishments Establishment[]
+
+  @@id([countryCode, code])
+  /// Destino de las claves foráneas de empresa y establecimiento: la ciudad debe ser de la provincia y del país
+  @@unique([countryCode, divisionCode, code], map: "ciudad_pais_division_codigo_key")
+  @@map("ciudad")
+  @@schema("organizacion")
+}
+
+// =========================================================================================================
+// Empresas (T128 a T131)
+
+model Company {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  legalNameEncrypted Bytes    @map("razon_social_cifrada")
+  countryCode        String   @map("pais_codigo") @db.Char(2)
+  /// PERSONA_NATURAL, EXTRANJERO_SIN_CEDULA, SOCIEDAD_PRIVADA o ENTIDAD_PUBLICA (research.md §4)
+  taxpayerType       String   @map("tipo_contribuyente") @db.VarChar(30)
+  taxIdEncrypted     Bytes    @map("identificacion_cifrada")
+  /// HMAC-SHA-256 de `pais:ruc`; único por país (FR-013)
+  taxIdIndex         Bytes    @map("identificacion_indice")
+  divisionCode       String   @map("division_codigo") @db.VarChar(8)
+  cityCode           String   @map("ciudad_codigo") @db.VarChar(8)
+  addressEncrypted   Bytes    @map("direccion_cifrada")
+  version            Int      @default(1)
+  createdBy          String   @map("creada_por") @db.Uuid
+  createdAt          DateTime @default(now()) @map("creada_en") @db.Timestamptz(6)
+  updatedAt          DateTime @default(now()) @updatedAt @map("actualizada_en") @db.Timestamptz(6)
+
+  city           City            @relation(fields: [countryCode, divisionCode, cityCode], references: [countryCode, divisionCode, code])
+  establishments Establishment[]
+  members        Member[]
+  invitations    Invitation[]
+
+  @@unique([countryCode, taxIdIndex], map: "empresa_pais_identificacion_indice_key")
+  @@map("empresa")
+  @@schema("organizacion")
+}
+
+model Establishment {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId        String   @map("empresa_id") @db.Uuid
+  name             String   @map("nombre") @db.VarChar(120)
+  countryCode      String   @map("pais_codigo") @db.Char(2)
+  divisionCode     String   @map("division_codigo") @db.VarChar(8)
+  cityCode         String   @map("ciudad_codigo") @db.VarChar(8)
+  /// Cifrada como la de la empresa: puede ser un domicilio (FR-033)
+  addressEncrypted Bytes    @map("direccion_cifrada")
+  /// IANA; una de las del país (FR-026)
+  timeZone         String   @map("zona_horaria") @db.VarChar(64)
+  active           Boolean  @default(true) @map("activo")
+  version          Int      @default(1)
+  createdAt        DateTime @default(now()) @map("creado_en") @db.Timestamptz(6)
+  updatedAt        DateTime @default(now()) @updatedAt @map("actualizado_en") @db.Timestamptz(6)
+  updatedBy        String   @map("actualizado_por") @db.Uuid
+
+  company Company         @relation(fields: [companyId], references: [id])
+  city    City            @relation(fields: [countryCode, divisionCode, cityCode], references: [countryCode, divisionCode, code])
+  zone    CountryTimeZone @relation(fields: [countryCode, timeZone], references: [countryCode, zone])
+
+  @@index([companyId], map: "establecimiento_empresa_id_idx")
+  @@map("establecimiento")
+  @@schema("organizacion")
+}
+
+model Member {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId String    @map("empresa_id") @db.Uuid
+  /// Sin clave foránea: la cuenta está en svc-identity
+  userId    String    @map("usuario_id") @db.Uuid
+  /// ADMINISTRADORA o MIEMBRO
+  role      String    @map("papel") @db.VarChar(20)
+  since     DateTime  @default(now()) @map("desde") @db.Timestamptz(6)
+  /// Vacío mientras pertenece
+  until     DateTime? @map("hasta") @db.Timestamptz(6)
+  /// RETIRADO o SALIO
+  endReason String?   @map("motivo_fin") @db.VarChar(20)
+  endedBy   String?   @map("finalizado_por") @db.Uuid
+  version   Int       @default(1)
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  /// Una persona pertenece una sola vez a la vez; después de salir puede volver en una fila nueva
+  @@unique([companyId, userId], map: "miembro_empresa_usuario_activo_key", where: raw("hasta IS NULL"))
+  @@index([userId], map: "miembro_usuario_id_idx")
+  @@map("miembro")
+  @@schema("organizacion")
+}
+
+model Invitation {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId  String    @map("empresa_id") @db.Uuid
+  /// SHA-256 del valor del enlace; el valor nunca se guarda (research.md §7)
+  tokenHash  Bytes     @unique(map: "invitacion_token_hash_key") @map("token_hash")
+  role       String    @map("papel") @db.VarChar(20)
+  createdBy  String    @map("creada_por") @db.Uuid
+  createdAt  DateTime  @default(now()) @map("creada_en") @db.Timestamptz(6)
+  expiresAt  DateTime  @map("vence_en") @db.Timestamptz(6)
+  /// PENDIENTE, ACEPTADA, RECHAZADA o CANCELADA; VENCIDA se deriva de vence_en
+  status     String    @default("PENDIENTE") @map("estado") @db.VarChar(20)
+  resolvedAt DateTime? @map("resuelta_en") @db.Timestamptz(6)
+  resolvedBy String?   @map("resuelta_por") @db.Uuid
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  /// Cancelar rápido las pendientes de una administradora que deja de serlo (FR-046)
+  /// La condición se escribe como la guarda PostgreSQL para una columna varchar, para que coincida al comparar.
+  @@index([companyId, createdBy], map: "invitacion_empresa_creadora_pendiente_idx", where: raw("(estado)::text = 'PENDIENTE'::text"))
+  @@map("invitacion")
+  @@schema("organizacion")
+}
+
+// =========================================================================================================
+// Límites y actividad (T132)
+
+model OriginLimit {
+  originHash  Bytes    @map("origen_hash")
+  /// VER_INVITACION
+  action      String   @map("accion") @db.VarChar(40)
+  windowStart DateTime @map("ventana_inicio") @db.Timestamptz(6)
+  /// Mayor que cero
+  count       Int      @map("cantidad")
+
+  @@id([originHash, action, windowStart], map: "limite_origen_pkey")
+  @@map("limite_origen")
+  @@schema("organizacion")
+}
+
+model LimitedAttempt {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String   @map("usuario_id") @db.Uuid
+  /// REGISTRO_EMPRESA o CORRECCION_RUC
+  action     String   @map("accion") @db.VarChar(30)
+  occurredAt DateTime @default(now()) @map("ocurrido_en") @db.Timestamptz(6)
+
+  @@index([userId, action, occurredAt], map: "intento_limitado_usuario_accion_ocurrido_idx")
+  @@map("intento_limitado")
+  @@schema("organizacion")
+}
+
+model ActivityLog {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  type          String   @map("tipo") @db.VarChar(40)
+  /// Vacío cuando actúa el sistema
+  actorUserId   String?  @map("actor_usuario_id") @db.Uuid
+  companyId     String?  @map("empresa_id") @db.Uuid
+  objectId      String?  @map("objeto_id") @db.Uuid
+  reason        String?  @map("motivo") @db.VarChar(60)
+  occurredAt    DateTime @default(now()) @map("ocurrido_en") @db.Timestamptz(6)
+  correlationId String?  @map("correlacion_id") @db.Uuid
+  /// Sin datos personales (FR-032, RN-014)
+  detail        Json     @default("{}") @map("detalle")
+
+  @@index([companyId, occurredAt], map: "registro_actividad_empresa_ocurrido_idx")
+  @@map("registro_actividad")
+  @@schema("organizacion")
+}
+
+// =========================================================================================================
+// Verificación (T133), esquema proveedores
+
+model VerificationFile {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// Sin clave foránea: la empresa está en otro esquema (principio III); se crean en la misma transacción
+  companyId String   @unique(map: "expediente_empresa_id_key") @map("empresa_id") @db.Uuid
+  /// PENDIENTE, VERIFICADA o RECHAZADA; en R2 solo PENDIENTE
+  status    String   @default("PENDIENTE") @map("estado") @db.VarChar(20)
+  updatedAt DateTime @default(now()) @updatedAt @map("actualizado_en") @db.Timestamptz(6)
+
+  verifications Verification[]
+
+  @@map("expediente")
+  @@schema("proveedores")
+}
+
+model Verification {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  fileId            String   @map("expediente_id") @db.Uuid
+  status            String   @map("estado") @db.VarChar(20)
+  /// SISTEMA o USUARIO
+  responsibleType   String   @map("responsable_tipo") @db.VarChar(10)
+  responsibleUserId String?  @map("responsable_usuario_id") @db.Uuid
+  reason            String   @map("motivo") @db.VarChar(60)
+  occurredAt        DateTime @default(now()) @map("ocurrido_en") @db.Timestamptz(6)
+
+  file VerificationFile @relation(fields: [fileId], references: [id])
+
+  @@index([fileId, occurredAt], map: "verificacion_expediente_ocurrido_idx")
+  @@map("verificacion")
+  @@schema("proveedores")
+}

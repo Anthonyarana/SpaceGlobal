@@ -6,13 +6,13 @@ import request from 'supertest';
 import { afterEach, describe, expect, it } from 'vitest';
 import { AppModule } from './app.module.js';
 import { configureApp } from './bootstrap.js';
-import { DatabaseService } from './infrastructure/persistence/database.service.js';
+import { PrismaService } from './infrastructure/persistence/prisma.service.js';
 import { testConfig } from './test-support/test-config.js';
 
 async function appWith(healthy: boolean): Promise<NestExpressApplication> {
   const config = testConfig();
   const moduleRef = await Test.createTestingModule({ imports: [AppModule.forRoot(config)] })
-    .overrideProvider(DatabaseService)
+    .overrideProvider(PrismaService)
     .useValue({ isHealthy: () => Promise.resolve(healthy), onModuleDestroy: () => Promise.resolve() })
     .compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>({ bodyParser: false });

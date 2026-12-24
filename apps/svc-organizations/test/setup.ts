@@ -2,8 +2,10 @@
 // 1. Arranca postgres:17.12-trixie con Testcontainers (la misma versión que compose.yaml y la VM 3).
 // 2. Ejecuta init-identity.sh y init-organizations.sh, igual que el entorno local, para probar también que cada
 //    servicio entra solo a su base.
-// 3. Entrega a las pruebas las credenciales de los cuatro roles. Las migraciones de sg_organizations llegan en la
-//    Fase 5 (T125 a T134): en esta fase la base existe sin tablas.
+// 3. Aplica las migraciones de sg_organizations con sg_organizations_migrator (Fase 5) y comprueba que coinciden con
+//    schema.prisma, sin diferencias.
+// 4. Entrega a las pruebas las credenciales de los roles.
+import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -28,6 +30,8 @@ export interface IntegrationDb {
   identityMigrator: RoleCredentials;
   superuser: RoleCredentials;
   containerId: string;
+  /** URL de sg_organizations como sg_organizations_migrator, para volver a aplicar las migraciones en las pruebas. */
+  migratorUrl: string;
 }
 
 declare module 'vitest' {
@@ -36,9 +40,31 @@ declare module 'vitest' {
   }
 }
 
-const repoRoot = path.resolve(import.meta.dirname, '../../..');
+const serviceRoot = path.resolve(import.meta.dirname, '..');
+const repoRoot = path.resolve(serviceRoot, '../..');
+const prismaCli = path.join(serviceRoot, 'node_modules/prisma/build/index.js');
 const script = (name: string) => readFileSync(path.join(repoRoot, 'infrastructure/postgres', name), 'utf8');
 const secret = () => randomBytes(24).toString('base64url');
+
+/** Ejecuta la CLI de Prisma contra una base (migrate deploy, migrate diff). */
+export function prisma(args: string[], databaseUrl: string): string {
+  return execFileSync(process.execPath, [prismaCli, ...args], {
+    cwd: serviceRoot,
+    env: { ...process.env, DATABASE_URL: databaseUrl, NO_COLOR: '1' },
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+}
+
+/** Las migraciones escritas a mano deben dejar la base igual que schema.prisma. */
+export function assertNoDrift(migratorUrl: string): void {
+  try {
+    prisma(['migrate', 'diff', '--from-config-datasource', '--to-schema', 'prisma/schema.prisma', '--exit-code'], migratorUrl);
+  } catch (error) {
+    const out = (error as { stdout?: string }).stdout ?? '';
+    throw new Error(`Las migraciones no coinciden con schema.prisma:\n${out}`, { cause: error });
+  }
+}
 
 let container: StartedPostgreSqlContainer | undefined;
 
@@ -64,9 +90,20 @@ export async function setup(project: TestProject): Promise<void> {
     ])
     .start();
 
+  const host = container.getHost();
+  const port = container.getPort();
+  const migratorUrl = new URL(`postgresql://${host}:${port}/sg_organizations`);
+  migratorUrl.username = 'sg_organizations_migrator';
+  migratorUrl.password = passwords.migrator;
+
+  // Solo en este PostgreSQL de Testcontainers: ninguna base local recibe migraciones desde las pruebas.
+  prisma(['migrate', 'deploy'], migratorUrl.toString());
+  assertNoDrift(migratorUrl.toString());
+
   project.provide('db', {
-    host: container.getHost(),
-    port: container.getPort(),
+    host,
+    port,
+    migratorUrl: migratorUrl.toString(),
     app: { user: 'sg_organizations_app', password: passwords.app },
     migrator: { user: 'sg_organizations_migrator', password: passwords.migrator },
     identityApp: { user: 'sg_identity_app', password: passwords.identityApp },

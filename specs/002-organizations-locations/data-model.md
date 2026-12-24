@@ -72,7 +72,7 @@ Los dos se crean en la misma transacción.
 
 | Tabla | Columnas | Reglas |
 |---|---|---|
-| `catalogo_version` | `id`, `pais_codigo`, `fuente`, `titulo`, `fecha_corte` (date), `url`, `archivo_sha256`, `cargado_en` | Solo inserción. Ecuador: INEC, CGE 2026, corte 2025-12-31 |
+| `catalogo_version` | `id`, `pais_codigo`, `fuente`, `titulo`, `fecha_corte` (date), `url`, `archivo_sha256`, `cargado_en` | Ecuador: INEC, CGE 2026, corte 2025-12-31 |
 | `pais` | `codigo` PK (`char(2)`), `clave_nombre`, `clave_division` (`provincia`, `departamento` o `estado`), `clave_identificacion` (`ruc`), `habilitado` | Las claves apuntan a los archivos de idioma (FR-003, FR-036). Solo `EC` habilitado (RN-022) |
 | `pais_zona_horaria` | `pais_codigo` FK, `zona` (IANA) | PK `(pais_codigo, zona)`. EC: `America/Guayaquil`, `Pacific/Galapagos` |
 | `division` | `pais_codigo` FK, `codigo`, `nombre_oficial`, `nombre`, `zona_horaria_propuesta`, `catalogo_version_id` FK, `vigente` | PK `(pais_codigo, codigo)`. La zona propuesta debe estar en `pais_zona_horaria` |
@@ -80,6 +80,8 @@ Los dos se crean en la misma transacción.
 
 - Carga inicial: migración de datos generada desde `packages/geo/data/ec.json`, con 24 provincias y 222 cantones,
   cada cantón con su cabecera cantonal. El código `90` ("Zona en estudio") no se carga.
+- **Permisos**: la aplicación (`sg_organizations_app`) solo **lee** las cinco tablas del catálogo; las cargan y
+  cambian únicamente las migraciones, con `sg_organizations_migrator` (revisión del 2026-12-24).
 - Lo que deja de existir en un clasificador nuevo se marca `vigente = false`, nunca se borra.
 
 ### Esquema `organizacion`: empresas

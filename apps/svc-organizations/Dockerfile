@@ -2,7 +2,7 @@
 # R2 T121: imagen de svc-organizations. Se construye desde la raíz del monorepo:
 #   docker build -f apps/svc-organizations/Dockerfile --target runtime .
 # - runtime: el servicio, como usuario sin privilegios "node", solo con dependencias de producción.
-# - migrate: llega en la Fase 5 (T125), con Prisma y las migraciones de sg_organizations.
+# - migrate: aplica las migraciones de Prisma con sg_organizations_migrator y termina (R2 T125).
 # Ningún secreto entra en la imagen: llegan en ejecución por /run/secrets (constitución, principio V).
 
 ARG NODE_IMAGE=node:24.24.0-trixie-slim
@@ -25,14 +25,22 @@ FROM deps AS build
 COPY . .
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm install --offline --frozen-lockfile --filter "@spaceglobal/svc-organizations..."
-# Primero, en orden, los paquetes del monorepo de los que depende el servicio ("<app>^...", R2 T225); después el
-# servicio. Cuando llegue Prisma (T125), aquí se agrega "run generate" antes de "run build", como en svc-identity.
+# Sin Nx aquí. Primero, en orden, los paquetes del monorepo de los que depende el servicio ("<app>^...", R2 T225);
+# después se genera el cliente de Prisma (en el monorepo lo hace el target "generate" de Nx) y se compila.
 RUN pnpm --filter "@spaceglobal/svc-organizations^..." run build \
+ && pnpm --filter "@spaceglobal/svc-organizations" run generate \
  && pnpm --filter "@spaceglobal/svc-organizations" run build
 # Solo dependencias de producción, con los paquetes del monorepo copiados (no enlazados).
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm --filter "@spaceglobal/svc-organizations" deploy --prod --legacy /out \
  && cp -r apps/svc-organizations/dist /out/dist
+
+# --- Migraciones ---
+FROM base AS migrate
+COPY --from=build --chown=root:root /repo /repo
+WORKDIR /repo/apps/svc-organizations
+USER node
+CMD ["node", "node_modules/prisma/build/index.js", "migrate", "deploy"]
 
 # --- Servicio ---
 FROM ${NODE_IMAGE} AS runtime

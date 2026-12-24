@@ -103,8 +103,29 @@ services:
       retries: 6
       start_period: 15s
 
-  # R2 T122. En la Fase 4 arranca sin tablas; organizations-migrate llega con Prisma y las migraciones en la Fase 5
-  # (T125), y entonces svc-organizations dependerá de que termine bien, como svc-identity.
+  # R2 T125: aplica las migraciones de sg_organizations con su dueño y termina. Se puede repetir sin daño.
+  organizations-migrate:
+    build:
+      context: .
+      dockerfile: apps/svc-organizations/Dockerfile
+      target: migrate
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: sg_organizations
+      DB_SSL: ${DB_SSL:-false}
+      DB_USER: sg_organizations_migrator
+      DB_PASSWORD_FILE: /run/secrets/organizations-migrator-password
+    secrets:
+      - organizations-migrator-password
+    networks: [backend]
+    mem_limit: 256m
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  # R2 T122 y T125: el servicio arranca después de que sus migraciones terminen bien, como svc-identity.
   svc-organizations:
     build:
       context: .
@@ -139,8 +160,8 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     depends_on:
-      postgres:
-        condition: service_healthy
+      organizations-migrate:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 10s

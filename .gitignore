@@ -6,6 +6,7 @@ out/
 coverage/
 *.tsbuildinfo
 apps/svc-identity/src/generated/
+apps/svc-organizations/src/generated/
 
 # Nx
 .nx/cache/

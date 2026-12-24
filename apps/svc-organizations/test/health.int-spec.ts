@@ -1,5 +1,5 @@
-// R2 T120: el servicio arranca sin tablas (Fase 4) y /health comprueba la conexión real a sg_organizations con el
-// rol del servicio. Si la base no es la suya, /health lo detecta.
+// R2 T120 y T125: /health comprueba, con Prisma desde la Fase 5, la conexión real a sg_organizations con el rol del
+// servicio. Si la base no es la suya, /health lo detecta.
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
@@ -24,7 +24,7 @@ describe('svc-organizations con PostgreSQL real', () => {
     app = undefined;
   });
 
-  it('arranca sin tablas y /health responde 200 conectado como sg_organizations_app', async () => {
+  it('/health responde 200 con Prisma, conectado como sg_organizations_app', async () => {
     app = await start(integrationConfig());
     const res = await request(app.getHttpServer()).get('/health');
     expect(res.status).toBe(200);
