@@ -160,4 +160,101 @@ describe('OriginLimitService', () => {
       retryAfterSeconds: 1130,
     });
   });
+
+  describe('devolución mientras otra petición espera a la base (T081)', () => {
+    /** Respuesta de la base que se entrega cuando la prueba lo decide. */
+    const deferred = <T>() => {
+      let resolve!: (value: T) => void;
+      const promise = new Promise<T>((r) => {
+        resolve = r;
+      });
+      return { promise, resolve };
+    };
+    const IP = '192.0.2.1';
+    const WAIT = { waitMs: 2000 };
+
+    it('si la última reserva en curso se devuelve durante la consulta, no da 429 ni marca la ventana llena', async () => {
+      const pending = deferred<Array<{ cantidad: number }>>();
+      const $queryRaw = vi
+        .fn()
+        .mockResolvedValueOnce([{ cantidad: 20 }]) // A reserva el último hueco
+        .mockReturnValueOnce(pending.promise) // B: la base todavía cuenta la reserva de A
+        .mockResolvedValue([{ cantidad: 20 }]); // con el hueco devuelto, la base lo concede
+      const $executeRaw = vi.fn().mockResolvedValue(1);
+      const service = make({ $queryRaw, $executeRaw });
+
+      const a = slotOf(await service.consume('ACCESO_FALLIDO', IP, WAIT));
+      const b = service.consume('ACCESO_FALLIDO', IP, WAIT);
+      await vi.waitFor(() => expect($queryRaw).toHaveBeenCalledTimes(2));
+
+      await service.settle(a, { refund: true }); // A era correcto: devuelve su reserva; ya no queda nada en curso
+      pending.resolve([]); // la respuesta de B llega después: "lleno"
+
+      const decision = await b;
+      expect(decision.allowed).toBe(true); // vuelve a preguntar a la base y obtiene el hueco devuelto
+      expect($queryRaw).toHaveBeenCalledTimes(3);
+      expect(service.inFlightFor('ACCESO_FALLIDO', IP)).toBe(1);
+
+      // La ventana no quedó marcada como llena: la siguiente petición consulta la base.
+      $queryRaw.mockResolvedValueOnce([]);
+      await service.consume('ACCESO_FALLIDO', IP, { waitMs: 0 });
+      expect($queryRaw).toHaveBeenCalledTimes(4);
+    });
+
+    it('si la última reserva en curso resulta fallida durante la consulta, sí da 429 y no vuelve a consultar', async () => {
+      const pending = deferred<Array<{ cantidad: number }>>();
+      const $queryRaw = vi
+        .fn()
+        .mockResolvedValueOnce([{ cantidad: 20 }])
+        .mockReturnValueOnce(pending.promise)
+        .mockResolvedValue([]);
+      const service = make({ $queryRaw });
+
+      const a = slotOf(await service.consume('ACCESO_FALLIDO', IP, WAIT));
+      const b = service.consume('ACCESO_FALLIDO', IP, WAIT);
+      await vi.waitFor(() => expect($queryRaw).toHaveBeenCalledTimes(2));
+
+      await service.settle(a, { refund: false }); // fallido: el intento cuenta, no se libera nada
+      pending.resolve([]);
+
+      expect((await b).allowed).toBe(false);
+      expect($queryRaw).toHaveBeenCalledTimes(2); // no reintenta: no se devolvió ningún hueco
+      // La ventana sí está llena de verdad: las siguientes peticiones no consultan la base.
+      for (let i = 0; i < 5; i += 1) expect((await service.consume('ACCESO_FALLIDO', IP, WAIT)).allowed).toBe(false);
+      expect($queryRaw).toHaveBeenCalledTimes(2);
+    });
+
+    it('un origen bloqueado de verdad consulta la base una sola vez, aunque lleguen muchas peticiones', async () => {
+      const $queryRaw = vi.fn().mockResolvedValue([]);
+      const service = make({ $queryRaw });
+      const results = await Promise.all(Array.from({ length: 20 }, () => service.consume('ACCESO_FALLIDO', IP, WAIT)));
+      expect(results.every((r) => !r.allowed)).toBe(true);
+      for (let i = 0; i < 20; i += 1) expect((await service.consume('ACCESO_FALLIDO', IP, WAIT)).allowed).toBe(false);
+      // Las 20 simultáneas llegan antes de conocer el resultado; después, ninguna más va a la base.
+      expect($queryRaw).toHaveBeenCalledTimes(20);
+    });
+
+    it('la devolución de otro origen no hace reintentar', async () => {
+      const pending = deferred<Array<{ cantidad: number }>>();
+      const $queryRaw = vi
+        .fn()
+        .mockResolvedValueOnce([{ cantidad: 20 }]) // otro origen reserva
+        .mockReturnValueOnce(pending.promise) // B, de este origen
+        .mockResolvedValue([]);
+      const $executeRaw = vi.fn().mockResolvedValue(1);
+      const service = new OriginLimitService(
+        { $queryRaw, $executeRaw } as never,
+        { origin: (ip: string) => Buffer.alloc(32, ip.length) } as never,
+        new FixedClock(new Date('2026-12-23T16:10:00.000Z')),
+        LIMITS,
+      );
+      const other = slotOf(await service.consume('ACCESO_FALLIDO', '198.51.100.20', WAIT));
+      const b = service.consume('ACCESO_FALLIDO', IP, WAIT);
+      await vi.waitFor(() => expect($queryRaw).toHaveBeenCalledTimes(2));
+      await service.settle(other, { refund: true });
+      pending.resolve([]);
+      expect((await b).allowed).toBe(false);
+      expect($queryRaw).toHaveBeenCalledTimes(2);
+    });
+  });
 });
