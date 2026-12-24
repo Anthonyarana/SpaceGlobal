@@ -1,66 +1,10 @@
 // T025: registros en JSON (una línea por evento) que enmascaran datos personales.
-import type { LoggerService } from '@nestjs/common';
-import { pino, type DestinationStream, type Logger } from 'pino';
-import { currentCorrelationId } from '../http/request-context.js';
-import { maskString, sanitize } from './mask.js';
+// La implementación vive en @spaceglobal/service-kit (R2 T106); aquí se fija el nombre del servicio.
+import { createLogger as createServiceLogger } from '@spaceglobal/service-kit';
+import type { DestinationStream, Logger } from 'pino';
+
+export { LOGGER, NestPinoLogger } from '@spaceglobal/service-kit';
 
 export function createLogger(level = 'info', destination?: DestinationStream): Logger {
-  const options = {
-    level,
-    base: { service: 'svc-identity' },
-    messageKey: 'msg',
-    timestamp: pino.stdTimeFunctions.isoTime,
-    formatters: {
-      level: (label: string) => ({ level: label }),
-      log: (object: Record<string, unknown>) => sanitize(object) as Record<string, unknown>,
-    },
-    // Une cada línea con la petición que la originó.
-    mixin: () => {
-      const correlationId = currentCorrelationId();
-      return correlationId ? { correlationId } : {};
-    },
-    hooks: {
-      // Enmascara también el texto del mensaje y los argumentos de interpolación.
-      logMethod(this: Logger, args: unknown[], method: (...a: unknown[]) => void) {
-        method.apply(
-          this,
-          args.map((a) => (typeof a === 'string' ? maskString(a) : a)),
-        );
-      },
-    },
-  };
-  return destination ? pino(options, destination) : pino(options);
+  return createServiceLogger(level, destination, { service: 'svc-identity' });
 }
-
-/** Adaptador para que NestJS escriba sus propios mensajes con el mismo formato. */
-export class NestPinoLogger implements LoggerService {
-  constructor(private readonly logger: Logger) {}
-
-  log(message: unknown, context?: string): void {
-    this.write('info', message, context);
-  }
-  error(message: unknown, traceOrContext?: string, context?: string): void {
-    this.write('error', message, context ?? traceOrContext);
-  }
-  warn(message: unknown, context?: string): void {
-    this.write('warn', message, context);
-  }
-  debug(message: unknown, context?: string): void {
-    this.write('debug', message, context);
-  }
-  verbose(message: unknown, context?: string): void {
-    this.write('trace', message, context);
-  }
-  fatal(message: unknown, context?: string): void {
-    this.write('fatal', message, context);
-  }
-
-  private write(level: 'info' | 'error' | 'warn' | 'debug' | 'trace' | 'fatal', message: unknown, context?: string) {
-    const ctx = typeof context === 'string' ? { context } : {};
-    if (message instanceof Error) this.logger[level]({ ...ctx, err: message }, message.message);
-    else if (typeof message === 'string') this.logger[level](ctx, message);
-    else this.logger[level]({ ...ctx, data: message });
-  }
-}
-
-export const LOGGER = Symbol('LOGGER');

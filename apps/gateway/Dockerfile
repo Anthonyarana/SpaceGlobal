@@ -15,7 +15,8 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store pnpm fetch --frozen-lock
 COPY . .
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm install --offline --frozen-lockfile --filter "@spaceglobal/web..."
-RUN pnpm --filter "@spaceglobal/contracts" run build && pnpm --filter "@spaceglobal/web" run build
+# Primero, en orden, los paquetes del monorepo de los que depende la web ("<app>^..."), y después la web (R2 T225).
+RUN pnpm --filter "@spaceglobal/web^..." run build && pnpm --filter "@spaceglobal/web" run build
 
 FROM ${NGINX_IMAGE} AS runtime
 # Se reemplaza la configuración por defecto; las plantillas del arranque no se usan.

@@ -43,22 +43,28 @@ termina con una comprobación que se ejecuta.
 (principio III, research §10). `svc-identity` no cambia de comportamiento y **sus pruebas no se modifican**: en las
 rutas antiguas quedan archivos que reexportan desde el paquete.
 
-- [ ] T102 Crear el paquete vacío con `package.json`, `tsconfig.json`, `tsconfig.build.json`, `eslint.config.js` y `src/index.ts` en `packages/service-kit/`, y comprobar que la regla de `packages/config/eslint/no-cross-project-imports.js` lo admite como paquete compartido (research §10)
-- [ ] T103 [P] Mover los errores RFC 9457, el filtro de problemas y la validación con Zod a `packages/service-kit/src/http/` (`problem.ts`, `problem.filter.ts`, `zod-validation.pipe.ts`), dejando reexportaciones en `apps/svc-identity/src/infrastructure/http/`
-- [ ] T104 [P] Mover el identificador de correlación, el contexto de la petición y los datos del cliente a `packages/service-kit/src/http/` (`correlation-id.middleware.ts`, `request-context.ts`, `client-info.ts`), con reexportaciones en `apps/svc-identity/src/infrastructure/http/`
-- [ ] T105 [P] Mover la comprobación del encabezado `Origin` a `packages/service-kit/src/http/origin.guard.ts`, con reexportación en `apps/svc-identity/src/infrastructure/http/origin.guard.ts`
-- [ ] T106 [P] Mover el registrador y el enmascarado a `packages/service-kit/src/logging/` (`logger.ts`, `mask.ts`, `logging.module.ts`), con una lista de campos enmascarados que cada servicio amplía (`token`, `sessionToken`; research §7), y reexportaciones en `apps/svc-identity/src/infrastructure/logging/`
-- [ ] T107 [P] Mover el cifrado con versión de clave, las huellas HMAC y la conversión de bytes a `packages/service-kit/src/crypto/` (`personal-data-cipher.ts`, `bytes.ts`), con reexportaciones en `apps/svc-identity/src/infrastructure/`; `password-hasher.ts` y `semaphore.ts` se quedan en `svc-identity`
-- [ ] T108 [P] Mover el reloj a `packages/service-kit/src/time/clock.ts`, con reexportación en `apps/svc-identity/src/infrastructure/clock.ts`
-- [ ] T109 Mover `OriginLimitService` y su módulo, con la corrección de T081, a `packages/service-kit/src/limits/` (`origin-limit.service.ts`, `origin-limit.module.ts`), con la tabla de cada servicio configurable, y reexportaciones en `apps/svc-identity/src/infrastructure/http/` (FR-024, research §8)
-- [ ] T110 [P] Copiar al paquete las pruebas unitarias de las piezas movidas, incluida la de T081, en `packages/service-kit/src/**/*.spec.ts`, sin borrar las de `apps/svc-identity/src/`
-- [ ] T111 Cambiar los imports de `svc-identity` a `@spaceglobal/service-kit` y agregar la dependencia `workspace:*` en `apps/svc-identity/package.json`
-- [ ] T225 Compilar en las imágenes los paquetes del monorepo de los que depende cada aplicación antes que la aplicación (`pnpm --filter "<app>^..." run build` y después la app), para que `service-kit` y luego `geo` se compilen solos, y comprobar que `pnpm deploy` los copia, en `apps/svc-identity/Dockerfile` y `apps/gateway/Dockerfile` (research §10)
+- [X] T102 Crear el paquete vacío con `package.json`, `tsconfig.json`, `tsconfig.build.json`, `eslint.config.js` y `src/index.ts` en `packages/service-kit/`, y comprobar que la regla de `packages/config/eslint/no-cross-project-imports.js` lo admite como paquete compartido (research §10)
+- [X] T103 [P] Mover los errores RFC 9457, el filtro de problemas y la validación con Zod a `packages/service-kit/src/http/` (`problem.ts`, `problem.filter.ts`, `zod-validation.pipe.ts`), dejando reexportaciones en `apps/svc-identity/src/infrastructure/http/`
+- [X] T104 [P] Mover el identificador de correlación, el contexto de la petición y los datos del cliente a `packages/service-kit/src/http/` (`correlation-id.middleware.ts`, `request-context.ts`, `client-info.ts`), con reexportaciones en `apps/svc-identity/src/infrastructure/http/`
+- [X] T105 [P] Mover la comprobación del encabezado `Origin` a `packages/service-kit/src/http/origin.guard.ts`, con reexportación en `apps/svc-identity/src/infrastructure/http/origin.guard.ts`
+- [X] T106 [P] Mover el registrador y el enmascarado a `packages/service-kit/src/logging/` (`logger.ts`, `mask.ts`, `logging.module.ts`), con una lista de campos enmascarados que cada servicio amplía (`token`, `sessionToken`; research §7), y reexportaciones en `apps/svc-identity/src/infrastructure/logging/`. **Hecho**: `logger.ts` y `mask.ts` están en el paquete (`createLogger` recibe el servicio y los campos extra; `createMasker`); `logging.module.ts` se queda en `svc-identity` sin cambios, porque solo conecta su `APP_CONFIG`
+- [X] T107 [P] Mover el cifrado con versión de clave, las huellas HMAC y la conversión de bytes a `packages/service-kit/src/crypto/` (`personal-data-cipher.ts`, `bytes.ts`), con reexportaciones en `apps/svc-identity/src/infrastructure/`; `password-hasher.ts` y `semaphore.ts` se quedan en `svc-identity`
+- [X] T108 [P] Mover el reloj a `packages/service-kit/src/time/clock.ts`, con reexportación en `apps/svc-identity/src/infrastructure/clock.ts`
+- [X] T109 Mover `OriginLimitService` y su módulo, con la corrección de T081, a `packages/service-kit/src/limits/` (`origin-limit.service.ts`, `origin-limit.module.ts`), con la tabla de cada servicio configurable, y reexportaciones en `apps/svc-identity/src/infrastructure/http/` (FR-024, research §8). **Hecho**: la lógica, con T081 intacta, es `OriginLimitService<A>` del paquete, que recibe esquema, tabla y reglas y arma el SQL con identificadores validados; en `svc-identity` queda una subclase con el mismo constructor (esquema `identidad`) y las mismas sentencias, comprobadas en `packages/service-kit/src/limits/origin-limit.spec.ts`. `origin-limit.module.ts` se queda en `svc-identity` sin cambios. Igual en T105 (`BaseOriginGuard` en el paquete; `OriginGuard` con `APP_CONFIG` en el servicio) y T107 (`PersonalDataCipher<C>` y `hmacSha256` en el paquete; contextos y `Fingerprinter` de correo y origen en el servicio)
+- [X] T110 [P] Copiar al paquete las pruebas unitarias de las piezas movidas, incluida la de T081, en `packages/service-kit/src/**/*.spec.ts`, sin borrar las de `apps/svc-identity/src/`
+- [X] T111 Cambiar los imports de `svc-identity` a `@spaceglobal/service-kit` y agregar la dependencia `workspace:*` en `apps/svc-identity/package.json`
+- [X] T225 Compilar en las imágenes los paquetes del monorepo de los que depende cada aplicación antes que la aplicación (`pnpm --filter "<app>^..." run build` y después la app), para que `service-kit` y luego `geo` se compilen solos, y comprobar que `pnpm deploy` los copia, en `apps/svc-identity/Dockerfile` y `apps/gateway/Dockerfile` (research §10)
 
 **Checkpoint**: `git diff --exit-code <commit de T101> -- apps/svc-identity/test "apps/svc-identity/src/**/*.spec.ts"`
 no muestra cambios (la regla de no modificar pruebas rige en esta fase); `pnpm verify`, `pnpm nx run service-kit:test`
 y `pnpm nx run svc-identity:integration` pasan; `docker compose build svc-identity identity-migrate gateway` termina
 sin errores y `docker compose up -d svc-identity` queda "healthy".
+
+**Resultado (2026-12-24)**, registros en `out/fase2-*.log`: pruebas de `svc-identity` sin cambios desde `1e1735b`;
+`run-many -t lint typecheck test build` en 6 proyectos (`svc-identity` 117, `service-kit` 53); integración de
+`svc-identity` 138; las tres imágenes construidas desde el worktree, y en la de `svc-identity` el paquete está en
+`dist` con una sola copia de `@nestjs/common`; `up -d --no-build svc-identity` desde la carpeta principal queda
+"healthy" con las mismas 378 cuentas, `/health` 200, 404 como `problem+json` y 403 `ORIGIN_NOT_ALLOWED` sin `Origin`.
 
 ---
 

@@ -25,9 +25,10 @@ FROM deps AS build
 COPY . .
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm install --offline --frozen-lockfile --filter "@spaceglobal/svc-identity..."
-# Sin Nx aquí: el cliente de Prisma se genera explícitamente antes de compilar (en el monorepo lo hace el target
-# "generate" de Nx, del que dependen lint, typecheck, test, build e integration).
-RUN pnpm --filter "@spaceglobal/contracts" run build \
+# Sin Nx aquí. Primero se compilan, en orden, los paquetes del monorepo de los que depende el servicio
+# ("<app>^..." = sus dependencias, sin el servicio), así entran solos contracts, service-kit y los que se agreguen
+# (R2 T225). Después se genera el cliente de Prisma (en el monorepo lo hace el target "generate" de Nx) y se compila.
+RUN pnpm --filter "@spaceglobal/svc-identity^..." run build \
  && pnpm --filter "@spaceglobal/svc-identity" run generate \
  && pnpm --filter "@spaceglobal/svc-identity" run build
 # Solo dependencias de producción, con los paquetes del monorepo copiados (no enlazados).
