@@ -1,0 +1,678 @@
+# Contrato de la API de Organizaciones. Los tipos se expresan en inglés; las tablas, en español.
+openapi: 3.1.0
+info:
+  title: SpaceGlobal 360 · API de Organizaciones
+  version: 1.0.0
+  description: >-
+    Empresas, establecimientos, equipo, invitaciones y verificación básica. Las operaciones privadas exigen la
+    cookie de sesión de identidad; svc-organizations la valida con la API interna de svc-identity. Las que cambian
+    datos exigen además un encabezado Origin permitido. Una cuenta sin país recibe 403 COUNTRY_REQUIRED.
+    Los permisos por papel (spec.md FR-023) se comprueban en el servidor en cada operación.
+  license:
+    name: Uso académico
+    identifier: LicenseRef-SpaceGlobal
+servers:
+- url: /api/organizations
+  description: A través del gateway
+tags:
+- name: Empresas
+- name: Establecimientos
+- name: Equipo
+- name: Invitaciones
+- name: Verificación
+- name: Sistema
+security:
+- sesion: []
+paths:
+  /companies:
+    get:
+      operationId: listMyCompanies
+      tags: [Empresas]
+      summary: Empresas a las que pertenece la persona, con su papel en cada una
+      x-requisitos: [FR-022]
+      responses:
+        '200':
+          description: Empresas
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CompanySummary'
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+    post:
+      operationId: registerCompany
+      tags: [Empresas]
+      summary: Registrar una empresa; quien la registra queda como administradora
+      description: >-
+        Orden: 1) formato (400, no cuenta para el límite); 2) límite de 5 intentos en 24 horas por cuenta (429, sin
+        comprobar el RUC); 3) RUC ya registrado en el país (409 TAX_ID_ALREADY_REGISTERED, sí cuenta). Crea en una
+        transacción la empresa, la administradora, el expediente PENDIENTE y su primera verificación.
+      x-requisitos: [FR-011, FR-012, FR-013, FR-014, FR-028, FR-029, FR-041]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompanyInput'
+      responses:
+        '201':
+          description: Empresa creada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Company'
+        '400': {$ref: '#/components/responses/E400'}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+        '409': {$ref: '#/components/responses/E409'}
+        '429': {$ref: '#/components/responses/E429'}
+  /companies/{companyId}:
+    parameters:
+    - $ref: '#/components/parameters/CompanyId'
+    get:
+      operationId: getCompany
+      tags: [Empresas]
+      summary: Datos de la empresa (administradora y miembro)
+      x-requisitos: [FR-023, FR-034]
+      responses:
+        '200':
+          description: Empresa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Company'
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+        '404': {$ref: '#/components/responses/E404'}
+    patch:
+      operationId: updateCompany
+      tags: [Empresas]
+      summary: Corregir los datos de la empresa (solo administradora)
+      description: >-
+        Exige `version`; si no coincide, 409 VERSION_CONFLICT. Si cambia el RUC: límite de 5 intentos en 24 horas
+        por cuenta (FR-042), mismas comprobaciones que al registrar, y la empresa vuelve a PENDIENTE con una entrada
+        nueva en el historial (FR-043).
+      x-requisitos: [FR-015, FR-042, FR-043]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompanyUpdate'
+      responses:
+        '200':
+          description: Empresa corregida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Company'
+        '400': {$ref: '#/components/responses/E400'}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+        '404': {$ref: '#/components/responses/E404'}
+        '409': {$ref: '#/components/responses/E409'}
+        '429': {$ref: '#/components/responses/E429'}
+  /companies/{companyId}/verification:
+    parameters:
+    - $ref: '#/components/parameters/CompanyId'
+    get:
+      operationId: getVerification
+      tags: [Verificación]
+      summary: Estado de verificación; el historial solo para administradoras
+      x-requisitos: [FR-029, FR-030, FR-031]
+      responses:
+        '200':
+          description: Estado y, si es administradora, historial
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Verification'
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+        '404': {$ref: '#/components/responses/E404'}
+  /companies/{companyId}/establishments:
+    parameters:
+    - $ref: '#/components/parameters/CompanyId'
+    get:
+      operationId: listEstablishments
+      tags: [Establecimientos]
+      summary: Establecimientos, activos e inactivos
+      x-requisitos: [FR-025, FR-027]
+      responses:
+        '200':
+          description: Establecimientos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Establishment'
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+        '404': {$ref: '#/components/responses/E404'}
+    post:
+      operationId: createEstablishment
+      tags: [Establecimientos]
+      summary: Registrar un establecimiento (administradora o miembro)
+      x-requisitos: [FR-025, FR-026]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EstablishmentInput'
+      responses:
+        '201':
+          description: Establecimiento creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Establishment'
+        '400': {$ref: '#/components/responses/E400'}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+        '404': {$ref: '#/components/responses/E404'}
+  /companies/{companyId}/establishments/{establishmentId}:
+    parameters:
+    - $ref: '#/components/parameters/CompanyId'
+    - name: establishmentId
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    patch:
+      operationId: updateEstablishment
+      tags: [Establecimientos]
+      summary: Corregir o desactivar un establecimiento (active=false); no se borra
+      x-requisitos: [FR-027]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EstablishmentUpdate'
+      responses:
+        '200':
+          description: Establecimiento corregido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Establishment'
+        '400': {$ref: '#/components/responses/E400'}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+        '404': {$ref: '#/components/responses/E404'}
+        '409': {$ref: '#/components/responses/E409'}
+  /companies/{companyId}/members:
+    parameters:
+    - $ref: '#/components/parameters/CompanyId'
+    get:
+      operationId: listMembers
+      tags: [Equipo]
+      summary: Equipo. Administradora ve nombre, correo y papel; miembro, nombre y papel; nadie ve el teléfono
+      description: Los nombres y correos se piden a svc-identity (/internal/users/display), que deja constancia.
+      x-requisitos: [FR-039]
+      responses:
+        '200':
+          description: Equipo
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Member'
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+        '404': {$ref: '#/components/responses/E404'}
+        '503': {$ref: '#/components/responses/E503'}
+  /companies/{companyId}/members/{memberId}:
+    parameters:
+    - $ref: '#/components/parameters/CompanyId'
+    - $ref: '#/components/parameters/MemberId'
+    patch:
+      operationId: changeMemberRole
+      tags: [Equipo]
+      summary: Cambiar el papel de otra persona (solo administradora; no el propio)
+      description: 409 LAST_ADMINISTRATOR si dejaría la empresa sin administradoras; 409 VERSION_CONFLICT.
+      x-requisitos: [FR-021, FR-037]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleChange'
+      responses:
+        '200':
+          description: Papel cambiado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+        '400': {$ref: '#/components/responses/E400'}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+        '404': {$ref: '#/components/responses/E404'}
+        '409': {$ref: '#/components/responses/E409'}
+    delete:
+      operationId: removeMember
+      tags: [Equipo]
+      summary: Retirar el acceso a otra persona (solo administradora)
+      description: El registro del miembro se cierra (hasta, motivo RETIRADO); no se borra. 409 LAST_ADMINISTRATOR.
+      x-requisitos: [FR-020, FR-021]
+      responses:
+        '204': {description: Acceso retirado}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+        '404': {$ref: '#/components/responses/E404'}
+        '409': {$ref: '#/components/responses/E409'}
+  /companies/{companyId}/membership/leave:
+    parameters:
+    - $ref: '#/components/parameters/CompanyId'
+    post:
+      operationId: leaveCompany
+      tags: [Equipo]
+      summary: Salir de la empresa por cuenta propia
+      x-requisitos: [FR-021, FR-038]
+      responses:
+        '204': {description: Ya no pertenece a la empresa}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+        '404': {$ref: '#/components/responses/E404'}
+        '409': {$ref: '#/components/responses/E409'}
+  /companies/{companyId}/invitations:
+    parameters:
+    - $ref: '#/components/parameters/CompanyId'
+    get:
+      operationId: listInvitations
+      tags: [Invitaciones]
+      summary: Invitaciones de la empresa con su estado (solo administradora)
+      x-requisitos: [FR-020]
+      responses:
+        '200':
+          description: Invitaciones
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Invitation'
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+        '404': {$ref: '#/components/responses/E404'}
+    post:
+      operationId: createInvitation
+      tags: [Invitaciones]
+      summary: Crear un enlace de un solo uso que vence a los 7 días (solo administradora)
+      description: El enlace se devuelve solo en esta respuesta; en la base se guarda su hash SHA-256.
+      x-requisitos: [FR-017]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvitationInput'
+      responses:
+        '201':
+          description: Invitación creada
+          headers:
+            Cache-Control:
+              schema: {type: string, const: no-store}
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedInvitation'
+        '400': {$ref: '#/components/responses/E400'}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+        '404': {$ref: '#/components/responses/E404'}
+  /companies/{companyId}/invitations/{invitationId}/cancel:
+    parameters:
+    - $ref: '#/components/parameters/CompanyId'
+    - name: invitationId
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    post:
+      operationId: cancelInvitation
+      tags: [Invitaciones]
+      summary: Cancelar una invitación pendiente (solo administradora)
+      x-requisitos: [FR-020]
+      responses:
+        '204': {description: Cancelada}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+        '404': {$ref: '#/components/responses/E404'}
+        '409': {$ref: '#/components/responses/E409'}
+  /invitations/preview:
+    post:
+      operationId: previewInvitation
+      tags: [Invitaciones]
+      summary: Ver una invitación vigente antes de aceptarla; no exige sesión
+      description: >-
+        Devuelve solo razón social, papel y nombre de quien invita. Un enlace aceptado, rechazado, cancelado,
+        vencido o inexistente responde 404 INVITATION_NOT_AVAILABLE sin ningún dato. Límite: 30 consultas cada 15
+        minutos por origen (OriginLimitService, después de T081). El token viaja en el cuerpo, nunca en la URL.
+      x-requisitos: [FR-024, FR-034, FR-040]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvitationToken'
+      responses:
+        '200':
+          description: Vista previa
+          headers:
+            Cache-Control:
+              schema: {type: string, const: no-store}
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvitationPreview'
+        '400': {$ref: '#/components/responses/E400'}
+        '403': {$ref: '#/components/responses/E403'}
+        '404': {$ref: '#/components/responses/E404'}
+        '429': {$ref: '#/components/responses/E429'}
+        '503': {$ref: '#/components/responses/E503'}
+  /invitations/accept:
+    post:
+      operationId: acceptInvitation
+      tags: [Invitaciones]
+      summary: Aceptar con la cuenta de la sesión; el enlace deja de servir
+      description: >-
+        Una sola sentencia condicionada a PENDIENTE y no vencida. Si la persona ya pertenece, 409 ALREADY_MEMBER y
+        la invitación sigue pendiente. Comparte el límite por origen de la vista previa.
+      x-requisitos: [FR-018, FR-019]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvitationToken'
+      responses:
+        '200':
+          description: Ahora pertenece a la empresa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompanySummary'
+        '400': {$ref: '#/components/responses/E400'}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+        '404': {$ref: '#/components/responses/E404'}
+        '409': {$ref: '#/components/responses/E409'}
+        '429': {$ref: '#/components/responses/E429'}
+  /invitations/reject:
+    post:
+      operationId: rejectInvitation
+      tags: [Invitaciones]
+      summary: Rechazar con la cuenta de la sesión; el enlace deja de servir
+      x-requisitos: [FR-018]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvitationToken'
+      responses:
+        '204': {description: Rechazada}
+        '400': {$ref: '#/components/responses/E400'}
+        '401': {$ref: '#/components/responses/E401'}
+        '403': {$ref: '#/components/responses/E403'}
+        '404': {$ref: '#/components/responses/E404'}
+        '429': {$ref: '#/components/responses/E429'}
+  /health:
+    get:
+      operationId: health
+      tags: [Sistema]
+      summary: Estado del servicio
+      security: []
+      responses:
+        '200': {description: En funcionamiento}
+        '503': {$ref: '#/components/responses/E503'}
+components:
+  securitySchemes:
+    sesion:
+      type: apiKey
+      in: cookie
+      name: __Host-sg_session
+  parameters:
+    CompanyId:
+      name: companyId
+      in: path
+      required: true
+      description: 404 si no existe o si la persona no pertenece a ella (no se revela cuál de los dos)
+      schema: {type: string, format: uuid}
+    MemberId:
+      name: memberId
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+  responses:
+    E400:
+      description: Datos no válidos (no cuentan para los límites por cuenta)
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    E401:
+      description: Sin sesión vigente
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    E403:
+      description: Origen no permitido, papel insuficiente (FORBIDDEN_ROLE) o cuenta sin país (COUNTRY_REQUIRED)
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    E404:
+      description: No existe, no pertenece a la persona o la invitación no está disponible
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    E409:
+      description: >-
+        TAX_ID_ALREADY_REGISTERED, VERSION_CONFLICT, LAST_ADMINISTRATOR, ALREADY_MEMBER o INVITATION_NOT_PENDING
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    E429:
+      description: Demasiados intentos
+      headers:
+        Retry-After:
+          schema: {type: integer}
+          description: Segundos de espera
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    E503:
+      description: Servicio o svc-identity no disponible
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+  schemas:
+    Problem:
+      type: object
+      description: RFC 9457
+      properties:
+        type: {type: string}
+        title: {type: string}
+        status: {type: integer}
+        code: {type: string}
+        detail: {type: string}
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              field: {type: string}
+              code: {type: string}
+      required: [type, title, status, code]
+    Location:
+      type: object
+      additionalProperties: false
+      properties:
+        country: {type: string, pattern: '^[A-Z]{2}$', description: ISO 3166-1 alfa-2}
+        division: {type: string, maxLength: 8, description: En Ecuador, código INEC de provincia}
+        city: {type: string, maxLength: 8, description: En Ecuador, código INEC de cantón}
+      required: [country, division, city]
+    TaxpayerType:
+      type: string
+      enum: [NATURAL_PERSON, FOREIGNER_WITHOUT_ID_CARD, PRIVATE_COMPANY, PUBLIC_ENTITY]
+    Role:
+      type: string
+      enum: [ADMINISTRATOR, MEMBER]
+    CompanyInput:
+      type: object
+      additionalProperties: false
+      properties:
+        legalName: {type: string, minLength: 2, maxLength: 300}
+        taxpayerType: {$ref: '#/components/schemas/TaxpayerType'}
+        taxId: {type: string, maxLength: 20, description: RUC; se aceptan espacios y guiones}
+        location: {$ref: '#/components/schemas/Location'}
+        address: {type: string, minLength: 5, maxLength: 300}
+      required: [legalName, taxpayerType, taxId, location, address]
+    CompanyUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        version: {type: integer, minimum: 1}
+        legalName: {type: string, minLength: 2, maxLength: 300}
+        taxpayerType: {$ref: '#/components/schemas/TaxpayerType'}
+        taxId: {type: string, maxLength: 20}
+        location: {$ref: '#/components/schemas/Location'}
+        address: {type: string, minLength: 5, maxLength: 300}
+      required: [version]
+    CompanySummary:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        legalName: {type: string}
+        myRole: {$ref: '#/components/schemas/Role'}
+        verificationStatus: {type: string, enum: [PENDING, VERIFIED, REJECTED]}
+      required: [id, legalName, myRole, verificationStatus]
+    Company:
+      allOf:
+      - $ref: '#/components/schemas/CompanySummary'
+      - type: object
+        properties:
+          taxpayerType: {$ref: '#/components/schemas/TaxpayerType'}
+          taxId: {type: string}
+          location: {$ref: '#/components/schemas/Location'}
+          address: {type: string}
+          version: {type: integer}
+        required: [taxpayerType, taxId, location, address, version]
+    Verification:
+      type: object
+      properties:
+        status: {type: string, enum: [PENDING, VERIFIED, REJECTED]}
+        explanation:
+          type: string
+          description: Clave de texto; en PENDING, "puede alquilar, no publicar"
+        history:
+          type: array
+          description: Solo para administradoras
+          items:
+            type: object
+            properties:
+              status: {type: string, enum: [PENDING, VERIFIED, REJECTED]}
+              responsible: {type: string, enum: [SYSTEM, USER]}
+              responsibleName: {type: string}
+              reason: {type: string}
+              occurredAt: {type: string, format: date-time}
+      required: [status, explanation]
+    EstablishmentInput:
+      type: object
+      additionalProperties: false
+      properties:
+        name: {type: string, minLength: 2, maxLength: 120}
+        location: {$ref: '#/components/schemas/Location'}
+        address: {type: string, minLength: 5, maxLength: 300}
+        timeZone: {type: string, description: Zona IANA del país, como America/Guayaquil}
+      required: [name, location, address, timeZone]
+    EstablishmentUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        version: {type: integer, minimum: 1}
+        name: {type: string, minLength: 2, maxLength: 120}
+        location: {$ref: '#/components/schemas/Location'}
+        address: {type: string, minLength: 5, maxLength: 300}
+        timeZone: {type: string}
+        active: {type: boolean}
+      required: [version]
+    Establishment:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        location: {$ref: '#/components/schemas/Location'}
+        address: {type: string}
+        timeZone: {type: string}
+        active: {type: boolean}
+        version: {type: integer}
+      required: [id, name, location, address, timeZone, active, version]
+    Member:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        email:
+          type: string
+          description: Solo si quien consulta es administradora. Nunca se incluye el teléfono
+        role: {$ref: '#/components/schemas/Role'}
+        since: {type: string, format: date-time}
+        isMe: {type: boolean}
+        version: {type: integer}
+      required: [id, name, role, since, isMe, version]
+    RoleChange:
+      type: object
+      additionalProperties: false
+      properties:
+        role: {$ref: '#/components/schemas/Role'}
+        version: {type: integer, minimum: 1}
+      required: [role, version]
+    InvitationInput:
+      type: object
+      additionalProperties: false
+      properties:
+        role: {$ref: '#/components/schemas/Role'}
+      required: [role]
+    CreatedInvitation:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        link:
+          type: string
+          description: https://<dominio>/invitacion#t=<valor>. El valor va en el fragmento y no se vuelve a mostrar
+        role: {$ref: '#/components/schemas/Role'}
+        expiresAt: {type: string, format: date-time}
+      required: [id, link, role, expiresAt]
+    Invitation:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        role: {$ref: '#/components/schemas/Role'}
+        status: {type: string, enum: [PENDING, ACCEPTED, REJECTED, CANCELLED, EXPIRED]}
+        createdByName: {type: string}
+        createdAt: {type: string, format: date-time}
+        expiresAt: {type: string, format: date-time}
+        acceptedByName: {type: string}
+        resolvedAt: {type: string, format: date-time}
+      required: [id, role, status, createdByName, createdAt, expiresAt]
+    InvitationToken:
+      type: object
+      additionalProperties: false
+      properties:
+        token: {type: string, pattern: '^[A-Za-z0-9_-]{43}$', description: 256 bits en base64url; se enmascara en los registros}
+      required: [token]
+    InvitationPreview:
+      type: object
+      additionalProperties: false
+      description: Exactamente estos tres datos (FR-040)
+      properties:
+        legalName: {type: string}
+        role: {$ref: '#/components/schemas/Role'}
+        invitedByName: {type: string}
+      required: [legalName, role, invitedByName]

@@ -1,0 +1,211 @@
+# Cambios de R2 en la API de Identidad (versión 1.1.0). Solo se muestran las operaciones nuevas o modificadas; el
+# resto sigue igual que en specs/001-user-accounts/contracts/identity-api.yaml, que se actualizará al implementar.
+# Todos los cambios son compatibles: los campos nuevos de las respuestas se agregan y el único campo nuevo
+# obligatorio de una petición es `location` al crear la cuenta, que exige la pantalla nueva.
+openapi: 3.1.0
+info:
+  title: SpaceGlobal 360 · API de Identidad (cambios de R2)
+  version: 1.1.0
+  license:
+    name: Uso académico
+    identifier: LicenseRef-SpaceGlobal
+servers:
+- url: /api/identity
+  description: Pública, a través del gateway
+- url: http://svc-identity:3001
+  description: Interna, solo en la red de Docker; no pasa por el gateway
+paths:
+  /accounts:
+    post:
+      operationId: createAccount
+      summary: Crear una cuenta; ahora exige el país y acepta provincia y ciudad
+      description: >-
+        `privacyDocumentId` debe ser la versión 0.2 del aviso de privacidad; con la 0.1, 409
+        LEGAL_DOCUMENT_NOT_CURRENT. Se valida la ubicación con packages/geo.
+      x-requisitos: [FR-006, FR-044, FR-045]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: '#/components/schemas/CreateAccountR1'
+              - type: object
+                properties:
+                  location: {$ref: '#/components/schemas/PersonLocation'}
+                required: [location]
+      responses:
+        '201': {description: Igual que en R1}
+        '400': {description: Igual que en R1; además, código LOCATION_INVALID}
+        '409': {description: Igual que en R1}
+  /me:
+    get:
+      operationId: getMe
+      summary: Datos propios; ahora incluye la ubicación y si falta el país
+      x-requisitos: [FR-007, FR-008]
+      security:
+      - sesion: []
+      responses:
+        '200':
+          description: Datos propios
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/MeR1'
+                - type: object
+                  properties:
+                    location:
+                      oneOf:
+                      - $ref: '#/components/schemas/PersonLocation'
+                      - type: 'null'
+                    countryRequired:
+                      type: boolean
+                      description: true en cuentas de R1 que todavía no tienen país
+                  required: [location, countryRequired]
+  /me/location:
+    put:
+      operationId: updateMyLocation
+      summary: Completar o corregir país, provincia y ciudad
+      description: >-
+        Exige `version` (409 VERSION_CONFLICT). Si la cuenta no tenía país, exige `privacyDocumentId` de la versión
+        vigente del aviso y guarda, en la misma transacción, un consentimiento INFORMADO de esa versión (FR-045).
+        Es una de las pocas operaciones permitidas a una cuenta sin país.
+      x-requisitos: [FR-007, FR-008, FR-045]
+      security:
+      - sesion: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                location: {$ref: '#/components/schemas/PersonLocation'}
+                privacyDocumentId: {type: string, format: uuid}
+                version: {type: integer, minimum: 1}
+              required: [location, version]
+      responses:
+        '200': {description: Ubicación guardada; devuelve Me}
+        '400': {description: LOCATION_INVALID o falta privacyDocumentId}
+        '401': {description: Sin sesión}
+        '403': {description: Origen no permitido}
+        '409': {description: VERSION_CONFLICT o LEGAL_DOCUMENT_NOT_CURRENT}
+  /internal/sessions/verify:
+    post:
+      operationId: verifySessionInternal
+      summary: (Interna) Validar la cookie de sesión para otro servicio
+      description: >-
+        Solo en el puerto interno. Exige `Authorization: Bearer <token de servicio>`, comparado en tiempo constante.
+        Una sesión cerrada o vencida responde 401 de inmediato, igual que en la API pública.
+      servers:
+      - url: http://svc-identity:3001
+      security:
+      - servicio: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                sessionToken: {type: string, maxLength: 64, description: Valor de la cookie; se enmascara en los registros}
+              required: [sessionToken]
+      responses:
+        '200':
+          description: Sesión vigente
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  userId: {type: string, format: uuid}
+                  countryRequired: {type: boolean}
+                  expiresAt: {type: string, format: date-time}
+                required: [userId, countryRequired, expiresAt]
+        '401': {description: Sesión no vigente}
+        '403': {description: Token de servicio ausente o inválido}
+  /internal/users/display:
+    post:
+      operationId: displayUsersInternal
+      summary: (Interna) Nombre, y opcionalmente correo, de varias personas
+      description: >-
+        Nunca devuelve el teléfono. Cada llamada deja constancia en registro_actividad
+        (DATOS_PERSONALES_CONSULTADOS) con el servicio, el usuario que pregunta, la finalidad, la cantidad de
+        personas y los campos entregados, sin valores legibles (constitución, principio IX, regla 6).
+      servers:
+      - url: http://svc-identity:3001
+      security:
+      - servicio: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                requesterUserId: {type: string, format: uuid}
+                purpose: {type: string, enum: [TEAM, INVITATION_PREVIEW, INVITATION_LIST, VERIFICATION_HISTORY]}
+                fields:
+                  type: array
+                  items: {type: string, enum: [name, email]}
+                  minItems: 1
+                  uniqueItems: true
+                userIds:
+                  type: array
+                  items: {type: string, format: uuid}
+                  minItems: 1
+                  maxItems: 200
+              required: [purpose, fields, userIds]
+      responses:
+        '200':
+          description: Datos pedidos; las cuentas que no existen se omiten
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    userId: {type: string, format: uuid}
+                    name: {type: string}
+                    email: {type: string}
+                  required: [userId, name]
+        '400': {description: Datos no válidos}
+        '403': {description: Token de servicio ausente o inválido}
+components:
+  securitySchemes:
+    sesion:
+      type: apiKey
+      in: cookie
+      name: __Host-sg_session
+    servicio:
+      type: http
+      scheme: bearer
+      description: Token por servicio llamante, leído de /run/secrets (organizations-to-identity-token)
+  schemas:
+    PersonLocation:
+      type: object
+      additionalProperties: false
+      properties:
+        country: {type: string, pattern: '^[A-Z]{2}$', description: ISO 3166-1 alfa-2; obligatorio}
+        division:
+          type: ['string', 'null']
+          maxLength: 8
+          description: Opcional; en Ecuador, código INEC de provincia
+        city:
+          type: ['string', 'null']
+          maxLength: 8
+          description: Opcional y solo con división; en Ecuador, código INEC de cantón
+      required: [country]
+    CreateAccountR1:
+      description: Esquema CreateAccount de R1, sin cambios
+      $ref: ../../001-user-accounts/contracts/identity-api.yaml#/components/schemas/CreateAccount
+    MeR1:
+      description: Esquema Me de R1, sin cambios
+      $ref: ../../001-user-accounts/contracts/identity-api.yaml#/components/schemas/Me

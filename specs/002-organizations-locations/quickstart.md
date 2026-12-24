@@ -1,0 +1,66 @@
+# Quickstart: validar Organizaciones y ubicación
+
+Guía para comprobar el módulo cuando esté programado. Los archivos y comandos que menciona se crean durante la
+implementación. Usa solo datos inventados: los RUC de esta guía son ficticios.
+
+## Requisitos
+
+- Lo mismo que R1 ([quickstart de R1](../001-user-accounts/quickstart.md)): Docker Desktop, Node.js 24 y pnpm 12.
+- T081 terminada (plan.md, orden de construcción).
+
+## Preparación
+
+```powershell
+pnpm install
+pnpm secrets:dev          # ahora genera también las claves de svc-organizations y el token entre servicios
+docker compose up -d --build
+docker compose ps         # gateway, svc-identity, svc-organizations y postgres en "healthy"
+```
+
+Para volver a generar el catálogo desde el archivo del INEC (research §2):
+
+```powershell
+pnpm geo:import --file <ruta>/cdpa2026.xlsx   # debe dar 24 provincias y 222 cantones, sin el código 90
+```
+
+## Pruebas automáticas
+
+```powershell
+pnpm nx run-many -t lint typecheck test build
+pnpm nx run svc-identity:integration          # sigue pasando igual que en R1, más las pruebas nuevas
+pnpm nx run svc-organizations:integration     # incluye concurrencia y la búsqueda del token en los registros
+pnpm nx run e2e:e2e                           # recorridos y axe
+```
+
+## Comprobaciones manuales
+
+Detalles de datos en [data-model.md](./data-model.md) y de operaciones en
+[organizations-api.yaml](./contracts/organizations-api.yaml) e [identity-api-r2.yaml](./contracts/identity-api-r2.yaml).
+
+| # | Qué hacer | Resultado esperado | Cubre |
+|---|---|---|---|
+| 1 | Registrarse sin país | Rechazado junto al campo | Historia 1, esc. 1 |
+| 2 | Elegir Ecuador, abrir la segunda lista | Se llama "Provincia" y tiene 24 opciones | Historia 1, esc. 3 |
+| 3 | Elegir Pichincha y escribir "quito" | Aparece "Distrito Metropolitano de Quito" | Historia 1, esc. 4 |
+| 4 | Cambiar de provincia | La ciudad se vacía | Historia 1, esc. 6 |
+| 5 | Entrar con una cuenta de R1 | Pide el país y muestra el aviso 0.2; en "Mi cuenta → Consentimientos" aparece la 0.2 | Historia 1, esc. 9 y 13 |
+| 6 | Registrar una empresa "Sociedad privada" con `1790000000001` | Se crea; la persona es administradora; estado "pendiente" | Historia 2, esc. 3 y 7; historia 5 |
+| 7 | Registrar "Persona natural" con `1712345670001` | Rechazado: dígito verificador | Historia 2, esc. 6 |
+| 8 | Con otra cuenta, registrar `1790000000001` | 409; sugiere pedir una invitación | Historia 2, esc. 8 |
+| 9 | Hacer 5 intentos de registro válidos de formato y un sexto | El sexto da 429 con el tiempo de espera | Historia 2, esc. 13 |
+| 10 | Corregir el RUC de la empresa | Vuelve a "pendiente" con una entrada nueva en el historial | Historia 2, esc. 16 |
+| 11 | Registrar un establecimiento en Galápagos | Propone `Pacific/Galapagos` | Historia 3, esc. 4 |
+| 12 | Crear una invitación de miembro y abrirla en otra ventana privada | Solo razón social, papel y nombre de quien invita; el enlace no aparece en `docker compose logs` | Historia 4, esc. 2; FR-040 |
+| 13 | Aceptarla con una cuenta nueva y volver a abrir el enlace | La persona pertenece; el enlace ya no muestra datos | Historia 4, esc. 4 y 6 |
+| 14 | Ver el equipo como miembro | Solo nombres y papeles; sin correos ni teléfonos | Historia 4, esc. 9 y 10 |
+| 15 | Siendo la única administradora, intentar salir | Rechazado: falta otra administradora | Historia 4, esc. 14 |
+| 16 | Retirar el acceso al miembro y que este recargue la empresa | Ya no la ve; su cuenta sigue funcionando | Historia 4, esc. 11 |
+
+## Comprobaciones de privacidad
+
+- En una copia de `sg_organizations`, la razón social, el RUC y la dirección de la empresa no son legibles
+  (FR-033).
+- `grep` del valor de un enlace de invitación en los registros del gateway y de los dos servicios: sin
+  resultados.
+- En `identidad.registro_actividad` aparece `DATOS_PERSONALES_CONSULTADOS` por cada vez que se vio el equipo o
+  una invitación.
