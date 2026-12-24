@@ -15,6 +15,11 @@
 //   puede tardar más de 2 s en atender a todos aunque la cola avance sin parar (research.md §8);
 // - y no hay ninguno en curso, nada va a liberar el cupo: se responde 429 enseguida, con una sola consulta. Lo mismo
 //   para los que esperan cuando el último acceso en curso resulta fallido.
+// Devolución durante la consulta (T081): si la última reserva en curso se devuelve mientras otra petición espera la
+// respuesta de la base, esa respuesta ("lleno") ya no vale: el hueco se liberó después de que la base contara. La
+// petición no responde 429 ni marca la ventana como llena; vuelve a preguntar a la base, que es la que decide, así
+// que el tope sigue siendo exacto. Para saberlo, cada origen cuenta sus devoluciones mientras tiene consultas en
+// curso. Si no hubo devolución (p. ej. el último acceso resultó fallido), "lleno" es cierto y se recuerda.
 // Limitación: los accesos en curso se cuentan en la memoria de cada instancia del servicio. Con una sola instancia
 // (VM 1, plan.md) es exacto; con varias, un acceso solo esperaría por los de su propia instancia.
 import { Inject, Injectable } from '@nestjs/common';
@@ -76,6 +81,13 @@ export class OriginLimitService {
    * bloqueadas no ocupan las conexiones que necesitan los demás. Se olvida al devolverse una reserva de ese origen.
    */
   readonly #knownFull = new Map<string, number>();
+  /** Consultas a la base en curso por origen (solo reservas "en curso"). */
+  readonly #querying = new Map<string, number>();
+  /**
+   * Devoluciones por origen ocurridas mientras ese origen tenía consultas en curso (T081). Solo existe mientras hay
+   * alguna consulta, así no crece con el número de orígenes.
+   */
+  readonly #refundsDuringQuery = new Map<string, number>();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -113,11 +125,16 @@ export class OriginLimitService {
       if (tracked && this.#knownFull.get(key) === windowStart && (this.#inFlight.get(key) ?? 0) === 0) {
         return this.denied(action);
       }
-      const decision = await this.tryConsume(action, originHash, tracked);
+      const { decision, refundedMeanwhile } = tracked
+        ? await this.tryConsumeWatchingRefunds(key, action, originHash)
+        : { decision: await this.tryConsume(action, originHash, false), refundedMeanwhile: false };
       if (decision.allowed) {
         if (tracked) this.#inFlight.set(key, (this.#inFlight.get(key) ?? 0) + 1);
         return decision;
       }
+      // Se devolvió una reserva de este origen mientras la base respondía: su "lleno" puede ser anterior al hueco
+      // liberado. Se vuelve a preguntar a la base en lugar de dar 429 o marcar la ventana (T081).
+      if (refundedMeanwhile) continue;
       if (tracked && (this.#inFlight.get(key) ?? 0) === 0) this.rememberFull(key, windowStart);
       if (!tracked || waitMs <= 0 || (this.#inFlight.get(key) ?? 0) === 0) return decision;
       // Quien ya esperaba y no consiguió el hueco vuelve al principio de la cola, no al final.
@@ -138,6 +155,10 @@ export class OriginLimitService {
     if (refund) await this.refund(slot);
     if (!slot.tracked) return;
     const key = keyOf(slot.action, slot.originHash);
+    // Las consultas de este origen que siguen esperando a la base deben saber que se liberó un hueco (T081).
+    if (refund && (this.#querying.get(key) ?? 0) > 0) {
+      this.#refundsDuringQuery.set(key, (this.#refundsDuringQuery.get(key) ?? 0) + 1);
+    }
     const remaining = Math.max(0, (this.#inFlight.get(key) ?? 1) - 1);
     if (remaining === 0) this.#inFlight.delete(key);
     else this.#inFlight.set(key, remaining);
@@ -206,6 +227,32 @@ export class OriginLimitService {
 
   private denied(action: OriginLimitAction): LimitDecision {
     return { allowed: false, retryAfterSeconds: windowFor(this.clock.now(), this.#rules[action].windowSeconds).retryAfterSeconds };
+  }
+
+  /**
+   * Consulta la base y dice si, mientras tanto, se devolvió alguna reserva de este origen (T081). El contador de
+   * devoluciones se toma antes de la consulta y se compara después; se borra cuando ese origen ya no tiene consultas
+   * en curso.
+   */
+  private async tryConsumeWatchingRefunds(
+    key: string,
+    action: OriginLimitAction,
+    originHash: Uint8Array<ArrayBuffer>,
+  ): Promise<{ decision: LimitDecision; refundedMeanwhile: boolean }> {
+    const refundsBefore = this.#refundsDuringQuery.get(key) ?? 0;
+    this.#querying.set(key, (this.#querying.get(key) ?? 0) + 1);
+    try {
+      const decision = await this.tryConsume(action, originHash, true);
+      return { decision, refundedMeanwhile: (this.#refundsDuringQuery.get(key) ?? 0) !== refundsBefore };
+    } finally {
+      const remaining = (this.#querying.get(key) ?? 1) - 1;
+      if (remaining > 0) {
+        this.#querying.set(key, remaining);
+      } else {
+        this.#querying.delete(key);
+        this.#refundsDuringQuery.delete(key);
+      }
+    }
   }
 
   private async tryConsume(action: OriginLimitAction, originHash: Uint8Array<ArrayBuffer>, tracked: boolean): Promise<LimitDecision> {
