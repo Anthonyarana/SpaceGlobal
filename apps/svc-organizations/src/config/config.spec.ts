@@ -11,6 +11,7 @@ function files(overrides: Record<string, string> = {}) {
     '/run/secrets/organizations-pii-keys.json': JSON.stringify({ current: 1, keys: { 1: key() } }),
     '/run/secrets/organizations-ruc-index-key': key(),
     '/run/secrets/organizations-origin-key': key(),
+    '/run/secrets/organizations-to-identity-token': key(),
     ...overrides,
   };
   return (path: string) => {
@@ -28,6 +29,7 @@ const env = {
   PII_KEYS_FILE: '/run/secrets/organizations-pii-keys.json',
   RUC_INDEX_KEY_FILE: '/run/secrets/organizations-ruc-index-key',
   ORIGIN_KEY_FILE: '/run/secrets/organizations-origin-key',
+  IDENTITY_TOKEN_FILE: '/run/secrets/organizations-to-identity-token',
 };
 
 describe('loadConfig de svc-organizations', () => {

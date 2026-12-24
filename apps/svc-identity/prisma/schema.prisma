@@ -184,6 +184,8 @@ model ActivityLog {
   /// Código, no texto libre.
   reason        String?  @map("motivo") @db.VarChar(80)
   fields        String[] @default([]) @map("campos")
+  /// R2: datos no personales de la consulta, p. ej. servicio y cantidad.
+  detail        Json     @default("{}") @map("detalle") @db.JsonB
   /// Une el registro con la petición.
   correlationId String   @map("correlacion_id") @db.Uuid
   occurredAt    DateTime @default(now()) @map("ocurrido_en") @db.Timestamptz(6)

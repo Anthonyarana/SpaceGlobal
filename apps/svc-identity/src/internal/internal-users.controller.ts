@@ -1,0 +1,50 @@
+// R2 T158: operationId displayUsersInternal. Entrega solo lo pedido, nunca el teléfono (FR-039), y cada llamada
+// queda registrada sin valores legibles (constitución, principio IX, regla 6). Si no se puede registrar, no entrega.
+import { Body, Controller, Header, HttpCode, Post, UseGuards } from '@nestjs/common';
+import { type DisplayedUser, type DisplayPurpose, type DisplayUsers, displayUsersSchema } from '@spaceglobal/contracts';
+import { ActivityAction, ActivityService } from '../activity/activity.service.js';
+import { PersonalDataCipher } from '../infrastructure/crypto/personal-data-cipher.js';
+import { ZodValidationPipe } from '../infrastructure/http/zod-validation.pipe.js';
+import { PrismaService } from '../infrastructure/persistence/prisma.service.js';
+import { ServiceTokenGuard } from './service-token.guard.js';
+
+const PURPOSE_CODE: Record<DisplayPurpose, string> = {
+  TEAM: 'EQUIPO',
+  INVITATION_PREVIEW: 'VISTA_PREVIA_INVITACION',
+  INVITATION_LIST: 'LISTA_INVITACIONES',
+  VERIFICATION_HISTORY: 'HISTORIAL_VERIFICACION',
+};
+
+@Controller('internal/users')
+@UseGuards(ServiceTokenGuard)
+export class InternalUsersController {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly cipher: PersonalDataCipher,
+    private readonly activity: ActivityService,
+  ) {}
+
+  @Post('display')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async display(@Body(new ZodValidationPipe(displayUsersSchema)) body: DisplayUsers): Promise<DisplayedUser[]> {
+    const withName = body.fields.includes('name');
+    const withEmail = body.fields.includes('email');
+    const users = await this.prisma.user.findMany({
+      where: { id: { in: body.userIds } },
+      select: { id: true, nameEncrypted: true, emailEncrypted: true },
+    });
+    await this.activity.record({
+      action: ActivityAction.PERSONAL_DATA_READ,
+      actorId: body.requesterUserId ?? null,
+      reason: PURPOSE_CODE[body.purpose],
+      fields: [...(withName ? (['nombre'] as const) : []), ...(withEmail ? (['correo'] as const) : [])],
+      detail: { servicio: 'svc-organizations', cantidad: users.length },
+    });
+    return users.map((u) => ({
+      userId: u.id,
+      ...(withName ? { name: this.cipher.decrypt(u.nameEncrypted, 'usuario.nombre') } : {}),
+      ...(withEmail ? { email: this.cipher.decrypt(u.emailEncrypted, 'usuario.correo') } : {}),
+    }));
+  }
+}

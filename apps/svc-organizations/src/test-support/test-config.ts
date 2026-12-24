@@ -10,6 +10,7 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     logLevel: 'silent',
     allowedOrigins: ['https://localhost'],
     trustProxyHops: 1,
+    identity: { url: 'http://127.0.0.1:9', token: 'token-de-servicio-solo-para-pruebas-0123456789' },
     database: {
       host: '127.0.0.1',
       port: 5432,

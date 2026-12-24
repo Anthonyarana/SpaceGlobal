@@ -80,11 +80,15 @@ services:
       PII_KEYS_FILE: /run/secrets/identity-pii-keys.json
       EMAIL_INDEX_KEY_FILE: /run/secrets/identity-email-index-key
       ORIGIN_KEY_FILE: /run/secrets/identity-origin-key
+      # R2: API interna para svc-organizations. Solo en la red de Docker: no se publica ni pasa por el gateway.
+      INTERNAL_PORT: "3001"
+      ORGANIZATIONS_TOKEN_FILE: /run/secrets/organizations-to-identity-token
     secrets:
       - identity-app-password
       - identity-pii-keys.json
       - identity-email-index-key
       - identity-origin-key
+      - organizations-to-identity-token
     networks: [backend]
     # R2: 384 MB (plan.md, "Límites de memoria": 93 % de 256 MB en R1 y ahora valida sesiones de svc-organizations).
     mem_limit: 384m
@@ -147,11 +151,14 @@ services:
       PII_KEYS_FILE: /run/secrets/organizations-pii-keys.json
       RUC_INDEX_KEY_FILE: /run/secrets/organizations-ruc-index-key
       ORIGIN_KEY_FILE: /run/secrets/organizations-origin-key
+      IDENTITY_URL: http://svc-identity:3001
+      IDENTITY_TOKEN_FILE: /run/secrets/organizations-to-identity-token
     secrets:
       - organizations-app-password
       - organizations-pii-keys.json
       - organizations-ruc-index-key
       - organizations-origin-key
+      - organizations-to-identity-token
     networks: [backend]
     mem_limit: 256m
     memswap_limit: 256m
@@ -231,6 +238,8 @@ secrets:
     file: ./.secrets/organizations-ruc-index-key
   organizations-origin-key:
     file: ./.secrets/organizations-origin-key
+  organizations-to-identity-token:
+    file: ./.secrets/organizations-to-identity-token
   tls-cert:
     file: ./.secrets/tls/localhost.crt
   tls-key:

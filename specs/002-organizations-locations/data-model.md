@@ -31,7 +31,7 @@ no cambia.
 
 `UBICACION_ACTUALIZADA` y `DATOS_PERSONALES_CONSULTADOS`. El segundo registra cada llamada a
 `/internal/users/display`: servicio que pregunta, usuario que pregunta, finalidad (`EQUIPO`,
-`VISTA_PREVIA_INVITACION`), cantidad de personas y campos entregados, sin valores legibles.
+`VISTA_PREVIA_INVITACION`, `LISTA_INVITACIONES`, `HISTORIAL_VERIFICACION`), cantidad de personas y campos entregados, sin valores legibles.
 
 ### Migraciones nuevas de `svc-identity`
 
@@ -39,6 +39,7 @@ no cambia.
 |---|---|
 | `20261225000100_ubicacion_usuario` | Agrega las tres columnas opcionales y las dos restricciones. No modifica filas |
 | `20261225000200_privacidad_0_2` | Inserta la versión `0.2` del aviso de privacidad |
+| `20261226000100_actividad_detalle` | Columna `detalle` (jsonb sin datos personales) en `registro_actividad`: servicio y cantidad de las consultas internas |
 
 Las migraciones de R1 no se editan. Las cuentas de R1 quedan con `pais_codigo` vacío. La versión anterior de la
 aplicación sigue funcionando con la base nueva, porque las columnas son opcionales.

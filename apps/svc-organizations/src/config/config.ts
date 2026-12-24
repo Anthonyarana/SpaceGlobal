@@ -18,6 +18,9 @@ const envSchema = z.object({
     .pipe(z.array(z.url()).min(1)),
   /** Saltos de proxy de confianza para conocer la dirección real del cliente (solo el gateway). */
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(3).default(1),
+  /** API interna de svc-identity, solo en la red de Docker (research.md §6). */
+  IDENTITY_URL: z.url().default('http://svc-identity:3001'),
+  IDENTITY_TOKEN_FILE: z.string().min(1),
   DB_HOST: z.string().min(1),
   DB_PORT: z.coerce.number().int().default(5432),
   DB_NAME: z.string().min(1).default('sg_organizations'),
@@ -43,6 +46,7 @@ export interface AppConfig {
   logLevel: string;
   allowedOrigins: readonly string[];
   trustProxyHops: number;
+  identity: { url: string; token: string };
   database: {
     host: string;
     port: number;
@@ -92,6 +96,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, read: ReadFile 
   const originKey = decodeKey(read(e.ORIGIN_KEY_FILE), 'de la huella del origen');
   if (rucIndexKey.equals(originKey)) throw new Error('La huella del RUC y la del origen deben usar claves distintas');
 
+  const identityToken = read(e.IDENTITY_TOKEN_FILE);
+  if (identityToken.length < 32) throw new Error('El token de servicio ante identidad es demasiado corto');
+
   return {
     env: e.NODE_ENV,
     appEnv: e.APP_ENV,
@@ -99,6 +106,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, read: ReadFile 
     logLevel: e.LOG_LEVEL,
     allowedOrigins: e.ALLOWED_ORIGINS,
     trustProxyHops: e.TRUST_PROXY_HOPS,
+    identity: { url: e.IDENTITY_URL.replace(/\/+$/, ''), token: identityToken },
     database: {
       host: e.DB_HOST,
       port: e.DB_PORT,

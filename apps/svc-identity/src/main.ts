@@ -1,10 +1,12 @@
 import { createApp } from './bootstrap.js';
 import { loadConfig } from './config/config.js';
+import { InternalListener } from './internal/internal-listener.js';
 
 async function main(): Promise<void> {
   const config = loadConfig();
   const app = await createApp(config);
   await app.listen(config.port, '0.0.0.0');
+  await app.get(InternalListener).listen(app, config.internalPort);
 }
 
 main().catch((error: unknown) => {

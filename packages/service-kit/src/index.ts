@@ -5,6 +5,7 @@ export { CORRELATION_HEADER, CorrelationIdMiddleware, resolveCorrelationId } fro
 export { ProblemException, Problems, problemType, type ProblemOptions } from './http/problem.js';
 export { ProblemFilter } from './http/problem.filter.js';
 export { currentCorrelationId, requestContext, type RequestContext } from './http/request-context.js';
+export { readCookie, SESSION_COOKIE } from './http/session-cookie.js';
 export { toFieldErrors, ZodValidationPipe } from './http/zod-validation.pipe.js';
 export { createLogger, LOGGER, NestPinoLogger, type LoggerOptions } from './logging/logger.js';
 export {

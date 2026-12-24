@@ -8,6 +8,7 @@ const files: Record<string, string> = {
   '/s/pii': JSON.stringify({ current: 2, keys: { 1: k(), 2: k() } }),
   '/s/email': k(),
   '/s/origin': k(),
+  '/s/token': k(),
 };
 const read = (p: string) => {
   const v = files[p];
@@ -22,6 +23,7 @@ const env = {
   PII_KEYS_FILE: '/s/pii',
   EMAIL_INDEX_KEY_FILE: '/s/email',
   ORIGIN_KEY_FILE: '/s/origin',
+  ORGANIZATIONS_TOKEN_FILE: '/s/token',
 };
 
 describe('loadConfig', () => {

@@ -12,6 +12,8 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
       failedLogin: { ...DEFAULT_ORIGIN_LIMITS.failedLogin },
     },
     port: 0,
+    internalPort: 0,
+    organizationsToken: randomBytes(32).toString('base64url'),
     logLevel: 'silent',
     allowedOrigins: ['https://localhost'],
     trustProxyHops: 1,

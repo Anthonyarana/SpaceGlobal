@@ -30,6 +30,9 @@ const envSchema = z.object({
   ORIGIN_LIMIT_FAILED_LOGIN_MAX: positiveInt(1_000_000),
   ORIGIN_LIMIT_FAILED_LOGIN_WINDOW_SECONDS: positiveInt(7 * 24 * 3600),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+  /** R2: API interna, solo en la red de Docker. */
+  INTERNAL_PORT: z.coerce.number().int().min(1).max(65535).default(3001),
+  ORGANIZATIONS_TOKEN_FILE: z.string().min(1),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   /** Orígenes aceptados en el encabezado Origin de las operaciones que cambian datos, separados por comas. */
   ALLOWED_ORIGINS: z
@@ -63,6 +66,9 @@ export interface AppConfig {
   appEnv: 'local' | 'test' | 'production';
   originLimits: { registration: OriginLimitRule; failedLogin: OriginLimitRule };
   port: number;
+  internalPort: number;
+  /** Token que presenta svc-organizations. */
+  organizationsToken: string;
   logLevel: string;
   allowedOrigins: readonly string[];
   trustProxyHops: number;
@@ -138,11 +144,17 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, read: ReadFile 
   };
   if (e.APP_ENV === 'production') assertNotLooser(originLimits);
 
+  const organizationsToken = read(e.ORGANIZATIONS_TOKEN_FILE);
+  if (organizationsToken.length < 32) throw new Error('El token de servicio de organizaciones es demasiado corto');
+  if (e.INTERNAL_PORT === e.PORT) throw new Error('INTERNAL_PORT debe ser distinto de PORT');
+
   return {
     env: e.NODE_ENV,
     appEnv: e.APP_ENV,
     originLimits,
     port: e.PORT,
+    internalPort: e.INTERNAL_PORT,
+    organizationsToken,
     logLevel: e.LOG_LEVEL,
     allowedOrigins: e.ALLOWED_ORIGINS,
     trustProxyHops: e.TRUST_PROXY_HOPS,

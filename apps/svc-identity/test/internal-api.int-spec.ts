@@ -1,0 +1,136 @@
+// R2 T156: API interna de svc-identity (identity-api-r2.yaml, /internal/*). FR-007, FR-010, FR-039 y principio IX.
+import { randomUUID } from 'node:crypto';
+import request from 'supertest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { InternalListener } from '../src/internal/internal-listener.js';
+import { PrismaService } from '../src/infrastructure/persistence/prisma.service.js';
+import { createAccount, login, logout, sessionCookieFrom, startApp, type TestApp } from './app.js';
+
+const TOKEN = 'token-de-servicio-solo-para-pruebas-0123456789';
+const NAME = 'Valeria Internamente Única';
+const PHONE = '+593998877665';
+
+let t: TestApp;
+let internalUrl: string;
+
+beforeAll(async () => {
+  t = await startApp({ organizationsToken: TOKEN });
+  const port = await t.app.get(InternalListener).listen(t.app, 0, '127.0.0.1');
+  internalUrl = `http://127.0.0.1:${port}`;
+});
+afterAll(() => t.close());
+
+const internal = (path: string, body: object, token: string | null = TOKEN) => {
+  const req = request(internalUrl).post(path);
+  if (token !== null) req.set('Authorization', `Bearer ${token}`);
+  return req.send(body);
+};
+
+async function signedIn() {
+  const account = await createAccount(t, { fullName: NAME, phone: PHONE });
+  const res = await login(t, { email: account.email, password: account.password }).expect(200);
+  const cookie = sessionCookieFrom(res);
+  return { ...account, cookie, token: cookie.slice(cookie.indexOf('=') + 1) };
+}
+
+const readsOf = (actorId: string) =>
+  t.app.get(PrismaService).activityLog.findMany({ where: { actorId, action: 'DATOS_PERSONALES_CONSULTADOS' } });
+
+describe('puerto interno', () => {
+  it.each(['/internal/sessions/verify', '/internal/users/display'])('%s exige el token de servicio', async (path) => {
+    await internal(path, {}, null).expect(403);
+    await internal(path, {}, 'otro-token').expect(403);
+    await internal(path, {}, `${TOKEN}x`).expect(403);
+  });
+
+  it('las rutas internas no existen en el puerto público, ni con el token', async () => {
+    for (const path of ['/internal/sessions/verify', '/INTERNAL/Sessions/verify', '/internal/users/display']) {
+      await t.http().post(path).set('Authorization', `Bearer ${TOKEN}`).set('Origin', 'https://localhost').send({}).expect(404);
+    }
+  });
+
+  it('el puerto interno no sirve nada de la API pública', async () => {
+    await request(internalUrl).get('/legal-documents').expect(404);
+    await request(internalUrl).get('/health').expect(404);
+    await request(internalUrl).post('/accounts').send({}).expect(404);
+  });
+});
+
+describe('POST /internal/sessions/verify', () => {
+  const verify = (sessionToken: string) => internal('/internal/sessions/verify', { sessionToken });
+
+  it('devuelve el usuario, el vencimiento y si le falta el país', async () => {
+    const user = await signedIn();
+    const res = await verify(user.token).expect(200);
+    expect(res.body).toEqual({ userId: user.userId, countryRequired: false, expiresAt: expect.any(String) as string });
+    expect(res.headers['cache-control']).toBe('no-store');
+
+    await t.app.get(PrismaService).user.update({
+      where: { id: user.userId },
+      data: { countryCode: null, divisionCode: null, cityCode: null },
+    });
+    const later = await verify(user.token).expect(200);
+    expect(later.body).toMatchObject({ countryRequired: true });
+  });
+
+  it('una sesión cerrada o inventada responde 401 de inmediato', async () => {
+    const user = await signedIn();
+    await logout(t, user.cookie).expect(204);
+    await verify(user.token).expect(401);
+    await verify('no-existe').expect(401);
+  });
+
+  it('rechaza cuerpos no válidos y nunca registra el valor de la sesión', async () => {
+    const user = await signedIn();
+    await verify(user.token).expect(200);
+    await internal('/internal/sessions/verify', { sessionToken: user.token, extra: 1 }).expect(400);
+    await verify('x'.repeat(65)).expect(400);
+    expect(t.logs()).not.toContain(user.token);
+    expect(t.logs()).not.toContain(TOKEN);
+  });
+});
+
+describe('POST /internal/users/display', () => {
+  const display = (body: object) => internal('/internal/users/display', body);
+
+  it('entrega solo lo pedido, nunca el teléfono, y omite las cuentas que no existen', async () => {
+    const user = await signedIn();
+    const base = { purpose: 'TEAM', userIds: [user.userId, randomUUID()] };
+    const onlyName = await display({ ...base, fields: ['name'] }).expect(200);
+    expect(onlyName.body).toEqual([{ userId: user.userId, name: NAME }]);
+    const both = await display({ ...base, fields: ['name', 'email'] }).expect(200);
+    expect(both.body).toEqual([{ userId: user.userId, name: NAME, email: user.email }]);
+    expect(both.text).not.toContain(PHONE);
+    await display({ ...base, fields: ['phone'] }).expect(400);
+    await display({ ...base, fields: [] }).expect(400);
+  });
+
+  it('acepta hasta 200 cuentas', async () => {
+    const ids = Array.from({ length: 201 }, () => randomUUID());
+    await display({ purpose: 'TEAM', fields: ['name'], userIds: ids.slice(0, 200) }).expect(200, []);
+    await display({ purpose: 'TEAM', fields: ['name'], userIds: ids }).expect(400);
+    await display({ purpose: 'OTRA', fields: ['name'], userIds: ids.slice(0, 1) }).expect(400);
+  });
+
+  it('cada llamada queda registrada con finalidad, cantidad y campos, sin valores', async () => {
+    const asker = await signedIn();
+    const other = await signedIn();
+    await display({
+      requesterUserId: asker.userId,
+      purpose: 'INVITATION_PREVIEW',
+      fields: ['name', 'email'],
+      userIds: [other.userId],
+    }).expect(200);
+    const entries = await readsOf(asker.userId);
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({
+      reason: 'VISTA_PREVIA_INVITACION',
+      fields: ['nombre', 'correo'],
+      detail: { servicio: 'svc-organizations', cantidad: 1 },
+    });
+    const written = JSON.stringify(entries) + t.logs();
+    expect(written).not.toContain(NAME);
+    expect(written).not.toContain(other.email);
+    expect(written).not.toContain(PHONE);
+  });
+});

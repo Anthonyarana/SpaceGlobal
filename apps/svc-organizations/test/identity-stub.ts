@@ -36,7 +36,7 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
   return text ? (JSON.parse(text) as unknown) : null;
 }
 
-export async function startIdentityStub(token = 'token-de-servicio-de-prueba'): Promise<IdentityStub> {
+export async function startIdentityStub(token = 'token-de-servicio-solo-para-pruebas-0123456789'): Promise<IdentityStub> {
   const stub: Omit<IdentityStub, 'url' | 'close'> = { token, sessions: new Map(), users: new Map(), calls: [], down: false };
 
   const server: Server = createServer((req, res) => {

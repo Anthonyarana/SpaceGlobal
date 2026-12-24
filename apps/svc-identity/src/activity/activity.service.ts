@@ -20,6 +20,7 @@ export const ActivityAction = {
   CONSENT_RECORDED: 'CONSENTIMIENTO_REGISTRADO',
   ORIGIN_LIMITED: 'ORIGEN_LIMITADO',
   LOCATION_UPDATED: 'UBICACION_ACTUALIZADA',
+  PERSONAL_DATA_READ: 'DATOS_PERSONALES_CONSULTADOS',
 } as const;
 export type ActivityAction = (typeof ActivityAction)[keyof typeof ActivityAction];
 
@@ -49,6 +50,8 @@ export interface ActivityEntry {
   /** Código del motivo, p. ej. CONTRASENA_INCORRECTA. Nunca texto libre. */
   reason?: string | null;
   fields?: readonly TrackedField[];
+  /** Solo en consultas entre servicios: quién preguntó y cuántas personas. Sin datos personales. */
+  detail?: { servicio: 'svc-organizations'; cantidad: number };
 }
 
 @Injectable()
@@ -75,6 +78,7 @@ export class ActivityService {
         actorId: entry.actorId ?? null,
         reason: entry.reason ?? null,
         fields,
+        ...(entry.detail ? { detail: entry.detail } : {}),
         correlationId: currentCorrelationId() ?? randomUUID(),
         occurredAt: this.clock.now(),
       },

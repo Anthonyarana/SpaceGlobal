@@ -242,16 +242,18 @@ Pendiente en el PC: `scripts\comprobar.ps1 -Pantalla` (imágenes, migraciones so
 
 **Purpose**: `svc-organizations` valida sesiones y obtiene nombres sin leer la base de identidad (research §6).
 
-- [ ] T156 [P] Probar la API interna en `apps/svc-identity/test/internal-api.int-spec.ts`: sin token o con token inválido, 403; no responde por el puerto público ni por el gateway; una sesión cerrada da 401 de inmediato; `countryRequired` correcto; `display` entrega solo los campos pedidos, nunca el teléfono, omite cuentas inexistentes y acepta hasta 200; cada llamada deja `DATOS_PERSONALES_CONSULTADOS` con finalidad, cantidad y campos, sin valores; `sessionToken` enmascarado en los registros (FR-007, FR-010, FR-039, principio IX regla 6)
-- [ ] T157 [P] Probar la verificación de sesión en `apps/svc-organizations/test/session.int-spec.ts`: sin cookie, 401; cuenta sin país, 403 `COUNTRY_REQUIRED`; identidad caída, 503; operación que cambia datos sin `Origin` permitido, 403 (FR-007, FR-010)
-- [ ] T158 Crear el módulo interno en el puerto 3001, con el token de servicio comparado en tiempo constante, en `apps/svc-identity/src/internal/internal.module.ts`, `apps/svc-identity/src/internal/service-token.guard.ts`, `apps/svc-identity/src/internal/internal-sessions.controller.ts`, `apps/svc-identity/src/internal/internal-users.controller.ts`, `apps/svc-identity/src/bootstrap.ts` y `apps/svc-identity/src/config/config.ts` (FR-010, FR-039)
-- [ ] T159 Agregar el tipo `DATOS_PERSONALES_CONSULTADOS` según data-model.md: `registro_actividad` (tipos nuevos) en `apps/svc-identity/src/activity/activity.service.ts` (principio IX regla 6)
-- [ ] T160 [P] Crear los esquemas Zod de la API interna en `packages/contracts/src/identity/internal.ts` (principio VII)
-- [ ] T161 Exponer el puerto 3001 solo en la red interna y montar el token de servicio en los dos servicios en `compose.yaml` (research §6)
-- [ ] T162 Crear el cliente de la API interna y la regla de sesión de `svc-organizations` en `apps/svc-organizations/src/identity-client/identity-client.ts` y `apps/svc-organizations/src/identity-client/session.guard.ts` (FR-007, FR-010)
+- [x] T156 [P] Probar la API interna en `apps/svc-identity/test/internal-api.int-spec.ts`: sin token o con token inválido, 403; no responde por el puerto público ni por el gateway; una sesión cerrada da 401 de inmediato; `countryRequired` correcto; `display` entrega solo los campos pedidos, nunca el teléfono, omite cuentas inexistentes y acepta hasta 200; cada llamada deja `DATOS_PERSONALES_CONSULTADOS` con finalidad, cantidad y campos, sin valores; `sessionToken` enmascarado en los registros (FR-007, FR-010, FR-039, principio IX regla 6)
+- [x] T157 [P] Probar la verificación de sesión en `apps/svc-organizations/test/session.int-spec.ts`: sin cookie, 401; cuenta sin país, 403 `COUNTRY_REQUIRED`; identidad caída, 503; operación que cambia datos sin `Origin` permitido, 403 (FR-007, FR-010)
+- [x] T158 Crear el módulo interno en el puerto 3001, con el token de servicio comparado en tiempo constante, en `apps/svc-identity/src/internal/internal.module.ts`, `apps/svc-identity/src/internal/service-token.guard.ts`, `apps/svc-identity/src/internal/internal-sessions.controller.ts`, `apps/svc-identity/src/internal/internal-users.controller.ts`, `apps/svc-identity/src/bootstrap.ts` y `apps/svc-identity/src/config/config.ts` (FR-010, FR-039)
+- [x] T159 Agregar el tipo `DATOS_PERSONALES_CONSULTADOS` según data-model.md: `registro_actividad` (tipos nuevos) en `apps/svc-identity/src/activity/activity.service.ts` (principio IX regla 6)
+- [x] T160 [P] Crear los esquemas Zod de la API interna en `packages/contracts/src/identity/internal.ts` (principio VII)
+- [x] T161 Exponer el puerto 3001 solo en la red interna y montar el token de servicio en los dos servicios en `compose.yaml` (research §6)
+- [x] T162 Crear el cliente de la API interna y la regla de sesión de `svc-organizations` en `apps/svc-organizations/src/identity-client/identity-client.ts` y `apps/svc-organizations/src/identity-client/session.guard.ts` (FR-007, FR-010)
 
 **Checkpoint**: `pnpm nx run svc-identity:integration` y `pnpm nx run svc-organizations:integration` pasan;
 `curl -k https://localhost/api/identity/internal/sessions/verify` a través del gateway no llega al servicio (404).
+
+> Resultado (2026-12-24): integración de `svc-identity` 165/165. En `svc-organizations` pasan 55 de 57 con PostgreSQL embebido; las 2 restantes necesitan Docker o el motor de migraciones. Falta ejecutar en la PC: las dos integraciones con Testcontainers y el `curl` por el gateway. Se agregó la migración `20261226000100_actividad_detalle` (servicio y cantidad de cada consulta).
 
 ---
 

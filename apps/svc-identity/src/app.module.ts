@@ -4,6 +4,7 @@ import { AccountsModule } from './accounts/accounts.module.js';
 import { ActivityModule } from './activity/activity.module.js';
 import type { AppConfig } from './config/config.js';
 import { ConfigModule } from './config/config.module.js';
+import { InternalModule } from './internal/internal.module.js';
 import { HealthModule } from './health/health.module.js';
 import { CorrelationIdMiddleware } from './infrastructure/http/correlation-id.middleware.js';
 import { OriginGuard } from './infrastructure/http/origin.guard.js';
@@ -28,6 +29,7 @@ export class AppModule implements NestModule {
         AccountsModule,
         LoginModule,
         HealthModule,
+        InternalModule,
       ],
       providers: [
         { provide: APP_FILTER, useClass: ProblemFilter },

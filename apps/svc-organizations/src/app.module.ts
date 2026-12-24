@@ -6,6 +6,7 @@ import { ConfigModule } from './config/config.module.js';
 import { ActivityModule } from './activity/activity.module.js';
 import { HealthModule } from './health/health.module.js';
 import { OriginGuard } from './infrastructure/http/origin.guard.js';
+import { IdentityClientModule } from './identity-client/identity-client.module.js';
 import { PersistenceModule } from './infrastructure/persistence/persistence.module.js';
 
 @Module({})
@@ -14,7 +15,7 @@ export class AppModule implements NestModule {
   static forRoot(config?: AppConfig): DynamicModule {
     return {
       module: AppModule,
-      imports: [ConfigModule.forRoot(config), PersistenceModule, ActivityModule, HealthModule],
+      imports: [ConfigModule.forRoot(config), PersistenceModule, ActivityModule, HealthModule, IdentityClientModule],
       providers: [
         { provide: APP_FILTER, useClass: ProblemFilter },
         { provide: APP_GUARD, useClass: OriginGuard },
