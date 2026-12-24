@@ -8,6 +8,7 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/bootstrap.js';
 import type { AppConfig } from '../src/config/config.js';
+import { type Clock, CLOCK } from '../src/infrastructure/clock.js';
 import { createLogger, LOGGER } from '../src/infrastructure/logging/logger.js';
 import { integrationConfig } from './support.js';
 
@@ -20,7 +21,8 @@ export interface TestApp {
   close: () => Promise<void>;
 }
 
-export async function startApp(overrides: Partial<AppConfig> = {}): Promise<TestApp> {
+/** `clock` reemplaza el reloj del sistema, para probar el vencimiento de las sesiones (SC-006). */
+export async function startApp(overrides: Partial<AppConfig> = {}, options: { clock?: Clock } = {}): Promise<TestApp> {
   const config = integrationConfig(overrides);
   const lines: string[] = [];
   const stream = new Writable({
@@ -29,10 +31,11 @@ export async function startApp(overrides: Partial<AppConfig> = {}): Promise<Test
       cb();
     },
   });
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule.forRoot(config)] })
+  let builder = Test.createTestingModule({ imports: [AppModule.forRoot(config)] })
     .overrideProvider(LOGGER)
-    .useValue(createLogger('trace', stream))
-    .compile();
+    .useValue(createLogger('trace', stream));
+  if (options.clock) builder = builder.overrideProvider(CLOCK).useValue(options.clock);
+  const moduleRef = await builder.compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>({ bodyParser: false });
   configureApp(app, config);
   await app.init();
@@ -86,6 +89,30 @@ export function accountPayload(legal: LegalIds, overrides: Record<string, unknow
 /** POST /accounts con Origin permitido y una dirección de red elegida. */
 export function register(t: TestApp, body: unknown, ip = randomIp()) {
   return t.http().post('/accounts').set('Origin', ORIGIN).set('X-Forwarded-For', ip).send(body as object);
+}
+
+/** POST /sessions con Origin permitido y una dirección de red elegida. */
+export function login(t: TestApp, body: unknown, ip = randomIp()) {
+  return t.http().post('/sessions').set('Origin', ORIGIN).set('X-Forwarded-For', ip).send(body as object);
+}
+
+/** DELETE /sessions/current con la cookie indicada. */
+export function logout(t: TestApp, cookie: string) {
+  return t.http().delete('/sessions/current').set('Origin', ORIGIN).set('Cookie', cookie);
+}
+
+/** GET /me con la cookie indicada. */
+export function getMe(t: TestApp, cookie: string) {
+  return t.http().get('/me').set('Cookie', cookie);
+}
+
+/** Crea una cuenta y devuelve su correo y contraseña, para las pruebas de acceso. */
+export async function createAccount(t: TestApp, overrides: Record<string, unknown> = {}) {
+  const legal = await currentLegalIds(t);
+  const body = accountPayload(legal, overrides);
+  const res = await register(t, body);
+  if (res.status !== 201) throw new Error(`No se pudo crear la cuenta de prueba: ${res.status}`);
+  return { email: body.email, password: body.password, userId: (res.body as { id: string }).id };
 }
 
 /** Extrae "__Host-sg_session=<valor>" de Set-Cookie para reenviarlo. */

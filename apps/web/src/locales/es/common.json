@@ -6,7 +6,8 @@
   "home": {
     "title": "Bienvenido a SpaceGlobal 360",
     "subtitle": "Alquila espacios, equipos, mobiliario, personal y servicios en sus horarios ociosos.",
-    "createAccount": "Crear una cuenta"
+    "createAccount": "Crear una cuenta",
+    "login": "Iniciar sesión"
   },
   "notFound": {
     "title": "Página no encontrada",

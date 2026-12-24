@@ -10,6 +10,7 @@ import { OriginGuard } from './infrastructure/http/origin.guard.js';
 import { ProblemFilter } from './infrastructure/http/problem.filter.js';
 import { LoggingModule } from './infrastructure/logging/logging.module.js';
 import { PersistenceModule } from './infrastructure/persistence/persistence.module.js';
+import { LoginModule } from './sessions/login.module.js';
 import { SessionsModule } from './sessions/sessions.module.js';
 
 @Module({})
@@ -25,6 +26,7 @@ export class AppModule implements NestModule {
         ActivityModule,
         SessionsModule,
         AccountsModule,
+        LoginModule,
         HealthModule,
       ],
       providers: [

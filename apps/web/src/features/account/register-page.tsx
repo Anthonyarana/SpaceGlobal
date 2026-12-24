@@ -20,12 +20,12 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
 import { type ApiError, useCreateAccount, useLegalDocuments } from './api';
 import { fieldMessage, zodCodeMap } from './form-errors';
 import { LegalText } from './legal-text';
 import { PasswordField } from './password-field';
 import { RequiredMark } from './required-mark';
+import { TextField } from './text-field';
 
 const formSchema = z.object({
   fullName: fullNameSchema,
@@ -44,46 +44,6 @@ type FormOutput = z.output<typeof formSchema>;
 type FieldName = FieldPath<FormInput>;
 
 const FORM_FIELDS: readonly FieldName[] = ['fullName', 'email', 'phone', 'password', 'isAdult', 'acceptTerms'];
-
-function TextField({
-  id,
-  label,
-  hint,
-  error,
-  ...props
-}: React.ComponentProps<'input'> & { id: string; label: string; hint?: string; error?: string | undefined }) {
-  const describedBy = [hint ? `${id}-hint` : null, error ? `${id}-error` : null].filter(Boolean).join(' ') || undefined;
-  return (
-    <div className="grid gap-1.5">
-      <div className="flex items-baseline">
-        <label htmlFor={id} className="text-sm font-medium">
-          {label}
-        </label>
-        {props.required ? <RequiredMark /> : null}
-      </div>
-      {hint ? (
-        <p id={`${id}-hint`} className="text-sm text-muted-foreground">
-          {hint}
-        </p>
-      ) : null}
-      <input
-        id={id}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy}
-        className={cn(
-          'h-11 rounded-md border bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2',
-          error && 'border-destructive',
-        )}
-        {...props}
-      />
-      {error ? (
-        <p id={`${id}-error`} className="text-sm font-medium text-destructive">
-          {error}
-        </p>
-      ) : null}
-    </div>
-  );
-}
 
 function Checkbox({
   id,

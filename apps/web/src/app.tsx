@@ -2,7 +2,9 @@ import { useTranslation } from 'react-i18next';
 import { Link, Outlet, createBrowserRouter } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { AccountPage } from '@/features/account/account-page';
+import { LoginPage } from '@/features/account/login-page';
 import { RegisterPage } from '@/features/account/register-page';
+import { RequireSession } from '@/features/account/require-session';
 
 function Layout() {
   const { t } = useTranslation();
@@ -31,9 +33,14 @@ export function HomePage() {
         {t('home.title')}
       </h1>
       <p className="mt-2 text-muted-foreground">{t('home.subtitle')}</p>
-      <Button asChild className="mt-6">
-        <Link to="/registro">{t('home.createAccount')}</Link>
-      </Button>
+      <div className="mt-6 flex flex-wrap gap-3">
+        <Button asChild>
+          <Link to="/registro">{t('home.createAccount')}</Link>
+        </Button>
+        <Button asChild variant="outline">
+          <Link to="/entrar">{t('home.login')}</Link>
+        </Button>
+      </div>
     </section>
   );
 }
@@ -58,7 +65,16 @@ export const routes = [
     children: [
       { index: true, element: <HomePage /> },
       { path: 'registro', element: <RegisterPage /> },
-      { path: 'cuenta', element: <AccountPage /> },
+      { path: 'entrar', element: <LoginPage /> },
+      // Rutas privadas (FR-014): sin sesión vigente llevan a /entrar y, al entrar, vuelven aquí.
+      {
+        element: (
+          <RequireSession>
+            <Outlet />
+          </RequireSession>
+        ),
+        children: [{ path: 'cuenta', element: <AccountPage /> }],
+      },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

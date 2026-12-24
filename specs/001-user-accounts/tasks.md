@@ -116,17 +116,17 @@ principio.
 
 ### Tests for User Story 2
 
-- [ ] T050 [P] [US2] Probar los 5 criterios, incluidos el vencimiento a los 7 días y varios dispositivos (SC-006), en `apps/svc-identity/test/sessions.int-spec.ts`
-- [ ] T051 [P] [US2] Probar que el correo inexistente y la contraseña equivocada dan la misma respuesta (FR-010) en `apps/svc-identity/test/sessions.enumeration.int-spec.ts`
-- [ ] T052 [P] [US2] Probar entrar, volver a la página pedida y salir en `tests/e2e/login.spec.ts`
+- [X] T050 [P] [US2] Probar los 5 criterios, incluidos el vencimiento a los 7 días y varios dispositivos (SC-006), en `apps/svc-identity/test/sessions.int-spec.ts`
+- [X] T051 [P] [US2] Probar que el correo inexistente y la contraseña equivocada dan la misma respuesta (FR-010) en `apps/svc-identity/test/sessions.enumeration.int-spec.ts`
+- [X] T052 [P] [US2] Probar entrar, volver a la página pedida y salir en `tests/e2e/login.spec.ts`
 
 ### Implementation for User Story 2
 
-- [ ] T053 [P] [US2] Definir el esquema de acceso en `packages/contracts/src/identity/session.ts`
-- [ ] T054 [US2] Implementar el acceso con respuesta uniforme y el cierre inmediato (FR-009, FR-010, FR-012, FR-013) en `apps/svc-identity/src/sessions/login.service.ts`
-- [ ] T055 [US2] Exponer `POST /sessions` y `DELETE /sessions/current` en `apps/svc-identity/src/sessions/sessions.controller.ts`
-- [ ] T056 [US2] Crear la pantalla `/entrar` y el cierre de sesión en `apps/web/src/features/account/login-page.tsx`
-- [ ] T057 [US2] Proteger las rutas privadas y volver a la página pedida, solo dentro del sitio, en `apps/web/src/features/account/require-session.tsx`
+- [X] T053 [P] [US2] Definir el esquema de acceso en `packages/contracts/src/identity/session.ts`
+- [X] T054 [US2] Implementar el acceso con respuesta uniforme y el cierre inmediato (FR-009, FR-010, FR-012, FR-013) en `apps/svc-identity/src/sessions/login.service.ts`
+- [X] T055 [US2] Exponer `POST /sessions` y `DELETE /sessions/current` en `apps/svc-identity/src/sessions/sessions.controller.ts`
+- [X] T056 [US2] Crear la pantalla `/entrar` y el cierre de sesión en `apps/web/src/features/account/login-page.tsx`
+- [X] T057 [US2] Proteger las rutas privadas y volver a la página pedida, solo dentro del sitio, en `apps/web/src/features/account/require-session.tsx`
 
 **Checkpoint**: **primera demostración**: registrarse, entrar y salir.
 

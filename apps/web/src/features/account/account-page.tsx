@@ -1,9 +1,9 @@
-// T049: pantalla /cuenta, solo de lectura (historia 1; FR-018). La corrección de datos llega con la historia 4
-// y la redirección a /entrar sin sesión, con la historia 2 (T057).
+// T049: pantalla /cuenta, solo de lectura (historia 1; FR-018). La corrección de datos llega con la historia 4.
+// Es una ruta privada: sin sesión, RequireSession lleva a /entrar (T057). Desde aquí se cierra la sesión (T056).
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
 import { useMe } from './api';
+import { LogoutButton } from './login-page';
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -34,19 +34,7 @@ export function AccountPage() {
   if (me.isPending) {
     body = <p role="status">{t('account.loading')}</p>;
   } else if (me.isError) {
-    body =
-      me.error.status === 401 ? (
-        <div className="grid gap-2">
-          <p>{t('account.needSession')}</p>
-          <p>
-            <Link to="/registro" className="font-medium underline underline-offset-4">
-              {t('account.createAccount')}
-            </Link>
-          </p>
-        </div>
-      ) : (
-        <p role="alert">{t('account.unavailable')}</p>
-      );
+    body = <p role="alert">{t('account.unavailable')}</p>;
   } else {
     const data = me.data;
     body = (
@@ -76,6 +64,7 @@ export function AccountPage() {
         {t('account.title')}
       </h1>
       {body}
+      {me.isSuccess ? <LogoutButton /> : null}
     </section>
   );
 }

@@ -192,10 +192,13 @@ test.describe('Crear una cuenta', () => {
     await expect(field).toHaveValue(PASSWORD);
   });
 
-  test('"Mi cuenta" sin sesión no muestra datos y ofrece crear una cuenta', async ({ page, expectAccessible }) => {
+  test('"Mi cuenta" sin sesión no muestra datos: lleva a entrar, que ofrece crear una cuenta', async ({
+    page,
+    expectAccessible,
+  }) => {
     await page.goto('/cuenta');
-    await expect(page.getByRole('heading', { level: 1, name: 'Mi cuenta' })).toBeVisible();
-    await expect(page.getByText('Necesitas una sesión para ver esta página.')).toBeVisible();
+    await expect(page).toHaveURL(/\/entrar\?volver=%2Fcuenta$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Mi cuenta' })).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Crear una cuenta' })).toHaveAttribute('href', '/registro');
     await expectAccessible();
   });

@@ -5,6 +5,7 @@ import {
   type CreateAccount,
   legalDocumentsSchema,
   type LegalDocument,
+  type Login,
   type Me,
   meSchema,
   type Problem,
@@ -60,6 +61,8 @@ export const identityApi = {
   createAccount: (body: CreateAccount) =>
     request('/accounts', (d) => meSchema.parse(d), { method: 'POST', body: JSON.stringify(body) }),
   me: () => request('/me', (d) => meSchema.parse(d)),
+  login: (body: Login) => request('/sessions', (d) => meSchema.parse(d), { method: 'POST', body: JSON.stringify(body) }),
+  logout: () => request('/sessions/current', () => undefined, { method: 'DELETE' }),
 };
 
 export const meQueryKey = ['identity', 'me'] as const;
@@ -86,5 +89,31 @@ export function useCreateAccount() {
   return useMutation<Me, ApiError, CreateAccount>({
     mutationFn: identityApi.createAccount,
     onSuccess: (me) => queryClient.setQueryData(meQueryKey, me),
+  });
+}
+
+export function useLogin() {
+  const queryClient = useQueryClient();
+  return useMutation<Me, ApiError, Login>({
+    mutationFn: identityApi.login,
+    onSuccess: (me) => queryClient.setQueryData(meQueryKey, me),
+  });
+}
+
+/**
+ * Cierra la sesión actual. Si el servidor ya no la reconocía (401), el resultado es el mismo: no hay sesión.
+ * En ambos casos se olvidan todos los datos de la persona guardados en la página.
+ */
+export function useLogout() {
+  const queryClient = useQueryClient();
+  return useMutation<void, ApiError, void>({
+    mutationFn: async () => {
+      try {
+        await identityApi.logout();
+      } catch (error) {
+        if (!(error instanceof ApiError && error.status === 401)) throw error;
+      }
+    },
+    onSuccess: () => queryClient.removeQueries({ queryKey: ['identity', 'me'] }),
   });
 }

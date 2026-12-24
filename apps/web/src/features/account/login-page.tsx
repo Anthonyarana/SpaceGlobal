@@ -1,0 +1,193 @@
+// T056: pantalla /entrar y cierre de sesión (historia 2; FR-009, FR-010, FR-012, FR-028, FR-029, FR-030).
+// - El mismo esquema Zod del servidor valida el formulario (research.md §2).
+// - Un acceso fallido muestra siempre el mismo mensaje (FR-010), sin decir qué dato falló. Se conserva el correo
+//   y se borra la contraseña; el foco va al aviso.
+// - Al entrar, se vuelve a la página pedida si es de este sitio (require-session.tsx) o a "Mi cuenta".
+// - Accesible con teclado y lector de pantalla: etiquetas, errores asociados y avisos con role="alert".
+import { zodResolver } from '@hookform/resolvers/zod';
+import { loginSchema, type Login } from '@spaceglobal/contracts';
+import { useQueryClient } from '@tanstack/react-query';
+import type { TFunction } from 'i18next';
+import { useEffect, useRef, useState } from 'react';
+import { type FieldPath, useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
+import { Button } from '@/components/ui/button';
+import { type ApiError, meQueryKey, useLogin, useLogout } from './api';
+import { fieldMessage, zodCodeMap } from './form-errors';
+import { PasswordField } from './password-field';
+import { LOGIN_PATH, type LoginLocationState, RETURN_PARAM, safeReturnPath } from './require-session';
+import { TextField } from './text-field';
+
+function failureMessage(t: TFunction<'account'>, error: ApiError): string {
+  switch (error.code) {
+    case 'INVALID_CREDENTIALS':
+      return t('login.failed');
+    case 'TOO_MANY_REQUESTS':
+      return t('login.tooManyAttempts', { minutes: Math.max(1, Math.ceil((error.retryAfterSeconds ?? 60) / 60)) });
+    case 'SERVICE_UNAVAILABLE':
+    case 'NETWORK_ERROR':
+      return t('login.unavailable');
+    default:
+      return error.status >= 500 ? t('login.unavailable') : t('login.unexpected');
+  }
+}
+
+export function LoginPage() {
+  const { t } = useTranslation('account');
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [params] = useSearchParams();
+  const login = useLogin();
+  const [serverError, setServerError] = useState<ApiError | null>(null);
+  const alertRef = useRef<HTMLDivElement>(null);
+  const notice = (location.state as LoginLocationState | null)?.notice;
+
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    formState: { errors, isSubmitting },
+  } = useForm<Login>({
+    resolver: zodResolver(loginSchema, { error: zodCodeMap }),
+    defaultValues: { email: '', password: '' },
+    shouldFocusError: true,
+  });
+
+  useEffect(() => {
+    document.title = `${t('login.title')} · SpaceGlobal 360`;
+  }, [t]);
+
+  useEffect(() => {
+    if (serverError) alertRef.current?.focus();
+  }, [serverError]);
+
+  const message = (field: FieldPath<Login>) => {
+    const error = errors[field];
+    return error ? fieldMessage(t, field, error.message) : undefined;
+  };
+
+  const clearPassword = () => setValue('password', '', { shouldDirty: false, shouldValidate: false });
+
+  const onValid = async (data: Login) => {
+    setServerError(null);
+    try {
+      await login.mutateAsync(data);
+      await navigate(safeReturnPath(params.get(RETURN_PARAM)), { replace: true });
+    } catch (error) {
+      clearPassword();
+      setServerError(error as ApiError);
+    }
+  };
+
+  return (
+    <section aria-labelledby="login-title" className="mx-auto grid max-w-md gap-6">
+      <div className="grid gap-2">
+        <h1 id="login-title" className="text-2xl font-bold">
+          {t('login.title')}
+        </h1>
+        <p id="login-intro" className="text-muted-foreground">
+          {t('login.intro')}
+        </p>
+      </div>
+
+      {notice ? (
+        <p role="status" className="rounded-md border p-3 text-sm">
+          {t(`login.notice.${notice}`)}
+        </p>
+      ) : null}
+
+      <form
+        noValidate
+        onSubmit={(event) => void handleSubmit(onValid, clearPassword)(event)}
+        className="grid gap-5"
+        aria-describedby="login-intro"
+      >
+        <div ref={alertRef} tabIndex={-1} className="outline-none">
+          {serverError ? (
+            <div role="alert" className="rounded-md border border-destructive p-3 text-sm">
+              {failureMessage(t, serverError)}
+            </div>
+          ) : null}
+        </div>
+
+        <TextField
+          id="email"
+          type="email"
+          label={t('login.email')}
+          autoComplete="username"
+          inputMode="email"
+          autoCapitalize="off"
+          spellCheck={false}
+          required
+          error={message('email')}
+          {...register('email')}
+        />
+        <PasswordField
+          id="password"
+          label={t('login.password')}
+          autoComplete="current-password"
+          required
+          error={message('password')}
+          {...register('password')}
+        />
+
+        <Button type="submit" size="lg" disabled={isSubmitting} aria-disabled={isSubmitting}>
+          {isSubmitting ? t('login.submitting') : t('login.submit')}
+        </Button>
+      </form>
+
+      <p className="text-sm">
+        {t('login.noAccount')}{' '}
+        <Link to="/registro" className="font-medium underline underline-offset-4">
+          {t('login.createAccount')}
+        </Link>
+      </p>
+    </section>
+  );
+}
+
+/**
+ * Cierra la sesión actual (FR-012) y lleva a /entrar con un aviso. Primero se sale de la página privada y después
+ * se olvidan los datos de la persona, para que la página que se deja no intente volver a pedirlos.
+ */
+export function LogoutButton() {
+  const { t } = useTranslation('account');
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const logout = useLogout();
+  const [failed, setFailed] = useState(false);
+
+  const onClick = async () => {
+    setFailed(false);
+    try {
+      await logout.mutateAsync();
+    } catch {
+      setFailed(true);
+      return;
+    }
+    const state: LoginLocationState = { notice: 'loggedOut' };
+    await navigate(LOGIN_PATH, { replace: true, state });
+    queryClient.removeQueries({ queryKey: meQueryKey });
+  };
+
+  return (
+    <div className="grid gap-2">
+      <Button
+        type="button"
+        variant="outline"
+        className="justify-self-start"
+        disabled={logout.isPending}
+        aria-disabled={logout.isPending}
+        onClick={() => void onClick()}
+      >
+        {logout.isPending ? t('login.loggingOut') : t('login.logout')}
+      </Button>
+      {failed ? (
+        <p role="alert" className="text-sm font-medium text-destructive">
+          {t('login.logoutFailed')}
+        </p>
+      ) : null}
+    </div>
+  );
+}

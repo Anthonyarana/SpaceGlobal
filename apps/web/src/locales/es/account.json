@@ -28,6 +28,27 @@
     "unavailable": "El servicio no está disponible en este momento. No se creó la cuenta. Inténtalo de nuevo en unos minutos.",
     "unexpected": "No se pudo crear la cuenta. Inténtalo de nuevo."
   },
+  "login": {
+    "title": "Iniciar sesión",
+    "intro": "Entra con el correo y la contraseña de tu cuenta. Los campos marcados con * son obligatorios.",
+    "email": "Correo electrónico",
+    "password": "Contraseña",
+    "submit": "Entrar",
+    "submitting": "Entrando…",
+    "failed": "Correo o contraseña incorrectos. Tras 5 intentos fallidos, el acceso se bloquea 15 minutos.",
+    "tooManyAttempts": "Hubo demasiados intentos desde tu conexión. Vuelve a intentarlo en {{minutes}} minuto(s).",
+    "unavailable": "El servicio no está disponible en este momento. No se inició la sesión. Inténtalo de nuevo en unos minutos.",
+    "unexpected": "No se pudo iniciar la sesión. Inténtalo de nuevo.",
+    "noAccount": "¿Todavía no tienes una cuenta?",
+    "createAccount": "Crear una cuenta",
+    "notice": {
+      "needSession": "Inicia sesión para ver esa página.",
+      "loggedOut": "Cerraste la sesión."
+    },
+    "logout": "Cerrar sesión",
+    "loggingOut": "Cerrando la sesión…",
+    "logoutFailed": "No se pudo cerrar la sesión. Inténtalo de nuevo."
+  },
   "password": {
     "show": "Mostrar contraseña",
     "showShort": "Mostrar"
@@ -48,6 +69,8 @@
       "PASSWORD_TOO_LONG": "La contraseña no puede tener más de 128 caracteres.",
       "PASSWORD_TOO_COMMON": "Esta contraseña es muy común. Elige otra más difícil de adivinar.",
       "PASSWORD_CONTAINS_PLATFORM_NAME": "La contraseña no puede contener el nombre de la plataforma.",
+      "too_small": "Escribe tu contraseña.",
+      "too_big": "La contraseña no puede tener más de 128 caracteres.",
       "default": "Revisa la contraseña."
     },
     "isAdult": {
@@ -61,8 +84,6 @@
   "account": {
     "title": "Mi cuenta",
     "loading": "Cargando tus datos…",
-    "needSession": "Necesitas una sesión para ver esta página.",
-    "createAccount": "Crear una cuenta",
     "unavailable": "No se pudieron cargar tus datos. Inténtalo de nuevo en unos minutos.",
     "fullName": "Nombre",
     "email": "Correo",
