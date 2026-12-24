@@ -35,5 +35,10 @@
 - Las 3 marcas [NEEDS CLARIFICATION] se resolvieron con las respuestas del 2026-12-24 (sección Clarifications).
 - Cada requisito tiene escenarios que lo comprueban (tabla "Qué escenarios comprueban cada requisito").
 - La regla del RUC cita el comunicado del SRI del 20 de octubre de 2021 [1]; los ejemplos son ficticios.
+- Revisión del 2026-12-24, tercera iteración (correcciones antes del plan): se agregaron FR-037 a FR-045 y
+  SC-012 a SC-016 (nuevo aviso de privacidad, vista previa de invitaciones, cambio de papel y salida, límites
+  de registro y de corrección del RUC, datos visibles del equipo y vuelta a "pendiente" al corregir el RUC).
+  Todos los puntos siguen cumpliéndose: 0 marcas, 45 requisitos sin huecos, escenarios numerados sin saltos y
+  cada requisito con escenarios o criterios en la tabla de trazabilidad.
 - Para el plan: la lista de códigos de provincia válidos y cómo se reconoce el RUC de una persona natural
   extranjera sin cédula.

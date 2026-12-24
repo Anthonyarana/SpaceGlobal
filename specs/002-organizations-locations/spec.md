@@ -36,6 +36,23 @@ RN-011 · RN-013 · RN-014 · RN-021 · RN-022 · RNF-001, 002, 004, 008, 009, 0
 - Se aceptan los supuestos sobre los cantones como ciudades, la geolocalización fuera de R2 y el RUC de
   persona natural.
 
+### Session 2026-12-24 (revisión antes del plan)
+
+- Privacidad: se publica una nueva versión del aviso de privacidad que incluye país, provincia, ciudad,
+  pertenencia a empresas y RUC, y corrige la frase "No pedimos cédula", porque el RUC de una persona natural la
+  contiene. Las cuentas existentes la ven al completar su país y queda constancia. Las versiones anteriores no
+  se editan.
+- Invitación: quien abre un enlace vigente ve, antes de aceptar, solo la razón social, el papel ofrecido y el
+  nombre de quien invita. Es la única excepción a FR-034. Un enlace no vigente no muestra ningún dato.
+- Equipo: una administradora puede cambiar el papel de otra persona, y cualquier persona puede salir de la
+  empresa por su cuenta. Siempre queda al menos una administradora.
+- Límites: como máximo 5 intentos de registrar una empresa por cuenta al día, cuenten o no como exitosos; los
+  errores de formato del formulario no cuentan. La corrección del RUC tiene un límite igual, para que no sirva
+  para averiguar qué RUC están registrados.
+- Datos visibles: la administradora ve nombre, correo y papel de su equipo; el miembro, solo nombre y papel.
+  Nadie ve el teléfono.
+- Si una administradora corrige el RUC, la empresa vuelve a "pendiente" y queda en el historial.
+
 ## User Scenarios & Testing *(mandatory)*
 
 Todos los RUC de los ejemplos son ficticios.
@@ -79,6 +96,14 @@ entrar con una cuenta antigua sin país y comprobar que se le pide antes de cont
 11. **Given** un segundo país de prueba cargado con su segunda lista llamada "Departamento", sus divisiones,
     ciudades, zonas horarias y su identificación fiscal, **When** se elige ese país, **Then** las mismas
     pantallas muestran "Departamento" y sus opciones, sin cambios en las pantallas.
+12. **Given** un visitante en el formulario de registro, **When** revisa el aviso de privacidad antes de crear
+    la cuenta, **Then** ve la nueva versión, que explica para qué se usan el país, la provincia, la ciudad, la
+    pertenencia a empresas y el RUC, y ya no dice que no se pide la cédula; y queda constancia de esa versión.
+13. **Given** una cuenta creada antes de este módulo, **When** completa su país al entrar, **Then** se le
+    muestra la nueva versión del aviso de privacidad y queda constancia de qué versión vio y cuándo, sin
+    cambiar las constancias anteriores.
+14. **Given** la versión anterior del aviso de privacidad, **When** se consulta después de publicar la nueva,
+    **Then** su texto sigue siendo exactamente el que se mostró.
 
 ---
 
@@ -122,6 +147,17 @@ estructura válida y comprobar que la persona aparece como administradora de esa
     se le niega, aunque envíe la petición sin pasar por la pantalla.
 12. **Given** una empresa registrada, **When** se consultan sus datos, **Then** no tiene ningún tipo que la
     limite a ofrecer o a alquilar.
+13. **Given** una cuenta que hizo 5 intentos de registrar una empresa en las últimas 24 horas, entre los que
+    se crearon y los rechazados por RUC ya registrado, **When** intenta un sexto, **Then** se rechaza sin
+    comprobar el RUC y se le informa cuánto falta para volver a intentar.
+14. **Given** una cuenta con 4 intentos de registro en las últimas 24 horas, **When** envía el formulario con
+    un campo vacío o un RUC de estructura inválida, **Then** el error se muestra y ese envío no cuenta como
+    intento.
+15. **Given** una administradora que hizo 5 intentos de corregir el RUC en las últimas 24 horas, cualquiera que
+    fuera su resultado, **When** intenta un sexto, **Then** se rechaza sin comprobar el RUC y se le informa
+    cuánto falta para volver a intentar.
+16. **Given** una empresa, **When** una administradora corrige su RUC por otro válido y no registrado, **Then**
+    la empresa vuelve a "pendiente de verificación" y el cambio queda en el historial de verificación.
 
 ---
 
@@ -170,27 +206,41 @@ persona ve la empresa, retirarle el acceso y comprobar que ya no la ve.
 
 1. **Given** una administradora, **When** crea una invitación y elige el papel (administradora o miembro),
    **Then** obtiene un enlace para copiar y compartir por su cuenta, que vence a los 7 días.
-2. **Given** un enlace de invitación vigente, **When** una persona con sesión lo abre y acepta, **Then** pasa a
+2. **Given** un enlace de invitación vigente, **When** una persona lo abre, **Then** antes de aceptar ve solo la
+   razón social de la empresa, el papel ofrecido y el nombre de quien invita; no ve el RUC, la dirección, los
+   establecimientos ni el equipo.
+3. **Given** un enlace de invitación vigente, **When** una persona con sesión lo acepta, **Then** pasa a
    pertenecer a la empresa con el papel elegido, y el enlace deja de servir.
-3. **Given** un enlace de invitación vigente, **When** lo abre alguien sin cuenta, **Then** puede crear su cuenta
+4. **Given** un enlace de invitación vigente, **When** lo abre alguien sin cuenta, **Then** puede crear su cuenta
    y, al terminar, vuelve a la invitación para aceptarla.
-4. **Given** un enlace de invitación, **When** la persona lo rechaza, **Then** no pertenece a la empresa y el
+5. **Given** un enlace de invitación, **When** la persona lo rechaza, **Then** no pertenece a la empresa y el
    enlace deja de servir.
-5. **Given** un enlace ya aceptado, vencido o cancelado, **When** alguien lo abre, **Then** se le informa que la
-   invitación ya no es válida y no obtiene acceso.
-6. **Given** una invitación pendiente, **When** una administradora la cancela, **Then** el enlace deja de servir
+6. **Given** un enlace ya aceptado, rechazado, vencido o cancelado, **When** alguien lo abre, **Then** se le
+   informa que la invitación ya no es válida, no ve ningún dato de la empresa ni de quien invitó y no obtiene
+   acceso.
+7. **Given** una invitación pendiente, **When** una administradora la cancela, **Then** el enlace deja de servir
    de inmediato.
-7. **Given** una empresa, **When** una administradora revisa su equipo, **Then** ve cada invitación con su papel,
-   quién la creó, su estado y, si se aceptó, qué cuenta la aceptó y cuándo.
-8. **Given** un miembro de la empresa, **When** una administradora le retira el acceso, **Then** desde su
-   siguiente acción ya no puede ver ni cambiar nada de esa empresa, y su cuenta personal sigue funcionando.
-9. **Given** una persona que pertenece a dos empresas, **When** entra, **Then** puede elegir en cuál trabajar y
-   solo ve los datos de la empresa elegida.
-10. **Given** una empresa con una sola administradora, **When** se intenta retirar su acceso o cambiar su
-    papel, **Then** el sistema no lo permite hasta que haya otra administradora.
-11. **Given** una empresa con varias administradoras, **When** una retira el acceso a otra, **Then** se permite.
-12. **Given** un miembro que no administra, **When** intenta invitar, cancelar invitaciones o retirar accesos,
-    **Then** se le niega, aunque envíe la petición sin pasar por la pantalla.
+8. **Given** una empresa, **When** una administradora revisa su equipo, **Then** ve el nombre, el correo y el
+   papel de cada persona, y cada invitación con su papel, quién la creó, su estado y, si se aceptó, qué cuenta
+   la aceptó y cuándo.
+9. **Given** una empresa, **When** un miembro que no administra revisa el equipo, **Then** ve solo el nombre y
+   el papel de cada persona; no ve correos ni invitaciones.
+10. **Given** cualquier persona de la empresa, **When** revisa el equipo, **Then** no ve el teléfono de nadie.
+11. **Given** un miembro de la empresa, **When** una administradora le retira el acceso, **Then** desde su
+    siguiente acción ya no puede ver ni cambiar nada de esa empresa, y su cuenta personal sigue funcionando.
+12. **Given** una administradora, **When** cambia el papel de otra persona de miembro a administradora o al
+    revés, **Then** el cambio tiene efecto desde la siguiente acción de esa persona y queda constancia.
+13. **Given** cualquier persona de la empresa, **When** decide salir por su cuenta y lo confirma, **Then** deja de
+    pertenecer a la empresa desde ese momento, y su cuenta personal sigue funcionando.
+14. **Given** una empresa con una sola administradora, **When** se intenta retirar su acceso, cambiar su papel a
+    miembro o ella intenta salir, **Then** el sistema no lo permite y explica que antes debe haber otra
+    administradora.
+15. **Given** una empresa con varias administradoras, **When** una retira el acceso a otra, le cambia el papel o
+    sale de la empresa, **Then** se permite.
+16. **Given** una persona que pertenece a dos empresas, **When** entra, **Then** puede elegir en cuál trabajar y
+    solo ve los datos de la empresa elegida.
+17. **Given** un miembro que no administra, **When** intenta invitar, cancelar invitaciones, cambiar papeles o
+    retirar accesos, **Then** se le niega, aunque envíe la petición sin pasar por la pantalla.
 
 ---
 
@@ -218,6 +268,9 @@ historial guarda ese primer estado con su fecha y motivo.
    verificación y una explicación: mientras esté pendiente podrá alquilar espacios, pero no publicarlos.
 5. **Given** un miembro que no administra, **When** abre la página de la empresa, **Then** no ve el historial
    de verificación.
+6. **Given** una empresa con cualquier estado de verificación, **When** una administradora corrige su RUC,
+   **Then** la empresa vuelve a "pendiente de verificación" y el historial agrega una entrada con la fecha, la
+   administradora como responsable y el motivo ("RUC corregido"), sin cambiar las anteriores.
 
 ### Edge Cases
 
@@ -240,7 +293,14 @@ historial guarda ese primer estado con su fecha y motivo.
   desde el mismo origen.
 - Dos administradoras corrigen los datos de la empresa a la vez: la segunda recibe un aviso de que los datos
   cambiaron y no los sobrescribe sin saberlo.
-- Las dos únicas administradoras intentan retirarse el acceso una a la otra a la vez: queda al menos una.
+- Las dos únicas administradoras intentan a la vez retirarse el acceso, cambiarse el papel o salir de la
+  empresa: queda al menos una.
+- Una administradora intenta cambiar su propio papel: no puede; otra administradora debe hacerlo, o ella puede
+  salir de la empresa si queda otra administradora.
+- Alguien prueba muchos RUC registrando empresas o corrigiendo el RUC para averiguar cuáles existen: tras 5
+  intentos en 24 horas, la cuenta no puede seguir probando.
+- Una persona que salió de la empresa, o a la que se le retiró el acceso, recibe una invitación nueva: puede
+  aceptarla y vuelve a pertenecer, con el papel de la nueva invitación.
 - El RUC de una persona natural contiene su cédula: se protege como dato personal.
 
 ## Requirements *(mandatory)*
@@ -294,6 +354,13 @@ historial guarda ese primer estado con su fecha y motivo.
   al registrarla.
 - **FR-016**: Una misma empresa MUST poder ofrecer y alquilar espacios; el sistema no la clasifica como una u
   otra cosa.
+- **FR-041**: El sistema MUST permitir como máximo 5 intentos de registrar una empresa por cuenta en 24 horas,
+  cualquiera que sea su resultado (creada o rechazada por RUC ya registrado). Los envíos rechazados por errores
+  de formato del formulario (campos vacíos o RUC de estructura inválida) no cuentan. Al superarlo, informa
+  cuánto falta para volver a intentar, sin comprobar el RUC. Agregado el 2026-12-24.
+- **FR-042**: El sistema MUST permitir como máximo 5 intentos de corregir el RUC por cuenta en 24 horas, con
+  las mismas reglas de FR-041, para que la corrección no sirva para averiguar qué RUC están registrados.
+  Agregado el 2026-12-24.
 
 **Equipo**
 
@@ -306,8 +373,18 @@ historial guarda ese primer estado con su fecha y motivo.
 - **FR-020**: Una administradora MUST poder ver el estado de cada invitación y qué cuenta la aceptó, cancelar
   las pendientes y retirar el acceso a cualquier persona de la empresa. El retiro tiene efecto inmediato y no
   afecta a la cuenta personal de esa persona.
-- **FR-021**: Una empresa MUST tener siempre al menos una administradora, incluso ante retiros simultáneos.
-  Puede tener varias.
+- **FR-021**: Una empresa MUST tener siempre al menos una administradora, también al retirar accesos, cambiar
+  papeles o salir de la empresa, incluso cuando ocurren a la vez. Puede tener varias.
+- **FR-037**: Una administradora MUST poder cambiar el papel de otra persona de la empresa, de miembro a
+  administradora o al revés. No puede cambiar el suyo. El cambio tiene efecto desde la siguiente acción de esa
+  persona. Agregado el 2026-12-24.
+- **FR-038**: Cualquier persona de la empresa MUST poder salir de ella por su cuenta, después de confirmarlo. Su
+  cuenta personal sigue funcionando. Agregado el 2026-12-24.
+- **FR-039**: En la lista del equipo, una administradora MUST ver el nombre, el correo y el papel de cada
+  persona; un miembro, solo el nombre y el papel. Nadie ve el teléfono de otra persona. Agregado el 2026-12-24.
+- **FR-040**: Quien abre un enlace de invitación vigente MUST ver, antes de aceptar, solo la razón social de la
+  empresa, el papel ofrecido y el nombre de quien invita. Un enlace aceptado, rechazado, vencido, cancelado o
+  inexistente MUST NOT mostrar ningún dato de la empresa ni de quien invitó. Agregado el 2026-12-24.
 - **FR-022**: Una persona MUST poder pertenecer a varias empresas y elegir con cuál trabaja. Solo ve los datos
   de las empresas a las que pertenece (RNF-020).
 - **FR-023**: Los papeles MUST permitir lo siguiente, y el sistema MUST verificarlo en el servidor aunque la
@@ -318,7 +395,11 @@ historial guarda ese primer estado con su fecha y motivo.
   | Ver los datos de la empresa | Sí | Sí |
   | Corregir los datos de la empresa | Sí | No |
   | Ver y corregir establecimientos, registrarlos y desactivarlos | Sí | Sí |
+  | Ver el equipo | Nombre, correo y papel | Nombre y papel |
+  | Ver el teléfono de otra persona | No | No |
   | Invitar, cancelar invitaciones y retirar accesos | Sí | No |
+  | Cambiar el papel de otra persona | Sí | No |
+  | Salir de la empresa | Sí, si queda otra administradora | Sí |
   | Ver el estado y el historial de verificación | Sí | Solo el estado |
 
 - **FR-024**: El sistema MUST limitar los intentos de abrir enlaces de invitación desde un mismo origen, para
@@ -342,16 +423,28 @@ historial guarda ese primer estado con su fecha y motivo.
   sobrescribir los anteriores.
 - **FR-031**: Las administradoras MUST poder ver el estado y el historial de verificación de su empresa, con la
   explicación de lo que permite cada estado.
+- **FR-043**: Cuando una administradora corrige el RUC, la empresa MUST volver a "pendiente", cualquiera que
+  sea su estado, y el historial MUST agregar ese cambio con fecha, responsable y motivo. En R2 la empresa ya está
+  pendiente, pero la regla rige desde ahora para R3. Agregado el 2026-12-24.
 
 **Privacidad y registro**
 
 - **FR-032**: El sistema MUST registrar el registro y la corrección de empresas y establecimientos, la creación,
-  cancelación, aceptación y rechazo de invitaciones, los retiros de acceso y los cambios de verificación, con
+  cancelación, aceptación y rechazo de invitaciones, los retiros de acceso, los cambios de papel, las salidas
+  de la empresa, los cambios de verificación y los intentos rechazados por los límites de FR-041 y FR-042, con
   responsable, fecha y motivo, sin datos personales legibles (RN-014).
 - **FR-033**: El RUC de una persona natural MUST protegerse como dato personal, igual que el nombre y el correo
   (RN-021).
 - **FR-034**: La razón social, el RUC, la dirección y los establecimientos de una empresa MUST NOT ser visibles
-  para personas que no pertenecen a ella. Lo que se mostrará al público llega con la publicación (R3).
+  para personas que no pertenecen a ella. La única excepción es la vista previa de una invitación vigente
+  (FR-040). Lo que se mostrará al público llega con la publicación (R3).
+- **FR-044**: El sistema MUST publicar una nueva versión del aviso de privacidad, que explique para qué se usan
+  el país, la provincia y la ciudad de la persona, su pertenencia a empresas (con lo que ven las demás personas
+  del equipo y quien recibe una invitación) y el RUC, y que corrija la frase "No pedimos cédula", porque el RUC
+  de una persona natural la contiene. Las versiones anteriores MUST NOT editarse. Agregado el 2026-12-24.
+- **FR-045**: Las cuentas nuevas MUST ver la nueva versión antes de crear la cuenta, y las existentes al
+  completar su país (FR-007). En ambos casos MUST quedar constancia de la versión y la fecha, sin cambiar las
+  constancias anteriores. Agregado el 2026-12-24.
 
 **Presentación**
 
@@ -367,11 +460,17 @@ historial guarda ese primer estado con su fecha y motivo.
 | FR-001 a FR-005 | Historia 1: 2 a 7 y 11 |
 | FR-006 a FR-008 | Historia 1: 1, 8, 9 y 10 |
 | FR-009 a FR-016 | Historia 2: 1 a 12 |
-| FR-017 a FR-024 | Historia 4: 1 a 12; casos límite de invitaciones |
+| FR-017 a FR-024 | Historia 4: 1 a 17; casos límite de invitaciones y administradoras |
 | FR-025 a FR-027 | Historia 3: 1 a 7 |
 | FR-028 a FR-031 | Historia 5: 1 a 5 |
-| FR-032 a FR-034 | Historia 3: 5 y 7; historia 4: 8; SC-006 y SC-011 |
+| FR-032 a FR-034 | Historia 3: 5 y 7; historia 4: 2, 6, 11 a 13; SC-006 y SC-011 |
 | FR-035 y FR-036 | SC-010 |
+| FR-037 y FR-038 | Historia 4: 12 a 15; SC-006 y SC-015 |
+| FR-039 | Historia 4: 8 a 10; SC-014 |
+| FR-040 | Historia 4: 2 y 6; SC-013 |
+| FR-041 y FR-042 | Historia 2: 13 a 15; SC-012 |
+| FR-043 | Historia 2: 16; historia 5: 6 |
+| FR-044 y FR-045 | Historia 1: 12 a 14; SC-016 |
 
 ### Datos personales y finalidad
 
@@ -381,9 +480,12 @@ historial guarda ese primer estado con su fecha y motivo.
 | Provincia y ciudad de la persona | No | Proponer espacios cercanos cuando exista la búsqueda (R4) |
 | Pertenencia a empresas y papel | Automático | Decidir qué empresa puede ver y cambiar cada persona |
 | RUC de persona natural | Sí, si registra una empresa como persona natural | Identificar fiscalmente a quien ofrece o alquila |
+| Nombre y correo ante el equipo | Automático | Que las administradoras sepan quién es cada persona; los miembros ven solo el nombre |
+| Nombre de quien invita | Automático | Que quien recibe una invitación sepa quién se la envió antes de aceptarla |
 
 No se pide la dirección de la persona. La dirección que se pide es la de la empresa y la de cada
-establecimiento.
+establecimiento. El teléfono no se muestra a nadie del equipo. Todo esto se explica en la nueva versión del
+aviso de privacidad (FR-044).
 
 ### Key Entities *(include if feature involves data)*
 
@@ -400,6 +502,9 @@ establecimiento.
 - **Establecimiento**: sede de una empresa con nombre, país, división, ciudad, dirección, zona horaria y si
   está activo.
 - **Verificación**: cada cambio de estado de una empresa, con fecha, responsable y motivo.
+- **Intento limitado**: cada intento de registrar una empresa o de corregir su RUC que cuenta para los límites,
+  con la cuenta y la fecha.
+- **Texto legal** (de R1): se agrega una nueva versión del aviso de privacidad; las anteriores no cambian.
 
 ## Success Criteria *(mandatory)*
 
@@ -413,8 +518,8 @@ establecimiento.
   inválido, y acepta el 100 % de los de sociedad o entidad pública con estructura válida aunque no cumplan el
   módulo 11.
 - **SC-005**: Al escribir en una lista, el 95 % de las búsquedas muestra resultados en menos de 1 segundo.
-- **SC-006**: En el 100 % de las pruebas, una persona sin acceso a una empresa, o a la que se le retiró, no ve
-  ni cambia ninguno de sus datos.
+- **SC-006**: En el 100 % de las pruebas, una persona sin acceso a una empresa, a la que se le retiró o que
+  salió de ella, no ve ni cambia ninguno de sus datos.
 - **SC-007**: El 100 % de las cuentas creadas en R1 sigue entrando y completa su país en su siguiente acceso.
 - **SC-008**: Agregar un segundo país de prueba no requiere cambiar las pantallas.
 - **SC-009**: Al menos 9 de cada 10 personas de prueba registran su empresa, invitan a un compañero y
@@ -422,6 +527,15 @@ establecimiento.
 - **SC-010**: Las pantallas no presentan incumplimientos conocidos de accesibilidad de nivel AA.
 - **SC-011**: En el 100 % de las pruebas, un enlace de invitación aceptado, rechazado, cancelado o vencido no da
   acceso a nadie, y de 20 aceptaciones simultáneas del mismo enlace solo una tiene efecto.
+- **SC-012**: En el 100 % de las pruebas, el sexto intento de registrar una empresa o de corregir el RUC en 24
+  horas se rechaza sin revelar si el RUC está registrado, y los errores de formato no consumen intentos.
+- **SC-013**: En el 100 % de las pruebas, la vista previa de una invitación vigente muestra exactamente razón
+  social, papel ofrecido y nombre de quien invita, y la de un enlace no vigente no muestra ningún dato.
+- **SC-014**: En el 100 % de las pruebas, ningún miembro ve correos del equipo y nadie ve teléfonos.
+- **SC-015**: De 20 pruebas en las que las únicas administradoras intentan a la vez retirarse, salir o cambiarse
+  el papel, en el 100 % queda al menos una administradora.
+- **SC-016**: El 100 % de las cuentas nuevas y de las cuentas de R1 que completan su país tiene constancia de la
+  nueva versión del aviso de privacidad, y el texto de la versión anterior no cambia.
 
 ## Assumptions
 
@@ -441,6 +555,10 @@ establecimiento.
 - **Corrección de los datos fiscales**: las administradoras pueden corregir todos los datos, también la
   identificación fiscal, con las mismas reglas de unicidad y validación.
 - **Cuentas existentes**: se les pide el país al entrar; no se les asigna Ecuador automáticamente.
+- **"Al día"**: los límites de FR-041 y FR-042 cuentan los intentos de las últimas 24 horas, no por día de
+  calendario, para no depender de la zona horaria.
+- **Nueva versión del aviso**: es un borrador, como la versión anterior, hasta la revisión legal profesional. Se
+  muestra y se deja constancia de que se informó; no se pide aceptarla, igual que en R1.
 - **Empresa pendiente**: podrá alquilar en R4, pero no publicar en R3 hasta estar verificada.
 - **Fuera de alcance**: publicar espacios y quién publica (R3), revisión de documentos y quién verifica (R3),
   geolocalización (R3), reservar a nombre de la empresa (R4, CU-O-013), evaluar, aprobar y suspender proveedores
