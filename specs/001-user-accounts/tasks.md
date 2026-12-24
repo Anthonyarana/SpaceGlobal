@@ -183,11 +183,11 @@ principio.
 
 **Purpose**: comprobar el conjunto y desplegarlo.
 
-- [ ] T073 [P] Revisar los controles de nivel 1 de OWASP ASVS y anotar el resultado en `docs/security/asvs-identity.md`
-- [ ] T074 [P] Registrar las decisiones de tecnología, login propio y cifrado en `docs/adr/`
-- [ ] T075 [P] Actualizar el modelo entidad-relación con las 9 tablas en `docs/database/identidad.md`
-- [ ] T076 [P] Programar la limpieza diaria de `limite_origen` en `apps/svc-identity/src/infrastructure/persistence/cleanup.service.ts`
-- [ ] T077 Medir memoria y tiempo de acceso (SC-002) y anotar el resultado en `docs/adr/`
+- [X] T073 [P] Revisar los controles de nivel 1 de OWASP ASVS y anotar el resultado en `docs/security/asvs-identity.md`
+- [X] T074 [P] Registrar las decisiones de tecnología, login propio y cifrado en `docs/adr/`
+- [X] T075 [P] Actualizar el modelo entidad-relación con las 9 tablas en `docs/database/identidad.md`
+- [X] T076 [P] Programar la limpieza diaria de `limite_origen` en `apps/svc-identity/src/infrastructure/persistence/cleanup.service.ts`
+- [X] T077 Medir memoria y tiempo de acceso (SC-002) y anotar el resultado en `docs/adr/`
 - [ ] T078 Preparar el despliegue de la VM 1, con TLS hacia PostgreSQL en la VM 3, en `compose.vm.yaml`
 - [ ] T079 Escribir la guía de despliegue, respaldo de datos y respaldo de claves en `docs/deployment/identity.md`
 - [ ] T080 Completar todas las comprobaciones de `specs/001-user-accounts/quickstart.md`, incluida la prueba con personas (SC-001, SC-007)
