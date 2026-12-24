@@ -27,6 +27,9 @@ function failureMessage(t: TFunction<'account'>, error: ApiError): string {
       return t('security.locked', { count: Math.max(1, Math.ceil((error.retryAfterSeconds ?? 900) / 60)) });
     case 'EMAIL_ALREADY_REGISTERED':
       return t('security.emailTaken');
+    case 'EMAIL_CHANGE_LIMIT_REACHED':
+      // FR-031: 5 intentos por hora y por cuenta.
+      return t('security.emailChangeLimit', { count: Math.max(1, Math.ceil((error.retryAfterSeconds ?? 3600) / 60)) });
     case 'SERVICE_UNAVAILABLE':
     case 'NETWORK_ERROR':
       return t('security.unavailable');

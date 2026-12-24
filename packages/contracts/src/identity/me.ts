@@ -20,6 +20,8 @@ export const MeProblemCode = {
   CURRENT_PASSWORD_INCORRECT: 'CURRENT_PASSWORD_INCORRECT',
   /** La cuenta está bloqueada por intentos fallidos; Retry-After indica cuánto falta. */
   ACCOUNT_LOCKED: 'ACCOUNT_LOCKED',
+  /** FR-031: se agotaron los 5 intentos de cambio de correo de la hora; Retry-After indica cuánto falta. */
+  EMAIL_CHANGE_LIMIT_REACHED: 'EMAIL_CHANGE_LIMIT_REACHED',
 } as const;
 
 const EDITABLE_FIELDS = ['fullName', 'phone', 'locale', 'timeZone'] as const;

@@ -173,6 +173,46 @@ describe('/cuenta: corregir los datos (T071, escenario 2)', () => {
     expect(patches.map((p) => p.body?.['version'])).toEqual([3, 4]);
   });
 
+  it('tras un aviso de cambios, no revierte lo que guardó otra ventana: envía solo lo tocado y actualiza lo demás', async () => {
+    renderAt('/cuenta');
+    fireEvent.click(await screen.findByRole('button', { name: 'Corregir mis datos' }));
+    // Otra ventana cambia el teléfono y la zona horaria; esta solo toca el nombre.
+    server.me = { ...server.me, phone: '+593987654321', timeZone: 'America/Bogota', version: 4 };
+
+    const form = within(screen.getByRole('form', { name: 'Corregir mis datos' }));
+    change(form, 'Nombre completo', 'Ana María Pérez');
+    fireEvent.click(form.getByRole('button', { name: 'Guardar cambios' }));
+    await screen.findByRole('alert');
+
+    // Los campos que la persona no tocó muestran ahora los datos actuales; lo que escribió se conserva.
+    await waitFor(() => expect(form.getByLabelText<HTMLInputElement>('Teléfono (opcional)').value).toBe('+593987654321'));
+    expect(form.getByLabelText<HTMLInputElement>('Zona horaria').value).toBe('America/Bogota');
+    expect(form.getByLabelText<HTMLInputElement>('Nombre completo').value).toBe('Ana María Pérez');
+
+    fireEvent.click(form.getByRole('button', { name: 'Guardar cambios' }));
+    expect((await screen.findByRole('status')).textContent).toBe('Se guardaron tus datos.');
+    const patches = calls.filter((c) => c.method === 'PATCH').map((c) => c.body);
+    expect(patches).toEqual([
+      { fullName: 'Ana María Pérez', version: 3 },
+      { fullName: 'Ana María Pérez', version: 4 },
+    ]);
+    // Lo de la otra ventana sigue guardado.
+    expect(server.me).toMatchObject({ fullName: 'Ana María Pérez', phone: '+593987654321', timeZone: 'America/Bogota' });
+  });
+
+  it('un campo que la persona dejó como estaba al abrir no se envía, aunque los datos actuales sean otros', async () => {
+    renderAt('/cuenta');
+    fireEvent.click(await screen.findByRole('button', { name: 'Corregir mis datos' }));
+    const form = within(screen.getByRole('form', { name: 'Corregir mis datos' }));
+    // Escribe y luego deja el teléfono como estaba: no cuenta como cambio.
+    change(form, 'Teléfono (opcional)', '+593900000000');
+    change(form, 'Teléfono (opcional)', '+593991234567');
+    change(form, 'Idioma', 'en-US');
+    fireEvent.click(form.getByRole('button', { name: 'Guardar cambios' }));
+    await screen.findByRole('status');
+    expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ locale: 'en-US', version: 3 });
+  });
+
   it('enlaza la pantalla de seguridad', async () => {
     renderAt('/cuenta');
     const link = await screen.findByRole('link', { name: 'Cambiar el correo o la contraseña' });
@@ -206,6 +246,12 @@ describe('/cuenta/seguridad (T072, escenarios 3 y 4)', () => {
     ['CURRENT_PASSWORD_INCORRECT', 401, {}, 'La contraseña actual no es correcta. Tras 5 intentos fallidos, el acceso se bloquea 15 minutos.'],
     ['EMAIL_ALREADY_REGISTERED', 409, {}, 'Ese correo ya pertenece a otra cuenta.'],
     ['ACCOUNT_LOCKED', 429, { 'Retry-After': '600' }, 'Por seguridad, la cuenta está bloqueada. Vuelve a intentarlo en 10 minutos.'],
+    [
+      'EMAIL_CHANGE_LIMIT_REACHED',
+      429,
+      { 'Retry-After': '2400' },
+      'Ya hiciste 5 intentos de cambiar el correo en esta hora. Vuelve a intentarlo en 40 minutos.',
+    ],
   ])('cambio de correo con %s muestra su motivo', async (code, status, headers, text) => {
     server.put = () => problem(status, code, headers);
     renderAt('/cuenta/seguridad');

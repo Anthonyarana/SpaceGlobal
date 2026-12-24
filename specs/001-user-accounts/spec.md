@@ -179,6 +179,10 @@ datos nuevos.
 - **FR-020**: Cambiar el correo o la contraseña MUST exigir la contraseña actual.
 - **FR-021**: Al cambiar la contraseña, MUST cerrarse las sesiones de los demás dispositivos.
 - **FR-023**: Una persona MUST NOT poder ver ni cambiar los datos de otra.
+- **FR-031**: El sistema MUST permitir como máximo 5 intentos de cambio de correo por hora y por cuenta,
+  cualquiera que sea su resultado (cambiado, correo ya registrado o contraseña actual equivocada). Al superarlo,
+  informa cuánto falta para volver a intentar. Así el cambio de correo no sirve para averiguar sin límite qué
+  correos están registrados. Agregado el 2026-12-24.
 
 **Privacidad y registro**
 

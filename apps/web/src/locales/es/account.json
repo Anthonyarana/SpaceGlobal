@@ -140,6 +140,8 @@
     "changeEmail": "Cambiar el correo",
     "emailChanged": "Se cambió tu correo. Desde ahora entra con el correo nuevo.",
     "emailTaken": "Ese correo ya pertenece a otra cuenta.",
+    "emailChangeLimit_one": "Ya hiciste 5 intentos de cambiar el correo en esta hora. Vuelve a intentarlo en {{count}} minuto.",
+    "emailChangeLimit_other": "Ya hiciste 5 intentos de cambiar el correo en esta hora. Vuelve a intentarlo en {{count}} minutos.",
     "passwordTitle": "Cambiar la contraseña",
     "passwordIntro": "Al cambiarla se cierran las sesiones abiertas en tus otros dispositivos; esta sigue abierta.",
     "newPassword": "Contraseña nueva",

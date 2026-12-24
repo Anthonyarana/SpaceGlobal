@@ -50,15 +50,18 @@ const toForm = (me: Me): FormInput => ({
   timeZone: me.timeZone,
 });
 
-/** Solo lo que cambió respecto de los datos actuales. */
-function changes(current: Me, data: FormOutput): Omit<UpdateMe, 'version'> {
-  const phone = data.phone === '' ? null : data.phone;
-  return {
-    ...(data.fullName !== current.fullName ? { fullName: data.fullName } : {}),
-    ...(phone !== current.phone ? { phone } : {}),
-    ...(data.locale !== current.locale ? { locale: data.locale } : {}),
-    ...(data.timeZone !== current.timeZone ? { timeZone: data.timeZone } : {}),
-  };
+/** Los valores corregibles tal como los guarda el servidor (el teléfono vacío es null). */
+type Editable = Required<Omit<UpdateMe, 'version'>>;
+const editable = (me: Me): Editable => ({ fullName: me.fullName, phone: me.phone, locale: me.locale, timeZone: me.timeZone });
+const fromForm = (data: FormOutput): Editable => ({ ...data, phone: data.phone === '' ? null : data.phone });
+
+/**
+ * Lo que la persona modificó respecto de los valores con que se abrió el formulario. Se compara con eso, y no con
+ * los datos actuales: si otra ventana guardó entre medias, lo que aquí no se tocó no se reenvía ni se revierte.
+ */
+function touched(opened: Editable, data: FormOutput): Partial<Editable> {
+  const values = fromForm(data);
+  return Object.fromEntries(FORM_FIELDS.filter((f) => values[f] !== opened[f]).map((f) => [f, values[f]]));
 }
 
 function EditForm({ me, onDone, refetch }: { me: Me; onDone: (saved: boolean) => void; refetch: () => Promise<Me | null> }) {
@@ -66,6 +69,8 @@ function EditForm({ me, onDone, refetch }: { me: Me; onDone: (saved: boolean) =>
   const update = useUpdateMe();
   // La versión que se leyó al abrir el formulario; tras un aviso de cambios, la de los datos actuales.
   const [baseVersion, setBaseVersion] = useState(me.version);
+  // Los valores al abrir el formulario. Tras un aviso, los campos no tocados pasan a los valores actuales.
+  const opened = useRef<Editable>(editable(me));
   const [problem, setProblem] = useState<'conflict' | 'unavailable' | null>(null);
   const alertRef = useRef<HTMLDivElement>(null);
 
@@ -74,6 +79,7 @@ function EditForm({ me, onDone, refetch }: { me: Me; onDone: (saved: boolean) =>
     handleSubmit,
     setError,
     setFocus,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<FormInput, unknown, FormOutput>({
     resolver: zodResolver(formSchema, { error: zodCodeMap }),
@@ -92,7 +98,7 @@ function EditForm({ me, onDone, refetch }: { me: Me; onDone: (saved: boolean) =>
 
   const onValid = async (data: FormOutput) => {
     setProblem(null);
-    const changed = changes(me, data);
+    const changed = touched(opened.current, data);
     if (Object.keys(changed).length === 0) {
       onDone(false);
       return;
@@ -103,9 +109,19 @@ function EditForm({ me, onDone, refetch }: { me: Me; onDone: (saved: boolean) =>
     } catch (error) {
       const apiError = error as ApiError;
       if (apiError.code === 'VERSION_CONFLICT') {
-        // No se sobrescribe: se cargan los datos actuales y se conserva lo escrito.
+        // No se sobrescribe: se cargan los datos actuales y se conserva lo escrito. Los campos que la persona no
+        // tocó se actualizan en pantalla, y pasan a ser su valor "al abrir", para no reenviarlos al guardar.
         const current = await refetch();
-        if (current) setBaseVersion(current.version);
+        if (current) {
+          setBaseVersion(current.version);
+          const now = editable(current);
+          const shown = toForm(current);
+          for (const field of FORM_FIELDS) {
+            if (field in changed) continue;
+            opened.current = { ...opened.current, [field]: now[field] };
+            setValue(field, shown[field], { shouldDirty: false, shouldValidate: false });
+          }
+        }
         setProblem('conflict');
         return;
       }

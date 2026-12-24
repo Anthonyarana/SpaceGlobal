@@ -1,13 +1,19 @@
 // T060: como máximo 20 accesos fallidos cada 15 minutos desde un mismo origen, y un acceso correcto no cuenta
 // (FR-017; research.md §8). Al superarlo se responde 429 con Retry-After. Con los mismos límites que producción.
 // Cada prueba usa su propia dirección de red y su propio reloj, para no depender de las demás.
+import { Agent } from 'node:http';
 import { problemSchema } from '@spaceglobal/contracts';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FixedClock } from '../src/infrastructure/clock.js';
-import { createAccount, login, randomIp, startApp, type TestApp, uniqueEmail } from './app.js';
+import { PrismaService } from '../src/infrastructure/persistence/prisma.service.js';
+import { createAccount, login, ORIGIN, randomIp, startApp, type TestApp, uniqueEmail } from './app.js';
 
 // 10:31:00: faltan 14 minutos para la siguiente ventana fija de 15 minutos (10:45).
 const START = new Date('2027-03-01T10:31:00.000Z');
+
+/** Cuántas respuestas hubo de cada estado, p. ej. { 200: 98, 429: 2 }. */
+const tally = (responses: Array<{ status: number }>) =>
+  responses.reduce<Record<number, number>>((acc, r) => ({ ...acc, [r.status]: (acc[r.status] ?? 0) + 1 }), {});
 
 describe('FR-017: límite de accesos fallidos por origen', () => {
   const clock = new FixedClock(START);
@@ -71,7 +77,50 @@ describe('FR-017: límite de accesos fallidos por origen', () => {
     await unknown().expect(401);
   });
 
-  it.each([30, 40])(
+  it('con los 20 fallos ya usados y nada en curso, 400 peticiones a la vez reciben 429 sin esperar ni consultar más', async () => {
+    const legit = await createAccount(t);
+    for (let i = 0; i < 20; i += 1) await unknown().expect(401);
+
+    // Se cuentan las consultas al límite por origen: la versión anterior consultaba la base cada 40-80 ms durante
+    // 2 s por cada petición bloqueada (unas 30 cada una), y esas consultas ocupaban las conexiones de los demás.
+    // El tiempo de reloj no sirve aquí: los 400 clientes corren en el mismo proceso que el servicio. La latencia real
+    // del acceso legítimo se mide contra el entorno completo (docs/adr/0004-medicion-memoria-y-acceso.md).
+    const prisma = t.app.get(PrismaService);
+    const queryRaw = vi.spyOn(prisma, '$queryRaw');
+    const limitQueries = () =>
+      queryRaw.mock.calls.filter((call) => (call[0] as unknown as string[]).join('?').includes('limite_origen')).length;
+
+    // Windows rechaza más de unas 200 conexiones pendientes a la vez en un puerto local: las 400 peticiones salen
+    // seguidas por 100 conexiones del cliente.
+    const agent = new Agent({ keepAlive: true, maxSockets: 100 });
+    const blocked = Array.from({ length: 400 }, () =>
+      t
+        .http()
+        .post('/sessions')
+        .agent(agent)
+        .set('Origin', ORIGIN)
+        .set('X-Forwarded-For', ip)
+        .send({ email: uniqueEmail('nadie'), password: 'contraseña cualquiera' }),
+    );
+    // Mientras tanto, alguien desde otra dirección entra normalmente, por su propia conexión.
+    const other = login(t, { email: legit.email, password: legit.password }, randomIp());
+    const [results, legitimate] = await Promise.all([Promise.all(blocked), other]);
+    agent.destroy();
+
+    expect(tally(results)).toEqual({ 429: 400 });
+    expect(legitimate.status).toBe(200);
+    // Como mucho una consulta por petición bloqueada (más la del acceso legítimo y su devolución).
+    expect(limitQueries()).toBeLessThanOrEqual(400 + 5);
+
+    // Ya sabido que la ventana está llena y sin nada en curso, las siguientes ni siquiera consultan.
+    queryRaw.mockClear();
+    for (let i = 0; i < 50; i += 1) await unknown().expect(429);
+    expect(limitQueries()).toBe(0);
+    queryRaw.mockRestore();
+  });
+
+
+  it.each([30, 40, 100])(
     'con %i cuentas distintas entrando bien a la vez desde un origen, ninguna recibe 429 (un acceso correcto no cuenta)',
     async (count) => {
       // Muchas personas detrás de la misma dirección (una oficina, una red móvil) que entran a la vez. Mientras se
@@ -80,7 +129,7 @@ describe('FR-017: límite de accesos fallidos por origen', () => {
       const responses = await Promise.all(
         accounts.map((a) => login(t, { email: a.email, password: a.password }, ip)),
       );
-      expect(responses.map((r) => r.status)).toEqual(accounts.map(() => 200));
+      expect(tally(responses)).toEqual({ 200: accounts.length });
 
       // Al terminar no queda nada contado: siguen disponibles los 20 fallos.
       for (let i = 0; i < 20; i += 1) await unknown().expect(401);
@@ -88,14 +137,19 @@ describe('FR-017: límite de accesos fallidos por origen', () => {
     },
   );
 
-  it('con el cupo lleno de fallos, un acceso correcto espera como máximo unos 2 segundos antes del 429', async () => {
+  it('con el cupo lleno de fallos y nada en curso, un acceso correcto recibe 429 sin esperar', async () => {
     const account = await createAccount(t);
     for (let i = 0; i < 20; i += 1) await unknown().expect(401);
     const start = performance.now();
     await login(t, { email: account.email, password: account.password }, ip).expect(429);
-    const waited = performance.now() - start;
-    expect(waited).toBeGreaterThanOrEqual(1900);
-    expect(waited).toBeLessThan(3500);
+    expect(performance.now() - start).toBeLessThan(500);
+  });
+
+  it('con el cupo ocupado por accesos en curso, espera a que se devuelvan y entra', async () => {
+    const accounts = await Promise.all(Array.from({ length: 21 }, () => createAccount(t)));
+    // 21 a la vez: los 20 primeros ocupan el cupo mientras se comprueban; el último espera y entra.
+    const responses = await Promise.all(accounts.map((a) => login(t, { email: a.email, password: a.password }, ip)));
+    expect(tally(responses)).toEqual({ 200: accounts.length });
   });
 
   it('con 50 fallos simultáneos desde un origen, como máximo 20 llegan a comprobarse', async () => {

@@ -44,6 +44,7 @@ model User {
   roles      UserRole[]
   consents   Consent[]
   activities ActivityLog[]
+  limits     AccountLimit[]
 
   @@map("usuario")
   @@schema("identidad")
@@ -203,5 +204,23 @@ model OriginLimit {
 
   @@id([originHash, action, windowStart], map: "limite_origen_pkey")
   @@map("limite_origen")
+  @@schema("identidad")
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// FR-031: limite_cuenta. Contador por cuenta y ventana fija de tiempo, para las operaciones que no deben repetirse
+// sin límite aunque la persona tenga sesión, como el cambio de correo (que revela si un correo ya existe).
+model AccountLimit {
+  userId      String   @map("usuario_id") @db.Uuid
+  /// CAMBIO_CORREO
+  action      String   @map("accion") @db.VarChar(20)
+  windowStart DateTime @map("ventana_inicio") @db.Timestamptz(6)
+  /// Mayor que cero
+  count       Int      @map("cantidad")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@id([userId, action, windowStart], map: "limite_cuenta_pkey")
+  @@map("limite_cuenta")
   @@schema("identidad")
 }

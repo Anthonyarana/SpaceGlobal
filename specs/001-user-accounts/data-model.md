@@ -15,6 +15,7 @@
 | `permiso`, `rol_permiso` | No se crean | Llegan con CU-O-002 |
 | `documento_legal`, `consentimiento` | **Nuevas** | Principio IX |
 | `registro_actividad`, `limite_origen` | **Nuevas** | FR-027 y FR-017 |
+| `limite_cuenta` | **Nueva** (2026-12-24) | FR-031. Migración `20261224000100_limite_cuenta` |
 
 ## Relaciones
 
@@ -27,6 +28,7 @@ erDiagram
     usuario ||--o{ consentimiento : registra
     documento_legal ||--o{ consentimiento : respalda
     usuario |o--o{ registro_actividad : origina
+    usuario ||--o{ limite_cuenta : limita
 ```
 
 ## Tablas
@@ -148,6 +150,18 @@ Solo se agregan filas. El estado actual es la fila más reciente de cada tipo.
 | `ventana_inicio` | timestamptz | PK compuesta |
 | `cantidad` | integer | Mayor que cero |
 
+### limite_cuenta
+
+Contador por cuenta y ventana fija, para operaciones que no deben repetirse sin límite aunque la persona tenga
+sesión (FR-031). Cada intento cuenta con cualquier resultado y no se devuelve.
+
+| Columna | Tipo | Reglas |
+|---|---|---|
+| `usuario_id` | uuid | PK compuesta. FK a `usuario` |
+| `accion` | varchar(20) | PK compuesta. `CAMBIO_CORREO` |
+| `ventana_inicio` | timestamptz | PK compuesta. Ventana de una hora |
+| `cantidad` | integer | Mayor que cero. Como máximo 5 |
+
 ## Estados
 
 **Bloqueo**
@@ -179,5 +193,5 @@ stateDiagram-v2
 
 ## Limpieza
 
-Las filas vencidas de `limite_origen` se borran cada día. El plazo de conservación de
+Las filas vencidas de `limite_origen` y `limite_cuenta` se borran cada día. El plazo de conservación de
 `sesion` y `registro_actividad` se define antes de aceptar usuarios reales (principio IX, regla 10).

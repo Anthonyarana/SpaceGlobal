@@ -21,7 +21,7 @@ import { type Clock, CLOCK } from '../infrastructure/clock.js';
 import { PasswordHasher } from '../infrastructure/crypto/password-hasher.js';
 import { Fingerprinter } from '../infrastructure/crypto/personal-data-cipher.js';
 import type { ClientInfo } from '../infrastructure/http/client-info.js';
-import { FAILED_LOGIN_WAIT_MS, OriginLimitService } from '../infrastructure/http/origin-limit.service.js';
+import { FAILED_LOGIN_WAIT_MS, type LimitSlot, OriginLimitService } from '../infrastructure/http/origin-limit.service.js';
 import { ProblemException, Problems } from '../infrastructure/http/problem.js';
 import { toBytes } from '../infrastructure/persistence/bytes.js';
 import { PrismaService } from '../infrastructure/persistence/prisma.service.js';
@@ -67,7 +67,15 @@ export class LoginService {
     // Con el cupo lleno se espera un poco: puede estar ocupado por accesos en curso que resulten correctos.
     const limit = await this.originLimit.consume('ACCESO_FALLIDO', client.ip, { waitMs: FAILED_LOGIN_WAIT_MS });
     if (!limit.allowed) throw Problems.tooManyRequests(limit.retryAfterSeconds);
+    try {
+      return await this.attempt(input, client, limit.slot);
+    } finally {
+      // Fallido o con error: el intento queda contado y deja de estar "en curso". Si ya se devolvió, no hace nada.
+      await this.originLimit.settle(limit.slot, { refund: false });
+    }
+  }
 
+  private async attempt(input: Login, client: ClientInfo, slot: LimitSlot): Promise<LoginResult> {
     const user = await this.prisma.user.findUnique({
       where: { emailIndex: toBytes(this.fingerprinter.email(input.email)) },
       select: { id: true, status: true, credential: { select: { passwordHash: true } } },
@@ -96,7 +104,7 @@ export class LoginService {
 
     // Un acceso correcto no cuenta para el límite por origen (FR-017). Se devuelve en cuanto se sabe, para que
     // quien espera un hueco no tenga que aguardar a que se abra la sesión.
-    await this.originLimit.refund(limit.slot);
+    await this.originLimit.settle(slot, { refund: true });
 
     const session = await this.prisma.$transaction(async (tx) => {
       await this.attempts.reset(tx, user.id, this.clock.now());

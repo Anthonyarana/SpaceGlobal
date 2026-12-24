@@ -238,6 +238,29 @@ describe('Historia 4: ver y corregir mis datos', () => {
       await putEmail(a.cookie, { newEmail: uniqueEmail('nuevo'), currentPassword: a.password }).expect(429);
     });
 
+    it('dos cambios simultáneos desde dos sesiones: solo uno se guarda y la otra sesión queda cerrada', async () => {
+      for (let round = 0; round < 5; round += 1) {
+        const a = await signedIn();
+        const other = sessionCookieFrom(await login(t, { email: a.email, password: a.password }).expect(200));
+        const [first, second] = await Promise.all([
+          putPassword(a.cookie, { currentPassword: a.password, newPassword: 'primera frase nueva y larga' }),
+          putPassword(other, { currentPassword: a.password, newPassword: 'segunda frase nueva y larga' }),
+        ]);
+        const statuses = [first.status, second.status].sort();
+        expect(statuses, `ronda ${round}`).toEqual([204, 401]);
+
+        // La sesión que ganó sigue abierta; la otra la cerró el cambio, y su contraseña no se guardó.
+        const [winner, winnerPassword] =
+          first.status === 204 ? [a.cookie, 'primera frase nueva y larga'] : [other, 'segunda frase nueva y larga'];
+        const loser = first.status === 204 ? other : a.cookie;
+        await getMe(t, winner).expect(200);
+        await getMe(t, loser).expect(401);
+        await login(t, { email: a.email, password: winnerPassword }).expect(200);
+        await login(t, { email: a.email, password: a.password }).expect(401);
+        expect(await prisma.activityLog.count({ where: { userId: a.userId, action: 'CONTRASENA_CAMBIADA' } })).toBe(1);
+      }
+    });
+
     it('un cambio correcto vuelve a cero los intentos fallidos', async () => {
       const a = await signedIn();
       for (let i = 0; i < 3; i += 1) {

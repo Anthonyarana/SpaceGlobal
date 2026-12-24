@@ -93,12 +93,32 @@ se reinicia. Nginx reemplaza `X-Forwarded-For` con la dirección real, para que 
 fallidos); Redis (todavía innecesario).
 
 **Accesos fallidos (T062)**: el intento se reserva antes de comprobar la contraseña y se devuelve si el acceso
-resulta correcto, así el tope se mantiene con peticiones simultáneas y un acceso correcto no cuenta. Si el cupo
-está lleno, el acceso espera hasta 2 segundos, reintentando, a que se devuelvan reservas de accesos en curso:
-muchas personas que entran bien a la vez desde la misma dirección (una oficina) no reciben 429 por las reservas
-de las demás. El tope sigue siendo estricto: un hueco solo aparece cuando una reserva se devuelve de verdad.
+resulta correcto, así el tope se mantiene con peticiones simultáneas y un acceso correcto no cuenta. El tope sigue
+siendo estricto: un hueco solo aparece cuando una reserva se devuelve de verdad. Si el cupo está lleno:
+
+- **Con accesos de ese origen en curso** (contados en la memoria del servicio), se espera en una cola, por orden de
+  llegada. No se consulta la base mientras tanto: cada reserva devuelta despierta al primero de la cola. Muchas
+  personas que entran bien a la vez desde la misma dirección (una oficina) no reciben 429 por las reservas de las
+  demás: 100 a la vez entran todas.
+- **Sin accesos en curso**, nada va a liberar el cupo: 429 enseguida. Además, el servicio recuerda que esa ventana
+  está llena y las siguientes peticiones de ese origen reciben 429 sin consultar la base. Antes, cada petición
+  bloqueada consultaba la base durante 2 s, y 400 a la vez ocupaban las conexiones de los demás.
+- **Los 2 s se cuentan sin progreso**, no en total: la espera termina si pasan 2 s sin que se devuelva ninguna
+  reserva de ese origen. Con un tope total de 2 s no entraban 100 accesos correctos a la vez, porque el cálculo de
+  contraseñas (4 a la vez) tarda más que eso en atenderlos a todos (medido: 60 de 100). Es una decisión de
+  2026-12-24 que cambia la de "máximo 2 segundos" en total.
+
 Consecuencia: con los 20 fallos de la ventana ya usados, desde ese origen tampoco se puede entrar con la
-contraseña correcta hasta la ventana siguiente (tras esperar esos 2 segundos).
+contraseña correcta hasta la ventana siguiente.
+
+**Limitación de varias instancias**: los accesos en curso y las ventanas llenas se recuerdan en cada instancia. Con
+una sola instancia (VM 1) es exacto. Con varias, una instancia podría responder 429 mientras otra todavía tiene
+accesos en curso de ese origen que liberarían el cupo. El tope de fallos no se relaja en ningún caso.
+
+**Límite por cuenta (FR-031)**: tabla `limite_cuenta`, con el mismo mecanismo de ventanas fijas. El cambio de correo
+admite 5 intentos por hora y por cuenta con cualquier resultado, para que el 409 de "correo ya registrado" no sirva
+para sondear correos. Se cuenta antes de comprobar nada, y con el límite alcanzado se responde 429 sin revelar si el
+correo existe. Es por cuenta, no por sesión: entrar de nuevo no lo reinicia.
 
 **Limitación conocida**: las ventanas son fijas, alineadas a múltiplos de su duración (por ejemplo, de 10:00 a
 11:00), no deslizantes. Alrededor del cambio de ventana un mismo origen puede llegar hasta el doble del límite en

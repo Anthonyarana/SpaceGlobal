@@ -38,11 +38,17 @@ export async function startApp(overrides: Partial<AppConfig> = {}, options: { cl
   const moduleRef = await builder.compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>({ bodyParser: false });
   configureApp(app, config);
+  // Escucha una vez en un puerto real. Sin esto, supertest abre un servidor temporal por cada petición, y cientos
+  // de peticiones simultáneas agotan las conexiones del sistema (ECONNREFUSED) antes de llegar al servicio.
+  // La cola de conexiones pendientes (backlog) se amplía: en Windows la predeterminada es menor.
   await app.init();
-  const server = app.getHttpServer() as Parameters<typeof request>[0];
+  const httpServer = app.getHttpServer();
+  await new Promise<void>((resolve) => httpServer.listen({ port: 0, host: '127.0.0.1', backlog: 4096 }, resolve));
+  const address = httpServer.address() as { port: number };
+  const baseUrl = `http://127.0.0.1:${address.port}`;
   return {
     app,
-    http: () => request(server),
+    http: () => request(baseUrl),
     logs: () => lines.join(''),
     close: () => app.close(),
   };

@@ -102,6 +102,7 @@ test.describe('Ver y corregir mis datos', () => {
     const other = await otherDevice(browser, address);
     await other.page.getByRole('button', { name: 'Corregir mis datos' }).click();
     await other.page.getByLabel('Nombre completo').fill('Desde Otra Ventana');
+    await other.page.getByLabel('Teléfono (opcional)').fill('+593987654321');
     await other.page.getByRole('button', { name: 'Guardar cambios' }).click();
     await expect(other.page.getByRole('status')).toHaveText('Se guardaron tus datos.');
 
@@ -112,11 +113,14 @@ test.describe('Ver y corregir mis datos', () => {
     // No se sobrescribió: los datos actuales son los de la otra ventana, y lo escrito se conserva en el formulario.
     await expect(page.getByRole('definition').filter({ hasText: 'Desde Otra Ventana' })).toBeVisible();
     await expect(form.getByLabel('Nombre completo')).toHaveValue('Desde Esta Ventana');
+    // El teléfono, que aquí no se tocó, muestra el que guardó la otra ventana.
+    await expect(form.getByLabel('Teléfono (opcional)')).toHaveValue('+593987654321');
 
-    // Guardar otra vez, ya sabiéndolo, sí lo cambia.
+    // Guardar otra vez, ya sabiéndolo, cambia el nombre y no revierte el teléfono de la otra ventana.
     await form.getByRole('button', { name: 'Guardar cambios' }).click();
     await expect(page.getByRole('status')).toHaveText('Se guardaron tus datos.');
     await expect(page.getByText('Desde Esta Ventana')).toBeVisible();
+    await expect(page.getByRole('definition').filter({ hasText: '+593987654321' })).toBeVisible();
     await other.context.close();
   });
 

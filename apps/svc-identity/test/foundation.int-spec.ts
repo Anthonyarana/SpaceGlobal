@@ -53,7 +53,7 @@ describe('base de datos sg_identity', () => {
     await client.end();
   });
 
-  it('crea las 9 tablas del esquema identidad', async () => {
+  it('crea las 10 tablas del esquema identidad (limite_cuenta: FR-031)', async () => {
     const { rows } = await client.query<{ table_name: string }>(
       `SELECT table_name FROM information_schema.tables WHERE table_schema = 'identidad' ORDER BY table_name`,
     );
@@ -61,6 +61,7 @@ describe('base de datos sg_identity', () => {
       'consentimiento',
       'credencial',
       'documento_legal',
+      'limite_cuenta',
       'limite_origen',
       'registro_actividad',
       'rol',

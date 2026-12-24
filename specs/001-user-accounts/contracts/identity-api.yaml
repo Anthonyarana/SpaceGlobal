@@ -200,6 +200,11 @@ paths:
       - FR-002
       - FR-019
       - FR-020
+      - FR-031
+      description: Exige la contraseña actual. Como máximo 5 intentos por hora y por cuenta, con cualquier
+        resultado; al superarlos responde 429 EMAIL_CHANGE_LIMIT_REACHED con Retry-After, sin revelar si el correo
+        está registrado. 401 CURRENT_PASSWORD_INCORRECT si la contraseña actual no coincide; 429 ACCOUNT_LOCKED si
+        la cuenta está bloqueada por intentos fallidos; 409 EMAIL_ALREADY_REGISTERED si el correo es de otra cuenta.
       security:
       - sesion: []
       requestBody:
