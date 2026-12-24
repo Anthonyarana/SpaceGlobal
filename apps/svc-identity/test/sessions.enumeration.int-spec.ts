@@ -105,21 +105,38 @@ describe('FR-010: respuesta uniforme ante un acceso fallido', () => {
     expect(ratio).toBeLessThan(2);
   });
 
+  it('una cuenta bloqueada responde igual, aunque la contraseña sea correcta (historia 3)', async () => {
+    const locked = await createAccount(t);
+    for (let i = 0; i < 5; i += 1) await login(t, { email: locked.email, password: 'equivocada' }).expect(401);
+
+    const a = await login(t, { email: locked.email, password: locked.password });
+    const b = await unknownEmail();
+    expect(a.status).toBe(401);
+    expect(stableHeaders(a)).toEqual(stableHeaders(b));
+    expect(bodyWithoutCorrelation(a)).toEqual(bodyWithoutCorrelation(b));
+    expect(a.headers['set-cookie']).toBeUndefined();
+  });
+
   it('registra cada fallo con su motivo interno, sin el correo ni la contraseña (FR-027)', async () => {
+    // Cuenta propia: la compartida ya acumuló fallos y está bloqueada.
+    const own = await createAccount(t);
     const before = new Date();
     const email = uniqueEmail('nadie');
     await login(t, { email, password: 'contraseña de prueba' }).expect(401);
-    await wrongPassword().expect(401);
+    await login(t, { email: own.email, password: 'otra contraseña equivocada' }).expect(401);
+    // Cuatro fallos más bloquean la cuenta; el siguiente intento la encuentra bloqueada.
+    for (let i = 0; i < 5; i += 1) await login(t, { email: own.email, password: 'equivocada' }).expect(401);
 
     const entries = await prisma.activityLog.findMany({
       where: { action: 'ACCESO_FALLIDO', occurredAt: { gte: before } },
       orderBy: { occurredAt: 'asc' },
     });
     expect(entries.find((e) => e.reason === 'CORREO_DESCONOCIDO')?.userId).toBeNull();
-    expect(entries.find((e) => e.reason === 'CONTRASENA_INCORRECTA')?.userId).toBe(account.userId);
+    expect(entries.find((e) => e.reason === 'CONTRASENA_INCORRECTA')?.userId).toBe(own.userId);
+    expect(entries.find((e) => e.reason === 'CUENTA_BLOQUEADA')?.userId).toBe(own.userId);
     const text = JSON.stringify(entries);
     expect(text).not.toContain(email);
-    expect(text).not.toContain(account.email);
+    expect(text).not.toContain(own.email);
     expect(text).not.toContain('contraseña');
     expect(t.logs()).not.toContain(email);
     expect(t.logs()).not.toContain('otra contraseña equivocada');

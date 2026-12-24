@@ -81,6 +81,14 @@ describe('/entrar y rutas privadas', () => {
           return Promise.resolve(meStatus === 200 ? json(200, ME) : json(meStatus, PROBLEM(meStatus, 'UNAUTHENTICATED')));
         }
         if (url.endsWith('/sessions') && method === 'POST') {
+          if (loginStatus === 429) {
+            return Promise.resolve(
+              new Response(JSON.stringify(PROBLEM(429, 'TOO_MANY_REQUESTS')), {
+                status: 429,
+                headers: { 'Content-Type': 'application/problem+json', 'Retry-After': '540' },
+              }),
+            );
+          }
           if (loginStatus === 200) meStatus = 200;
           return Promise.resolve(
             loginStatus === 200 ? json(200, ME) : json(loginStatus, PROBLEM(loginStatus, 'INVALID_CREDENTIALS')),
@@ -169,6 +177,49 @@ describe('/entrar y rutas privadas', () => {
     );
     expect(screen.getByLabelText<HTMLInputElement>('Correo electrónico').value).toBe('ana@ejemplo.com');
     expect(screen.getByLabelText<HTMLInputElement>(/^Contraseña$/).value).toBe('');
+  });
+
+  it('explica la regla de bloqueo antes de intentar entrar (T063)', async () => {
+    renderAt('/entrar');
+    const rule = await screen.findByText(
+      'Por seguridad, tras 5 intentos fallidos seguidos el acceso a la cuenta se bloquea durante 15 minutos.',
+    );
+    // La regla forma parte de la descripción del formulario, para que el lector de pantalla la anuncie.
+    const form = rule.closest('section')?.querySelector('form');
+    expect(form?.getAttribute('aria-describedby')?.split(' ')).toContain(rule.id);
+  });
+
+  it('con demasiados intentos desde la conexión, dice cuánto falta para volver a intentar (T063, FR-017)', async () => {
+    loginStatus = 429;
+    renderAt('/entrar');
+    await screen.findByRole('heading', { level: 1, name: 'Iniciar sesión' });
+    type('Correo electrónico', 'ana@ejemplo.com');
+    type(/^Contraseña$/, 'otra contraseña');
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+
+    const alert = await screen.findByRole('alert');
+    // Retry-After: 540 s = 9 minutos.
+    expect(alert.textContent).toBe('Hubo demasiados intentos desde tu conexión. Vuelve a intentarlo en 9 minutos.');
+    expect(screen.getByLabelText<HTMLInputElement>(/^Contraseña$/).value).toBe('');
+  });
+
+  it('el tiempo de espera usa singular para un minuto', async () => {
+    renderAt('/entrar');
+    await screen.findByRole('heading', { level: 1, name: 'Iniciar sesión' });
+    vi.mocked(fetch).mockImplementationOnce(() =>
+      Promise.resolve(
+        new Response(JSON.stringify(PROBLEM(429, 'TOO_MANY_REQUESTS')), {
+          status: 429,
+          headers: { 'Content-Type': 'application/problem+json', 'Retry-After': '30' },
+        }),
+      ),
+    );
+    type('Correo electrónico', 'ana@ejemplo.com');
+    type(/^Contraseña$/, 'otra contraseña');
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Hubo demasiados intentos desde tu conexión. Vuelve a intentarlo en 1 minuto.',
+    );
   });
 
   it('valida en la pantalla antes de enviar: el correo y la contraseña son obligatorios', async () => {

@@ -7,18 +7,25 @@
 // 4. Cualquier fallo (correo desconocido, contraseña equivocada o cuenta no activa) responde el mismo 401
 //    INVALID_CREDENTIALS. El motivo real solo queda en el registro de actividad, como código.
 // 5. Si es correcta, abrir una sesión nueva, sin cerrar las de otros dispositivos (FR-013).
-// El bloqueo por intentos (FR-015, FR-016) y el límite por origen (FR-017) se agregan aquí en la historia 3
-// (T061, T062): el intento se reservará antes del paso 3.
-import { Injectable } from '@nestjs/common';
+// T062 (historia 3) agrega, antes de buscar la cuenta y antes de verificar:
+// - Límite por origen (FR-017): se reserva un intento fallido antes de comprobar nada; si el acceso resulta
+//   correcto, se devuelve. Así, como máximo 20 fallos cada 15 minutos, también con peticiones simultáneas.
+// - Bloqueo de la cuenta (FR-015, FR-016): se reserva el intento en la base antes de verificar (T061). Con la
+//   cuenta bloqueada no se verifica la contraseña guardada, pero se hace el cálculo ficticio para que el tiempo
+//   sea el mismo, y la respuesta es el mismo 401 (FR-010). Un acceso correcto vuelve a cero el contador.
+import { Inject, Injectable } from '@nestjs/common';
 import { type Login, type Me, SessionProblemCode } from '@spaceglobal/contracts';
 import { AccountsRepository } from '../accounts/accounts.repository.js';
 import { ActivityAction, ActivityService } from '../activity/activity.service.js';
+import { type Clock, CLOCK } from '../infrastructure/clock.js';
 import { PasswordHasher } from '../infrastructure/crypto/password-hasher.js';
 import { Fingerprinter } from '../infrastructure/crypto/personal-data-cipher.js';
 import type { ClientInfo } from '../infrastructure/http/client-info.js';
-import { ProblemException } from '../infrastructure/http/problem.js';
+import { OriginLimitService } from '../infrastructure/http/origin-limit.service.js';
+import { ProblemException, Problems } from '../infrastructure/http/problem.js';
 import { toBytes } from '../infrastructure/persistence/bytes.js';
 import { PrismaService } from '../infrastructure/persistence/prisma.service.js';
+import { AttemptRepository } from './attempt.repository.js';
 import { type ActiveSession, type CreatedSession, SessionService } from './session.service.js';
 
 /** Motivos internos de un acceso fallido. Nunca se muestran a la persona (FR-010). */
@@ -26,6 +33,7 @@ export const LoginFailure = {
   UNKNOWN_EMAIL: 'CORREO_DESCONOCIDO',
   WRONG_PASSWORD: 'CONTRASENA_INCORRECTA',
   INACTIVE_ACCOUNT: 'CUENTA_NO_ACTIVA',
+  ACCOUNT_LOCKED: 'CUENTA_BLOQUEADA',
 } as const;
 
 /** La única respuesta de un acceso fallido, idéntica en todos los casos. */
@@ -50,9 +58,15 @@ export class LoginService {
     private readonly sessions: SessionService,
     private readonly hasher: PasswordHasher,
     private readonly fingerprinter: Fingerprinter,
+    private readonly attempts: AttemptRepository,
+    private readonly originLimit: OriginLimitService,
+    @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
   async login(input: Login, client: ClientInfo): Promise<LoginResult> {
+    const limit = await this.originLimit.consume('ACCESO_FALLIDO', client.ip);
+    if (!limit.allowed) throw Problems.tooManyRequests(limit.retryAfterSeconds);
+
     const user = await this.prisma.user.findUnique({
       where: { emailIndex: toBytes(this.fingerprinter.email(input.email)) },
       select: { id: true, status: true, credential: { select: { passwordHash: true } } },
@@ -62,12 +76,25 @@ export class LoginService {
       await this.hasher.verifyAgainstDummy(input.password);
       return this.fail(null, LoginFailure.UNKNOWN_EMAIL);
     }
+
+    const reservation = await this.attempts.reserve(user.id, this.clock.now());
+    if (!reservation.reserved) {
+      await this.hasher.verifyAgainstDummy(input.password);
+      return this.fail(user.id, LoginFailure.ACCOUNT_LOCKED);
+    }
+
     // Se verifica también si la cuenta no está activa, para que el tiempo sea el mismo en todos los casos.
     const matches = await this.hasher.verify(user.credential.passwordHash, input.password);
-    if (!matches) return this.fail(user.id, LoginFailure.WRONG_PASSWORD);
+    if (!matches) {
+      if (reservation.locksAccount) {
+        await this.activity.record({ action: ActivityAction.ACCOUNT_LOCKED, userId: user.id, reason: 'INTENTOS_FALLIDOS' });
+      }
+      return this.fail(user.id, LoginFailure.WRONG_PASSWORD);
+    }
     if (user.status !== 'ACTIVO') return this.fail(user.id, LoginFailure.INACTIVE_ACCOUNT);
 
     const session = await this.prisma.$transaction(async (tx) => {
+      await this.attempts.reset(tx, user.id, this.clock.now());
       const created = await this.sessions.create(user.id, client, tx);
       await this.activity.record(
         { action: ActivityAction.LOGIN_SUCCEEDED, userId: user.id, actorId: user.id, reason: 'CONTRASENA_CORRECTA' },
@@ -75,6 +102,8 @@ export class LoginService {
       );
       return created;
     });
+    // Un acceso correcto no cuenta para el límite por origen (FR-017).
+    await this.originLimit.refund(limit.slot);
 
     const me = await this.accounts.findMe(user.id);
     if (!me) throw invalidCredentials();

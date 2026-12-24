@@ -169,6 +169,36 @@ test.describe('Iniciar y cerrar sesión', () => {
     await otherContext.close();
   });
 
+  test('historia 3: muestra la regla de bloqueo y, tras 5 fallos, rechaza la contraseña correcta con el mismo mensaje', async ({
+    page,
+    request,
+    expectAccessible,
+  }) => {
+    const email = await createAccount(request);
+    await page.goto('/entrar');
+    await expect(
+      page.getByText('Por seguridad, tras 5 intentos fallidos seguidos el acceso a la cuenta se bloquea durante 15 minutos.'),
+    ).toBeVisible();
+
+    // Se espera cada respuesta: el aviso es el mismo en todos los intentos y no basta con verlo.
+    const attempt = async (password: string) => {
+      const [res] = await Promise.all([
+        page.waitForResponse((r) => r.url().endsWith('/api/identity/sessions') && r.request().method() === 'POST'),
+        signIn(page, email, password),
+      ]);
+      return res.status();
+    };
+    const alert = page.getByRole('alert');
+    for (let i = 0; i < 5; i += 1) {
+      expect(await attempt(`contraseña equivocada ${i}`)).toBe(401);
+      await expect(alert).toHaveText(FAILED);
+    }
+    expect(await attempt(PASSWORD)).toBe(401);
+    await expect(alert).toHaveText(FAILED);
+    await expect(page).toHaveURL(/\/entrar$/);
+    await expectAccessible();
+  });
+
   test('con sesión, la portada y la cabecera muestran "Mi cuenta"; /entrar y /registro llevan a /cuenta', async ({
     page,
     request,

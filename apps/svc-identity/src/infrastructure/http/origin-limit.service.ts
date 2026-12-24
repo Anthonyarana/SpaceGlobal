@@ -12,7 +12,14 @@ import { PrismaService } from '../persistence/prisma.service.js';
 
 export type OriginLimitAction = 'REGISTRO' | 'ACCESO_FALLIDO';
 
-export type LimitDecision = { allowed: true } | { allowed: false; retryAfterSeconds: number };
+/** Intento reservado: identifica la ventana en que se contó, para devolverlo con `refund`. */
+export interface LimitSlot {
+  action: OriginLimitAction;
+  originHash: Uint8Array<ArrayBuffer>;
+  windowStart: Date;
+}
+
+export type LimitDecision = { allowed: true; slot: LimitSlot } | { allowed: false; retryAfterSeconds: number };
 
 /** Ventana fija alineada a múltiplos de su duración, y segundos que faltan para la siguiente. */
 export function windowFor(now: Date, windowSeconds: number): { start: Date; retryAfterSeconds: number } {
@@ -49,6 +56,34 @@ export class OriginLimitService {
         DO UPDATE SET "cantidad" = "limite_origen"."cantidad" + 1
         WHERE "limite_origen"."cantidad" < ${rule.max}
       RETURNING "cantidad"`;
-    return rows.length > 0 ? { allowed: true } : { allowed: false, retryAfterSeconds: window.retryAfterSeconds };
+    return rows.length > 0
+      ? { allowed: true, slot: { action, originHash, windowStart: window.start } }
+      : { allowed: false, retryAfterSeconds: window.retryAfterSeconds };
+  }
+
+  /**
+   * Devuelve un intento reservado que al final no debía contar, p. ej. un acceso correcto (FR-017: solo cuentan
+   * los fallidos). Se resta en la misma ventana en que se contó. Reservar antes y devolver después mantiene el
+   * tope aunque lleguen muchas peticiones a la vez.
+   * La tabla exige `cantidad > 0` (data-model.md): si era el único intento, la fila se borra. Si dos devoluciones
+   * de la misma ventana coinciden, una puede no restar; el error queda siempre del lado de limitar de más.
+   */
+  async refund(slot: LimitSlot): Promise<void> {
+    await this.prisma.$executeRaw`
+      WITH borrada AS (
+        DELETE FROM "identidad"."limite_origen"
+        WHERE "origen_hash" = ${slot.originHash}
+          AND "accion" = ${slot.action}
+          AND "ventana_inicio" = ${slot.windowStart}
+          AND "cantidad" = 1
+        RETURNING 1
+      )
+      UPDATE "identidad"."limite_origen"
+      SET "cantidad" = "cantidad" - 1
+      WHERE "origen_hash" = ${slot.originHash}
+        AND "accion" = ${slot.action}
+        AND "ventana_inicio" = ${slot.windowStart}
+        AND "cantidad" > 1
+        AND NOT EXISTS (SELECT 1 FROM borrada)`;
   }
 }

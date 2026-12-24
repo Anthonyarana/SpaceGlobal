@@ -24,7 +24,8 @@ function failureMessage(t: TFunction<'account'>, error: ApiError): string {
     case 'INVALID_CREDENTIALS':
       return t('login.failed');
     case 'TOO_MANY_REQUESTS':
-      return t('login.tooManyAttempts', { minutes: Math.max(1, Math.ceil((error.retryAfterSeconds ?? 60) / 60)) });
+      // Límite por origen (FR-017): se informa cuánto falta, a partir de Retry-After, redondeado hacia arriba.
+      return t('login.tooManyAttempts', { count: Math.max(1, Math.ceil((error.retryAfterSeconds ?? 60) / 60)) });
     case 'SERVICE_UNAVAILABLE':
     case 'NETWORK_ERROR':
       return t('login.unavailable');
@@ -95,6 +96,11 @@ export function LoginPage() {
         <p id="login-intro" className="text-muted-foreground">
           {t('login.intro')}
         </p>
+        {/* T063: la regla de bloqueo se explica antes de intentar (FR-015). El tiempo restante de un bloqueo no se
+            muestra: revelaría que la cuenta existe (FR-010). */}
+        <p id="login-rule" className="text-sm text-muted-foreground">
+          {t('login.lockRule')}
+        </p>
       </div>
 
       {notice ? (
@@ -107,7 +113,7 @@ export function LoginPage() {
         noValidate
         onSubmit={(event) => void handleSubmit(onValid, clearPassword)(event)}
         className="grid gap-5"
-        aria-describedby="login-intro"
+        aria-describedby="login-intro login-rule"
       >
         <div ref={alertRef} tabIndex={-1} className="outline-none">
           {serverError ? (

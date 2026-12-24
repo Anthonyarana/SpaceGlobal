@@ -92,6 +92,11 @@ se reinicia. Nginx reemplaza `X-Forwarded-For` con la dirección real, para que 
 **Alternatives considered**: `@nestjs/throttler` en memoria (se pierde al reiniciar y no distingue los accesos
 fallidos); Redis (todavía innecesario).
 
+**Accesos fallidos (T062)**: el intento se reserva antes de comprobar la contraseña y se devuelve si el acceso
+resulta correcto, así el tope se mantiene con peticiones simultáneas y un acceso correcto no cuenta. Consecuencia:
+con los 20 fallos de la ventana ya usados, desde ese origen tampoco se puede entrar con la contraseña correcta
+hasta la ventana siguiente.
+
 **Limitación conocida**: las ventanas son fijas, alineadas a múltiplos de su duración (por ejemplo, de 10:00 a
 11:00), no deslizantes. Alrededor del cambio de ventana un mismo origen puede llegar hasta el doble del límite en
 un lapso igual a la ventana: 10 registros a las 10:59 y otros 10 a las 11:00 suman 20 en un minuto; igual con

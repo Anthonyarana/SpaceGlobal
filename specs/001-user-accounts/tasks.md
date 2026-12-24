@@ -140,15 +140,15 @@ principio.
 
 ### Tests for User Story 3
 
-- [ ] T058 [P] [US3] Probar los 5 criterios con un reloj controlado (SC-004) en `apps/svc-identity/test/lockout.int-spec.ts`
-- [ ] T059 [P] [US3] Probar 50 intentos simultáneos: como máximo 5 llegan a verificar la contraseña, en `apps/svc-identity/test/lockout.concurrency.int-spec.ts`
-- [ ] T060 [P] [US3] Probar el límite de 20 accesos fallidos por origen y que uno correcto no cuenta en `apps/svc-identity/test/origin-limit.int-spec.ts`
+- [X] T058 [P] [US3] Probar los 5 criterios con un reloj controlado (SC-004) en `apps/svc-identity/test/lockout.int-spec.ts`
+- [X] T059 [P] [US3] Probar 50 intentos simultáneos: como máximo 5 llegan a verificar la contraseña, en `apps/svc-identity/test/lockout.concurrency.int-spec.ts`
+- [X] T060 [P] [US3] Probar el límite de 20 accesos fallidos por origen y que uno correcto no cuenta en `apps/svc-identity/test/origin-limit.int-spec.ts`
 
 ### Implementation for User Story 3
 
-- [ ] T061 [US3] Implementar la reserva del intento antes de verificar (FR-015, FR-016) en `apps/svc-identity/src/sessions/attempt.repository.ts`
-- [ ] T062 [US3] Aplicar el bloqueo y el límite por origen al acceso (FR-017) en `apps/svc-identity/src/sessions/login.service.ts`
-- [ ] T063 [US3] Mostrar la regla de bloqueo y el tiempo de espera en `apps/web/src/features/account/login-page.tsx`
+- [X] T061 [US3] Implementar la reserva del intento antes de verificar (FR-015, FR-016) en `apps/svc-identity/src/sessions/attempt.repository.ts`
+- [X] T062 [US3] Aplicar el bloqueo y el límite por origen al acceso (FR-017) en `apps/svc-identity/src/sessions/login.service.ts`
+- [X] T063 [US3] Mostrar la regla de bloqueo y el tiempo de espera en `apps/web/src/features/account/login-page.tsx`
 
 **Checkpoint**: el bloqueo funciona incluso con peticiones simultáneas.
 
