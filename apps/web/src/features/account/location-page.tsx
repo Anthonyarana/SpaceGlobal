@@ -65,7 +65,7 @@ function LocationForm({ me }: { me: Me }) {
   };
 
   return (
-    <form noValidate onSubmit={(event) => void submit(event)} className="grid gap-5 rounded-xl border bg-background p-5 sm:p-6">
+    <form noValidate onSubmit={(event) => void submit(event)} className="grid gap-5 rounded-xl border bg-background p-4 sm:p-6">
       <p className="text-muted-foreground">{t(required ? 'page.introRequired' : 'page.intro')}</p>
       <div ref={alertRef} tabIndex={-1} className="outline-none empty:hidden">
         {problem ? (

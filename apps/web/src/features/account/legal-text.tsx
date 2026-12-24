@@ -1,6 +1,7 @@
 // Muestra un texto legal escrito en Markdown sencillo (títulos, párrafos, listas, tablas y negritas) sin
 // interpretar HTML: el texto se trata siempre como texto, nunca como marcado.
 import { Fragment, type ReactNode } from 'react';
+import { ScrollX } from '@/components/ui/scroll-x';
 
 type Block =
   | { kind: 'heading'; level: number; text: string }
@@ -97,7 +98,7 @@ export function LegalText({ source, headingOffset = 2 }: { source: string; headi
             );
           case 'table':
             return (
-              <div key={index} className="overflow-x-auto">
+              <ScrollX key={index} label={block.header.join(', ')}>
                 <table className="w-full border-collapse text-left">
                   <thead>
                     <tr>
@@ -120,7 +121,7 @@ export function LegalText({ source, headingOffset = 2 }: { source: string; headi
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </ScrollX>
             );
           default:
             return <p key={index}>{inline(block.text)}</p>;

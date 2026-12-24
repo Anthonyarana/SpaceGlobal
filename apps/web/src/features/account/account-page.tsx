@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
+import { ScrollX } from '@/components/ui/scroll-x';
 import { useLocationNames } from '@/features/location/location-fields';
 import { type ApiError, useConsents, useMe, useUpdateMe } from './api';
 import { fieldMessage, zodCodeMap } from '@/components/forms/form-errors';
@@ -241,7 +242,7 @@ function ConsentsTable({ me }: { me: Me }) {
   if (consents.isError) return <p role="alert">{t('consents.unavailable')}</p>;
 
   return (
-    <div className="overflow-x-auto rounded-xl border bg-background p-5 sm:p-6">
+    <ScrollX label={t('consents.title')} className="rounded-xl border bg-background p-4 sm:p-6">
       <table className="w-full border-collapse text-left text-sm">
         <caption className="mb-2 text-left text-lg font-semibold">{t('consents.title')}</caption>
         <thead>
@@ -265,7 +266,7 @@ function ConsentsTable({ me }: { me: Me }) {
           ))}
         </tbody>
       </table>
-    </div>
+    </ScrollX>
   );
 }
 

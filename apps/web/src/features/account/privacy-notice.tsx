@@ -8,7 +8,7 @@ export function PrivacyNotice({ privacy }: { privacy: LegalDocument }) {
   const { t } = useTranslation('account');
   const titleId = useId();
   return (
-    <section aria-labelledby={titleId} className="grid gap-2 rounded-lg border bg-canvas p-4">
+    <section aria-labelledby={titleId} className="grid gap-2 rounded-lg border bg-canvas p-3 sm:p-4">
       <h2 id={titleId} className="flex items-center gap-2 text-lg font-semibold">
         {t('register.privacyTitle')}
         {privacy.isDraft ? (
@@ -17,7 +17,7 @@ export function PrivacyNotice({ privacy }: { privacy: LegalDocument }) {
       </h2>
       <p className="text-sm text-muted-foreground">{t('register.privacyIntro')}</p>
       {/* Región desplazable alcanzable con el teclado (WCAG 2.1.1). */}
-      <div tabIndex={0} role="group" aria-labelledby={titleId} className="max-h-64 overflow-y-auto rounded-md border bg-background p-3">
+      <div tabIndex={0} role="group" aria-labelledby={titleId} className="max-h-64 overflow-y-auto rounded-md border bg-background p-2.5 sm:p-3">
         <LegalText source={privacy.content} headingOffset={2} />
       </div>
     </section>
