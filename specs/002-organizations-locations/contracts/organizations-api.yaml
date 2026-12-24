@@ -184,8 +184,11 @@ paths:
     patch:
       operationId: updateEstablishment
       tags: [Establecimientos]
-      summary: Corregir o desactivar un establecimiento (active=false); no se borra
-      x-requisitos: [FR-027]
+      summary: Corregir, desactivar (active=false) o reactivar (active=true) un establecimiento; no se borra
+      description: >-
+        Administradora o miembro. Exige `version` (409 VERSION_CONFLICT). Reactivar conserva los datos. Registra
+        ESTABLECIMIENTO_CORREGIDO, ESTABLECIMIENTO_DESACTIVADO o ESTABLECIMIENTO_REACTIVADO.
+      x-requisitos: [FR-027, FR-032]
       requestBody:
         required: true
         content:
@@ -234,8 +237,10 @@ paths:
       operationId: changeMemberRole
       tags: [Equipo]
       summary: Cambiar el papel de otra persona (solo administradora; no el propio)
-      description: 409 LAST_ADMINISTRATOR si dejaría la empresa sin administradoras; 409 VERSION_CONFLICT.
-      x-requisitos: [FR-021, FR-037]
+      description: >-
+        409 LAST_ADMINISTRATOR si dejaría la empresa sin administradoras; 409 VERSION_CONFLICT. Si pasa de
+        administradora a miembro, en la misma transacción se cancelan sus invitaciones pendientes (FR-046).
+      x-requisitos: [FR-021, FR-037, FR-046]
       requestBody:
         required: true
         content:
@@ -258,8 +263,10 @@ paths:
       operationId: removeMember
       tags: [Equipo]
       summary: Retirar el acceso a otra persona (solo administradora)
-      description: El registro del miembro se cierra (hasta, motivo RETIRADO); no se borra. 409 LAST_ADMINISTRATOR.
-      x-requisitos: [FR-020, FR-021]
+      description: >-
+        El registro del miembro se cierra (hasta, motivo RETIRADO); no se borra. 409 LAST_ADMINISTRATOR. Si era
+        administradora, en la misma transacción se cancelan sus invitaciones pendientes (FR-046).
+      x-requisitos: [FR-020, FR-021, FR-046]
       responses:
         '204': {description: Acceso retirado}
         '401': {$ref: '#/components/responses/E401'}
@@ -273,7 +280,10 @@ paths:
       operationId: leaveCompany
       tags: [Equipo]
       summary: Salir de la empresa por cuenta propia
-      x-requisitos: [FR-021, FR-038]
+      description: >-
+        409 LAST_ADMINISTRATOR si es la única administradora. Si era administradora, en la misma transacción se
+        cancelan sus invitaciones pendientes (FR-046).
+      x-requisitos: [FR-021, FR-038, FR-046]
       responses:
         '204': {description: Ya no pertenece a la empresa}
         '401': {$ref: '#/components/responses/E401'}
@@ -304,8 +314,11 @@ paths:
       operationId: createInvitation
       tags: [Invitaciones]
       summary: Crear un enlace de un solo uso que vence a los 7 días (solo administradora)
-      description: El enlace se devuelve solo en esta respuesta; en la base se guarda su hash SHA-256.
-      x-requisitos: [FR-017]
+      description: >-
+        El enlace se devuelve solo en esta respuesta; en la base se guarda su hash SHA-256. Bloquea la fila de la
+        empresa y vuelve a comprobar que quien crea sigue siendo administradora, para que no se cree una
+        invitación durante su retiro (FR-046); si ya no lo es, 403 FORBIDDEN_ROLE, o 404 si ya no pertenece.
+      x-requisitos: [FR-017, FR-046]
       requestBody:
         required: true
         content:
@@ -353,7 +366,10 @@ paths:
         Devuelve solo razón social, papel y nombre de quien invita. Un enlace aceptado, rechazado, cancelado,
         vencido o inexistente responde 404 INVITATION_NOT_AVAILABLE sin ningún dato. Límite: 30 consultas cada 15
         minutos por origen (OriginLimitService, después de T081). El token viaja en el cuerpo, nunca en la URL.
-      x-requisitos: [FR-024, FR-034, FR-040]
+        La web lo conserva solo en sessionStorage de la pestaña y lo borra si esta operación responde 400 o 404
+        (FR-047). Una invitación cancelada porque su creadora dejó de administrar responde igual que cualquier
+        cancelada.
+      x-requisitos: [FR-024, FR-034, FR-040, FR-046, FR-047]
       security: []
       requestBody:
         required: true
@@ -383,8 +399,10 @@ paths:
       summary: Aceptar con la cuenta de la sesión; el enlace deja de servir
       description: >-
         Una sola sentencia condicionada a PENDIENTE y no vencida. Si la persona ya pertenece, 409 ALREADY_MEMBER y
-        la invitación sigue pendiente. Comparte el límite por origen de la vista previa.
-      x-requisitos: [FR-018, FR-019]
+        la invitación sigue pendiente. Comparte el límite por origen de la vista previa. Si la invitación se canceló
+        a la vez (por ejemplo, porque se retiró a su creadora), la sentencia no cambia ninguna fila y responde 404.
+        La web borra el valor de sessionStorage al recibir 200, 400 o 404 (FR-047).
+      x-requisitos: [FR-018, FR-019, FR-046, FR-047]
       requestBody:
         required: true
         content:
@@ -409,7 +427,8 @@ paths:
       operationId: rejectInvitation
       tags: [Invitaciones]
       summary: Rechazar con la cuenta de la sesión; el enlace deja de servir
-      x-requisitos: [FR-018]
+      description: La web borra el valor de sessionStorage al recibir 204, 400 o 404 (FR-047).
+      x-requisitos: [FR-018, FR-047]
       requestBody:
         required: true
         content:
@@ -519,6 +538,10 @@ components:
       required: [country, division, city]
     TaxpayerType:
       type: string
+      description: >-
+        Lo declara la persona (FR-011) y decide la regla del RUC (FR-012). NATURAL_PERSON: tercer dígito 0 a 6 y
+        módulo 10 de la cédula. PUBLIC_ENTITY: tercer dígito 6. PRIVATE_COMPANY y FOREIGNER_WITHOUT_ID_CARD:
+        tercer dígito 9. Estos tres últimos, sin verificador.
       enum: [NATURAL_PERSON, FOREIGNER_WITHOUT_ID_CARD, PRIVATE_COMPANY, PUBLIC_ENTITY]
     Role:
       type: string
@@ -588,7 +611,7 @@ components:
       properties:
         name: {type: string, minLength: 2, maxLength: 120}
         location: {$ref: '#/components/schemas/Location'}
-        address: {type: string, minLength: 5, maxLength: 300}
+        address: {type: string, minLength: 5, maxLength: 300, description: Se guarda cifrada, como la de la empresa (FR-033)}
         timeZone: {type: string, description: Zona IANA del país, como America/Guayaquil}
       required: [name, location, address, timeZone]
     EstablishmentUpdate:
@@ -600,7 +623,7 @@ components:
         location: {$ref: '#/components/schemas/Location'}
         address: {type: string, minLength: 5, maxLength: 300}
         timeZone: {type: string}
-        active: {type: boolean}
+        active: {type: boolean, description: false desactiva y true reactiva (FR-027)}
       required: [version]
     Establishment:
       type: object

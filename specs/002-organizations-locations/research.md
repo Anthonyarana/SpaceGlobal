@@ -92,7 +92,7 @@ propone `Pacific/Galapagos`; las demás, `America/Guayaquil`.
 
 | Tipo | Provincia (2 primeros) | Tercer dígito | Terminación | Dígito verificador |
 |---|---|---|---|---|
-| Persona natural con cédula | `01`–`24` o `30` | `0`–`5` | `001` | Módulo 10 de la cédula (10 primeros dígitos) |
+| Persona natural con cédula | `01`–`24` o `30` | `0`–`6` | `001` | Módulo 10 de la cédula (10 primeros dígitos), siempre |
 | Persona natural extranjera sin cédula | `01`–`24` | `9` | `001` | No se exige |
 | Sociedad privada | `01`–`24` | `9` | `001` | No se exige |
 | Entidad pública | `01`–`24` | `6` | `001` | No se exige |
@@ -105,6 +105,14 @@ solo para personas naturales con cédula: lo usan las cédulas de ecuatorianos i
 aparece en guías y validadores no oficiales. Se acepta porque rechazar un RUC real es peor que aceptar uno
 inexistente, ya que el RUC no se usa para autenticar. Queda como pendiente para confirmar con el Registro Civil
 (ver plan.md).
+
+**Tercer dígito `6` en cédulas** (decidido el 2026-12-24): se acepta del `0` al `6` para personas naturales con
+cédula, siempre con módulo 10 válido, porque hay indicios de cédulas reales con 6. Tampoco se encontró una
+fuente oficial del Registro Civil que lo confirme o lo descarte, así que queda en el mismo pendiente que el
+código `30`. Un `6` no se confunde con una entidad pública porque **la persona declara el tipo**: declarado como
+persona natural, se exige el módulo 10; declarado como entidad pública, no. Ejemplos ficticios:
+`1760000008001` es válido como persona natural (módulo 10 correcto: suma 12, verificador 8); `1760000000001` se
+rechaza como persona natural (verificador 0 en lugar de 8) y se acepta como entidad pública.
 
 **Persona extranjera sin cédula**: su número no se distingue por la estructura. El SRI genera su RUC con la misma
 lógica que el de las sociedades [1], y solo el catastro del SRI sabe si un RUC que empieza con `XX9` es de una
@@ -122,7 +130,8 @@ el código `30`.
 
 **Rationale**: cumple FR-012 y SC-004 sin rechazar RUC válidos.
 
-**Alternatives considered**: deducir el tipo del tercer dígito (falla con los extranjeros sin cédula); consultar el
+**Alternatives considered**: deducir el tipo del tercer dígito (falla con los extranjeros sin cédula y con las
+cédulas que empiezan con `XX6`); consultar el
 SRI en línea (fuera de alcance en R2, según la especificación).
 
 [1] SRI, "Comunicado Registro Único de Contribuyentes - RUC", 20 de octubre de 2021 (copia publicada por el
@@ -137,14 +146,16 @@ La huella se calcula sobre `pais_codigo || ':' || ruc_normalizado`, con una clav
 registros simultáneos (SC-003).
 
 **Se cifra el RUC de todos los tipos**, no solo el de personas naturales. Así no depende de que el tipo declarado
-sea correcto (§4), y el código es uno solo. También se cifran la razón social (en una persona natural es su nombre)
-y la dirección fiscal (puede ser su domicilio).
+sea correcto (§4), y el código es uno solo. También se cifran la razón social (en una persona natural es su nombre),
+la dirección fiscal y **la dirección de cada establecimiento** (cualquiera de las dos puede ser un domicilio;
+decidido el 2026-12-24 para el establecimiento). Las dos direcciones usan la misma clave y el mismo formato.
+Qué dirección se muestra al público, y cómo, se decide en R3.
 
 **Rationale**: FR-013, FR-033 y el principio IX, regla 3. La huella con clave evita que alguien con una copia de la
 base pruebe los RUC posibles: el de una persona natural tiene relativamente pocas combinaciones.
 
-**Consequence**: no se puede buscar por parte de la razón social. No hace falta en R2. Cuando R3 publique ofertas,
-decidirá qué nombre se muestra en público.
+**Consequence**: no se puede buscar por parte de la razón social ni de la dirección. No hace falta en R2. Cuando R3
+publique ofertas, decidirá qué nombre y qué dirección se muestran en público.
 
 **Alternatives considered**: cifrar solo el RUC de personas naturales (depende de la declaración); guardar el RUC
 legible con una restricción única (incumple FR-033).
@@ -189,6 +200,14 @@ previa de una invitación también necesita el nombre de quien invita, así que 
   el fragmento al servidor, así que no aparece en los registros de Nginx ni en el encabezado `Referer`. La página
   lo lee, lo borra de la barra de direcciones (`history.replaceState`) y lo envía en el **cuerpo** de un `POST` a
   `/api/organizations/invitations/preview` (y luego a `/accept` o `/reject`).
+- **Mientras la persona entra o crea su cuenta** (FR-047): el valor se guarda en `sessionStorage`, que pertenece
+  solo a esa pestaña y sobrevive a las recargas. Así la persona puede recargar, iniciar sesión, crear su cuenta o
+  completar su país y volver a la invitación. Se borra al aceptar, rechazar, cerrar sesión o recibir un enlace no
+  válido. Nunca va en `localStorage` (permanente y compartido entre pestañas), en cookies (viajarían al servidor),
+  en la URL de regreso ni en los registros. Detalle en plan.md, "Enlace de invitación en el navegador".
+- **Creadora que deja de administrar** (FR-046): retirarle el acceso, cambiarle el papel o su salida cancelan en
+  la misma transacción todas sus invitaciones pendientes. Crear una invitación toma el candado de la fila de la
+  empresa (§9), así que no puede colarse una durante el retiro.
 - **Registros**: Nginx no registra cuerpos. El registrador de `svc-organizations` enmascara el campo `token`, como
   hace R1 con `password`. Una prueba de integración busca el valor del token en todos los registros de una
   invitación completa y no debe encontrarlo.
@@ -206,7 +225,10 @@ previa de una invitación también necesita el nombre de quien invita, así que 
 y no aparezca en los registros.
 
 **Alternatives considered**: el valor en la ruta o en la consulta (`?t=`) aparecería en el registro de Nginx y en
-el historial del servidor; un código corto para escribir a mano (adivinable).
+el historial del servidor; un código corto para escribir a mano (adivinable); guardar el valor pendiente en
+`localStorage` (sobrevive al cierre del navegador y lo ven todas las pestañas) o en una cookie (viaja en cada
+petición); dejar que las invitaciones de una administradora retirada sigan vigentes (podría volver con su propio
+enlace).
 
 ## 8. Límites
 
@@ -238,6 +260,10 @@ cambio de ventana).
 (`SELECT ... FOR UPDATE`), cuentan las administradoras activas y solo entonces aplican el cambio, todo en la
 misma transacción. Las operaciones sobre una misma empresa quedan en fila, así que dos administradoras que se
 retiran a la vez no pueden dejarla sin ninguna (FR-021, SC-015).
+
+**Crear una invitación** toma el mismo candado y vuelve a comprobar, ya con la fila bloqueada, que quien la crea
+sigue siendo administradora. Cuando una administradora deja de serlo, la misma transacción cancela sus
+invitaciones pendientes (FR-046). Con el candado compartido, crear y retirar no se cruzan (SC-017).
 
 **Alternatives considered**: un disparador en PostgreSQL (es más difícil de probar y de explicar el error);
 comprobar sin candado (permite la carrera).
@@ -304,3 +330,17 @@ de lista con búsqueda accesible por teclado (FR-035); se comprueba con axe en P
 
 **Decision**: no se crea `evento_outbox`. Ningún otro servicio consume todavía hechos de organizaciones
 (principio II, igual que R1 §10).
+
+## 15. Memoria de `svc-identity`
+
+**Decision**: el límite de `svc-identity` sube de 256 MB a 384 MB (`mem_limit` y `memswap_limit`).
+`svc-organizations` empieza con 256 MB. Los dos se vuelven a medir al cierre del módulo.
+
+**Rationale**: en la medición de R1 ([ADR 0004](../../docs/adr/0004-medicion-memoria-y-acceso.md)) el servicio
+llegó a 237 MiB (93 % de 256 MiB), con un pico residente de 247 MiB, y el ADR propuso 320-384 MB. En R2 se le suma
+la validación de la sesión de cada petición privada de `svc-organizations` y la entrega de nombres del equipo.
+La constitución exige justificar en `plan.md` cualquier límite por encima de 256 MB; la justificación está en
+plan.md, "Límites de memoria".
+
+**Alternatives considered**: 320 MB (el extremo bajo del ADR, sin margen para la carga nueva, que no se midió);
+mantener 256 MB y bajar la memoria de Argon2id (debilita el hash que fija la constitución).

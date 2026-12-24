@@ -33,8 +33,9 @@ con axe (recorridos y accesibilidad)
 **Performance Goals**: 95 % de las búsquedas en listas en menos de 1 s (SC-005), sin consultar al servidor;
 operaciones habituales con p95 menor a 2 s (RNF-004), con una llamada interna a `svc-identity` por petición privada
 
-**Constraints**: 256 MB para `svc-organizations` (valor inicial de la constitución; no usa Argon2). VM 1:
-gateway 64 MB + `svc-identity` 256 MB + `svc-organizations` 256 MB, dentro de los 4 GB
+**Constraints**: 256 MB para `svc-organizations` (valor inicial de la constitución; no usa Argon2) y **384 MB
+para `svc-identity`**, por encima del valor inicial, con la justificación de "Límites de memoria". VM 1: gateway
+64 MB + `svc-identity` 384 MB + `svc-organizations` 256 MB = 704 MB, dentro de los 4 GB
 
 **Scale/Scope**: 5 historias; 1 servicio nuevo; 14 tablas nuevas (12 en `organizacion`, 2 en `proveedores`) y 3
 columnas nuevas en `identidad.usuario`; 19 operaciones en `svc-organizations` (con `/health`), 1 nueva y 2
@@ -51,13 +52,38 @@ cantones
 | II. Módulos pequeños | ✅ | Un servicio nuevo, porque la constitución le asigna estos esquemas. Sin Redis, eventos ni documentos. `packages/service-kit` se crea porque el segundo servicio lo necesita |
 | III. Un solo dueño | ✅ | `organizacion` y `proveedores` solo en `svc-organizations`; la ubicación y los datos personales de la persona, en `svc-identity`. Sin lecturas entre bases: la API interna entrega nombres y valida sesiones. Sin FK entre esquemas (`expediente.empresa_id`) |
 | IV. PostgreSQL decide | ✅ | RUC único por restricción, invitación de un solo uso con `UPDATE` condicionado, al menos una administradora con candado de fila y límites en PostgreSQL |
-| V. Seguridad | ✅ | La sesión la valida `svc-identity` en cada petición; permisos por papel en el servidor; RUC, razón social y dirección cifrados; token de invitación solo como hash; token de servicio en `/run/secrets`; TLS hacia el usuario y hacia la VM 3 |
-| VI. Pruebas | ✅ | Cada criterio tiene prueba; concurrencia para SC-003, SC-011 y SC-015; prueba de que el token no aparece en los registros |
+| V. Seguridad | ✅ | La sesión la valida `svc-identity` en cada petición; permisos por papel en el servidor; RUC, razón social y direcciones de empresa y establecimiento cifradas; token de invitación solo como hash y, en el navegador, solo en `sessionStorage` de la pestaña; las invitaciones de quien deja de administrar se cancelan en la misma transacción; token de servicio en `/run/secrets`; TLS hacia el usuario y hacia la VM 3 |
+| VI. Pruebas | ✅ | Cada criterio tiene prueba; concurrencia para SC-003, SC-011, SC-015 y SC-017 (crear una invitación mientras se retira a su creadora); recorrido completo del enlace durante el registro (SC-018); prueba de que el token no aparece en los registros ni en `localStorage` |
 | VII. Contratos | ✅ | [organizations-api.yaml](./contracts/organizations-api.yaml) e [identity-api-r2.yaml](./contracts/identity-api-r2.yaml); Zod en `packages/contracts`. Cambio compatible en identidad (1.1.0). Sin eventos, no hace falta outbox |
 | VIII. Varios países | ✅ | País ISO 3166-1, zonas IANA, nombre de la división y de la identificación fiscal por país en archivos de idioma; agregar un país es agregar datos (SC-008) |
-| IX. Privacidad | ✅ | Finalidad de cada dato en spec.md; aviso 0.2 con constancia; cifrado del RUC; registros sin datos personales; consulta de datos ajenos auditada en identidad; derecho a ver y corregir la ubicación y los datos de la empresa |
+| IX. Privacidad | ✅ | Finalidad de cada dato en spec.md; aviso 0.2 con constancia; cifrado del RUC y de las direcciones de empresa y establecimiento; registros sin datos personales; consulta de datos ajenos auditada en identidad; derecho a ver y corregir la ubicación y los datos de la empresa |
 
-Revisión después del diseño: sin incumplimientos.
+Revisión después del diseño: sin incumplimientos. La única excepción a una restricción técnica es el límite de
+memoria de `svc-identity`, justificado abajo como exige la constitución.
+
+### Límites de memoria
+
+| Servicio | Límite | Motivo |
+|---|---|---|
+| `gateway` | 64 MB | Igual que en R1 |
+| `svc-identity` | **384 MB** (antes 256 MB) | Ver abajo |
+| `svc-organizations` | 256 MB | Valor inicial de la constitución. No usa Argon2 |
+
+**Justificación de los 384 MB de `svc-identity`** (constitución, "Restricciones técnicas": superar 256 MB
+requiere justificación en `plan.md`):
+
+- En la medición de R1 ([ADR 0004](../../docs/adr/0004-medicion-memoria-y-acceso.md)), con el límite de 256 MiB
+  y sin intercambio, el servicio llegó a **237 MiB (93 %)** tras la carga acumulada, con un pico de memoria
+  residente (`VmHWM`) de 247 MiB. El ADR no dio por bueno el límite y propuso subirlo a 320-384 MB.
+- En R2 la carga aumenta: `svc-identity` valida la sesión de **cada petición privada de `svc-organizations`**
+  (`/internal/sessions/verify`) y entrega nombres y correos del equipo (`/internal/users/display`), además de
+  su propio tráfico y de Argon2id (hasta 4 cálculos simultáneos de 19 MiB).
+- Se elige el extremo alto, 384 MB, porque a la carga medida se suma la nueva y en R1 no se midió con ella. La
+  VM 1 lo permite: 704 MB entre los tres contenedores de aplicación, de 4 GB.
+- `memswap_limit` se sube igual, para seguir sin intercambio.
+- **Al cierre del módulo se vuelve a medir `svc-identity` y `svc-organizations`** con la misma prueba de R1 más
+  el recorrido de empresas e invitaciones, y el resultado se anota en un ADR nuevo. Si alguno supera el 85 % de
+  su límite, el límite no se da por bueno y se revisa antes de aceptar usuarios reales.
 
 ### Controles de nivel 2 de OWASP ASVS pendientes
 
@@ -72,8 +98,8 @@ seguridad del módulo (como T073 en R1). Ya se conocen estos:
 
 ### Pendientes externos
 
-- **Código de provincia `30` y módulo 10 de la cédula**: se aceptan sin una fuente oficial publicada (research
-  §4). Confirmar con el Registro Civil o el SRI antes de aceptar usuarios reales.
+- **Código de provincia `30`, tercer dígito `6` en cédulas y módulo 10 de la cédula**: se aceptan sin una fuente
+  oficial publicada (research §4). Confirmar con el Registro Civil o el SRI antes de aceptar usuarios reales.
 - **Geolocalización (RF-O-003)**: pasa a R3 (ROADMAP.md).
 
 ## Project Structure
@@ -129,7 +155,7 @@ apps/
     ├── features/location/       # listas dependientes con búsqueda
     ├── features/account/        # + ubicación en registro, completar país, "para mí / mi empresa"
     ├── features/companies/      # empresas, establecimientos, equipo y verificación
-    ├── features/invitations/    # /invitacion
+    ├── features/invitations/    # /invitacion y el valor pendiente en sessionStorage
     └── locales/es/              # + location.json y companies.json
 packages/
 ├── contracts/                   # + esquemas Zod de ubicación, RUC, empresa, invitación
@@ -170,8 +196,12 @@ expediente vuelve a `PENDIENTE` y se agrega una verificación con motivo `RUC_CO
 
 ### Invitación
 
-1. **Crear**: valor aleatorio de 256 bits; se guarda su SHA-256; se devuelve el enlace con el valor en el
-   fragmento, una sola vez y con `Cache-Control: no-store`.
+1. **Crear**: en una transacción que **bloquea la fila de la empresa** (`SELECT ... FOR UPDATE`, el mismo candado
+   que los cambios del equipo), se vuelve a leer la pertenencia de quien crea; si ya no es administradora
+   activa, 403 `FORBIDDEN_ROLE` (o 404 si ya no pertenece) y no se crea nada. Si lo es: valor aleatorio de 256
+   bits; se guarda su SHA-256; se devuelve el enlace con el valor en el fragmento, una sola vez y con
+   `Cache-Control: no-store`. Con el candado, una invitación no puede colarse durante el retiro de su creadora
+   (FR-046).
 2. **Vista previa**: límite por origen; buscar por hash; si no está pendiente y vigente, 404 sin datos; si lo
    está, razón social, papel y nombre de quien invita (pedido a identidad con finalidad `INVITATION_PREVIEW`).
 3. **Aceptar**: con sesión; si ya pertenece, 409 y la invitación sigue pendiente; si no, en una transacción, la
@@ -183,6 +213,51 @@ expediente vuelve a `PENDIENTE` y se agrega una verificación con motivo `RUC_CO
 Retirar, cambiar papel y salir: transacción que bloquea la fila de la empresa, cuenta las administradoras
 activas, rechaza con 409 `LAST_ADMINISTRATOR` si quedaría ninguna y aplica el cambio. El miembro no se borra: se
 cierra con `hasta` y `motivo_fin`. El efecto es inmediato, porque cada petición vuelve a leer la pertenencia.
+
+Si la persona afectada era administradora y deja de serlo (retiro, salida o cambio a miembro), **en la misma
+transacción** se cancelan todas las invitaciones pendientes que ella creó en esa empresa
+(`UPDATE invitacion SET estado = 'CANCELADA' ... WHERE empresa_id = ? AND creada_por = ? AND estado =
+'PENDIENTE'`), con `resuelta_por` igual a quien hizo el cambio, y se registra un `INVITACION_CANCELADA` por cada
+una con motivo `CREADORA_DEJO_DE_ADMINISTRAR` (FR-046). Como crear una invitación toma el mismo candado, o la
+creación termina antes y el retiro la cancela, o el retiro termina antes y la creación se rechaza. Una aceptación
+que llega a la vez no necesita el candado: la sentencia condicionada sobre la fila de la invitación y la
+cancelación se ordenan entre sí, y si gana la cancelación la aceptación no cambia ninguna fila (404).
+
+**Prueba de concurrencia (SC-017)**: 20 repeticiones en las que una administradora crea invitaciones mientras otra
+le retira el acceso, le cambia el papel o ella sale. Al final no queda ninguna invitación `PENDIENTE` creada por
+alguien sin papel de administradora vigente; y la persona retirada, con su propia sesión, recibe 404
+`INVITATION_NOT_AVAILABLE` al ver y al aceptar cada enlace que creó, sin volver a pertenecer.
+
+### Enlace de invitación en el navegador (FR-047)
+
+1. `/invitacion` lee el valor del fragmento (`#t=`), lo guarda en `sessionStorage` (clave
+   `sg.invitation.token`, solo en esa pestaña) y lo borra de la barra con `history.replaceState`.
+2. Mientras la persona recarga, inicia sesión, crea su cuenta o completa su país, el valor sigue en esa pestaña.
+   Al terminar cada uno de esos pasos, la web comprueba si hay un valor guardado y vuelve a `/invitacion`, que lo
+   lee de `sessionStorage`. La ruta de regreso no lleva el valor: va sin consulta ni fragmento.
+3. Se borra al **aceptar**, al **rechazar**, al **cerrar sesión** (antes de llamar a `DELETE /sessions/current`)
+   y cuando la vista previa o la aceptación responden 404 `INVITATION_NOT_AVAILABLE` o 400.
+4. **Nunca** se guarda en `localStorage`, en cookies, en la URL (ruta, consulta o fragmento después de leerlo) ni
+   en los registros: no se escribe en la consola, y los informes de error de la web lo omiten.
+5. `sessionStorage` no pasa a otras pestañas ni ventanas abiertas aparte. Duplicar la pestaña copia el valor;
+   se acepta, porque sigue siendo el mismo navegador y se borra igual al aceptar, rechazar o cerrar sesión.
+
+**Prueba del recorrido completo (SC-018)** en Playwright: abrir el enlace sin sesión → comprobar que la barra ya
+no tiene el fragmento → recargar → crear la cuenta (y, en otra variante, iniciar sesión con una cuenta de R1 y
+completar el país) → volver solo a la invitación → aceptar. En cada paso se comprueba que el valor está en
+`sessionStorage` y nunca en `localStorage`, cookies ni `location.href`; tras aceptar, ya no está en
+`sessionStorage`. Variantes: rechazar, cerrar sesión a mitad del recorrido y un enlace no válido; en las tres, el
+valor desaparece. Una pestaña nueva no lo tiene. Al final se busca el valor en los registros del gateway y de los
+dos servicios, sin resultados.
+
+### Establecimientos
+
+- La dirección se guarda cifrada (`direccion_cifrada`), con la misma clave y el mismo formato que la de la
+  empresa (research §5), porque puede ser un domicilio (FR-033). Qué se muestra al público se decide en R3.
+- `PATCH .../establishments/{id}` con `active: false` desactiva y con `active: true` reactiva, con la `version`
+  vigente. Cada uno registra `ESTABLECIMIENTO_DESACTIVADO` o `ESTABLECIMIENTO_REACTIVADO`. Reactivar conserva los
+  datos (FR-027). Pruebas: desactivar y reactivar, permiso del miembro, conflicto de `version` y registro de
+  actividad.
 
 ### Ubicación en `svc-identity`
 
@@ -204,9 +279,9 @@ Se usan los estilos y componentes actuales (research §13). El diseño nuevo se 
 | `/empresas` | Empresas de la persona y selector; "Registrar empresa" | 2 y 4 |
 | `/empresas/nueva` | Formulario de empresa | 2 |
 | `/empresas/:id` | Datos, corrección (administradora) y estado de verificación | 2 y 5 |
-| `/empresas/:id/establecimientos` | Lista, registro, corrección y desactivación | 3 |
+| `/empresas/:id/establecimientos` | Lista, registro, corrección, desactivación y reactivación | 3 |
 | `/empresas/:id/equipo` | Equipo, invitaciones, papeles, retiro y salida | 4 |
-| `/invitacion` | Lee el valor del fragmento, lo borra de la barra, muestra la vista previa y permite aceptar o rechazar | 4 |
+| `/invitacion` | Lee el valor del fragmento, lo guarda en `sessionStorage` y lo borra de la barra, muestra la vista previa y permite aceptar o rechazar; si no hay sesión, lleva a entrar o crear la cuenta y vuelve | 4 |
 
 La empresa con la que se trabaja va en la ruta (`:id`); el servidor no guarda una "empresa activa".
 
@@ -215,15 +290,18 @@ La empresa con la que se trabaja va en la ruta (`:id`); el servidor no guarda un
 1. **Requisito previo**: T081 corregida y probada en `svc-identity` (rama `001-user-accounts`) e incorporada a
    esta rama. Sin T081 no se extrae `OriginLimitService` ni se usa en las invitaciones.
 2. **Base**: `packages/service-kit` (las pruebas de `svc-identity` siguen pasando sin cambios), `packages/geo` con
-   el import del INEC, base `sg_organizations`, `svc-organizations` con `/health`, gateway y `compose`.
+   el import del INEC, base `sg_organizations`, `svc-organizations` con `/health`, gateway y `compose`, con
+   `svc-identity` a 384 MB (`mem_limit` y `memswap_limit`) en `compose.yaml` y `compose.vm.yaml`.
 3. **Historia 1**: ubicación en identidad, aviso 0.2, completar el país en cuentas de R1. **Primera
    demostración**.
 4. **API interna de identidad**: verificación de sesión y nombres auditados.
 5. **Historias 2 y 5**: registro y corrección de empresa, RUC, límites, verificación pendiente.
 6. **Historia 3**: establecimientos.
-7. **Historia 4**: invitaciones, equipo, papeles y salida.
+7. **Historia 4**: invitaciones, equipo, papeles y salida, con la cancelación de las invitaciones de quien deja
+   de administrar y el enlace en `sessionStorage` durante el registro.
 8. **Cierre**: revisión ASVS del módulo, ADR del servicio nuevo y de la API interna, despliegue en la VM 1 y
-   medición de memoria.
+   **nueva medición de memoria de `svc-identity` (384 MB) y `svc-organizations` (256 MB)**, anotada en un ADR
+   (ver "Límites de memoria").
 
 ## Complexity Tracking
 
@@ -232,3 +310,4 @@ La empresa con la que se trabaja va en la ruta (`:id`); el servidor no guarda un
 | Servicio nuevo en R2 | La constitución asigna `organizacion` y `proveedores` a `svc-organizations` | Ponerlo en `svc-identity`: contradice la tabla de dueños y obliga a migrar datos después |
 | API interna en `svc-identity` | Sin ella, `svc-organizations` tendría que leer la base de identidad o copiar nombres y correos | `auth_request` en Nginx: el servicio tendría que confiar en un encabezado |
 | `packages/service-kit` | La constitución prohíbe importar código de otro servicio | Copiar archivos: dos versiones de T081 que divergen |
+| `svc-identity` a 384 MB | Llegó al 93 % de 256 MB en R1 y ahora valida la sesión de cada petición de `svc-organizations` | Mantener 256 MB: sin margen ante la carga nueva (ADR 0004) |

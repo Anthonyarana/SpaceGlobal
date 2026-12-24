@@ -32,6 +32,16 @@ pnpm nx run svc-organizations:integration     # incluye concurrencia y la búsqu
 pnpm nx run e2e:e2e                           # recorridos y axe
 ```
 
+Entre las pruebas de integración y de recorrido deben estar:
+
+- Concurrencia de SC-017: crear invitaciones mientras se retira a su creadora, se le cambia el papel o ella sale
+  (20 repeticiones); al final no queda ninguna pendiente de quien ya no administra, y la persona retirada recibe
+  404 con cada enlace que creó.
+- Recorrido completo de SC-018 en Playwright: enlace sin sesión → recarga → crear cuenta (o entrar con una cuenta
+  de R1 y completar el país) → aceptar; con variantes de rechazo, cierre de sesión y enlace no válido.
+- Reactivación de un establecimiento, con su registro de actividad.
+- RUC de persona natural con tercer dígito 6 (SC-004).
+
 ## Comprobaciones manuales
 
 Detalles de datos en [data-model.md](./data-model.md) y de operaciones en
@@ -55,12 +65,27 @@ Detalles de datos en [data-model.md](./data-model.md) y de operaciones en
 | 14 | Ver el equipo como miembro | Solo nombres y papeles; sin correos ni teléfonos | Historia 4, esc. 9 y 10 |
 | 15 | Siendo la única administradora, intentar salir | Rechazado: falta otra administradora | Historia 4, esc. 14 |
 | 16 | Retirar el acceso al miembro y que este recargue la empresa | Ya no la ve; su cuenta sigue funcionando | Historia 4, esc. 11 |
+| 17 | Registrar "Persona natural" con `1760000008001`; luego `1760000000001` como persona natural y como entidad pública | El primero se acepta; el segundo se rechaza como persona natural y se acepta como entidad pública | Historia 2, esc. 17 y 18 |
+| 18 | Desactivar un establecimiento y reactivarlo | Vuelve a activo con sus datos; en `registro_actividad` aparecen `ESTABLECIMIENTO_DESACTIVADO` y `ESTABLECIMIENTO_REACTIVADO` | Historia 3, esc. 6 y 8 |
+| 19 | Con dos administradoras, A crea una invitación; B retira a A; A abre su enlace con su cuenta | La invitación aparece cancelada; A ve "ya no es válida", sin datos, y no vuelve a pertenecer | Historia 4, esc. 18 y 19 |
+| 20 | Abrir un enlace en una ventana privada, sin sesión; recargar; crear la cuenta | Vuelve a la invitación sin abrir el enlace otra vez. En las herramientas del navegador, el valor está en `sessionStorage` y no en `localStorage` ni en la barra; tras aceptar, ya no está | Historia 4, esc. 21 y 22 |
+| 21 | Abrir un enlace, cerrar sesión antes de aceptar, o abrir un enlace cancelado | El valor desaparece de `sessionStorage` | Historia 4, esc. 22 |
 
 ## Comprobaciones de privacidad
 
-- En una copia de `sg_organizations`, la razón social, el RUC y la dirección de la empresa no son legibles
-  (FR-033).
+- En una copia de `sg_organizations`, la razón social, el RUC y la dirección de la empresa y de cada
+  establecimiento no son legibles (FR-033, SC-019).
 - `grep` del valor de un enlace de invitación en los registros del gateway y de los dos servicios: sin
   resultados.
 - En `identidad.registro_actividad` aparece `DATOS_PERSONALES_CONSULTADOS` por cada vez que se vio el equipo o
   una invitación.
+
+## Medición de memoria al cierre
+
+Igual que en R1 ([ADR 0004](../../docs/adr/0004-medicion-memoria-y-acceso.md)), sin intercambio:
+
+- `svc-identity` con 384 MB y `svc-organizations` con 256 MB (plan.md, "Límites de memoria").
+- Carga: la prueba de accesos de R1 más el recorrido de empresas, equipo e invitaciones, para que
+  `svc-identity` atienda también las validaciones de sesión de `svc-organizations`.
+- Se anota el pico real (`memory.peak` del contenedor y `VmHWM`), no solo `docker stats`, en un ADR nuevo. Si un
+  servicio supera el 85 % de su límite, ese límite no se da por bueno.

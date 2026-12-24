@@ -53,6 +53,22 @@ RN-011 · RN-013 · RN-014 · RN-021 · RN-022 · RNF-001, 002, 004, 008, 009, 0
   Nadie ve el teléfono.
 - Si una administradora corrige el RUC, la empresa vuelve a "pendiente" y queda en el historial.
 
+### Session 2026-12-24 (revisión antes de las tareas)
+
+- Invitaciones de quien deja de administrar: cuando a una administradora se le retira el acceso, sale de la
+  empresa o pasa a miembro, se cancelan en ese mismo cambio todas las invitaciones pendientes que ella creó.
+  Crear una invitación y retirar a su creadora no pueden cruzarse. Una persona retirada no puede volver con un
+  enlace que ella creó (FR-046, SC-017).
+- Enlace durante el registro: se conserva solo en la pestaña donde se abrió mientras la persona recarga, inicia
+  sesión, crea su cuenta o completa su país. Se olvida al aceptar, rechazar, cerrar sesión o si el enlace no es
+  válido. Nunca se guarda de forma permanente, en la barra de direcciones ni en los registros (FR-047, SC-018).
+- RUC de persona natural con cédula: el tercer dígito puede ir del 0 al 6, siempre con dígito verificador válido,
+  porque hay indicios de cédulas reales con 6. Como la persona declara el tipo de contribuyente, un 6 no se
+  confunde con una entidad pública. Queda pendiente de confirmar con el Registro Civil (FR-012, SC-004).
+- La dirección de cada establecimiento se protege como dato personal, igual que la de la empresa, porque puede
+  ser un domicilio. Qué se muestra al público se decide en R3 (FR-033).
+- Un establecimiento desactivado se puede reactivar, y queda constancia (FR-027, FR-032).
+
 ## User Scenarios & Testing *(mandatory)*
 
 Todos los RUC de los ejemplos son ficticios.
@@ -125,15 +141,15 @@ estructura válida y comprobar que la persona aparece como administradora de esa
 2. **Given** una persona que elige "para mí", **When** continúa, **Then** llega a "Mi cuenta" y más adelante
    puede registrar una empresa desde allí.
 3. **Given** una persona que elige "para mi empresa" o abre "Registrar empresa", **When** completa razón
-   social, país, identificación fiscal, provincia, ciudad y dirección, **Then** se crea la empresa y la persona
-   queda como su administradora.
+   social, país, tipo de contribuyente, identificación fiscal, provincia, ciudad y dirección, **Then** se crea
+   la empresa y la persona queda como su administradora.
 4. **Given** una persona que deja vacío cualquiera de esos datos, **When** envía, **Then** no se crea la empresa
    y se indica junto a cada campo qué falta.
 5. **Given** el país Ecuador, **When** la persona llena la identificación fiscal, **Then** el campo se llama
    "RUC" y el sistema rechaza, explicando el motivo, un número que no tenga 13 dígitos, cuyo código de provincia
-   no exista, cuyo tercer dígito no corresponda a un tipo de contribuyente o que no termine en 001.
-6. **Given** un RUC de persona natural con cédula (tercer dígito del 0 al 5), **When** su dígito verificador no
-   es válido, como en 1712345670001, **Then** el RUC se rechaza.
+   no exista, cuyo tercer dígito no corresponda al tipo de contribuyente declarado o que no termine en 001.
+6. **Given** un RUC declarado de persona natural con cédula (tercer dígito del 0 al 6), **When** su dígito
+   verificador no es válido, como en 1712345670001, **Then** el RUC se rechaza.
 7. **Given** un RUC de sociedad privada o entidad pública con estructura válida, como 1790000000001, **When** su
    décimo dígito no cumple el módulo 11, **Then** el RUC se acepta igualmente [1].
 8. **Given** que ya existe una empresa con el RUC 1790000000001 en Ecuador, **When** otra persona intenta
@@ -158,6 +174,11 @@ estructura válida y comprobar que la persona aparece como administradora de esa
     cuánto falta para volver a intentar.
 16. **Given** una empresa, **When** una administradora corrige su RUC por otro válido y no registrado, **Then**
     la empresa vuelve a "pendiente de verificación" y el cambio queda en el historial de verificación.
+17. **Given** un RUC declarado de persona natural con cédula cuyo tercer dígito es 6, como 1760000008001,
+    **When** su dígito verificador es válido, **Then** el RUC se acepta como de persona natural.
+18. **Given** el RUC 1760000000001, cuyo dígito verificador de cédula no es válido, **When** se declara de
+    persona natural, **Then** se rechaza; y **When** se declara de entidad pública, **Then** se acepta, porque a
+    las entidades públicas no se les exige el dígito verificador [1].
 
 ---
 
@@ -188,6 +209,9 @@ y comprobar que cada uno muestra su propia zona horaria.
    **Then** sigue apareciendo como inactivo y no se ha borrado (RN-013).
 7. **Given** una persona que no pertenece a la empresa, **When** intenta ver o cambiar sus establecimientos,
    **Then** se le niega el acceso.
+8. **Given** un establecimiento desactivado, **When** una administradora o un miembro lo reactiva, **Then**
+   vuelve a aparecer como activo, con los mismos datos que tenía, y queda constancia de quién lo reactivó y
+   cuándo.
 
 ---
 
@@ -241,6 +265,22 @@ persona ve la empresa, retirarle el acceso y comprobar que ya no la ve.
     solo ve los datos de la empresa elegida.
 17. **Given** un miembro que no administra, **When** intenta invitar, cancelar invitaciones, cambiar papeles o
     retirar accesos, **Then** se le niega, aunque envíe la petición sin pasar por la pantalla.
+18. **Given** una administradora con invitaciones pendientes que ella creó, **When** se le retira el acceso,
+    sale de la empresa o pasa a miembro, **Then** en ese mismo cambio todas esas invitaciones quedan canceladas y
+    sus enlaces dejan de servir; las invitaciones creadas por otras administradoras siguen pendientes.
+19. **Given** una persona a la que se le retiró el acceso, **When** abre con su cuenta un enlace que ella misma
+    creó cuando era administradora, **Then** se le informa que la invitación ya no es válida, no ve ningún dato y
+    no vuelve a pertenecer a la empresa.
+20. **Given** una administradora que crea una invitación justo cuando otra le retira el acceso o le cambia el
+    papel, **When** terminan las dos acciones, **Then** la invitación no llegó a crearse, o se creó y quedó
+    cancelada con el retiro; nunca queda pendiente una invitación de alguien que ya no administra.
+21. **Given** una persona sin sesión que abrió un enlace de invitación vigente, **When** en esa misma pestaña
+    recarga la página, inicia sesión, crea su cuenta o completa su país, **Then** vuelve a la invitación sin
+    tener que abrir el enlace otra vez.
+22. **Given** un enlace de invitación conservado en una pestaña, **When** la persona acepta o rechaza la
+    invitación, cierra sesión, o el enlace resulta no válido, **Then** el navegador ya no lo conserva; y en ningún
+    momento aparece en la barra de direcciones después de abrirlo, pasa a otras ventanas ni queda en los
+    registros.
 
 ---
 
@@ -302,6 +342,17 @@ historial guarda ese primer estado con su fecha y motivo.
 - Una persona que salió de la empresa, o a la que se le retiró el acceso, recibe una invitación nueva: puede
   aceptarla y vuelve a pertenecer, con el papel de la nueva invitación.
 - El RUC de una persona natural contiene su cédula: se protege como dato personal.
+- Un RUC cuyo tercer dígito es 6 puede ser de una persona natural o de una entidad pública: se valida según el
+  tipo que declara la persona.
+- La dirección de un establecimiento puede ser el domicilio de una persona: se protege como dato personal, igual
+  que la de la empresa.
+- Una administradora pasa a miembro y sigue en la empresa: sus invitaciones pendientes se cancelan igualmente.
+- Una administradora retirada guarda un enlace que ella creó y lo abre días después con su cuenta: el enlace ya
+  no es válido.
+- La persona abre el enlace de invitación y luego abre la plataforma en otra ventana: allí no aparece la
+  invitación; tiene que seguir en la pestaña original o abrir el enlace otra vez.
+- Se reactiva un establecimiento cuya ciudad dejó de estar disponible: conserva la que tenía, como cualquier dato
+  que ya la usa.
 
 ## Requirements *(mandatory)*
 
@@ -334,19 +385,25 @@ historial guarda ese primer estado con su fecha y motivo.
   empresa". Elegir "para mí" no impide registrar una empresa después.
 - **FR-010**: La cuenta MUST seguir siendo siempre de una persona. Una empresa no inicia sesión: lo hacen las
   personas que pertenecen a ella.
-- **FR-011**: Para registrar una empresa MUST pedirse razón social, país, identificación fiscal, provincia,
-  ciudad y dirección. Todos son obligatorios.
-- **FR-012**: La identificación fiscal MUST validarse según el país. En Ecuador se llama RUC y el sistema
-  comprueba que:
+- **FR-011**: Para registrar una empresa MUST pedirse razón social, país, tipo de contribuyente, identificación
+  fiscal, provincia, ciudad y dirección. Todos son obligatorios. En Ecuador, los tipos son persona natural con
+  cédula, persona natural extranjera sin cédula, sociedad privada y entidad pública.
+- **FR-012**: La identificación fiscal MUST validarse según el país y el tipo de contribuyente que declara la
+  persona. En Ecuador se llama RUC y el sistema comprueba que:
   - tenga 13 dígitos;
   - sus dos primeros dígitos sean un código de provincia válido;
-  - su tercer dígito corresponda a un tipo de contribuyente: del 0 al 5, persona natural; 6, entidad pública;
-    9, sociedad privada;
+  - su tercer dígito sea coherente con el tipo declarado: del 0 al 6, persona natural con cédula; 6, entidad
+    pública; 9, sociedad privada o persona natural extranjera sin cédula;
   - termine en 001;
-  - si es de persona natural, los diez primeros dígitos formen una cédula con dígito verificador válido.
+  - si es de persona natural con cédula, los diez primeros dígitos formen una cédula con dígito verificador
+    (módulo 10) válido, también cuando el tercer dígito es 6.
 
-  A los RUC de sociedades privadas y entidades públicas no se les exige el dígito verificador por módulo 11,
-  porque el SRI genera desde 2021 números válidos que no lo cumplen y recomienda no aplicar esa validación [1].
+  Como un tercer dígito 6 puede ser de una persona natural o de una entidad pública, el tipo declarado decide qué
+  regla se aplica. A los RUC de sociedades privadas, entidades públicas y personas naturales extranjeras sin
+  cédula no se les exige el dígito verificador por módulo 11, porque el SRI genera desde 2021 números válidos que
+  no lo cumplen y recomienda no aplicar esa validación [1]. Modificado el 2026-12-24: se acepta el 6 en personas
+  naturales con cédula porque hay indicios de cédulas reales con ese tercer dígito; queda pendiente de confirmar
+  con el Registro Civil.
 - **FR-013**: La identificación fiscal MUST ser única dentro de cada país, sin distinguir espacios ni guiones,
   incluso ante registros simultáneos.
 - **FR-014**: Quien registra la empresa MUST quedar como su administradora.
@@ -373,6 +430,11 @@ historial guarda ese primer estado con su fecha y motivo.
 - **FR-020**: Una administradora MUST poder ver el estado de cada invitación y qué cuenta la aceptó, cancelar
   las pendientes y retirar el acceso a cualquier persona de la empresa. El retiro tiene efecto inmediato y no
   afecta a la cuenta personal de esa persona.
+- **FR-046**: Cuando una administradora deja de serlo, porque se le retira el acceso, sale de la empresa o pasa a
+  miembro, el sistema MUST cancelar en ese mismo cambio, sin pasos intermedios, todas las invitaciones pendientes
+  que ella creó en esa empresa. Las de otras administradoras no cambian. Crear una invitación MUST NOT poder
+  cruzarse con el retiro de su creadora: o la invitación no se crea, o se crea y se cancela con el retiro. Así,
+  una persona retirada no puede volver a la empresa con un enlace que ella creó. Agregado el 2026-12-24.
 - **FR-021**: Una empresa MUST tener siempre al menos una administradora, también al retirar accesos, cambiar
   papeles o salir de la empresa, incluso cuando ocurren a la vez. Puede tener varias.
 - **FR-037**: Una administradora MUST poder cambiar el papel de otra persona de la empresa, de miembro a
@@ -385,6 +447,12 @@ historial guarda ese primer estado con su fecha y motivo.
 - **FR-040**: Quien abre un enlace de invitación vigente MUST ver, antes de aceptar, solo la razón social de la
   empresa, el papel ofrecido y el nombre de quien invita. Un enlace aceptado, rechazado, vencido, cancelado o
   inexistente MUST NOT mostrar ningún dato de la empresa ni de quien invitó. Agregado el 2026-12-24.
+- **FR-047**: Cuando alguien abre un enlace de invitación, el sistema MUST conservarlo solo en esa pestaña del
+  navegador mientras la persona recarga la página, inicia sesión, crea su cuenta o completa su país, para que
+  vuelva a la invitación sin abrir el enlace otra vez. MUST dejar de conservarlo al aceptar o rechazar la
+  invitación, al cerrar sesión o si el enlace no es válido. El enlace MUST NOT guardarse de forma permanente en el
+  navegador, quedar en la barra de direcciones después de abrirlo, pasar a otras ventanas ni aparecer en los
+  registros. Agregado el 2026-12-24.
 - **FR-022**: Una persona MUST poder pertenecer a varias empresas y elegir con cuál trabaja. Solo ve los datos
   de las empresas a las que pertenece (RNF-020).
 - **FR-023**: Los papeles MUST permitir lo siguiente, y el sistema MUST verificarlo en el servidor aunque la
@@ -394,7 +462,7 @@ historial guarda ese primer estado con su fecha y motivo.
   |---|---|---|
   | Ver los datos de la empresa | Sí | Sí |
   | Corregir los datos de la empresa | Sí | No |
-  | Ver y corregir establecimientos, registrarlos y desactivarlos | Sí | Sí |
+  | Ver y corregir establecimientos, registrarlos, desactivarlos y reactivarlos | Sí | Sí |
   | Ver el equipo | Nombre, correo y papel | Nombre y papel |
   | Ver el teléfono de otra persona | No | No |
   | Invitar, cancelar invitaciones y retirar accesos | Sí | No |
@@ -411,8 +479,9 @@ historial guarda ese primer estado con su fecha y motivo.
   ciudad, dirección y zona horaria. Todos son obligatorios.
 - **FR-026**: La zona horaria MUST elegirse entre las del país, y el sistema MUST proponer la que corresponde a
   la provincia elegida.
-- **FR-027**: Las personas de la empresa MUST poder corregir y desactivar establecimientos. Un establecimiento
-  desactivado no se borra (RN-013).
+- **FR-027**: Las personas de la empresa MUST poder corregir, desactivar y reactivar establecimientos. Un
+  establecimiento desactivado no se borra (RN-013) y, al reactivarse, conserva sus datos. Reactivación agregada
+  el 2026-12-24.
 
 **Verificación**
 
@@ -429,12 +498,15 @@ historial guarda ese primer estado con su fecha y motivo.
 
 **Privacidad y registro**
 
-- **FR-032**: El sistema MUST registrar el registro y la corrección de empresas y establecimientos, la creación,
-  cancelación, aceptación y rechazo de invitaciones, los retiros de acceso, los cambios de papel, las salidas
-  de la empresa, los cambios de verificación y los intentos rechazados por los límites de FR-041 y FR-042, con
+- **FR-032**: El sistema MUST registrar el registro y la corrección de empresas, el registro, la corrección, la
+  desactivación y la reactivación de establecimientos, la creación, cancelación (también la automática de
+  FR-046), aceptación y rechazo de invitaciones, los retiros de acceso, los cambios de papel, las salidas de la
+  empresa, los cambios de verificación y los intentos rechazados por los límites de FR-041 y FR-042, con
   responsable, fecha y motivo, sin datos personales legibles (RN-014).
-- **FR-033**: El RUC de una persona natural MUST protegerse como dato personal, igual que el nombre y el correo
-  (RN-021).
+- **FR-033**: El RUC de una persona natural y la dirección de la empresa y de cada establecimiento MUST
+  protegerse como dato personal, igual que el nombre y el correo (RN-021), porque el RUC contiene la cédula y una
+  dirección puede ser un domicilio. Qué se muestra al público se decide en R3. Dirección del establecimiento
+  agregada el 2026-12-24.
 - **FR-034**: La razón social, el RUC, la dirección y los establecimientos de una empresa MUST NOT ser visibles
   para personas que no pertenecen a ella. La única excepción es la vista previa de una invitación vigente
   (FR-040). Lo que se mostrará al público llega con la publicación (R3).
@@ -459,11 +531,11 @@ historial guarda ese primer estado con su fecha y motivo.
 |---|---|
 | FR-001 a FR-005 | Historia 1: 2 a 7 y 11 |
 | FR-006 a FR-008 | Historia 1: 1, 8, 9 y 10 |
-| FR-009 a FR-016 | Historia 2: 1 a 12 |
+| FR-009 a FR-016 | Historia 2: 1 a 12, 17 y 18; SC-004 |
 | FR-017 a FR-024 | Historia 4: 1 a 17; casos límite de invitaciones y administradoras |
-| FR-025 a FR-027 | Historia 3: 1 a 7 |
+| FR-025 a FR-027 | Historia 3: 1 a 8 |
 | FR-028 a FR-031 | Historia 5: 1 a 5 |
-| FR-032 a FR-034 | Historia 3: 5 y 7; historia 4: 2, 6, 11 a 13; SC-006 y SC-011 |
+| FR-032 a FR-034 | Historia 3: 5, 7 y 8; historia 4: 2, 6, 11 a 13 y 18; SC-006, SC-011 y SC-019 |
 | FR-035 y FR-036 | SC-010 |
 | FR-037 y FR-038 | Historia 4: 12 a 15; SC-006 y SC-015 |
 | FR-039 | Historia 4: 8 a 10; SC-014 |
@@ -471,6 +543,8 @@ historial guarda ese primer estado con su fecha y motivo.
 | FR-041 y FR-042 | Historia 2: 13 a 15; SC-012 |
 | FR-043 | Historia 2: 16; historia 5: 6 |
 | FR-044 y FR-045 | Historia 1: 12 a 14; SC-016 |
+| FR-046 | Historia 4: 18 a 20; SC-017 |
+| FR-047 | Historia 4: 4, 21 y 22; SC-018 |
 
 ### Datos personales y finalidad
 
@@ -483,9 +557,12 @@ historial guarda ese primer estado con su fecha y motivo.
 | Nombre y correo ante el equipo | Automático | Que las administradoras sepan quién es cada persona; los miembros ven solo el nombre |
 | Nombre de quien invita | Automático | Que quien recibe una invitación sepa quién se la envió antes de aceptarla |
 
+| Dirección de la empresa y de cada establecimiento | Sí, al registrarlos | Ubicar la empresa y sus sedes; puede ser el domicilio de una persona, por eso se protege como dato personal (FR-033) |
+
 No se pide la dirección de la persona. La dirección que se pide es la de la empresa y la de cada
-establecimiento. El teléfono no se muestra a nadie del equipo. Todo esto se explica en la nueva versión del
-aviso de privacidad (FR-044).
+establecimiento, y se protegen igual porque pueden ser un domicilio. Qué se muestra al público se decide en R3.
+El teléfono no se muestra a nadie del equipo. Todo esto se explica en la nueva versión del aviso de privacidad
+(FR-044).
 
 ### Key Entities *(include if feature involves data)*
 
@@ -494,8 +571,8 @@ aviso de privacidad (FR-044).
 - **División**: provincia, departamento o estado de un país. Tiene su zona horaria propuesta.
 - **Ciudad**: pertenece a una división. En Ecuador, cada cantón.
 - **Ubicación de la persona**: país obligatorio, y división y ciudad opcionales, de cada cuenta.
-- **Empresa**: razón social, identificación fiscal única por país, país, división, ciudad, dirección y estado de
-  verificación.
+- **Empresa**: razón social, tipo de contribuyente, identificación fiscal única por país, país, división,
+  ciudad, dirección y estado de verificación.
 - **Miembro**: una persona que pertenece a una empresa, con su papel (administradora o miembro) y desde cuándo.
 - **Invitación**: enlace de un solo uso de una empresa, con el papel ofrecido, quién lo creó, cuándo vence, su
   estado (pendiente, aceptada, rechazada, cancelada o vencida) y qué cuenta la aceptó.
@@ -513,10 +590,12 @@ aviso de privacidad (FR-044).
 - **SC-001**: Elegir país, provincia y ciudad añade menos de 30 segundos al registro.
 - **SC-002**: Una persona registra su empresa en menos de 3 minutos.
 - **SC-003**: De 50 registros simultáneos con el mismo RUC en Ecuador, se crea exactamente una empresa.
-- **SC-004**: Con un conjunto de RUC de prueba ficticios, el sistema rechaza el 100 % de los que tienen
-  longitud, provincia, tercer dígito o terminación inválidos y de los de persona natural con dígito verificador
-  inválido, y acepta el 100 % de los de sociedad o entidad pública con estructura válida aunque no cumplan el
-  módulo 11.
+- **SC-004**: Con un conjunto de RUC de prueba ficticios, cada uno con su tipo declarado, el sistema rechaza el
+  100 % de los que tienen longitud, provincia o terminación inválidas o un tercer dígito que no corresponde al
+  tipo declarado, y de los de persona natural con cédula con dígito verificador inválido (tercer dígito del 0 al
+  6); acepta el 100 % de los de persona natural con cédula con tercer dígito del 0 al 6 y dígito verificador
+  válido, y el 100 % de los de sociedad, entidad pública o persona extranjera sin cédula con estructura válida
+  aunque no cumplan el módulo 11.
 - **SC-005**: Al escribir en una lista, el 95 % de las búsquedas muestra resultados en menos de 1 segundo.
 - **SC-006**: En el 100 % de las pruebas, una persona sin acceso a una empresa, a la que se le retiró o que
   salió de ella, no ve ni cambia ninguno de sus datos.
@@ -536,6 +615,17 @@ aviso de privacidad (FR-044).
   el papel, en el 100 % queda al menos una administradora.
 - **SC-016**: El 100 % de las cuentas nuevas y de las cuentas de R1 que completan su país tiene constancia de la
   nueva versión del aviso de privacidad, y el texto de la versión anterior no cambia.
+- **SC-017**: De 20 pruebas en las que se crea una invitación mientras se retira el acceso a su creadora, se le
+  cambia el papel o ella sale, en el 100 % no queda ninguna invitación pendiente de alguien que ya no administra;
+  y en el 100 % de las pruebas, una persona retirada que abre un enlace que ella creó no ve datos ni recupera el
+  acceso.
+- **SC-018**: En el 100 % de las pruebas del recorrido completo (abrir el enlace sin sesión, recargar, crear la
+  cuenta o iniciar sesión, completar el país y aceptar), la persona vuelve a la invitación sin abrir el enlace
+  otra vez; y después de aceptar, rechazar, cerrar sesión o abrir un enlace no válido, el navegador ya no
+  conserva el enlace, que nunca aparece en la barra de direcciones, en un almacenamiento permanente ni en los
+  registros.
+- **SC-019**: En el 100 % de las comprobaciones sobre una copia de los datos, la dirección de las empresas y de
+  los establecimientos no es legible, igual que la razón social y el RUC.
 
 ## Assumptions
 
@@ -545,8 +635,12 @@ aviso de privacidad (FR-044).
   `ROADMAP.md`. La geolocalización que menciona RF-O-003 queda pendiente para R3. Aceptado el 2026-12-24.
 - **RUC de persona natural**: se acepta para registrar una empresa, porque muchos propietarios pequeños
   facturan así. Aceptado el 2026-12-24.
+- **Tercer dígito 6 en cédulas**: hay indicios de cédulas reales con 6, pero no se encontró una fuente oficial que
+  lo confirme. Se acepta siempre que el dígito verificador sea válido, y queda pendiente de confirmar con el
+  Registro Civil antes de aceptar usuarios reales. Decidido el 2026-12-24.
 - **Personas naturales extranjeras sin cédula**: el SRI les genera el RUC con la misma lógica que a las
-  sociedades [1], así que no se les exige dígito verificador. Cómo se reconocen se define en el plan.
+  sociedades [1], así que no se les exige dígito verificador. Como su número no se distingue por la estructura,
+  la persona declara el tipo de contribuyente (FR-011).
 - **Validación en línea con el SRI**: el SRI recomienda verificar el RUC con su consulta pública o con servicios
   de intercambio por convenio [1]. En R2 no se consulta al SRI; las comprobaciones son solo de estructura.
 - **RUC ya registrado**: si otra persona ya registró el RUC, el sistema lo informa y sugiere pedir una

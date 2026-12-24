@@ -42,3 +42,10 @@
   cada requisito con escenarios o criterios en la tabla de trazabilidad.
 - Para el plan: la lista de códigos de provincia válidos y cómo se reconoce el RUC de una persona natural
   extranjera sin cédula.
+- Revisión del 2026-12-24, cuarta iteración (correcciones antes de las tareas): se agregaron FR-046 (cancelar las
+  invitaciones de quien deja de administrar) y FR-047 (enlace conservado solo en la pestaña durante el registro),
+  y SC-017 a SC-019; se modificaron FR-011 y FR-012 (tipo de contribuyente declarado y tercer dígito 6 en
+  cédulas), FR-027 y FR-032 (reactivar establecimientos) y FR-033 (dirección del establecimiento protegida). Los
+  escenarios nuevos se numeraron a continuación de los existentes (historia 2: 17 y 18; historia 3: 8; historia
+  4: 18 a 22). Todos los puntos siguen cumpliéndose: 0 marcas y 47 requisitos, cada uno en la tabla de
+  trazabilidad.

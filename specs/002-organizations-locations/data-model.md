@@ -111,9 +111,9 @@ Los dos se crean en la misma transacción.
 | `empresa_id` | `uuid` FK → `empresa` | |
 | `nombre` | `varchar(120)` | |
 | `pais_codigo`, `division_codigo`, `ciudad_codigo` | | FK compuesta → `ciudad` |
-| `direccion` | `varchar(300)` | Dirección operativa. No se cifra: R3 la publicará con la oferta |
+| `direccion_cifrada` | `bytea` | 5 a 300 caracteres antes de cifrar. Se cifra como la de la empresa, porque puede ser un domicilio (FR-033). Qué se publica se decide en R3 |
 | `zona_horaria` | `varchar(64)` | Debe estar en `pais_zona_horaria` del país (FR-026) |
-| `activo` | `boolean` | Desactivar no borra (FR-027, RN-013) |
+| `activo` | `boolean` | Desactivar no borra (FR-027, RN-013); se puede volver a `true` (reactivar) sin cambiar los demás datos |
 | `version`, `creado_en`, `actualizado_en`, `actualizado_por` | | |
 
 **`miembro`**
@@ -147,18 +147,25 @@ Los dos se crean en la misma transacción.
 | `creada_en`, `vence_en` | `timestamptz` | `vence_en = creada_en + 7 días` |
 | `estado` | enum | `PENDIENTE`, `ACEPTADA`, `RECHAZADA` o `CANCELADA` |
 | `resuelta_en` | `timestamptz` null | |
-| `resuelta_por` | `uuid` null | Quien aceptó, rechazó o canceló |
+| `resuelta_por` | `uuid` null | Quien aceptó, rechazó o canceló. En la cancelación automática, quien hizo el retiro o el cambio de papel, o la propia creadora si salió |
+
+Índice `(empresa_id, creada_por) WHERE estado = 'PENDIENTE'`, para cancelar rápido las invitaciones de una
+administradora.
 
 Estados:
 
 ```text
 PENDIENTE ──aceptar──► ACEPTADA
     │ ├──rechazar──► RECHAZADA
-    │ └──cancelar──► CANCELADA
+    │ ├──cancelar (administradora)──► CANCELADA
+    │ └──su creadora deja de administrar──► CANCELADA (automática, FR-046)
     └── vence_en ≤ ahora ──► se muestra como VENCIDA (estado derivado; ya no se puede aceptar)
 ```
 
-Cada transición es una sola sentencia condicionada a `estado = 'PENDIENTE' AND vence_en > now()`.
+Aceptar, rechazar y cancelar a mano son una sola sentencia condicionada a `estado = 'PENDIENTE' AND vence_en >
+now()`. La cancelación automática se hace en la transacción del retiro, la salida o el cambio de papel, con la fila
+de la empresa bloqueada, y cambia todas las `PENDIENTE` de esa creadora en esa empresa. Crear una invitación
+toma el mismo candado y comprueba que su creadora sigue siendo administradora (research §9).
 
 ### Esquema `organizacion`: límites y actividad
 
@@ -169,9 +176,13 @@ Cada transición es una sola sentencia condicionada a `estado = 'PENDIENTE' AND 
 | `registro_actividad` | `id`, `tipo`, `actor_usuario_id`, `empresa_id`, `objeto_id`, `motivo`, `ocurrido_en`, `correlacion_id`, `detalle` (jsonb sin datos personales) | Solo inserción (FR-032, RN-014) |
 
 Tipos de actividad: `EMPRESA_REGISTRADA`, `EMPRESA_CORREGIDA`, `RUC_CORREGIDO`, `ESTABLECIMIENTO_REGISTRADO`,
-`ESTABLECIMIENTO_CORREGIDO`, `ESTABLECIMIENTO_DESACTIVADO`, `INVITACION_CREADA`, `INVITACION_CANCELADA`,
-`INVITACION_ACEPTADA`, `INVITACION_RECHAZADA`, `ACCESO_RETIRADO`, `PAPEL_CAMBIADO`, `MIEMBRO_SALIO`,
-`VERIFICACION_CAMBIADA`, `LIMITE_ALCANZADO`.
+`ESTABLECIMIENTO_CORREGIDO`, `ESTABLECIMIENTO_DESACTIVADO`, `ESTABLECIMIENTO_REACTIVADO`, `INVITACION_CREADA`,
+`INVITACION_CANCELADA`, `INVITACION_ACEPTADA`, `INVITACION_RECHAZADA`, `ACCESO_RETIRADO`, `PAPEL_CAMBIADO`,
+`MIEMBRO_SALIO`, `VERIFICACION_CAMBIADA`, `LIMITE_ALCANZADO`.
+
+`INVITACION_CANCELADA` lleva en `motivo` `CANCELADA_POR_ADMINISTRADORA` o `CREADORA_DEJO_DE_ADMINISTRAR`
+(FR-046); en el segundo caso, `objeto_id` es la invitación y `detalle` indica qué la causó (`ACCESO_RETIRADO`,
+`MIEMBRO_SALIO` o `PAPEL_CAMBIADO`).
 
 ### Esquema `proveedores`: verificación
 
@@ -202,9 +213,10 @@ Tipos de actividad: `EMPRESA_REGISTRADA`, `EMPRESA_CORREGIDA`, `RUC_CORREGIDO`, 
 |---|---|
 | País | Un código habilitado de `packages/geo` |
 | División y ciudad | Que existan, estén vigentes y la ciudad pertenezca a la división. Para la persona son opcionales; para la empresa y el establecimiento, obligatorias |
-| RUC | 13 dígitos tras quitar espacios y guiones; reglas por tipo de research §4. Módulo 10 para persona natural: coeficientes 2,1,2,1,2,1,2,1,2 sobre los 9 primeros dígitos, restar 9 a los productos mayores que 9, sumar, y el décimo dígito debe ser `(10 − suma mod 10) mod 10` |
+| Tipo de contribuyente | Obligatorio; uno de los cuatro de `empresa.tipo_contribuyente` |
+| RUC | 13 dígitos tras quitar espacios y guiones; reglas por tipo declarado de research §4. Persona natural con cédula: tercer dígito del `0` al `6` y módulo 10 siempre: coeficientes 2,1,2,1,2,1,2,1,2 sobre los 9 primeros dígitos, restar 9 a los productos mayores que 9, sumar, y el décimo dígito debe ser `(10 − suma mod 10) mod 10`. Entidad pública: tercer dígito `6`, sin verificador. Sociedad privada y extranjero sin cédula: tercer dígito `9`, sin verificador |
 | Razón social | 2 a 300 caracteres, sin espacios al inicio ni al final |
-| Dirección | 5 a 300 caracteres |
+| Dirección (empresa y establecimiento) | 5 a 300 caracteres; se guarda cifrada |
 | Nombre del establecimiento | 2 a 120 caracteres |
 | Zona horaria | Una de las del país |
 | Papel | `ADMINISTRADORA` o `MIEMBRO` |
