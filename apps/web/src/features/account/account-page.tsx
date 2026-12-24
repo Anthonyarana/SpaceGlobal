@@ -33,7 +33,8 @@ export function AccountPage() {
   let body: React.ReactNode;
   if (me.isPending) {
     body = <p role="status">{t('account.loading')}</p>;
-  } else if (me.isError) {
+  } else if (me.isError || me.data === null) {
+    // Sin sesión no se llega aquí: RequireSession lleva antes a /entrar.
     body = <p role="alert">{t('account.unavailable')}</p>;
   } else {
     const data = me.data;
@@ -64,7 +65,7 @@ export function AccountPage() {
         {t('account.title')}
       </h1>
       {body}
-      {me.isSuccess ? <LogoutButton /> : null}
+      {me.data ? <LogoutButton /> : null}
     </section>
   );
 }

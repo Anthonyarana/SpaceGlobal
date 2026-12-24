@@ -199,7 +199,7 @@ test.describe('Crear una cuenta', () => {
     await page.goto('/cuenta');
     await expect(page).toHaveURL(/\/entrar\?volver=%2Fcuenta$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Mi cuenta' })).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Crear una cuenta' })).toHaveAttribute('href', '/registro');
+    await expect(page.getByRole('main').getByRole('link', { name: 'Crear una cuenta' })).toHaveAttribute('href', '/registro');
     await expectAccessible();
   });
 });

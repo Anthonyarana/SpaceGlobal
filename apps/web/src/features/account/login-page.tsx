@@ -13,7 +13,7 @@ import { type FieldPath, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
-import { type ApiError, meQueryKey, useLogin, useLogout } from './api';
+import { type ApiError, forgetSession, useLogin, useLogout } from './api';
 import { fieldMessage, zodCodeMap } from './form-errors';
 import { PasswordField } from './password-field';
 import { LOGIN_PATH, type LoginLocationState, RETURN_PARAM, safeReturnPath } from './require-session';
@@ -61,6 +61,12 @@ export function LoginPage() {
   useEffect(() => {
     if (serverError) alertRef.current?.focus();
   }, [serverError]);
+
+  // Tras cerrar sesión se olvidan los datos de la persona. Se hace aquí, cuando la página privada ya se desmontó.
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    if (notice === 'loggedOut') forgetSession(queryClient);
+  }, [notice, queryClient]);
 
   const message = (field: FieldPath<Login>) => {
     const error = errors[field];
@@ -148,13 +154,13 @@ export function LoginPage() {
 }
 
 /**
- * Cierra la sesión actual (FR-012) y lleva a /entrar con un aviso. Primero se sale de la página privada y después
- * se olvidan los datos de la persona, para que la página que se deja no intente volver a pedirlos.
+ * Cierra la sesión actual (FR-012) y lleva a /entrar con un aviso. "Sin sesión" se marca en /entrar, ya fuera de la
+ * página privada: si se marcara antes, la página privada llevaría a /entrar con el aviso equivocado. /entrar no
+ * redirige a /cuenta mientras muestra el aviso de sesión cerrada (RedirectIfSession).
  */
 export function LogoutButton() {
   const { t } = useTranslation('account');
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const logout = useLogout();
   const [failed, setFailed] = useState(false);
 
@@ -166,9 +172,9 @@ export function LogoutButton() {
       setFailed(true);
       return;
     }
+    // /entrar marca "sin sesión" al montarse con este aviso (ver LoginPage).
     const state: LoginLocationState = { notice: 'loggedOut' };
     await navigate(LOGIN_PATH, { replace: true, state });
-    queryClient.removeQueries({ queryKey: meQueryKey });
   };
 
   return (

@@ -3,6 +3,10 @@
     "name": "SpaceGlobal 360",
     "skipToContent": "Saltar al contenido"
   },
+  "nav": {
+    "label": "Cuenta",
+    "myAccount": "Mi cuenta"
+  },
   "home": {
     "title": "Bienvenido a SpaceGlobal 360",
     "subtitle": "Alquila espacios, equipos, mobiliario, personal y servicios en sus horarios ociosos.",

@@ -20,16 +20,25 @@ export interface LoginLocationState {
 const BASE = 'https://sitio.invalid';
 
 /**
+ * Una ruta de este sitio: empieza con una sola "/" ("//otro.sitio" es otro sitio) y no tiene barras invertidas
+ * ni caracteres de control (los navegadores los convierten o los quitan, y pueden cambiar de sitio).
+ */
+function isSitePath(path: string): boolean {
+  if (!path.startsWith('/') || path.startsWith('//')) return false;
+  for (const char of path) {
+    const code = char.charCodeAt(0);
+    if (code < 0x20 || code === 0x7f || char === '\\') return false;
+  }
+  return true;
+}
+
+/**
  * Devuelve una ruta del sitio a la que volver después de entrar, o /cuenta si `value` falta o no es segura.
- * Se rechazan: lo que no empieza con una sola "/" ("//otro.sitio" es otro sitio), las barras invertidas y los
- * caracteres de control (los navegadores los convierten o los quitan), y la propia pantalla de acceso.
+ * Se comprueba lo recibido y también la ruta ya normalizada: "/.//otro.sitio" o "/a/..//otro.sitio" parecen
+ * rutas del sitio, pero al quitar "." y ".." quedan como "//otro.sitio". La pantalla de acceso no es destino.
  */
 export function safeReturnPath(value: string | null | undefined): string {
-  if (!value || !value.startsWith('/') || value.startsWith('//')) return DEFAULT_AFTER_LOGIN;
-  for (const char of value) {
-    const code = char.charCodeAt(0);
-    if (code < 0x20 || code === 0x7f || char === '\\') return DEFAULT_AFTER_LOGIN;
-  }
+  if (!value || !isSitePath(value)) return DEFAULT_AFTER_LOGIN;
   let url: URL;
   try {
     url = new URL(value, BASE);
@@ -37,8 +46,10 @@ export function safeReturnPath(value: string | null | undefined): string {
     return DEFAULT_AFTER_LOGIN;
   }
   if (url.origin !== BASE) return DEFAULT_AFTER_LOGIN;
+  const normalized = `${url.pathname}${url.search}${url.hash}`;
+  if (!isSitePath(normalized)) return DEFAULT_AFTER_LOGIN;
   if (url.pathname === LOGIN_PATH || url.pathname.startsWith(`${LOGIN_PATH}/`)) return DEFAULT_AFTER_LOGIN;
-  return `${url.pathname}${url.search}${url.hash}`;
+  return normalized;
 }
 
 /** Ruta de /entrar que, al entrar, vuelve a `returnTo`. */
@@ -52,11 +63,28 @@ export function RequireSession({ children }: { children: ReactNode }) {
   const me = useMe();
   const location = useLocation();
 
-  if (me.isError && me.error.status === 401) {
+  if (me.isPending) return <p role="status">{t('account.loading')}</p>;
+  if (me.isError) return <p role="alert">{t('account.unavailable')}</p>;
+  if (me.data === null) {
     const state: LoginLocationState = { notice: 'needSession' };
     return <Navigate to={loginPathFor(`${location.pathname}${location.search}${location.hash}`)} replace state={state} />;
   }
-  if (me.isPending) return <p role="status">{t('account.loading')}</p>;
-  if (me.isError) return <p role="alert">{t('account.unavailable')}</p>;
+  return children;
+}
+
+/**
+ * Para /entrar y /registro: con una sesión abierta no tiene sentido entrar ni registrarse otra vez, así que lleva a
+ * la página pedida en `?volver=` (si es del sitio) o a /cuenta. Mientras se consulta la sesión, o si el servicio no
+ * responde, se muestra la pantalla normal. Justo después de cerrar sesión no se redirige: los datos de la sesión
+ * cerrada se olvidan al llegar a /entrar.
+ */
+export function RedirectIfSession({ children }: { children: ReactNode }) {
+  const me = useMe();
+  const location = useLocation();
+  const loggedOut = (location.state as LoginLocationState | null)?.notice === 'loggedOut';
+  if (me.data && !loggedOut) {
+    const target = safeReturnPath(new URLSearchParams(location.search).get(RETURN_PARAM));
+    return <Navigate to={target} replace />;
+  }
   return children;
 }

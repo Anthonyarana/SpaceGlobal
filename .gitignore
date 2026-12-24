@@ -39,3 +39,5 @@ Thumbs.db
 
 # Ajustes locales de Claude Code
 .claude/settings.local.json
+# Worktrees temporales de Claude Code
+.claude/worktrees/

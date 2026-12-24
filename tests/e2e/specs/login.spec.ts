@@ -45,7 +45,7 @@ test.describe('Iniciar y cerrar sesión', () => {
     await expect(password).toHaveAttribute('type', 'password');
     await expect(password).toHaveAttribute('autocomplete', 'current-password');
     await expect(page.getByLabel('Correo electrónico')).toHaveAttribute('autocomplete', 'username');
-    await expect(page.getByRole('link', { name: 'Crear una cuenta' })).toHaveAttribute('href', '/registro');
+    await expect(page.getByRole('main').getByRole('link', { name: 'Crear una cuenta' })).toHaveAttribute('href', '/registro');
     await expectAccessible();
   });
 
@@ -79,7 +79,16 @@ test.describe('Iniciar y cerrar sesión', () => {
     await expect(page).toHaveURL(/\/cuenta$/);
   });
 
-  for (const target of ['https://evil.example/robar', '//evil.example/robar', '/\\evil.example', 'javascript:alert(1)']) {
+  for (const target of [
+    'https://evil.example/robar',
+    '//evil.example/robar',
+    '/\\evil.example',
+    'javascript:alert(1)',
+    // Al normalizar "." y "..", estas quedan como "//evil.example".
+    '/.//evil.example/x',
+    '/a/..//evil.example/x',
+    '/..//evil.example',
+  ]) {
     test(`solo vuelve a páginas del sitio: ignora volver=${target}`, async ({ page, request }) => {
       const email = await createAccount(request);
       await page.goto(`/entrar?volver=${encodeURIComponent(target)}`);
@@ -158,5 +167,45 @@ test.describe('Iniciar y cerrar sesión', () => {
     await expect(other.getByRole('heading', { level: 1, name: 'Mi cuenta' })).toBeVisible();
     await expect(other.getByText(email)).toBeVisible();
     await otherContext.close();
+  });
+
+  test('con sesión, la portada y la cabecera muestran "Mi cuenta"; /entrar y /registro llevan a /cuenta', async ({
+    page,
+    request,
+    expectAccessible,
+  }) => {
+    // Sin sesión: crear una cuenta e iniciar sesión, en la cabecera y en la portada.
+    await page.goto('/');
+    const header = page.getByRole('banner');
+    const main = page.getByRole('main');
+    await expect(header.getByRole('link', { name: 'Crear una cuenta' })).toHaveAttribute('href', '/registro');
+    await expect(header.getByRole('link', { name: 'Iniciar sesión' })).toHaveAttribute('href', '/entrar');
+    await expect(main.getByRole('link', { name: 'Crear una cuenta' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Mi cuenta' })).toHaveCount(0);
+
+    const email = await createAccount(request);
+    await page.goto('/entrar');
+    await signIn(page, email);
+    await expect(page).toHaveURL(/\/cuenta$/);
+
+    // Con sesión: solo "Mi cuenta".
+    await page.goto('/');
+    await expect(header.getByRole('link', { name: 'Mi cuenta' })).toHaveAttribute('href', '/cuenta');
+    await expect(main.getByRole('link', { name: 'Mi cuenta' })).toHaveAttribute('href', '/cuenta');
+    await expect(page.getByRole('link', { name: 'Crear una cuenta' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Iniciar sesión' })).toHaveCount(0);
+    await expectAccessible();
+
+    for (const path of ['/entrar', '/registro', '/entrar?volver=%2F.%2F%2Fevil.example%2Fx']) {
+      await page.goto(path);
+      await expect(page).toHaveURL(/^https:\/\/[^/]+\/cuenta$/);
+      await expect(page.getByRole('heading', { level: 1, name: 'Mi cuenta' })).toBeVisible();
+    }
+
+    // Al cerrar sesión, vuelven los enlaces para entrar o registrarse.
+    await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+    await expect(page).toHaveURL(/\/entrar$/);
+    await expect(header.getByRole('link', { name: 'Iniciar sesión' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Mi cuenta' })).toHaveCount(0);
   });
 });

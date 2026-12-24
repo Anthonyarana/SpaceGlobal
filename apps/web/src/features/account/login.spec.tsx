@@ -46,6 +46,17 @@ describe('safeReturnPath (T057): solo se vuelve a páginas del sitio', () => {
     ['/\tjavascript:alert(1)', '/cuenta'],
     ['/entrar', '/cuenta'],
     ['/entrar?volver=%2Fcuenta', '/cuenta'],
+    // Rutas que, al normalizar "." y "..", quedan como "//otro.sitio" (otro sitio para el navegador).
+    ['/.//evil.example/x', '/cuenta'],
+    ['/a/..//evil.example/x', '/cuenta'],
+    ['/..//evil.example', '/cuenta'],
+    ['/%2e//evil.example/x', '/cuenta'],
+    ['/a/b/../..//evil.example', '/cuenta'],
+    ['/./entrar', '/cuenta'],
+    // Normalizar sin cambiar de sitio sigue siendo válido.
+    ['/a/../cuenta', '/cuenta'],
+    ['/./cuenta/seguridad', '/cuenta/seguridad'],
+    ['/cuenta/./seguridad?x=1', '/cuenta/seguridad?x=1'],
   ])('%s → %s', (input, expected) => {
     expect(safeReturnPath(input)).toBe(expected);
   });

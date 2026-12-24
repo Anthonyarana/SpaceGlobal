@@ -1,6 +1,6 @@
 // T047: cliente de la API de identidad. La sesión viaja en una cookie HttpOnly que JavaScript no puede leer
 // (research.md §5); el navegador la envía sola porque la web y la API comparten dirección (research.md §11).
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   type CreateAccount,
   legalDocumentsSchema,
@@ -75,10 +75,21 @@ export function useLegalDocuments() {
   });
 }
 
+/**
+ * Datos propios, o `null` si no hay una sesión vigente (401). "Sin sesión" es un resultado, no un error: así la
+ * cabecera, las rutas privadas y /entrar lo distinguen de "cargando" y de "servicio no disponible".
+ */
 export function useMe() {
-  return useQuery<Me, ApiError>({
+  return useQuery<Me | null, ApiError>({
     queryKey: meQueryKey,
-    queryFn: identityApi.me,
+    queryFn: async () => {
+      try {
+        return await identityApi.me();
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 401) return null;
+        throw error;
+      }
+    },
     // Sin sesión no tiene sentido reintentar.
     retry: (count, error) => error.status >= 500 && count < 2,
   });
@@ -102,10 +113,9 @@ export function useLogin() {
 
 /**
  * Cierra la sesión actual. Si el servidor ya no la reconocía (401), el resultado es el mismo: no hay sesión.
- * En ambos casos se olvidan todos los datos de la persona guardados en la página.
+ * Quien la usa marca después "sin sesión" con `forgetSession`, cuando ya salió de la página privada.
  */
 export function useLogout() {
-  const queryClient = useQueryClient();
   return useMutation<void, ApiError, void>({
     mutationFn: async () => {
       try {
@@ -114,6 +124,10 @@ export function useLogout() {
         if (!(error instanceof ApiError && error.status === 401)) throw error;
       }
     },
-    onSuccess: () => queryClient.removeQueries({ queryKey: ['identity', 'me'] }),
   });
+}
+
+/** Olvida los datos de la persona guardados en la página y deja constancia de que no hay sesión. */
+export function forgetSession(queryClient: QueryClient): void {
+  queryClient.setQueryData<Me | null>(meQueryKey, null);
 }
