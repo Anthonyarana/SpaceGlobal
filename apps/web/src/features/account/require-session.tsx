@@ -4,6 +4,7 @@
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useLocation } from 'react-router';
+import { PrivatePageSkeleton } from '@/components/ui/skeleton';
 import { useMe } from './api';
 
 export const LOGIN_PATH = '/entrar';
@@ -66,7 +67,9 @@ export function RequireSession({ children }: { children: ReactNode }) {
   const me = useMe();
   const location = useLocation();
 
-  if (me.isPending) return <p role="status">{t('account.loading')}</p>;
+  if (me.isPending) {
+    return <PrivatePageSkeleton label={t('account.loading')} rows={location.pathname === DEFAULT_AFTER_LOGIN ? 9 : 5} />;
+  }
   if (me.isError) return <p role="alert">{t('account.unavailable')}</p>;
   if (me.data === null) {
     const state: LoginLocationState = { notice: 'needSession' };

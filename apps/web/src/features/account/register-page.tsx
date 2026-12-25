@@ -20,6 +20,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
+import { LoadingBlock, Skeleton } from '@/components/ui/skeleton';
 import { LocationFields, type LocationValue, toPersonLocation } from '@/features/location/location-fields';
 import { type ApiError, useCreateAccount, useLegalDocuments } from './api';
 import { fieldMessage, zodCodeMap } from '@/components/forms/form-errors';
@@ -328,7 +329,17 @@ export function RegisterPage() {
         </p>
       </div>
       {legal.isPending ? (
-        <p role="status">{t('register.loadingLegal')}</p>
+        <LoadingBlock label={t('register.loadingLegal')} className="grid gap-5">
+          {['w-32', 'w-36', 'w-28', 'w-16', 'w-24'].map((width) => (
+            <div key={width} className="grid gap-1.5">
+              <div className="flex h-5 items-center">
+                <Skeleton className={`h-3.5 ${width}`} />
+              </div>
+              <Skeleton className="h-12 rounded-lg" />
+            </div>
+          ))}
+          <Skeleton className="h-72 rounded-lg" />
+        </LoadingBlock>
       ) : terms && privacy ? (
         <RegisterForm terms={terms} privacy={privacy} reloadLegal={legal.refetch} />
       ) : (

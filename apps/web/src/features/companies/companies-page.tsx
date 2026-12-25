@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
+import { LoadingBlock, Skeleton } from '@/components/ui/skeleton';
 import { useCompanies } from './api';
 import { StatusBadge } from './status-badge';
 
@@ -16,7 +17,17 @@ export function CompaniesPage() {
 
   let body: React.ReactNode;
   if (companies.isPending) {
-    body = <p role="status">{t('list.loading')}</p>;
+    body = (
+      <LoadingBlock label={t('list.loading')} className="rounded-xl border bg-background p-4 sm:p-5">
+        <div className="flex h-7 items-center">
+          <Skeleton className="h-4.5 w-52" />
+        </div>
+        <div className="mt-2 flex h-5 items-center gap-2">
+          <Skeleton className="h-3.5 w-20" />
+          <Skeleton className="h-5 w-40 rounded-full" />
+        </div>
+      </LoadingBlock>
+    );
   } else if (companies.isError) {
     body = (
       <div role="alert" className="grid gap-3 rounded-md border border-destructive bg-destructive-soft p-3 text-sm">

@@ -16,6 +16,7 @@ import { Link } from 'react-router';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { ScrollX } from '@/components/ui/scroll-x';
+import { LoadingBlock, Skeleton, SkeletonRows } from '@/components/ui/skeleton';
 import { useLocationNames } from '@/features/location/location-fields';
 import { type ApiError, useConsents, useMe, useUpdateMe } from './api';
 import { fieldMessage, zodCodeMap } from '@/components/forms/form-errors';
@@ -238,7 +239,21 @@ function ConsentsTable({ me }: { me: Me }) {
     }
   };
 
-  if (consents.isPending) return <p className="text-sm text-muted-foreground">{t('consents.loading')}</p>;
+  if (consents.isPending) {
+    return (
+      <LoadingBlock label={t('consents.loading')} className="rounded-xl border bg-background p-4 sm:p-6">
+        <div className="mb-2 flex h-7 items-center">
+          <Skeleton className="h-4 w-44" />
+        </div>
+        {/* Encabezado y los dos textos legales aceptados al registrarse. */}
+        {['w-1/3', 'w-4/5', 'w-3/4'].map((width) => (
+          <div key={width} className="flex h-[37px] items-center border-b">
+            <Skeleton className={`h-3.5 ${width}`} />
+          </div>
+        ))}
+      </LoadingBlock>
+    );
+  }
   if (consents.isError) return <p role="alert">{t('consents.unavailable')}</p>;
 
   return (
@@ -292,7 +307,11 @@ export function AccountPage() {
 
   let body: React.ReactNode;
   if (me.isPending) {
-    body = <p role="status">{t('account.loading')}</p>;
+    body = (
+      <LoadingBlock label={t('account.loading')}>
+        <SkeletonRows rows={9} />
+      </LoadingBlock>
+    );
   } else if (me.isError || me.data === null) {
     // Sin sesión no se llega aquí: RequireSession lleva antes a /entrar.
     body = <p role="alert">{t('account.unavailable')}</p>;

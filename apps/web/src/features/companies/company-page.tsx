@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { Button } from '@/components/ui/button';
+import { LoadingBlock, SkeletonRows, SkeletonTitle } from '@/components/ui/skeleton';
 import type { ApiError } from '@/features/account/api';
 import { useLocationNames } from '@/features/location/location-fields';
 import { useCompany, useUpdateCompany } from './api';
@@ -66,15 +67,23 @@ export function CompanyPage() {
     </Link>
   );
 
+  if (company.isPending) {
+    return (
+      <div className="grid gap-6">
+        {back}
+        <h1 className="sr-only">{t('detail.title')}</h1>
+        <LoadingBlock label={t('detail.loading')} className="grid gap-6">
+          <SkeletonTitle />
+          <SkeletonRows rows={5} note />
+        </LoadingBlock>
+      </div>
+    );
+  }
   if (!company.data) {
     return (
       <div className="grid gap-6">
         <h1 className="text-[32px] leading-[1.1] font-bold tracking-tight sm:text-[40px]">{t('detail.title')}</h1>
-        {company.isError ? (
-          <p role="alert">{t(company.error.status === 404 ? 'detail.notFound' : 'list.unavailable')}</p>
-        ) : (
-          <p role="status">{t('detail.loading')}</p>
-        )}
+        <p role="alert">{t(company.error?.status === 404 ? 'detail.notFound' : 'list.unavailable')}</p>
         {back}
       </div>
     );

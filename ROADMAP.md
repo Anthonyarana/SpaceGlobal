@@ -53,6 +53,9 @@ retirar en cualquier momento (constitución, principio IX, regla 2).
 - **R3**: la geolocalización de los establecimientos que pide RF-O-003 queda pendiente. En R2, la ubicación es
   país, provincia, ciudad y dirección. Decidido el 2026-12-24.
 - **R3**: decidir qué papel de la empresa (administradora o miembro) puede publicar espacios.
+- **R3**: barra fina de progreso (3 px) arriba de la página, que avance al cambiar de pantalla y termine al cargar. Se
+  hace con el catálogo, cuando haya búsquedas que tarden; hoy el cambio es casi inmediato. Las tarjetas del catálogo
+  usan las siluetas de carga de `components/ui/skeleton.tsx`. Pedido el 2026-12-24.
 
 ## Antes de aceptar usuarios reales
 
