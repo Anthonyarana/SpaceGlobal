@@ -25,6 +25,12 @@ RF-T-014, HU-T-014 · RN-010, RN-014, RN-021 · RNF-001, 002, 004, 008, 010, 011
 - Q: ¿Va antes del catálogo? → A: Sí. Sin negocios verificados nadie puede publicar (RN-010).
 - Q: ¿Quién maneja el equipo de cada negocio? → A: Quien administra ese negocio, como en R2. El administrador general no
   interviene.
+- Q: ¿Qué documentos se piden a un negocio? → A: Los de la tabla de FR-015.
+- Q: ¿El administrador general puede buscar y bloquear cuentas de clientes y propietarios? → A: Sí, solo por el correo
+  exacto, con un motivo y dejando registro.
+- Q: ¿Se borran las cuentas? → A: No. Se les revoca el acceso y se conservan con su historial.
+- Q: ¿Segundo código al entrar? → A: Se deja para el módulo de correos (R5). Será obligatorio para las cuentas internas
+  antes de aceptar usuarios reales.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -158,6 +164,31 @@ Como administrador general, quiero ver el historial de acciones internas, para s
 3. **Given** el historial, **When** se muestra, **Then** no contiene contraseñas, enlaces ni el contenido de los
    documentos.
 
+### User Story 6 - Bloquear una cuenta de cliente o propietario (Priority: P2)
+
+Como administrador general, quiero bloquear y desbloquear la cuenta de una persona, para detener un mal uso sin borrar
+sus datos.
+
+**Why this priority**: protege la plataforma, pero ninguna otra historia depende de ella.
+
+**Independent Test**: buscar una cuenta por su correo, bloquearla y comprobar que su sesión deja de servir; desbloquearla
+y volver a entrar.
+
+**Acceptance Scenarios**:
+
+1. **Given** el correo exacto de una cuenta, **When** el administrador general la busca, **Then** ve su nombre, estado,
+   fecha de creación y cuántos negocios tiene. No hay lista general ni búsqueda por parte del correo.
+2. **Given** un correo sin cuenta, **When** lo busca, **Then** se le dice que no hay resultados. Toda búsqueda queda
+   registrada.
+3. **Given** una cuenta activa, **When** la bloquea eligiendo un motivo, **Then** se cierran sus sesiones y no puede
+   volver a entrar.
+4. **Given** una cuenta bloqueada, **When** la persona entra con su contraseña correcta, **Then** se le dice que su
+   cuenta está bloqueada; con una incorrecta, ve el mismo mensaje de siempre.
+5. **Given** una cuenta bloqueada, **When** se desbloquea, **Then** la persona vuelve a entrar con su misma contraseña y
+   conserva sus datos.
+6. **Given** el propietario de un negocio verificado, **When** se bloquea su cuenta, **Then** el negocio no cambia de
+   estado: suspenderlo lo decide el gerente de proveedores.
+
 ### Edge Cases
 
 - El propietario envía los documentos mientras otra administradora del mismo negocio los reemplaza: solo se envía lo que
@@ -183,6 +214,7 @@ Como administrador general, quiero ver el historial de acciones internas, para s
   | Crear, activar y desactivar cuentas internas | Sí | No | No |
   | Dar y quitar roles | Sí | No | No |
   | Ver el historial interno | Sí | No | No |
+  | Buscar por correo, bloquear y desbloquear cuentas de clientes | Sí | No | No |
   | Ver datos y documentos de negocios en revisión | No | Sí | Sí |
   | Aceptar u observar documentos | No | Sí | No |
   | Aprobar, rechazar, suspender y reactivar negocios | No | No | Sí |
@@ -203,15 +235,21 @@ Como administrador general, quiero ver el historial de acciones internas, para s
 - **FR-010**: Siempre MUST quedar al menos un administrador general activo, también con cambios simultáneos.
 - **FR-011**: Un administrador general MUST NOT poder cambiar sus propios roles ni desactivarse.
 - **FR-012**: La sesión de una cuenta interna MUST vencer a las 8 horas.
-- **FR-013**: Las cuentas internas MUST seguir las reglas de contraseña y bloqueo de R1.
-  [NEEDS CLARIFICATION: ¿se exige ya un segundo factor a las cuentas internas o se deja para R5?]
+- **FR-013**: Las cuentas internas MUST seguir las reglas de contraseña y bloqueo de R1. El segundo factor llega en R5 y
+  MUST ser obligatorio para ellas antes de aceptar usuarios reales.
 - **FR-014**: El administrador general MUST poder ver la lista de cuentas internas con su estado, roles y último acceso.
-  [NEEDS CLARIFICATION: ¿también podrá buscar y bloquear cuentas de clientes y propietarios?]
 
 **Documentos del negocio**
 
-- **FR-015**: Quien administra un negocio MUST poder cargar, reemplazar y enviar los documentos exigidos.
-  [NEEDS CLARIFICATION: ¿qué documentos se piden a una persona natural, a una sociedad y a una entidad pública?]
+- **FR-015**: Quien administra un negocio MUST poder cargar, reemplazar y enviar los documentos exigidos:
+
+  | Tipo de contribuyente | Documentos |
+  |---|---|
+  | Persona natural con cédula | RUC · cédula |
+  | Persona extranjera sin cédula | RUC · pasaporte o documento de identidad |
+  | Sociedad privada | RUC · nombramiento del representante legal · su documento de identidad |
+  | Entidad pública | RUC · documento que designa a su autoridad · su documento de identidad |
+
 - **FR-016**: El sistema MUST aceptar solo PDF, JPG y PNG de hasta 5 MB, y comprobarlo por el contenido del archivo.
 - **FR-017**: Los documentos MUST guardarse cifrados y verse solo por quien administra ese negocio y por el personal con
   permiso. Un miembro del negocio ve el estado, no los documentos.
@@ -249,6 +287,15 @@ Como administrador general, quiero ver el historial de acciones internas, para s
   ni borrarla (RN-014).
 - **FR-027**: El administrador general MUST poder consultar ese historial y filtrarlo por persona, acción y fechas.
 
+**Cuentas de clientes**
+
+- **FR-029**: El administrador general MUST poder buscar una cuenta por su correo exacto, y bloquearla o desbloquearla.
+  Cada búsqueda y cada cambio queda registrado.
+- **FR-030**: Bloquear una cuenta MUST cerrar sus sesiones de inmediato e impedir que entre, sin borrar nada.
+- **FR-031**: Bloquear una cuenta y desactivar una interna MUST exigir un motivo de una lista, para no escribir datos
+  personales en el historial.
+- **FR-032**: Ninguna cuenta MUST poder borrarse desde el panel.
+
 **Generales**
 
 - **FR-028**: Las pantallas MUST cumplir WCAG 2.2 AA, funcionar desde 320 px y tener sus textos en archivos de idioma.
@@ -284,6 +331,9 @@ Como administrador general, quiero ver el historial de acciones internas, para s
 - **El derecho a alquilar cada local** (escritura o contrato) se revisa con cada espacio, en el catálogo.
 - **Territorio**: por ahora los roles valen para todo Ecuador. RN-016 se aplica al habilitar otras regiones.
 - **Sin consulta en línea al SRI ni al Registro Civil**: el agente compara a mano.
+- **Eliminar los datos de una cuenta** a pedido de su titular sigue pendiente antes de aceptar usuarios reales
+  (constitución, principio IX, regla 9). Bloquear no lo reemplaza.
+- **Persona extranjera sin cédula**: el documento de identidad se agregó por ser un tipo de contribuyente de R2.
 - **Fuera de alcance**: evaluar proveedores (CU-T-013), comisiones (CU-T-015), roles de los demás departamentos,
   reportes tácticos y estratégicos, y avisos por correo.
 - **Dependencias**: R1 (cuentas y sesiones) y R2 (negocios y estado de verificación).

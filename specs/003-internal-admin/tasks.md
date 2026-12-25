@@ -1,0 +1,92 @@
+# Tasks: Administración interna y aprobación de negocios
+
+**Input**: [spec.md](./spec.md) y [plan.md](./plan.md)
+
+Cada fase termina con sus pruebas en verde y se puede mostrar. **[P]**: se puede hacer en paralelo. Las pruebas se escriben
+primero. La numeración empieza en T301 para no repetir las de R1 y R2.
+
+## Phase 1: Roles y permisos en la base de datos
+
+**Goal**: el sistema sabe qué puede hacer cada cuenta, y los dos servicios lo comprueban.
+
+- [ ] T301 Escribir la migración de `permiso`, `rol_permiso`, los tres roles, `tipo_usuario` `INTERNO` y la sesión de 8 horas, en `apps/svc-identity/prisma/` (FR-001, FR-002, FR-012)
+- [ ] T302 [P] Probar la migración: roles y permisos iguales a la tabla de FR-002, y el servicio no puede modificarlos (FR-002)
+- [ ] T303 [P] Agregar tipo de cuenta y permisos a los contratos de `me` y `verify`, en `packages/contracts/` y `contracts/identity-api-r2b.yaml`
+- [ ] T304 Calcular los permisos vigentes en cada consulta y devolverlos en `GET /me` y `/internal/sessions/verify`; una cuenta interna no necesita país (FR-003, FR-004)
+- [ ] T305 Dar 8 horas a la sesión de una cuenta interna, con su prueba (FR-012)
+- [ ] T306 Crear la protección por permiso en los dos servicios: 404 sin permiso, y separación entre cuentas internas y de clientes (FR-005, FR-006)
+- [ ] T307 [P] Probar que ninguna operación de clientes acepta una cuenta interna, y que el registro público no crea roles internos (FR-006, FR-007)
+
+**Checkpoint**: las pruebas de R1 y R2 siguen pasando sin cambios.
+
+## Phase 2: Primer administrador general y entrada al panel (US1)
+
+**Goal**: el primer administrador activa su cuenta y entra a `/interno`.
+
+- [ ] T308 Escribir la migración de `activacion_cuenta` (FR-009)
+- [ ] T309 [P] Probar la activación: un solo uso, vence a las 48 horas, una nueva anula la anterior, y el valor no aparece en los registros (FR-009)
+- [ ] T310 Programar `POST /activations/check` y `POST /activations`, con límite por origen (FR-009, FR-013)
+- [ ] T311 Crear el comando del primer administrador y probar que se niega si ya hay uno activo (FR-007)
+- [ ] T312 Crear `/activar`, reutilizando el manejo del enlace de invitación de R2 (FR-009)
+- [ ] T313 Crear `/interno` con su menú según permisos, y enviar ahí a las cuentas internas al entrar (FR-005)
+- [ ] T314 [P] Escribir el recorrido: activar, entrar, y un cliente que abre `/interno` ve "página no encontrada" (US1)
+
+**Checkpoint**: Anthony crea su administrador general en su PC y entra al panel.
+
+## Phase 3: Cuentas internas (US2)
+
+**Goal**: crear cuentas, dar y quitar roles, y desactivar.
+
+- [ ] T315 [P] Probar con concurrencia que siempre queda un administrador general, también si dos se desactivan entre sí (FR-010, SC-004)
+- [ ] T316 [P] Probar que quitar un rol o desactivar rige en la siguiente petición, en los dos servicios (FR-004, SC-005)
+- [ ] T317 Programar listar, crear y generar otro enlace (FR-008, FR-009, FR-014)
+- [ ] T318 Programar roles, desactivar y reactivar, con motivo de la lista y sin poder cambiarse a uno mismo (FR-010, FR-011, FR-031)
+- [ ] T319 Registrar cada acción con su responsable (FR-026)
+- [ ] T320 Crear `/interno/cuentas` (FR-008, FR-014)
+- [ ] T321 [P] Escribir el recorrido de la historia 2, con axe y a 320 px (US2, FR-028)
+
+## Phase 4: Documentos del negocio (US3)
+
+**Goal**: el propietario envía sus documentos y ve el estado.
+
+- [ ] T322 Escribir la migración de los estados nuevos, `version`, `documento_proveedor` y `decision_proveedor`, con permisos de solo inserción donde corresponde (FR-020)
+- [ ] T323 [P] Escribir `contracts/organizations-api-r2b.yaml` y los esquemas Zod de documentos y revisión
+- [ ] T324 Crear `FileStore` en volumen: cifrado, escritura completa o nada, y clave propia en `/run/secrets` (FR-017, SC-007)
+- [ ] T325 [P] Probar `FileStore`: el archivo no se puede leer ni cambiar por otro, y un corte a la mitad no deja restos (FR-017)
+- [ ] T326 [P] Probar los tipos de archivo: PDF, JPG y PNG válidos; extensión falsa, dañado y más de 5 MB rechazados (FR-016)
+- [ ] T327 Programar cargar, reemplazar, ver y enviar, con límite por cuenta y máximo dos subidas a la vez (FR-015, FR-016, FR-024)
+- [ ] T328 Permitir 5 MB en Nginx solo en la ruta de documentos; el resto sigue en 64 KB
+- [ ] T329 Publicar el aviso de privacidad 0.3 y mostrarlo antes de la primera carga, con constancia (FR-019)
+- [ ] T330 Crear `/negocios/:id/verificacion` (US3, FR-021, FR-025)
+- [ ] T331 [P] Escribir el recorrido de la historia 3, también como miembro del negocio, con axe y a 320 px (US3)
+
+## Phase 5: Revisión y decisión (US4)
+
+**Goal**: el agente revisa, el gerente decide y el propietario ve el resultado.
+
+- [ ] T332 [P] Probar todas las transiciones de FR-020, permitidas y prohibidas, y cada fila de la tabla de permisos (FR-002, FR-020, SC-003)
+- [ ] T333 [P] Probar dos decisiones a la vez, y una decisión después de corregir el RUC (FR-024)
+- [ ] T334 Programar la lista y el detalle, registrando cada consulta de documentos antes de entregarlos (FR-018, SC-006)
+- [ ] T335 Programar aceptar, observar y terminar la revisión (FR-020, FR-021)
+- [ ] T336 Programar aprobar, rechazar, suspender y reactivar (FR-020 a FR-023)
+- [ ] T337 Ajustar la corrección del RUC: vuelve a pendiente salvo si está suspendido (FR-020, FR-023)
+- [ ] T338 Crear `/interno/negocios` y su detalle
+- [ ] T339 [P] Escribir el recorrido completo: enviar, observar, corregir, aceptar, aprobar y suspender (US4)
+
+**Checkpoint**: un negocio llega a "Verificado" con tres personas distintas.
+
+## Phase 6: Historial, bloqueo de clientes y cierre (US5, US6)
+
+- [ ] T340 [P] Probar la búsqueda por correo exacto y el bloqueo: cierra sesiones, impide entrar y no borra nada (FR-029 a FR-032)
+- [ ] T341 Programar buscar, bloquear y desbloquear, y el aviso al entrar con la contraseña correcta (US6)
+- [ ] T342 Programar los dos historiales con filtros y páginas (FR-026, FR-027)
+- [ ] T343 Crear `/interno/clientes` y `/interno/historial` (US5, US6)
+- [ ] T344 [P] Escribir los recorridos de las historias 5 y 6, con axe y a 320 px
+- [ ] T345 Agregar a la limpieza diaria los archivos sin registro y las activaciones vencidas
+- [ ] T346 [P] Actualizar `docs/`: base de datos, ADR de permisos y de archivos, y revisión ASVS del módulo
+- [ ] T347 Medir memoria y tiempo con subidas de 5 MB (SC-008; plan.md, "Memoria")
+- [ ] T348 Hacer las comprobaciones a mano: una por historia, con tres personas, y tomar los tiempos (SC-001, SC-002)
+
+## Orden
+
+Las fases van en orden. La 1 es la base de todas; la 4 no depende de la 3, pero la 5 necesita las dos.

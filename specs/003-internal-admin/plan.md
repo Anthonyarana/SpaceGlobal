@@ -1,0 +1,115 @@
+# Implementation Plan: Administración interna y aprobación de negocios
+
+**Branch**: `003-internal-admin` | **Date**: 2026-12-25 | **Spec**: [spec.md](./spec.md)
+
+## Summary
+
+Se completa el módulo de usuarios: roles y permisos en `svc-identity`, documentos y decisiones en `svc-organizations`, y un
+panel interno en la web. **No hay microservicios nuevos.** Este documento reúne las decisiones y el modelo de datos.
+
+## Decisiones
+
+| Tema | Decisión | Por qué |
+|---|---|---|
+| Dónde viven los permisos | En `svc-identity`. `POST /internal/sessions/verify` devuelve además el tipo de cuenta y sus permisos | Los demás servicios ya consultan la sesión en cada petición: quitar un rol rige de inmediato (FR-004) |
+| Panel | Dentro de `apps/web`, en `/interno`, en un archivo que se descarga solo al entrar ahí | Reutiliza componentes, sesión y diseño. La protección real está en el servidor |
+| Entrada | La misma página `/entrar`; la cuenta interna va a `/interno` | Una sola puerta que proteger |
+| Primer administrador | Un comando dentro del contenedor de `svc-identity`; muestra el enlace en la consola, no en los registros | FR-007, sin contraseñas por defecto |
+| Último administrador | Candado consultivo de PostgreSQL dentro de la transacción | `FOR UPDATE` sobre `rol` exigiría dar permiso de escritura en esa tabla |
+| Archivos | Volumen de Docker propio, cifrados con AES-256-GCM antes de escribirse, detrás de la interfaz `FileStore` | Un almacén compatible con S3 es otro contenedor que operar; se puede cambiar después sin tocar lo demás |
+| Subida | Un archivo por petición, como cuerpo binario de hasta 5 MB | Evita interpretar formularios multiparte |
+| Tipo de archivo | Se comprueba por sus primeros bytes; se ignoran el nombre y el tipo que envía el navegador | FR-016 |
+| Ver un documento | Las imágenes, dentro del panel; los PDF se descargan. Con `nosniff` y `no-store` | La política de seguridad de la web no permite incrustar archivos |
+| Motivos | Texto en las decisiones sobre negocios; códigos de una lista en las cuentas | FR-021 y FR-031 |
+| Historial | Cada servicio guarda y entrega el suyo; el panel muestra dos pestañas: "Cuentas" y "Negocios" | Principio III: un servicio no lee los datos de otro |
+
+## Modelo de datos
+
+**`identidad`** (`svc-identity`)
+
+| Tabla | Cambio |
+|---|---|
+| `permiso` | Nueva: `id`, `codigo` único, `descripcion`. Solo lectura para el servicio |
+| `rol_permiso` | Nueva: `rol_id`, `permiso_id`. Solo lectura para el servicio |
+| `rol` | Tres filas: `ADMIN_GENERAL` y `AGENTE_PROVEEDOR` (operativo), `GERENTE_PROVEEDOR` (táctico) |
+| `usuario_rol` | Sin cambios. Quitar un rol pone `vigente_hasta`; nada se borra |
+| `usuario` | `tipo_usuario` admite `INTERNO`. Bloquear usa el estado `SUSPENDIDO`, que ya existe |
+| `sesion` | La duración puede ser de 168 horas o de 8 |
+| `activacion_cuenta` | Nueva: `usuario_id`, `token_hash` (SHA-256), `creada_por`, `vence_en`, `usada_en`, `anulada_en` |
+| `documento_legal` | Aviso de privacidad 0.3, que agrega los documentos del negocio y quién los ve |
+
+**`proveedores`** (`svc-organizations`)
+
+| Tabla | Cambio |
+|---|---|
+| `expediente` | Estados nuevos: `EN_REVISION`, `CON_OBSERVACIONES`, `POR_DECIDIR` y `SUSPENDIDA`; columna `version` |
+| `documento_proveedor` | Nueva: `expediente_id`, `tipo`, `archivo_id`, `formato`, `tamano`, `huella`, `estado`, `observacion_cifrada`, `revisado_por`, `revisado_en` |
+| `decision_proveedor` | Nueva, solo inserción: `expediente_id`, `tipo`, `motivo_cifrado`, `decidido_por`, `decidido_en` |
+| `verificacion` | Admite los estados nuevos; sigue siendo de solo inserción |
+
+- Las migraciones solo amplían reglas o agregan tablas, así que la versión anterior sigue funcionando.
+- Un documento reemplazado antes de enviarse se borra; uno ya revisado se conserva como evidencia.
+- La limpieza diaria borra los archivos que quedaron sin registro y las activaciones vencidas hace más de 30 días.
+
+## Operaciones
+
+El contrato OpenAPI de cada fase se escribe antes de su código, en `contracts/`.
+
+| Servicio | Operación | Permiso |
+|---|---|---|
+| identity | `POST /activations/check` · `POST /activations` | El enlace |
+| identity | `GET /me`: agrega tipo de cuenta y permisos | Sesión |
+| identity | `GET /staff` · `POST /staff` · `PUT /staff/{id}/roles` | `CUENTAS_ADMINISTRAR` |
+| identity | `POST /staff/{id}/activation-link` · `/deactivate` · `/reactivate` | `CUENTAS_ADMINISTRAR` |
+| identity | `POST /customers/search` · `POST /customers/{id}/block` · `/unblock` | `CLIENTES_BLOQUEAR` |
+| identity | `GET /staff-activity` | `HISTORIAL_VER` |
+| organizations | `GET /companies/{id}/documents` · `PUT` y `GET /companies/{id}/documents/{type}` | Administrar ese negocio |
+| organizations | `POST /companies/{id}/verification/submit` | Administrar ese negocio |
+| organizations | `GET /reviews` · `GET /reviews/{companyId}` · `GET /reviews/{companyId}/documents/{id}` | `NEGOCIOS_VER` |
+| organizations | `POST /reviews/{companyId}/documents/{id}/review` · `POST /reviews/{companyId}/finish` | `DOCUMENTOS_REVISAR` |
+| organizations | `POST /reviews/{companyId}/decisions` | `NEGOCIOS_DECIDIR` |
+| organizations | `GET /reviews-activity` | `HISTORIAL_VER` |
+
+Sin permiso se responde 404, igual que una ruta inexistente (FR-005). Una cuenta interna también recibe 404 en las
+operaciones de clientes, y al revés (FR-006).
+
+## Pantallas
+
+| Ruta | Quién | Contenido |
+|---|---|---|
+| `/activar` | Persona nueva | Elegir la contraseña. El enlace llega en el fragmento, como las invitaciones de R2 |
+| `/interno` | Interno | Inicio con lo que su rol permite |
+| `/interno/cuentas` | Administrador general | Lista, crear, roles, desactivar y generar otro enlace |
+| `/interno/clientes` | Administrador general | Buscar por correo exacto, bloquear y desbloquear |
+| `/interno/historial` | Administrador general | Pestañas "Cuentas" y "Negocios", con filtros |
+| `/interno/negocios` | Agente y gerente | Negocios por revisar o por decidir |
+| `/interno/negocios/:id` | Agente y gerente | Datos, documentos, observaciones y decisión |
+| `/negocios/:id/verificacion` | Propietario | Documentos, estado e historial |
+
+Usan el diseño actual (R2, plan.md, "Pantallas").
+
+## Constitution Check
+
+| Principio | Cómo se cumple |
+|---|---|
+| I y II | Especificación con CU, RF y HU; seis fases que se pueden mostrar por separado |
+| III. Un solo dueño | Cuentas y permisos en `identidad`; documentos y decisiones en `proveedores` |
+| IV. PostgreSQL decide | Último administrador, activación de un solo uso y decisión sobre la versión vista |
+| V. Seguridad | Permisos en el servidor en cada acción; sesión interna de 8 horas; sin contraseñas por defecto |
+| VI. Pruebas | Concurrencia en FR-010 y FR-024; una prueba por cada fila de la tabla de permisos |
+| VII. Contratos | OpenAPI y Zod; los cambios en `verify` y `me` solo agregan campos |
+| VIII. Varios países | Textos en archivos de idioma; documentos exigidos según país y tipo de contribuyente |
+| IX. Privacidad | Aviso 0.3, archivos y motivos cifrados, y registro de quién vio cada documento |
+
+**Controles de nivel 2 de ASVS que quedan pendientes**
+
+| Tema | Cuándo |
+|---|---|
+| Segundo factor para cuentas internas | R5; obligatorio antes de aceptar usuarios reales |
+| Análisis de virus en los archivos | Antes de aceptar usuarios reales. Mientras tanto, los PDF solo se descargan |
+| Plazo de conservación de los documentos | Antes de aceptar usuarios reales |
+
+**Memoria**: se mantienen 384 MB en `svc-identity` y 256 MB en `svc-organizations`, que atiende como máximo dos subidas a la
+vez. Se mide al cerrar.
+
+**Respaldo**: el volumen de archivos se suma a la guía de respaldo (T079 de R1).
