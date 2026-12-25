@@ -90,6 +90,17 @@ Detalles de datos en [data-model.md](./data-model.md) y de operaciones en
 | 21 | Abrir un enlace, cerrar sesión antes de aceptar, o abrir un enlace cancelado | El valor desaparece de `sessionStorage` | Historia 4, esc. 22 |
 | 22 | Elegir Pastaza y escribir "puyo"; elegir Pichincha y escribir "sangolqui" | Aparece "Pastaza" con "Puyo" debajo, y "Rumiñahui" con "Sangolquí" debajo; al guardar, "Mi cuenta" muestra el cantón | Historia 1, esc. 15 |
 
+### Resultados
+
+Commit `df18262`, 2026-12-25, según lo informado por el equipo:
+
+| Comprobaciones | Resultado |
+|---|---|
+| 1 a 4, 6 a 16, 18 a 20 y "sangolqui" de la 22 | Bien a mano. Lo que no se ve en pantalla (registros, `sessionStorage` y `registro_actividad`) lo revisan las pruebas automáticas |
+| 5 | Pendiente de confirmar si se hizo con una cuenta de R1 real; en automático pasa con una simulada |
+| 17, 21 y "puyo" de la 22 | No se pidieron a mano |
+| Prueba con personas sin ayuda (SC-001, SC-002, SC-009) | Pendiente: quienes probaron siguieron una lista de pasos |
+
 ## Comprobaciones de privacidad
 
 - En una copia de `sg_organizations`, la razón social, el RUC y la dirección de la empresa y de cada

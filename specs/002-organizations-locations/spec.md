@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-24
 
-**Status**: Draft
+**Status**: Aprobada por Anthony Arana el 2026-12-25
 
 **Input**: Hoja de ruta: `ROADMAP.md` → entrada **R2** y sección "Empresas y ubicación (R2)". "Al crear la
 cuenta, la persona elige su país (obligatorio) y puede elegir su provincia y su ciudad (opcionales). La cuenta

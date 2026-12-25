@@ -33,6 +33,9 @@ node scripts/measure-r2.mjs
 Criterio (plan.md, "Límites de memoria"): ningún servicio debe superar el 85 % de su límite. **Los dos cumplen**, así
 que se mantienen 384 MB para `svc-identity` y 256 MB para `svc-organizations`.
 
-**Alcance de esta medición**: fue una carga corta, con los contenedores recién creados. En R1 el pico más alto no salió
-de una prueba así, sino del uso acumulado ([ADR 0004](./0004-medicion-memoria-y-acceso.md)). Falta medir el uso
-acumulado y repetir todo en la VM 1, con PostgreSQL en la VM 3, antes de aceptar usuarios reales.
+**Uso acumulado** (commit `df18262`, mismo día): en R1 el pico más alto no salió de una carga corta, sino del uso
+acumulado ([ADR 0004](./0004-medicion-memoria-y-acceso.md)). Se repitió la medición después de los 114 recorridos de
+navegador, sin reiniciar los contenedores: `svc-identity` llegó a 208,9 MiB (**54,4 %**) y `svc-organizations` a
+136,8 MiB (**53,4 %**), con p95 de 167 y 65 ms. También cumplen.
+
+**Pendiente**: repetir todo en la VM 1, con PostgreSQL en la VM 3, antes de aceptar usuarios reales.

@@ -285,18 +285,18 @@ Se usan los estilos y componentes actuales (research §13).
 | Errores | `#b3261e` |
 | Solo "hora ociosa" | amarillo `#ffcb2e` (nunca en botones ni texto) |
 
-En pantalla se dice "negocio" y las rutas de la tabla son `/negocios…`.
+En pantalla se dice "negocio" en lugar de "empresa".
 
 | Ruta | Contenido | Historia |
 |---|---|---|
 | `/registro` | Se agregan país, provincia y ciudad, y el aviso 0.2 | 1 |
 | `/cuenta/ubicacion` | Completar o corregir la ubicación; muestra el aviso 0.2 si falta el país | 1 |
-| `/bienvenida` | "Para mí" o "Para mi empresa", al terminar el registro | 2 |
-| `/empresas` | Empresas de la persona y selector; "Registrar empresa" | 2 y 4 |
-| `/empresas/nueva` | Formulario de empresa | 2 |
-| `/empresas/:id` | Datos, corrección (administradora) y estado de verificación | 2 y 5 |
-| `/empresas/:id/establecimientos` | Lista, registro, corrección, desactivación y reactivación | 3 |
-| `/empresas/:id/equipo` | Equipo, invitaciones, papeles, retiro y salida | 4 |
+| `/bienvenida` | "Buscar y alquilar" u "Ofrecer mis espacios o servicios", al terminar el registro | 2 |
+| `/negocios` | Negocios de la persona; "Registrar negocio" | 2 y 4 |
+| `/negocios/nuevo` | Formulario de empresa | 2 |
+| `/negocios/:id` | Datos, corrección (administradora) y estado de verificación | 2 y 5 |
+| `/negocios/:id/establecimientos` | Lista, registro, corrección, desactivación y reactivación | 3 |
+| `/negocios/:id/equipo` | Equipo, invitaciones, papeles, retiro y salida | 4 |
 | `/invitacion` | Lee el valor del fragmento, lo guarda en `sessionStorage` y lo borra de la barra, muestra la vista previa y permite aceptar o rechazar; si no hay sesión, lleva a entrar o crear la cuenta y vuelve | 4 |
 
 La empresa con la que se trabaja va en la ruta (`:id`); el servidor no guarda una "empresa activa".
