@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n';
 import { CompanyForm } from './company-form';
 import type { CompanyFormProps } from './company-form';
+import type { Company } from '@spaceglobal/contracts';
 import { ApiError } from '@/features/account/api';
 
 afterEach(cleanup);
@@ -72,6 +73,30 @@ describe('formulario de negocio', () => {
     send();
     await vi.waitFor(() => expect(onSubmit).toHaveBeenCalled());
     expect(onSubmit).toHaveBeenCalledWith(expect.anything(), { address: 'Otra calle 45' });
+  });
+
+  it('avisa del largo del RUC aunque falten otros campos', async () => {
+    renderForm({ country: 'EC' });
+    fireEvent.change(screen.getByLabelText('RUC'), { target: { value: '123' } });
+    send();
+    expect(await screen.findByText('El RUC tiene 13 dígitos.')).toBeTruthy();
+    expect(screen.getByText('Elige el tipo de contribuyente.')).toBeTruthy();
+  });
+
+  it('si el negocio cambió en otra ventana, muestra lo actual y conserva lo escrito', async () => {
+    const onSubmit = vi.fn(() => Promise.resolve());
+    const form = (company: Company) => (
+      <CompanyForm labelledBy="t" submitLabel="Enviar" onCancel={() => undefined} onSubmit={onSubmit} company={company} />
+    );
+    const { rerender } = render(form({ ...EXISTING }));
+    fireEvent.change(screen.getByLabelText('Nombre o razón social del negocio'), { target: { value: 'Escrito aquí' } });
+    rerender(form({ ...EXISTING, legalName: 'Escrito allá', address: 'Calle de la otra ventana 9', version: 2 }));
+    await vi.waitFor(() =>
+      expect(screen.getByLabelText<HTMLInputElement>('Dirección').value).toBe('Calle de la otra ventana 9'),
+    );
+    expect(screen.getByLabelText<HTMLInputElement>('Nombre o razón social del negocio').value).toBe('Escrito aquí');
+    send();
+    await vi.waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.anything(), { legalName: 'Escrito aquí' }));
   });
 
   it.each([

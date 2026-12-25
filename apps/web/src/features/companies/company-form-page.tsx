@@ -28,7 +28,7 @@ export function CompanyFormPage() {
         onCancel={() => void navigate('/negocios')}
         onSubmit={async (input) => {
           const company = await registerCompany.mutateAsync(input);
-          await navigate(`/negocios/${company.id}`);
+          await navigate(`/negocios/${company.id}`, { replace: true });
         }}
       />
     </section>

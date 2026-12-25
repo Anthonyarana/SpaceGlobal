@@ -7,6 +7,7 @@ import {
   type CompanyInput,
   CompanyProblemCode,
   legalNameSchema,
+  normalizeTaxId,
   TAXPAYER_TYPES,
   taxIdProblem,
   taxpayerTypeSchema,
@@ -27,7 +28,12 @@ const formSchema = z
   .object({
     legalName: legalNameSchema,
     taxpayerType: taxpayerTypeSchema,
-    taxId: z.string().trim().min(1),
+    // La longitud se avisa aunque falten otros campos; el resto depende del tipo de contribuyente.
+    taxId: z
+      .string()
+      .trim()
+      .min(1)
+      .refine((v) => normalizeTaxId(v).length === 13, { error: 'TAX_ID_LENGTH' }),
     country: z.string().min(1),
     division: z.string().min(1),
     city: z.string().min(1),
@@ -41,6 +47,18 @@ const formSchema = z
 type FormValues = z.input<typeof formSchema>;
 type Field = FieldPath<FormValues>;
 const FIELDS: readonly Field[] = ['legalName', 'taxpayerType', 'taxId', 'country', 'division', 'city', 'address'];
+
+const PLACE: readonly Field[] = ['country', 'division', 'city'];
+
+const toForm = (c: Company): FormValues => ({
+  legalName: c.legalName,
+  taxpayerType: c.taxpayerType,
+  taxId: c.taxId,
+  country: c.location.country,
+  division: c.location.division,
+  city: c.location.city,
+  address: c.address,
+});
 
 const toInput = (v: CompanyFormData): CompanyInput => ({
   legalName: v.legalName,
@@ -70,19 +88,24 @@ export function CompanyForm({ company, country, submitLabel, onSubmit, onCancel,
     handleSubmit,
     setError,
     setFocus,
+    setValue,
+    getValues,
+    reset,
     control,
     formState: { errors, dirtyFields, isSubmitting },
   } = useForm<FormValues, unknown, CompanyFormData>({
     resolver: zodResolver(formSchema, { error: zodCodeMap }),
-    defaultValues: {
-      legalName: company?.legalName ?? '',
-      taxpayerType: company?.taxpayerType ?? ('' as never),
-      taxId: company?.taxId ?? '',
-      country: company?.location.country ?? country ?? '',
-      division: company?.location.division ?? '',
-      city: company?.location.city ?? '',
-      address: company?.address ?? '',
-    },
+    defaultValues: company
+      ? toForm(company)
+      : {
+          legalName: '',
+          taxpayerType: '' as never,
+          taxId: '',
+          country: country ?? '',
+          division: '',
+          city: '',
+          address: '',
+        },
     shouldFocusError: true,
   });
 
@@ -90,6 +113,19 @@ export function CompanyForm({ company, country, submitLabel, onSubmit, onCancel,
   const divisionField = useController({ control, name: 'division' }).field;
   const cityField = useController({ control, name: 'city' }).field;
   const location: LocationValue = { country: countryField.value, division: divisionField.value, city: cityField.value };
+
+  // Si el negocio cambió en otra ventana, los campos que la persona no tocó pasan a los valores actuales y se conserva
+  // lo que escribió (igual que en "Mi cuenta"). País, provincia y ciudad van juntos para no mezclar dos lugares.
+  const shownVersion = useRef(company?.version);
+  useEffect(() => {
+    if (!company || company.version === shownVersion.current) return;
+    shownVersion.current = company.version;
+    const written = getValues();
+    const touched = (field: Field) => dirtyFields[field] === true;
+    const keep = FIELDS.filter((field) => (PLACE.includes(field) ? PLACE.some(touched) : touched(field)));
+    reset(toForm(company));
+    for (const field of keep) setValue(field, written[field], { shouldDirty: true });
+  }, [company, dirtyFields, getValues, reset, setValue]);
 
   useEffect(() => {
     if (serverError) alertRef.current?.focus();
@@ -174,25 +210,34 @@ export function CompanyForm({ company, country, submitLabel, onSubmit, onCancel,
           </label>
           <RequiredMark />
         </div>
-        <select
-          id="taxpayerType"
-          required
-          defaultValue={company?.taxpayerType ?? ''}
-          aria-invalid={typeError ? true : undefined}
-          aria-describedby={typeError ? 'taxpayerType-error' : undefined}
-          className={cn(
-            'h-12 w-full rounded-lg border border-input bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2',
-            typeError && 'border-destructive',
-          )}
-          {...register('taxpayerType')}
-        >
-          <option value="">{t('form.choose')}</option>
-          {TAXPAYER_TYPES.map((type) => (
-            <option key={type} value={type}>
-              {t(`types.${type}`)}
-            </option>
-          ))}
-        </select>
+        <div className="relative">
+          <select
+            id="taxpayerType"
+            required
+            defaultValue={company?.taxpayerType ?? ''}
+            aria-invalid={typeError ? true : undefined}
+            aria-describedby={typeError ? 'taxpayerType-error' : undefined}
+            className={cn(
+              'h-12 w-full appearance-none rounded-lg border border-input bg-background pr-10 pl-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2',
+              typeError && 'border-destructive',
+            )}
+            {...register('taxpayerType')}
+          >
+            <option value="">{t('form.choose')}</option>
+            {TAXPAYER_TYPES.map((type) => (
+              <option key={type} value={type}>
+                {t(`types.${type}`)}
+              </option>
+            ))}
+          </select>
+          <svg
+            viewBox="0 0 16 16"
+            aria-hidden="true"
+            className="pointer-events-none absolute top-4 right-3 size-4 fill-none stroke-current stroke-2"
+          >
+            <path d="m4 6 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </div>
         {typeError ? (
           <p id="taxpayerType-error" className="text-sm font-medium text-destructive">
             {typeError}

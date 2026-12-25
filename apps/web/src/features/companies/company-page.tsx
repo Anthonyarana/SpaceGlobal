@@ -52,6 +52,8 @@ export function CompanyPage() {
   const update = useUpdateCompany(companyId);
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(false);
+  // Tras un conflicto se muestran arriba los datos actuales, para compararlos con lo escrito (igual que en "Mi cuenta").
+  const [conflict, setConflict] = useState(false);
   const name = company.data?.legalName;
 
   useEffect(() => {
@@ -96,6 +98,7 @@ export function CompanyPage() {
             {t('detail.editTitle')}
           </h2>
           <p className="text-sm text-muted-foreground">{t('detail.editIntro')}</p>
+          {conflict ? <Details company={data} /> : null}
           <CompanyForm
             company={data}
             labelledBy="company-edit-title"
@@ -110,7 +113,10 @@ export function CompanyPage() {
                 await update.mutateAsync({ ...changed, version: data.version });
               } catch (error) {
                 // Se cargan los datos actuales sin borrar lo escrito; guardar otra vez usa la versión nueva.
-                if ((error as ApiError).code === CompanyProblemCode.VERSION_CONFLICT) await company.refetch();
+                if ((error as ApiError).code === CompanyProblemCode.VERSION_CONFLICT) {
+                  await company.refetch();
+                  setConflict(true);
+                }
                 throw error;
               }
               setEditing(false);
@@ -127,6 +133,7 @@ export function CompanyPage() {
               className="justify-self-start"
               onClick={() => {
                 setSaved(false);
+                setConflict(false);
                 setEditing(true);
               }}
             >
