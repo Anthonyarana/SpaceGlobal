@@ -143,7 +143,7 @@ async function memory(container) {
   const inspect = await run('docker', ['inspect', '--format', '{{.HostConfig.Memory}} {{.State.StartedAt}}', container]);
   const [bytes, startedAt] = inspect.stdout.trim().split(' ');
   const limit = MiB(bytes);
-  const percent = Math.round((peak / limit) * 100);
+  const percent = Math.round((peak / limit) * 1000) / 10;
   return {
     limiteMiB: limit,
     picoContenedorMiB: peak,

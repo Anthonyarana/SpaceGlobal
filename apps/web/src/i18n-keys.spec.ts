@@ -19,6 +19,26 @@ function components(dir: string): string[] {
   });
 }
 
+/** `&&`, `||`, `??` y `+` pueden dar el texto; una comparación como `estado === 'PENDING'`, no. */
+const JOINS = new Set([
+  ts.SyntaxKind.AmpersandAmpersandToken,
+  ts.SyntaxKind.BarBarToken,
+  ts.SyntaxKind.QuestionQuestionToken,
+  ts.SyntaxKind.PlusToken,
+]);
+
+/** Los textos que puede dar una expresión: `a ? 'Sí' : 'No'`, `a && 'Sí'`, `a ?? 'Sí'` o una plantilla. */
+function literalsOf(node: ts.Expression): string[] {
+  if (ts.isStringLiteralLike(node)) return [node.text];
+  if (ts.isParenthesizedExpression(node)) return literalsOf(node.expression);
+  if (ts.isConditionalExpression(node)) return [...literalsOf(node.whenTrue), ...literalsOf(node.whenFalse)];
+  if (ts.isBinaryExpression(node) && JOINS.has(node.operatorToken.kind)) {
+    return [...literalsOf(node.left), ...literalsOf(node.right)];
+  }
+  if (ts.isTemplateExpression(node)) return [node.head.text, ...node.templateSpans.map((span) => span.literal.text)];
+  return [];
+}
+
 function literalTexts(code: string, file: string): string[] {
   const source = ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const found: string[] = [];
@@ -26,11 +46,11 @@ function literalTexts(code: string, file: string): string[] {
     if (ts.isJsxText(node) && hasWords(node.text)) found.push(node.text.trim());
     if (ts.isJsxAttribute(node) && READ_ALOUD.has(node.name.getText()) && node.initializer) {
       const value = ts.isJsxExpression(node.initializer) ? node.initializer.expression : node.initializer;
-      if (value && ts.isStringLiteralLike(value) && hasWords(value.text)) found.push(value.text);
+      if (value && ts.isExpression(value)) found.push(...literalsOf(value).filter(hasWords));
     }
     // {'Texto'} como hijo de una etiqueta.
-    if (ts.isJsxExpression(node) && node.expression && ts.isStringLiteralLike(node.expression)) {
-      if (!ts.isJsxAttribute(node.parent) && hasWords(node.expression.text)) found.push(node.expression.text);
+    if (ts.isJsxExpression(node) && node.expression && !ts.isJsxAttribute(node.parent)) {
+      found.push(...literalsOf(node.expression).filter(hasWords));
     }
     ts.forEachChild(node, visit);
   };
@@ -42,6 +62,8 @@ describe('textos en los componentes', () => {
   it('la revisión reconoce un texto escrito a mano', () => {
     const bad = `const a = <p aria-label="Cerrar ventana">Hola mundo{'Adiós'}<b>{t('x')}</b></p>;`;
     expect(literalTexts(bad, 'x.tsx')).toEqual(['Cerrar ventana', 'Hola mundo', 'Adiós']);
+    const hidden = 'const a = <p title={`Quitar ${n}`}>{busy ? "Guardando" : t("x")}{ok && "Listo"}{role === "ADMIN" && <b />}</p>;';
+    expect(literalTexts(hidden, 'x.tsx').map((text) => text.trim())).toEqual(['Quitar', 'Guardando', 'Listo']);
   });
 
   it('no hay ninguno en la web', () => {

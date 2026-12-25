@@ -449,8 +449,8 @@ contra el entorno local. Faltan en el PC las comprobaciones manuales 12, 13, 20 
   **Nota (2026-12-25)**: Automático hecho (axe, teclado y 320 px). Falta el lector de pantalla a mano.
 - [X] T221 [P] Comprobar que ningún texto de las pantallas nuevas está escrito dentro de los componentes en `apps/web/src/i18n-keys.spec.ts` (FR-036)
 - [ ] T222 Agregar `svc-organizations` (256 MB), su migrador y `svc-identity` a 384 MB en `compose.vm.yaml`, que crea T078 de R1, y desplegar en la VM 1 (plan.md, "Límites de memoria")
-- [ ] T223 Medir memoria y tiempo de `svc-identity` y `svc-organizations`, con la carga de R1 más el recorrido de empresas e invitaciones, en `scripts/measure-r2.mjs`, y anotar el pico real y el p95 en `docs/adr/0007-medicion-memoria-r2.md` (plan.md, "Límites de memoria"; RNF-004)
-  **Nota (2026-12-25)**: Script listo; falta ejecutarlo en el PC y completar ADR 0007.
+- [X] T223 Medir memoria y tiempo de `svc-identity` y `svc-organizations`, con la carga de R1 más el recorrido de empresas e invitaciones, en `scripts/measure-r2.mjs`, y anotar el pico real y el p95 en `docs/adr/0007-medicion-memoria-r2.md` (plan.md, "Límites de memoria"; RNF-004)
+  **Nota (2026-12-25)**: Medido en el PC (57 % y 48 %). Falta repetirlo con uso acumulado y en la VM 1 (ADR 0007).
 - [ ] T224 Completar todas las comprobaciones de `specs/002-organizations-locations/quickstart.md`, incluida la prueba con personas, y anotar los pendientes por confirmar con el Registro Civil (código `30`, tercer dígito `6`, módulo 10) (SC-001, SC-002, SC-009)
 
 **Checkpoint**: `pnpm verify`, `pnpm nx run-many -t integration` y `pnpm nx run e2e:e2e` pasan; el ADR 0007 muestra

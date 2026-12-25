@@ -21,8 +21,8 @@
 | V11 Criptografía | Cumple | RUC, razón social y direcciones con AES-256-GCM; RUC único por HMAC; invitación de 256 bits guardada como SHA-256; claves propias en `/run/secrets` |
 | V12 Comunicación | Parcial | TLS 1.2/1.3 hacia la persona. Dentro de Docker, HTTP sin TLS; el TLS hacia la VM de la base no está probado |
 | V13 Configuración | Cumple | Secretos por archivo y validados al arrancar; contenedor sin root, solo lectura y sin capacidades; rol de base sin DDL |
-| V14 Protección de datos | Cumple | Respuestas con datos llevan `Cache-Control: no-store`; un miembro no recibe correos del equipo |
-| V15 Código y dependencias | Parcial | `pnpm audit` en CI. No hay plazos escritos para corregir vulnerabilidades |
+| V14 Protección de datos | Parcial | Respuestas con datos llevan `Cache-Control: no-store`; un miembro no recibe correos del equipo. Sin plazo de conservación (ver Pendiente) |
+| V15 Código y dependencias | Parcial | `pnpm audit` definido en `ci.yml`, que nunca se ha ejecutado: el repositorio no tiene remoto. No hay plazos escritos para corregir vulnerabilidades |
 | V16 Registros y errores | Parcial | Datos sensibles enmascarados (`config/logging.ts`); prueba de que el enlace no se registra; actividad de solo inserción. Los registros no se envían a otro equipo |
 | V17 WebRTC | No aplica | No se usa |
 
@@ -35,5 +35,7 @@
 | TLS hacia la base en VM 3 | Depende de las máquinas virtuales (T078 de R1, T222) | 2026-12-25 · con el despliegue |
 | Rotación de claves de cifrado | No hay herramienta para volver a cifrar (ADR 0003) | 2026-12-25 · antes de usuarios reales |
 | Límite por origen en varias instancias | Exacto solo con una | 2026-12-25 · al escalar |
+| Plazo de conservación de `registro_actividad`, invitaciones terminadas y miembros que salieron; tampoco se puede eliminar un negocio | Sin definir, como la falta 7 de R1: crecen sin límite | 2026-12-25 · antes de usuarios reales |
+| Integración continua | Definida, pero sin ejecutar: falta publicar el repositorio | 2026-12-25 · al publicarlo |
 | Plazos para dependencias vulnerables | No están escritos | 2026-12-25 · antes de usuarios reales |
 | Envío de registros fuera del equipo | No hay sistema central | 2026-12-25 · con la observabilidad |
