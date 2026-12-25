@@ -352,15 +352,20 @@ siempre con al menos una administradora.
 **Independent Test**: con dos administradoras y un miembro, cambiar un papel, retirar al miembro y comprobar que ya
 no ve la empresa; intentar que salga la última administradora.
 
-- [ ] T190 [P] [US4] Probar el equipo en `apps/svc-organizations/test/team.int-spec.ts`: la administradora ve nombre, correo y papel; el miembro, nombre y papel; nadie ve teléfonos; el cambio de papel rige desde la siguiente petición; nadie cambia su propio papel; salir con confirmación; la última administradora no puede irse, pasar a miembro ni ser retirada; con varias, se permite; el retirado pierde el acceso en su siguiente acción y su cuenta sigue; el miembro no puede cambiar papeles ni retirar; quien pertenece a dos empresas solo ve la elegida; el miembro se cierra con `hasta` y `motivo_fin`, sin borrarse; quedan `ACCESO_RETIRADO`, `PAPEL_CAMBIADO` y `MIEMBRO_SALIO` (FR-020, FR-021, FR-022, FR-023, FR-032, FR-037, FR-038, FR-039, SC-006, SC-014; historia 4, esc. 8 a 17)
-- [ ] T191 [P] [US4] Probar en `apps/svc-organizations/test/team.concurrency.int-spec.ts` que, en 20 repeticiones en las que las dos únicas administradoras se retiran, salen o se cambian el papel a la vez, siempre queda al menos una (FR-021, SC-015)
-- [ ] T192 [P] [US4] Probar la pantalla del equipo en `apps/web/src/features/companies/team-page.spec.tsx`: columnas según el papel, confirmación antes de salir o retirar y mensaje de `LAST_ADMINISTRATOR` (FR-021, FR-038, FR-039)
-- [ ] T193 [US4] Cambiar papeles, retirar y salir con la fila de la empresa bloqueada, contando las administradoras, en `apps/svc-organizations/src/team/team.repository.ts` y `apps/svc-organizations/src/team/team.service.ts`, según data-model.md: `miembro.hasta`, data-model.md: `miembro.motivo_fin`, data-model.md: `miembro.finalizado_por`, data-model.md: `miembro.version` (FR-020, FR-021, FR-037, FR-038, research §9)
-- [ ] T194 [US4] Exponer `GET /companies/{id}/members` (nombres y, para administradoras, correos pedidos a identidad con finalidad `TEAM`), `PATCH` y `DELETE /companies/{id}/members/{memberId}` y `POST /companies/{id}/membership/leave` en `apps/svc-organizations/src/team/team.controller.ts` (FR-020, FR-037, FR-038, FR-039)
-- [ ] T195 [US4] Crear `/empresas/:id/equipo` con la lista, el cambio de papel, el retiro y la salida en `apps/web/src/features/companies/team-page.tsx` (FR-020, FR-037, FR-038, FR-039)
+- [X] T190 [P] [US4] Probar el equipo en `apps/svc-organizations/test/team.int-spec.ts`: la administradora ve nombre, correo y papel; el miembro, nombre y papel; nadie ve teléfonos; el cambio de papel rige desde la siguiente petición; nadie cambia su propio papel; salir con confirmación; la última administradora no puede irse, pasar a miembro ni ser retirada; con varias, se permite; el retirado pierde el acceso en su siguiente acción y su cuenta sigue; el miembro no puede cambiar papeles ni retirar; quien pertenece a dos empresas solo ve la elegida; el miembro se cierra con `hasta` y `motivo_fin`, sin borrarse; quedan `ACCESO_RETIRADO`, `PAPEL_CAMBIADO` y `MIEMBRO_SALIO` (FR-020, FR-021, FR-022, FR-023, FR-032, FR-037, FR-038, FR-039, SC-006, SC-014; historia 4, esc. 8 a 17)
+- [X] T191 [P] [US4] Probar en `apps/svc-organizations/test/team.concurrency.int-spec.ts` que, en 20 repeticiones en las que las dos únicas administradoras se retiran, salen o se cambian el papel a la vez, siempre queda al menos una (FR-021, SC-015)
+- [X] T192 [P] [US4] Probar la pantalla del equipo en `apps/web/src/features/companies/team-page.spec.tsx`: columnas según el papel, confirmación antes de salir o retirar y mensaje de `LAST_ADMINISTRATOR` (FR-021, FR-038, FR-039)
+- [X] T193 [US4] Cambiar papeles, retirar y salir con la fila de la empresa bloqueada, contando las administradoras, en `apps/svc-organizations/src/team/team.repository.ts` y `apps/svc-organizations/src/team/team.service.ts`, según data-model.md: `miembro.hasta`, data-model.md: `miembro.motivo_fin`, data-model.md: `miembro.finalizado_por`, data-model.md: `miembro.version` (FR-020, FR-021, FR-037, FR-038, research §9)
+- [X] T194 [US4] Exponer `GET /companies/{id}/members` (nombres y, para administradoras, correos pedidos a identidad con finalidad `TEAM`), `PATCH` y `DELETE /companies/{id}/members/{memberId}` y `POST /companies/{id}/membership/leave` en `apps/svc-organizations/src/team/team.controller.ts` (FR-020, FR-037, FR-038, FR-039)
+- [X] T195 [US4] Crear `/empresas/:id/equipo` con la lista, el cambio de papel, el retiro y la salida en `apps/web/src/features/companies/team-page.tsx` (FR-020, FR-037, FR-038, FR-039)
 
 **Checkpoint**: `pnpm nx run svc-organizations:integration -- team` y `pnpm nx run web:test` pasan; comprobaciones
 manuales 14 a 16 de quickstart.md.
+
+**Resultado (2026-12-25)**: hecha. La ruta quedó como `/negocios/:id/equipo` y la lógica de datos de T193 está en
+`team.service.ts`. La cancelación de invitaciones pendientes (FR-046) queda para T205, porque hasta la fase 12 no se
+pueden crear. Las comprobaciones manuales 14 a 16 necesitan invitaciones. También se agregó la prueba que faltaba de
+T183 (ciudad que ya no está vigente).
 
 ---
 

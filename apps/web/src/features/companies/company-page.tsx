@@ -146,6 +146,9 @@ export function CompanyPage() {
             <Button asChild variant="outline">
               <Link to={`/negocios/${companyId}/establecimientos`}>{t('establishments.title')}</Link>
             </Button>
+            <Button asChild variant="outline">
+              <Link to={`/negocios/${companyId}/equipo`}>{t('team.title')}</Link>
+            </Button>
           </div>
           {/* Va al final: su historial llega después y así no empuja los datos ni los botones. */}
           <VerificationPanel companyId={companyId} />

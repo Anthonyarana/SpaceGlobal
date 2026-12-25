@@ -12,6 +12,10 @@ import {
   establishmentSchema,
   establishmentsSchema,
   type EstablishmentUpdate,
+  type Member,
+  memberSchema,
+  membersSchema,
+  type RoleChange,
   type Verification,
   verificationSchema,
 } from '@spaceglobal/contracts';
@@ -81,6 +85,49 @@ export function useSaveEstablishment(companyId: string) {
         { method: id ? 'PATCH' : 'POST', body: JSON.stringify(body) },
       ),
     onSettled: () => queryClient.invalidateQueries({ queryKey: establishmentsKey(userId, companyId) }),
+  });
+}
+
+const membersKey = (userId: string, id: string) => ['companies', userId, id, 'members'] as const;
+const companyPath = (id: string) => `/companies/${encodeURIComponent(id)}`;
+
+export function useMembers(companyId: string) {
+  const userId = useMe().data?.id ?? '';
+  return useQuery<Member[], ApiError>({
+    queryKey: membersKey(userId, companyId),
+    queryFn: () => call(`${companyPath(companyId)}/members`, (d) => membersSchema.parse(d)),
+    enabled: userId !== '',
+  });
+}
+
+export type TeamAction =
+  | { kind: 'role'; memberId: string; change: RoleChange }
+  | { kind: 'remove'; memberId: string }
+  | { kind: 'leave' };
+
+/** Cambiar un papel, retirar o salir. Si algo falló, se vuelve a leer: puede que mi papel o el equipo cambiaran. */
+export function useTeamAction(companyId: string) {
+  const queryClient = useQueryClient();
+  const userId = useMe().data?.id ?? '';
+  return useMutation<unknown, ApiError, TeamAction>({
+    mutationFn: (action) => {
+      if (action.kind === 'leave') {
+        return call(`${companyPath(companyId)}/membership/leave`, () => undefined, { method: 'POST' });
+      }
+      const path = `${companyPath(companyId)}/members/${encodeURIComponent(action.memberId)}`;
+      return action.kind === 'remove'
+        ? call(path, () => undefined, { method: 'DELETE' })
+        : call(path, (d) => memberSchema.parse(d), { method: 'PATCH', body: JSON.stringify(action.change) });
+    },
+    onSettled: async (_, error, action) => {
+      if (action.kind === 'leave' && !error) {
+        // Ya no es mío: nada de ese negocio se queda en la pestaña.
+        queryClient.removeQueries({ queryKey: keys.one(userId, companyId) });
+        await queryClient.invalidateQueries({ queryKey: keys.list(userId), exact: true });
+        return;
+      }
+      await queryClient.invalidateQueries({ queryKey: keys.one(userId, companyId) });
+    },
   });
 }
 

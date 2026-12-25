@@ -57,6 +57,17 @@ export async function startCompaniesApp(overrides: Partial<AppConfig> = {}) {
           .set('Cookie', cookie)
           .set('Origin', ORIGIN)
           .send(body),
+      members: (id: string) => request(base).get(`/companies/${id}/members`).set('Cookie', cookie),
+      changeRole: (id: string, memberId: string, body: object) =>
+        request(base)
+          .patch(`/companies/${id}/members/${memberId}`)
+          .set('Cookie', cookie)
+          .set('Origin', ORIGIN)
+          .send(body),
+      removeMember: (id: string, memberId: string) =>
+        request(base).delete(`/companies/${id}/members/${memberId}`).set('Cookie', cookie).set('Origin', ORIGIN),
+      leave: (id: string) =>
+        request(base).post(`/companies/${id}/membership/leave`).set('Cookie', cookie).set('Origin', ORIGIN),
       register: (body: object) =>
         request(base).post('/companies').set('Cookie', cookie).set('Origin', ORIGIN).send(body),
       update: (id: string, body: object) =>

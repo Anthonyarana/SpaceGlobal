@@ -68,6 +68,32 @@
     "editIntro": "Si cambias el RUC, el negocio vuelve a quedar pendiente de verificación.",
     "saved": "Se guardaron los cambios."
   },
+  "team": {
+    "title": "Equipo",
+    "loading": "Cargando el equipo…",
+    "unavailable": "No se pudo cargar el equipo. Inténtalo de nuevo en unos minutos.",
+    "unnamed": "Cuenta sin nombre",
+    "you": "(tú)",
+    "roles": { "ADMINISTRATOR": "Administra", "MEMBER": "Miembro" },
+    "make": { "ADMINISTRATOR": "Dar administración", "MEMBER": "Pasar a miembro" },
+    "changed": {
+      "ADMINISTRATOR": "{{name}} ahora administra el negocio.",
+      "MEMBER": "{{name}} ahora es miembro."
+    },
+    "remove": "Retirar acceso",
+    "removeQuestion": "¿Retirar el acceso de {{name}}? Dejará de ver este negocio. Su cuenta no se borra.",
+    "removeYes": "Sí, retirar",
+    "removed": "{{name}} ya no tiene acceso.",
+    "leave": "Salir del negocio",
+    "leaveQuestion": "¿Salir de {{business}}? Dejarás de ver este negocio. Tu cuenta no se borra.",
+    "leaveYes": "Sí, salir",
+    "errors": {
+      "lastAdministrator": "No se puede: el negocio necesita a alguien que lo administre. Antes da la administración a otra persona.",
+      "conflict": "El equipo cambió en otra ventana. Revisa los datos actuales y vuelve a intentarlo.",
+      "forbidden": "Ya no tienes permiso para hacer este cambio.",
+      "failed": "No se pudo hacer el cambio. Inténtalo de nuevo."
+    }
+  },
   "establishments": {
     "title": "Establecimientos",
     "back": "Volver al negocio",

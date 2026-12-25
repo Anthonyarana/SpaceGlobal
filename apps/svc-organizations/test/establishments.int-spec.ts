@@ -1,6 +1,7 @@
 // R2 T183: establecimientos (historia 3, escenarios 1, 2 y 5 a 8). Todos los datos son inventados.
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { appClient, companyBody, establishmentBody, startCompaniesApp } from './companies-app.js';
+import { connectAs } from './support.js';
 
 type Body = { id: string; version: number; active: boolean; timeZone: string };
 
@@ -85,6 +86,41 @@ describe('establecimientos de un negocio', () => {
       { tipo: 'ESTABLECIMIENTO_DESACTIVADO', responsable: member.userId },
       { tipo: 'ESTABLECIMIENTO_REACTIVADO', responsable: admin.userId },
     ]);
+  });
+
+  it('uno cuya ciudad ya no está vigente se reactiva con ella (RN-013)', async () => {
+    const { admin, companyId } = await setup();
+    const created = (await admin.addEstablishment(companyId, establishmentBody())).body as Body;
+    // Una ciudad que el catálogo dejó de ofrecer: sigue en la base, sin estar vigente.
+    const connected = await connectAs(inject('db').migrator, 'sg_organizations');
+    if (!connected.ok) throw new Error(`No se pudo conectar: ${connected.code}`);
+    const migrator = connected.client;
+    const move = (city: string) =>
+      migrator.query('UPDATE organizacion.establecimiento SET ciudad_codigo = $1 WHERE id = $2', [city, created.id]);
+    try {
+      await migrator.query(
+        `INSERT INTO organizacion.ciudad (pais_codigo, codigo, division_codigo, nombre_oficial, nombre,
+           cabecera_nombre_oficial, cabecera_nombre, catalogo_version_id, vigente)
+         SELECT pais_codigo, '1799', division_codigo, 'CIUDAD RETIRADA', 'Ciudad Retirada',
+           'CIUDAD RETIRADA', 'Ciudad Retirada', catalogo_version_id, false
+         FROM organizacion.ciudad WHERE pais_codigo = 'EC' AND codigo = '1701'`,
+      );
+      await move('1799');
+      const retired = { country: 'EC', division: '17', city: '1799' };
+
+      const off = await admin.editEstablishment(companyId, created.id, { version: 1, active: false });
+      expect(off.status).toBe(200);
+      const on = await admin.editEstablishment(companyId, created.id, { version: 2, active: true });
+      expect(on.status).toBe(200);
+      expect(on.body).toMatchObject({ active: true, location: retired, address: 'Avenida Inventada 45' });
+      // Para uno nuevo, esa ciudad ya no se puede elegir.
+      const fresh = await admin.addEstablishment(companyId, establishmentBody({ location: retired }));
+      expect(fresh.status).toBe(400);
+    } finally {
+      await move('1701');
+      await migrator.query("DELETE FROM organizacion.ciudad WHERE pais_codigo = 'EC' AND codigo = '1799'");
+      await migrator.end();
+    }
   });
 
   it('con una versión vieja responde 409 y no cambia nada', async () => {
