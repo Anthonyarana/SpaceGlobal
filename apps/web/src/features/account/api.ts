@@ -36,10 +36,15 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, parse: (data: unknown) => T, init: RequestInit = {}): Promise<T> {
+export async function request<T>(
+  path: string,
+  parse: (data: unknown) => T,
+  init: RequestInit = {},
+  base: string = API_BASE,
+): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`${API_BASE}${path}`, {
+    response = await fetch(`${base}${path}`, {
       credentials: 'same-origin',
       ...init,
       headers: { Accept: 'application/json', ...(init.body ? { 'Content-Type': 'application/json' } : {}), ...init.headers },

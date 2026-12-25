@@ -1,0 +1,75 @@
+{
+  "welcome": {
+    "title": "¿Qué quieres hacer primero?",
+    "intro": "Con la misma cuenta puedes hacer las dos cosas.",
+    "rent": "Buscar y alquilar",
+    "rentText": "Tu cuenta ya está lista. El catálogo llegará pronto.",
+    "offer": "Ofrecer mis espacios o servicios",
+    "offerText": "Registra tu negocio con su RUC para ofrecer lo que tienes libre."
+  },
+  "list": {
+    "title": "Mis negocios",
+    "loading": "Cargando tus negocios…",
+    "unavailable": "No se pudieron cargar tus negocios. Inténtalo de nuevo en unos minutos.",
+    "retry": "Reintentar",
+    "empty": "Todavía no tienes ningún negocio registrado.",
+    "new": "Registrar mi negocio"
+  },
+  "role": { "ADMINISTRATOR": "Administras", "MEMBER": "Eres parte del equipo" },
+  "status": { "PENDING": "Pendiente de verificación", "VERIFIED": "Verificado", "REJECTED": "Rechazado" },
+  "pendingNote": "Podrás alquilar. Para publicar tus espacios o servicios falta revisar tus documentos.",
+  "form": {
+    "title": "Registrar mi negocio",
+    "intro": "Los campos marcados con * son obligatorios.",
+    "legalName": "Nombre o razón social del negocio",
+    "taxpayerType": "Tipo de contribuyente",
+    "choose": "Elige una opción",
+    "taxId": "RUC",
+    "taxIdHint": "13 dígitos.",
+    "address": "Dirección",
+    "addressHint": "Calle, número y una referencia.",
+    "submit": "Registrar negocio",
+    "save": "Guardar cambios",
+    "saving": "Guardando…",
+    "cancel": "Cancelar"
+  },
+  "types": {
+    "NATURAL_PERSON": "Persona natural con cédula",
+    "FOREIGNER_WITHOUT_ID_CARD": "Persona extranjera sin cédula",
+    "PRIVATE_COMPANY": "Sociedad privada",
+    "PUBLIC_ENTITY": "Entidad pública"
+  },
+  "detail": {
+    "title": "Mi negocio",
+    "loading": "Cargando el negocio…",
+    "notFound": "No encontramos ese negocio.",
+    "back": "Volver a mis negocios",
+    "status": "Estado",
+    "location": "Ubicación",
+    "edit": "Corregir datos",
+    "editTitle": "Corregir los datos del negocio",
+    "editIntro": "Si cambias el RUC, el negocio vuelve a quedar pendiente de verificación.",
+    "saved": "Se guardaron los cambios."
+  },
+  "problems": {
+    "taken": "Ese RUC ya está registrado. Pide una invitación a quien administra ese negocio.",
+    "limit_one": "Llegaste al límite de 5 intentos en 24 horas. Podrás volver a intentar en {{count}} hora.",
+    "limit_other": "Llegaste al límite de 5 intentos en 24 horas. Podrás volver a intentar en {{count}} horas.",
+    "conflict": "Los datos cambiaron en otra ventana. Revísalos y guarda otra vez.",
+    "forbidden": "Solo quien administra el negocio puede corregirlo.",
+    "unavailable": "No se pudo guardar. Inténtalo de nuevo en unos minutos."
+  },
+  "errors": {
+    "legalName": { "default": "Escribe el nombre del negocio (de 2 a 300 caracteres)." },
+    "taxpayerType": { "default": "Elige el tipo de contribuyente." },
+    "taxId": {
+      "default": "Escribe el RUC.",
+      "TAX_ID_LENGTH": "El RUC tiene 13 dígitos.",
+      "TAX_ID_PROVINCE": "Los dos primeros dígitos del RUC no corresponden a una provincia.",
+      "TAX_ID_TYPE_DIGIT": "El tercer dígito no corresponde al tipo de contribuyente que elegiste.",
+      "TAX_ID_SUFFIX": "El RUC debe terminar en 001.",
+      "TAX_ID_CHECK_DIGIT": "El RUC no es válido. Revisa los números de la cédula."
+    },
+    "address": { "default": "Escribe la dirección (de 5 a 300 caracteres)." }
+  }
+}

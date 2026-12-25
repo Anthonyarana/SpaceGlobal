@@ -1,7 +1,7 @@
 // T057: rutas privadas (FR-014; historia 2, escenario 5). Sin sesión vigente, lleva a /entrar recordando la página
 // pedida en `?volver=`; al entrar, se vuelve a ella. Solo se vuelve a páginas de este sitio: un enlace
 // /entrar?volver=https://otro.sitio no puede usarse para mandar a la persona a otra parte (redirección abierta).
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useLocation } from 'react-router';
 import { useMe } from './api';
@@ -10,6 +10,8 @@ export const LOGIN_PATH = '/entrar';
 export const RETURN_PARAM = 'volver';
 export const DEFAULT_AFTER_LOGIN = '/cuenta';
 export const LOCATION_PATH = '/cuenta/ubicacion';
+/** R2 FR-009: la pregunta que se hace al terminar de crear la cuenta. */
+export const WELCOME_PATH = '/bienvenida';
 
 /** Aviso que /entrar muestra según cómo se llegó a ella. */
 export type LoginNotice = 'needSession' | 'loggedOut';
@@ -81,12 +83,16 @@ export function RequireSession({ children }: { children: ReactNode }) {
  * responde, se muestra la pantalla normal. Justo después de cerrar sesión no se redirige: los datos de la sesión
  * cerrada se olvidan al llegar a /entrar.
  */
-export function RedirectIfSession({ children }: { children: ReactNode }) {
+export function RedirectIfSession({ children, afterSignUp }: { children: ReactNode; afterSignUp?: string }) {
   const me = useMe();
+  // Si la sesión empezó en esta pantalla (cuenta recién creada), se va a `afterSignUp` y no a /cuenta.
+  const [startedSignedOut, setStartedSignedOut] = useState(false);
+  if (me.data === null && !startedSignedOut) setStartedSignedOut(true);
   const location = useLocation();
   const loggedOut = (location.state as LoginLocationState | null)?.notice === 'loggedOut';
   if (me.data && !loggedOut) {
-    const target = safeReturnPath(new URLSearchParams(location.search).get(RETURN_PARAM));
+    const target =
+      startedSignedOut && afterSignUp ? afterSignUp : safeReturnPath(new URLSearchParams(location.search).get(RETURN_PARAM));
     return <Navigate to={target} replace />;
   }
   return children;

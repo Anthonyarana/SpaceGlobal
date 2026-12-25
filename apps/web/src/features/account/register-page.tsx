@@ -26,6 +26,7 @@ import { fieldMessage, zodCodeMap } from '@/components/forms/form-errors';
 import { LegalText } from './legal-text';
 import { PasswordField } from '@/components/forms/password-field';
 import { PrivacyNotice } from './privacy-notice';
+import { WELCOME_PATH } from './require-session';
 import { RequiredMark } from '@/components/forms/required-mark';
 import { TextField } from '@/components/forms/text-field';
 
@@ -181,7 +182,7 @@ function RegisterForm({
         privacyDocumentId: privacy.id,
         location: toPersonLocation(data),
       });
-      await navigate('/cuenta', { replace: true });
+      await navigate(WELCOME_PATH, { replace: true });
     } catch (error) {
       clearPassword();
       const apiError = error as ApiError;

@@ -154,7 +154,7 @@ apps/
     ├── components/forms/        # campos movidos desde features/account, sin cambiar su aspecto
     ├── components/ui/           # + command.tsx y popover.tsx de shadcn/ui
     ├── features/location/       # listas dependientes con búsqueda
-    ├── features/account/        # + ubicación en registro, completar país, "para mí / mi empresa"
+    ├── features/account/        # + ubicación en registro, completar país, "¿Qué quieres hacer primero?"
     ├── features/companies/      # empresas, establecimientos, equipo y verificación
     ├── features/invitations/    # /invitacion y el valor pendiente en sessionStorage
     └── locales/es/              # + location.json y companies.json

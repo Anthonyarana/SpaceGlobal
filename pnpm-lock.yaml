@@ -331,6 +331,9 @@ importers:
       '@spaceglobal/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@spaceglobal/geo':
+        specifier: workspace:*
+        version: link:../../packages/geo
       '@spaceglobal/service-kit':
         specifier: workspace:*
         version: link:../../packages/service-kit
@@ -356,9 +359,6 @@ importers:
       '@spaceglobal/config':
         specifier: workspace:*
         version: link:../../packages/config
-      '@spaceglobal/geo':
-        specifier: workspace:*
-        version: link:../../packages/geo
       '@swc/core':
         specifier: 1.16.32
         version: 1.16.32

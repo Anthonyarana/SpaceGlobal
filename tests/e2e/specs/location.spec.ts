@@ -3,6 +3,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
 import { expect, test } from '../support/axe.js';
+import { startRenting } from '../support/welcome.js';
 
 const PASSWORD = 'caballo correcto batería grapa';
 
@@ -34,7 +35,7 @@ test.describe('Ubicación', () => {
     await expect(page.getByRole('combobox', { name: /^Ciudad/ })).toContainText('Quito');
     await page.getByRole('button', { name: 'Crear cuenta' }).click();
 
-    await expect(page).toHaveURL(/\/cuenta$/);
+    await startRenting(page);
     await expect(page.getByText('Pichincha')).toBeVisible();
     await expect(page.getByText('Quito')).toBeVisible();
     await expectAccessible();
@@ -44,7 +45,7 @@ test.describe('Ubicación', () => {
     await fillAccount(page);
     await pick(page, /^País/, 'Ecuador');
     await page.getByRole('button', { name: 'Crear cuenta' }).click();
-    await expect(page).toHaveURL(/\/cuenta$/);
+    await startRenting(page);
 
     await page.getByRole('link', { name: 'Cambiar mi ubicación' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Mi ubicación' })).toBeVisible();
@@ -68,7 +69,7 @@ test.describe('Ubicación', () => {
     await fillAccount(page);
     await pick(page, /^País/, 'Ecuador');
     await page.getByRole('button', { name: 'Crear cuenta' }).click();
-    await expect(page).toHaveURL(/\/cuenta$/);
+    await startRenting(page);
 
     await page.route(/\/api\/identity\/me$/, async (route) => {
       const response = await route.fetch();

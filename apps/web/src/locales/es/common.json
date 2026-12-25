@@ -63,6 +63,7 @@
     "label": "Secciones de mi cuenta",
     "data": "Mis datos",
     "location": "Ubicación",
-    "security": "Seguridad"
+    "security": "Seguridad",
+    "businesses": "Mis negocios"
   }
 }

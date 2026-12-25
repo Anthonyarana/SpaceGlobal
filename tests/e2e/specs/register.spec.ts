@@ -3,6 +3,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
 import { expect, test } from '../support/axe.js';
+import { startRenting } from '../support/welcome.js';
 
 const email = (prefix = 'ana') => `${prefix}.${randomUUID().slice(0, 8)}@ejemplo.com`;
 const PASSWORD = 'caballo correcto batería grapa';
@@ -39,7 +40,7 @@ test.describe('Crear una cuenta', () => {
     // Se envía con el teclado (FR-028): Enter en un campo de texto envía el formulario.
     await page.getByLabel('Correo electrónico').press('Enter');
 
-    await expect(page).toHaveURL(/\/cuenta$/);
+    await startRenting(page);
     await expect(page.getByRole('heading', { level: 1, name: 'Mi cuenta' })).toBeVisible();
     await expect(page.getByText('Ana Pérez')).toBeVisible();
     await expect(page.getByText(address)).toBeVisible();
@@ -57,7 +58,7 @@ test.describe('Crear una cuenta', () => {
     await page.goto('/registro');
     await fillForm(page, { email: address });
     await page.getByRole('button', { name: 'Crear cuenta' }).click();
-    await expect(page).toHaveURL(/\/cuenta$/);
+    await startRenting(page);
 
     const other = await browser.newContext({ ignoreHTTPSErrors: true });
     const second = await other.newPage();
@@ -163,7 +164,7 @@ test.describe('Crear una cuenta', () => {
     await page.getByLabel('Acepto los términos del servicio').check();
     await page.getByRole('button', { name: 'Crear cuenta' }).click();
 
-    await expect(page).toHaveURL(/\/cuenta$/);
+    await startRenting(page);
     await expect(page.getByText(address)).toBeVisible();
     expect(fullLoads).toBe(1);
   });

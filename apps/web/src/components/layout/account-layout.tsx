@@ -9,6 +9,7 @@ const SECTIONS = [
   ['/cuenta', 'accountNav.data'],
   ['/cuenta/ubicacion', 'accountNav.location'],
   ['/cuenta/seguridad', 'accountNav.security'],
+  ['/negocios', 'accountNav.businesses'],
 ] as const;
 
 export function AccountLayout() {
@@ -19,12 +20,13 @@ export function AccountLayout() {
       <div className="mx-auto grid max-w-4xl gap-8">
         {me.data && !me.data.countryRequired ? (
           <nav aria-label={t('accountNav.label')} className="border-b">
-            <ul className="-mb-px flex gap-6 overflow-x-auto">
+            <ul className="-mb-px flex flex-wrap gap-x-6">
               {SECTIONS.map(([to, label]) => (
                 <li key={to}>
                   <NavLink
                     to={to}
-                    end
+                    // "Mis negocios" sigue marcada dentro de un negocio.
+                    end={to !== '/negocios'}
                     className={({ isActive }) =>
                       cn(
                         'block border-b-2 border-transparent py-3 font-medium whitespace-nowrap text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2',

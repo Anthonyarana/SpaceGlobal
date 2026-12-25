@@ -23,6 +23,8 @@ export interface LocationFieldsProps {
   errors?: { country?: string | undefined; division?: string | undefined; city?: string | undefined };
   refs?: { country?: React.Ref<HTMLButtonElement>; division?: React.Ref<HTMLButtonElement>; city?: React.Ref<HTMLButtonElement> };
   catalog?: GeoCatalog;
+  /** Un negocio necesita provincia y ciudad; para una persona son opcionales. */
+  required?: boolean;
 }
 
 export function useLocationNames(catalog: GeoCatalog = geo) {
@@ -35,7 +37,7 @@ export function useLocationNames(catalog: GeoCatalog = geo) {
   return { countryName, divisionLabel };
 }
 
-export function LocationFields({ value, onChange, errors, refs, catalog = geo }: LocationFieldsProps) {
+export function LocationFields({ value, onChange, errors, refs, catalog = geo, required = false }: LocationFieldsProps) {
   const { t } = useTranslation('location');
   const { countryName, divisionLabel } = useLocationNames(catalog);
   const divisionKey = (catalog.country(value.country)?.divisionKey ?? 'provincia') as 'provincia';
@@ -68,10 +70,11 @@ export function LocationFields({ value, onChange, errors, refs, catalog = geo }:
         error={errors?.country}
         buttonRef={refs?.country}
       />
-      <div className="grid items-start gap-5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-5 sm:grid-cols-2">
         <SearchSelect
           id="division"
-          label={t('optional', { label: divisionLabel(value.country) })}
+          label={required ? divisionLabel(value.country) : t('optional', { label: divisionLabel(value.country) })}
+          required={required}
           value={value.division}
           options={divisions.map(toOption)}
           filter={(q) => catalog.search(divisions, q).map(toOption)}
@@ -81,14 +84,15 @@ export function LocationFields({ value, onChange, errors, refs, catalog = geo }:
           placeholder={t(`division.${divisionKey}.placeholder`)}
           searchLabel={t(`division.${divisionKey}.search`)}
           emptyText={t('noResults')}
-          clearLabel={t('clear')}
+          clearLabel={required ? undefined : t('clear')}
           disabled={!value.country}
           error={errors?.division}
           buttonRef={refs?.division}
         />
         <SearchSelect
           id="city"
-          label={t('optional', { label: t('cityLabel') })}
+          label={required ? t('cityLabel') : t('optional', { label: t('cityLabel') })}
+          required={required}
           value={value.city}
           options={cities.map(toCityOption)}
           filter={(q) => catalog.search(cities, q).map(toCityOption)}
@@ -96,7 +100,7 @@ export function LocationFields({ value, onChange, errors, refs, catalog = geo }:
           placeholder={t('cityPlaceholder')}
           searchLabel={t('citySearch')}
           emptyText={t('noResults')}
-          clearLabel={t('clear')}
+          clearLabel={required ? undefined : t('clear')}
           disabled={!value.division}
           error={errors?.city}
           buttonRef={refs?.city}

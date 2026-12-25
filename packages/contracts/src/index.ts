@@ -7,3 +7,5 @@ export * from './identity/location.js';
 export * from './identity/internal.js';
 export * from './identity/session.js';
 export * from './identity/me.js';
+export * from './organizations/tax-id.js';
+export * from './organizations/company.js';

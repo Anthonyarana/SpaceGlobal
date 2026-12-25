@@ -8,7 +8,7 @@
 
 **Input**: Hoja de ruta: `ROADMAP.md` → entrada **R2** y sección "Empresas y ubicación (R2)". "Al crear la
 cuenta, la persona elige su país (obligatorio) y puede elegir su provincia y su ciudad (opcionales). La cuenta
-siempre es de una persona; al terminar el registro elige 'para mí' o 'para mi empresa', o registra la empresa
+siempre es de una persona; al terminar el registro elige 'Buscar y alquilar' u 'Ofrecer mis espacios o servicios', o registra la empresa
 después. La empresa tiene razón social, identificación fiscal única por país, ubicación y dirección; invita a
 compañeros y les retira el acceso, y registra sus establecimientos con dirección, ubicación y zona horaria. Se
 empieza solo con Ecuador."
@@ -128,22 +128,26 @@ entrar con una cuenta antigua sin país y comprobar que se le pide antes de cont
 
 ### User Story 2 - Registrar mi empresa (Priority: P1)
 
+> En pantalla, la empresa se llama siempre **«negocio»** (decisión del 2026-12-24). En estos documentos y en el
+> código, «empresa» y «negocio» son lo mismo.
+
 Como propietario de espacios, quiero registrar mi empresa con sus datos fiscales y su dirección, para ofrecer
 espacios en nombre de ella (HU-O-003).
 
 **Why this priority**: es el núcleo de CU-O-003; sin empresa no hay a quién asociar los establecimientos ni,
 en R3, los espacios publicados.
 
-**Independent Test**: al terminar el registro elegir "para mi empresa", registrar una empresa con un RUC de
+**Independent Test**: al terminar el registro elegir "Ofrecer mis espacios o servicios", registrar una empresa con un RUC de
 estructura válida y comprobar que la persona aparece como administradora de esa empresa.
 
 **Acceptance Scenarios**:
 
 1. **Given** una persona que acaba de crear su cuenta, **When** llega al final del registro, **Then** se le
-   pregunta si usará la plataforma "para mí" o "para mi empresa".
-2. **Given** una persona que elige "para mí", **When** continúa, **Then** llega a "Mi cuenta" y más adelante
+   pregunta "¿Qué quieres hacer primero?" con dos opciones: "Buscar y alquilar" y "Ofrecer mis espacios o
+   servicios".
+2. **Given** una persona que elige "Buscar y alquilar", **When** continúa, **Then** llega a "Mi cuenta" y más adelante
    puede registrar una empresa desde allí.
-3. **Given** una persona que elige "para mi empresa" o abre "Registrar empresa", **When** completa razón
+3. **Given** una persona que elige "Ofrecer mis espacios o servicios" o abre "Registrar mi negocio", **When** completa razón
    social, país, tipo de contribuyente, identificación fiscal, provincia, ciudad y dirección, **Then** se crea
    la empresa y la persona queda como su administradora.
 4. **Given** una persona que deja vacío cualquiera de esos datos, **When** envía, **Then** no se crea la empresa
@@ -386,8 +390,10 @@ historial guarda ese primer estado con su fecha y motivo.
 
 **Empresa**
 
-- **FR-009**: Al terminar el registro, el sistema MUST preguntar si la cuenta se usará "para mí" o "para mi
-  empresa". Elegir "para mí" no impide registrar una empresa después.
+- **FR-009**: Al terminar el registro, el sistema MUST preguntar "¿Qué quieres hacer primero?" con dos opciones:
+  "Buscar y alquilar" y "Ofrecer mis espacios o servicios". La segunda lleva a registrar un negocio. La respuesta
+  solo decide a qué pantalla ir: no se guarda ni limita la cuenta, y quien elige la primera puede registrar un
+  negocio después. En pantalla se MUST decir "negocio" en lugar de "empresa".
 - **FR-010**: La cuenta MUST seguir siendo siempre de una persona. Una empresa no inicia sesión: lo hacen las
   personas que pertenecen a ella.
 - **FR-011**: Para registrar una empresa MUST pedirse razón social, país, tipo de contribuyente, identificación

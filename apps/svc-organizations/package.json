@@ -40,6 +40,7 @@
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "@spaceglobal/contracts": "workspace:*",
+    "@spaceglobal/geo": "workspace:*",
     "@spaceglobal/service-kit": "workspace:*",
     "pg": "8.23.1",
     "pino": "10.4.0",
@@ -50,7 +51,6 @@
   "devDependencies": {
     "@nestjs/testing": "12.7.6",
     "@spaceglobal/config": "workspace:*",
-    "@spaceglobal/geo": "workspace:*",
     "@swc/core": "1.16.32",
     "@testcontainers/postgresql": "12.2.3",
     "@types/express": "5.0.6",

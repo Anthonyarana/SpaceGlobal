@@ -9,8 +9,12 @@ import { LoginPage } from '@/features/account/login-page';
 import { RegisterPage } from '@/features/account/register-page';
 import { useAccountLinks } from '@/features/account/account-links';
 import { HomePage } from '@/features/home/home-page';
-import { RedirectIfSession, RequireSession } from '@/features/account/require-session';
+import { RedirectIfSession, RequireSession, WELCOME_PATH } from '@/features/account/require-session';
 import { SecurityPage } from '@/features/account/security-page';
+import { WelcomePage } from '@/features/account/welcome-page';
+import { CompaniesPage } from '@/features/companies/companies-page';
+import { CompanyFormPage } from '@/features/companies/company-form-page';
+import { CompanyPage } from '@/features/companies/company-page';
 
 function Layout() {
   const { t } = useTranslation();
@@ -81,7 +85,7 @@ export const routes = [
           {
             path: 'registro',
             element: (
-              <RedirectIfSession>
+              <RedirectIfSession afterSignUp={WELCOME_PATH}>
                 <RegisterPage />
               </RedirectIfSession>
             ),
@@ -96,6 +100,14 @@ export const routes = [
           },
         ],
       },
+      {
+        path: 'bienvenida',
+        element: (
+          <RequireSession>
+            <WelcomePage />
+          </RequireSession>
+        ),
+      },
       // Rutas privadas (FR-014): sin sesión vigente llevan a /entrar y, al entrar, vuelven aquí.
       {
         element: (
@@ -107,6 +119,9 @@ export const routes = [
           { path: 'cuenta', element: <AccountPage /> },
           { path: 'cuenta/seguridad', element: <SecurityPage /> },
           { path: 'cuenta/ubicacion', element: <LocationPage /> },
+          { path: 'negocios', element: <CompaniesPage /> },
+          { path: 'negocios/nuevo', element: <CompanyFormPage /> },
+          { path: 'negocios/:companyId', element: <CompanyPage /> },
         ],
       },
       { path: '*', element: <NotFoundPage /> },

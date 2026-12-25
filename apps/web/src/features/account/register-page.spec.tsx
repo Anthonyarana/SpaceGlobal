@@ -88,6 +88,7 @@ function renderRegister() {
     [
       { path: '/registro', element: <RegisterPage /> },
       { path: '/cuenta', element: <h1>Mi cuenta</h1> },
+      { path: '/bienvenida', element: <h1>Bienvenida</h1> },
     ],
     { initialEntries: ['/registro'] },
   );
@@ -180,7 +181,7 @@ describe('/registro', () => {
     fireEvent.click(field('Acepto los términos del servicio'));
     fireEvent.click(screen.getByRole('button', { name: 'Crear cuenta' }));
 
-    await waitFor(() => expect(router.state.location.pathname).toBe('/cuenta'));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/bienvenida'));
     expect(server.state.posts.map((p) => p['termsDocumentId'])).toEqual([TERMS_01.id, TERMS_02.id]);
     expect(server.state.posts[1]).toMatchObject({ fullName: 'Ana Pérez', email: 'ana.cambio@ejemplo.com', isAdult: true });
   });

@@ -65,7 +65,7 @@ export function SearchSelect({
   };
 
   return (
-    <div className="grid gap-1.5">
+    <div className="grid min-w-0 grid-cols-1 gap-1.5">
       <div className="flex items-baseline">
         <label id={`${id}-label`} htmlFor={id} className="text-sm font-medium">
           {label}
