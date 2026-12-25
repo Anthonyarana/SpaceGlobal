@@ -43,7 +43,7 @@ function show(data: Establishment[]) {
   );
 }
 
-const choose = (field: RegExp, option: string) => {
+const choose = (field: RegExp, option: string | RegExp) => {
   fireEvent.click(screen.getByRole('combobox', { name: field }));
   fireEvent.click(screen.getByRole('option', { name: option }));
 };
@@ -75,6 +75,28 @@ describe('establecimientos', () => {
     expect(await screen.findByText(/Escribe el nombre del establecimiento/)).toBeTruthy();
     expect(screen.getByText('Elige la zona horaria.')).toBeTruthy();
     expect(save).not.toHaveBeenCalled();
+  });
+
+  it('al corregir envía solo lo que cambió', async () => {
+    show([item]);
+    fireEvent.click(screen.getByRole('button', { name: 'Corregir' }));
+    fireEvent.change(screen.getByLabelText('Nombre del establecimiento'), { target: { value: 'Salón Renombrado' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await waitFor(() => expect(save).toHaveBeenCalledWith({ id: 'e1', body: { version: 1, name: 'Salón Renombrado' } }));
+  });
+
+  it('al cambiar de provincia envía el lugar y la zona horaria propuesta', async () => {
+    show([item]);
+    fireEvent.click(screen.getByRole('button', { name: 'Corregir' }));
+    choose(/^Provincia/, 'Galápagos');
+    choose(/^Ciudad/, /Santa Cruz/);
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await waitFor(() =>
+      expect(save).toHaveBeenCalledWith({
+        id: 'e1',
+        body: { version: 1, location: { country: 'EC', division: '20', city: '2003' }, timeZone: 'Pacific/Galapagos' },
+      }),
+    );
   });
 
   it('desactiva uno activo y reactiva uno inactivo', async () => {

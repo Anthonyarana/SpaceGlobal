@@ -29,12 +29,26 @@ const formSchema = z.object({
   timeZone: z.string().min(1),
 });
 type FormValues = z.input<typeof formSchema>;
+type Field = keyof FormValues;
+const FIELDS: readonly Field[] = ['name', 'country', 'division', 'city', 'address', 'timeZone'];
+/** Van juntos: la zona horaria se propone según la provincia. */
+const PLACE: readonly Field[] = ['country', 'division', 'city', 'timeZone'];
+
+const toForm = (e: Establishment): FormValues => ({
+  name: e.name,
+  country: e.location.country,
+  division: e.location.division,
+  city: e.location.city,
+  address: e.address,
+  timeZone: e.timeZone,
+});
 
 export interface EstablishmentFormProps {
   /** Con un establecimiento se corrige; sin él se registra. */
   establishment?: Establishment | undefined;
   country?: string | undefined;
-  onSubmit: (input: EstablishmentInput) => Promise<void>;
+  /** `changed` trae solo lo que la persona cambió: al corregir no se reenvía lo demás, que otra pudo cambiar. */
+  onSubmit: (input: EstablishmentInput, changed: Partial<EstablishmentInput>) => Promise<void>;
   onCancel: () => void;
   labelledBy: string;
 }
@@ -43,24 +57,20 @@ export function EstablishmentForm({ establishment, country, onSubmit, onCancel, 
   const { t } = useTranslation(['companies', 'location']);
   const [serverError, setServerError] = useState<ApiError | null>(null);
   const alertRef = useRef<HTMLDivElement>(null);
-  const initialCountry = establishment?.location.country ?? country ?? '';
   const {
     register,
     handleSubmit,
     setValue,
     setFocus,
+    getValues,
+    reset,
     control,
-    formState: { errors, isSubmitting },
+    formState: { errors, dirtyFields, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(formSchema, { error: zodCodeMap }),
-    defaultValues: {
-      name: establishment?.name ?? '',
-      country: initialCountry,
-      division: establishment?.location.division ?? '',
-      city: establishment?.location.city ?? '',
-      address: establishment?.address ?? '',
-      timeZone: establishment?.timeZone ?? '',
-    },
+    defaultValues: establishment
+      ? toForm(establishment)
+      : { name: '', country: country ?? '', division: '', city: '', address: '', timeZone: '' },
   });
 
   const countryField = useController({ control, name: 'country' }).field;
@@ -70,6 +80,20 @@ export function EstablishmentForm({ establishment, country, onSubmit, onCancel, 
   const zones = geo.timeZones(location.country);
 
   useEffect(() => setFocus('name'), [setFocus]);
+
+  // Si cambió en otra ventana, lo que la persona no tocó pasa a los valores actuales y se conserva lo que escribió
+  // (igual que en el formulario del negocio).
+  const shownVersion = useRef(establishment?.version);
+  useEffect(() => {
+    if (!establishment || establishment.version === shownVersion.current) return;
+    shownVersion.current = establishment.version;
+    const written = getValues();
+    const touched = (field: Field) => dirtyFields[field] === true;
+    const keep = FIELDS.filter((field) => (PLACE.includes(field) ? PLACE.some(touched) : touched(field)));
+    reset(toForm(establishment));
+    for (const field of keep) setValue(field, written[field], { shouldDirty: true });
+  }, [establishment, dirtyFields, getValues, reset, setValue]);
+
   useEffect(() => {
     if (serverError) alertRef.current?.focus();
   }, [serverError]);
@@ -77,11 +101,17 @@ export function EstablishmentForm({ establishment, country, onSubmit, onCancel, 
   const submit = handleSubmit(async (data) => {
     setServerError(null);
     try {
-      await onSubmit({
+      const input: EstablishmentInput = {
         name: data.name.trim(),
         location: { country: data.country, division: data.division, city: data.city },
         address: data.address.trim(),
         timeZone: data.timeZone,
+      };
+      await onSubmit(input, {
+        ...(dirtyFields.name ? { name: input.name } : {}),
+        ...(dirtyFields.country || dirtyFields.division || dirtyFields.city ? { location: input.location } : {}),
+        ...(dirtyFields.address ? { address: input.address } : {}),
+        ...(dirtyFields.timeZone ? { timeZone: input.timeZone } : {}),
       });
     } catch (error) {
       setServerError(error as ApiError);
@@ -120,7 +150,7 @@ export function EstablishmentForm({ establishment, country, onSubmit, onCancel, 
         value={location}
         onChange={(next) => {
           if (next.division !== location.division) {
-            setValue('timeZone', geo.proposedTimeZone(next.country, next.division) ?? '');
+            setValue('timeZone', geo.proposedTimeZone(next.country, next.division) ?? '', { shouldDirty: true });
           }
           countryField.onChange(next.country);
           divisionField.onChange(next.division);
@@ -152,21 +182,31 @@ export function EstablishmentForm({ establishment, country, onSubmit, onCancel, 
         <p id="timeZone-hint" className="text-sm text-muted-foreground">
           {t('establishments.timeZoneHint')}
         </p>
-        <select
-          id="timeZone"
-          required
-          aria-invalid={errors.timeZone ? true : undefined}
-          aria-describedby={errors.timeZone ? 'timeZone-hint timeZone-error' : 'timeZone-hint'}
-          className="h-12 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 aria-invalid:border-destructive"
-          {...register('timeZone')}
-        >
-          <option value="">{t('form.choose')}</option>
-          {zones.map((zone) => (
-            <option key={zone} value={zone}>
-              {t(`establishments.zones.${zone}` as 'establishments.zones.America/Guayaquil', { defaultValue: zone })}
-            </option>
-          ))}
-        </select>
+        <div className="relative">
+          <select
+            id="timeZone"
+            defaultValue={establishment?.timeZone ?? ''}
+            required
+            aria-invalid={errors.timeZone ? true : undefined}
+            aria-describedby={errors.timeZone ? 'timeZone-hint timeZone-error' : 'timeZone-hint'}
+            className="h-12 w-full min-w-0 appearance-none rounded-lg border border-input bg-background pr-10 pl-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 aria-invalid:border-destructive"
+            {...register('timeZone')}
+          >
+            <option value="">{t('form.choose')}</option>
+            {zones.map((zone) => (
+              <option key={zone} value={zone}>
+                {t(`establishments.zones.${zone}` as 'establishments.zones.America/Guayaquil', { defaultValue: zone })}
+              </option>
+            ))}
+          </select>
+          <svg
+            viewBox="0 0 16 16"
+            aria-hidden="true"
+            className="pointer-events-none absolute top-4 right-3 size-4 fill-none stroke-current stroke-2"
+          >
+            <path d="m4 6 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </div>
         {errors.timeZone ? (
           <p id="timeZone-error" className="text-sm font-medium text-destructive">
             {t('establishments.errors.timeZone')}

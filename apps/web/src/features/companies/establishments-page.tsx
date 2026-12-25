@@ -1,35 +1,32 @@
 // R2 T189: /negocios/:id/establecimientos. Los gestionan quien administra y el equipo (FR-023). No se borran: se
 // desactivan y se reactivan (FR-027).
-import type { Establishment } from '@spaceglobal/contracts';
+import { CompanyProblemCode, type Establishment } from '@spaceglobal/contracts';
 import { cityLabel, geo } from '@spaceglobal/geo';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { Button } from '@/components/ui/button';
+import type { ApiError } from '@/features/account/api';
 import { LoadingBlock, Skeleton } from '@/components/ui/skeleton';
 import { useMe } from '@/features/account/api';
 import { useLocationNames } from '@/features/location/location-fields';
 import { useCompany, useEstablishments, useSaveEstablishment } from './api';
 import { EstablishmentForm } from './establishment-form';
 
-interface CardProps {
-  item: Establishment;
-  busy: boolean;
-  onEdit: () => void;
-  onToggle: () => void;
-}
-
-function Card({ item, busy, onEdit, onToggle }: CardProps) {
+function EstablishmentData({ item, titleId }: { item: Establishment; titleId: string }) {
   const { t } = useTranslation('companies');
   const { countryName } = useLocationNames();
   const { country, division, city } = item.location;
   const town = geo.city(country, division, city);
-  const place = [town ? cityLabel(town).primary : undefined, geo.division(country, division)?.name, countryName(country)]
+  const place = [
+    town ? cityLabel(town).primary : undefined,
+    geo.division(country, division)?.name,
+    countryName(country),
+  ]
     .filter(Boolean)
     .join(', ');
-  const titleId = `establishment-${item.id}`;
   return (
-    <li aria-labelledby={titleId} className="grid gap-2 rounded-xl border bg-background p-4 sm:p-5">
+    <>
       <div className="flex flex-wrap items-center gap-2">
         <h2 id={titleId} className="text-lg font-semibold break-words">
           {item.name}
@@ -47,6 +44,25 @@ function Card({ item, busy, onEdit, onToggle }: CardProps) {
           }),
         })}
       </p>
+    </>
+  );
+}
+
+const CARD = 'grid gap-2 rounded-xl border bg-background p-4 sm:p-5';
+
+interface CardProps {
+  item: Establishment;
+  busy: boolean;
+  onEdit: () => void;
+  onToggle: () => void;
+}
+
+function Card({ item, busy, onEdit, onToggle }: CardProps) {
+  const { t } = useTranslation('companies');
+  const titleId = `establishment-${item.id}`;
+  return (
+    <li aria-labelledby={titleId} className={CARD}>
+      <EstablishmentData item={item} titleId={titleId} />
       <div className="flex flex-wrap gap-3 pt-1">
         <Button type="button" variant="outline" onClick={onEdit} aria-describedby={titleId}>
           {t('establishments.edit')}
@@ -70,6 +86,8 @@ export function EstablishmentsPage() {
   const [open, setOpen] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  /** Tras un conflicto se muestran los datos actuales sobre el formulario, para compararlos con lo escrito. */
+  const [conflict, setConflict] = useState(false);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const noticeRef = useRef<HTMLParagraphElement>(null);
 
@@ -83,6 +101,7 @@ export function EstablishmentsPage() {
   const start = (next: string) => {
     setNotice(null);
     setFailed(false);
+    setConflict(false);
     setOpen(next);
   };
   const close = () => {
@@ -106,7 +125,10 @@ export function EstablishmentsPage() {
   let body: React.ReactNode;
   if (list.isPending) {
     body = (
-      <LoadingBlock label={t('establishments.loading')} className="grid gap-2 rounded-xl border bg-background p-4 sm:p-5">
+      <LoadingBlock
+        label={t('establishments.loading')}
+        className="grid gap-2 rounded-xl border bg-background p-4 sm:p-5"
+      >
         <Skeleton className="h-6 w-52" />
         <Skeleton className="h-4 w-64" />
         <Skeleton className="h-3.5 w-56" />
@@ -128,17 +150,31 @@ export function EstablishmentsPage() {
         <h2 id="establishment-form-title" className="text-lg font-semibold">
           {t(editing ? 'establishments.editTitle' : 'establishments.new')}
         </h2>
+        {editing && conflict ? (
+          <div className={CARD}>
+            <EstablishmentData item={editing} titleId="establishment-current" />
+          </div>
+        ) : null}
         <EstablishmentForm
           key={editing?.id ?? 'new'}
           labelledBy="establishment-form-title"
           establishment={editing}
           country={company.data?.location.country ?? me.data?.location?.country}
           onCancel={close}
-          onSubmit={async (input) => {
-            // Con un conflicto, la lista se vuelve a leer y guardar otra vez usa la versión nueva.
-            await save.mutateAsync(
-              editing ? { id: editing.id, body: { ...input, version: editing.version } } : { body: input },
-            );
+          onSubmit={async (input, changed) => {
+            if (editing && Object.keys(changed).length === 0) {
+              close();
+              return;
+            }
+            try {
+              await save.mutateAsync(
+                editing ? { id: editing.id, body: { ...changed, version: editing.version } } : { body: input },
+              );
+            } catch (error) {
+              // La lista ya se volvió a leer: guardar otra vez usa la versión nueva.
+              if ((error as ApiError).code === CompanyProblemCode.VERSION_CONFLICT) setConflict(true);
+              throw error;
+            }
             setNotice(t('establishments.saved', { name: input.name }));
             setOpen(null);
           }}

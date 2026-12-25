@@ -94,7 +94,7 @@
     "deactivated": "Se desactivó {{name}}. No se borra: puedes reactivarlo.",
     "reactivated": "Se reactivó {{name}}.",
     "toggleFailed": "No se pudo cambiar. Revisa los datos actuales e inténtalo otra vez.",
-    "conflict": "Los datos cambiaron en otra ventana. Lo que escribiste sigue aquí: si quieres conservarlo, vuelve a guardar.",
+    "conflict": "Los datos cambiaron en otra ventana. Arriba ves los datos actuales; lo que escribiste sigue en el formulario. Si quieres conservarlo, vuelve a guardar.",
     "errors": {
       "name": "Escribe el nombre del establecimiento (de 2 a 120 caracteres).",
       "timeZone": "Elige la zona horaria."
