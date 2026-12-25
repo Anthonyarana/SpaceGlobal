@@ -32,4 +32,4 @@
 ## Notes
 
 - 2026-12-25: las tres dudas se resolvieron con las respuestas de la persona responsable (FR-013, FR-015 y FR-029).
-- 32 requisitos, 6 historias y ninguna marca pendiente. Falta la aprobación.
+- 32 requisitos, 6 historias y ninguna marca pendiente. Aprobada el 2026-12-25.

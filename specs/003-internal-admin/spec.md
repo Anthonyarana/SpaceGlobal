@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-25
 
-**Status**: Draft
+**Status**: Aprobada por Anthony Arana el 2026-12-25, con plan.md y tasks.md
 
 **Input**: Hoja de ruta: `ROADMAP.md` → entrada **R2B**. "Manejo de roles y permisos en la base de datos, un
 administrador general que administre las cuentas internas, un panel para ver qué hace cada uno, y la aprobación de los

@@ -5,6 +5,10 @@
 Cada fase termina con sus pruebas en verde y se puede mostrar. **[P]**: se puede hacer en paralelo. Las pruebas se escriben
 primero. La numeración empieza en T301 para no repetir las de R1 y R2.
 
+**Documentación de cada fase**: antes del commit se marcan aquí las tareas hechas, con una nota si algo cambió, y se
+actualizan `plan.md` (decisiones y modelo), `contracts/` y `docs/database/`. Un cambio en lo que el sistema debe hacer se
+pregunta primero y se anota en `spec.md`.
+
 ## Phase 1: Roles y permisos en la base de datos
 
 **Goal**: el sistema sabe qué puede hacer cada cuenta, y los dos servicios lo comprueban.
