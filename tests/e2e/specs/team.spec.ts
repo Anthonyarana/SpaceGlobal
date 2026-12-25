@@ -1,40 +1,20 @@
-// R2 T195: equipo de un negocio en el navegador, con axe, también a 320 px (historia 4, escenarios 13 y 14). El
-// recorrido con invitaciones (T211) llega con las fases 12 y 13. Datos inventados.
-import { randomInt, randomUUID } from 'node:crypto';
+// R2 T195 y T211: equipo de un negocio en el navegador, con axe, también a 320 px (historia 4, escenarios 11, 13,
+// 14 y 19). Datos inventados.
 import type { Page } from '@playwright/test';
 import { expect, test } from '../support/axe.js';
-
-const fakeRuc = () => `179${String(randomInt(0, 10_000_000)).padStart(7, '0')}001`;
-
-async function choose(page: Page, field: RegExp, option: string, search?: string) {
-  await page.getByRole('combobox', { name: field }).click();
-  if (search) await page.keyboard.type(search);
-  await page.getByRole('listbox').getByRole('option', { name: new RegExp(`^${option}`) }).first().click();
-}
+import {
+  BUSINESS,
+  createAccount,
+  createInvitation,
+  expectNoSideScroll,
+  newPerson,
+  registerBusinessAndOpenTeam,
+} from '../support/team.js';
 
 async function teamReady(page: Page) {
   await page.goto('/registro');
-  await page.getByLabel('Nombre completo').fill('Ana Pérez');
-  await page.getByLabel('Correo electrónico').fill(`equipo.${randomUUID().slice(0, 8)}@ejemplo.com`);
-  await page.getByLabel('Contraseña', { exact: true }).fill('caballo correcto batería grapa');
-  await choose(page, /^País/, 'Ecuador');
-  await page.getByLabel('Declaro que tengo 18 años o más').check();
-  await page.getByLabel('Acepto los términos del servicio').check();
-  await page.getByRole('button', { name: 'Crear cuenta' }).click();
-  await page.getByRole('link', { name: /Ofrecer mis espacios o servicios/ }).click();
-  await page.getByLabel('Nombre o razón social del negocio').fill('Eventos de Prueba');
-  await page.getByLabel('Tipo de contribuyente').selectOption('PRIVATE_COMPANY');
-  await page.getByLabel('RUC', { exact: true }).fill(fakeRuc());
-  await choose(page, /^Provincia/, 'Pichincha');
-  await choose(page, /^Ciudad/, 'Distrito Metropolitano de Quito', 'quito');
-  await page.getByLabel('Dirección').fill('Calle Inventada 123');
-  await page.getByRole('button', { name: 'Registrar negocio' }).click();
-  await page.getByRole('link', { name: 'Equipo' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Equipo' })).toBeVisible();
-}
-
-async function expectNoSideScroll(page: Page) {
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await createAccount(page, 'Ana Pérez');
+  await registerBusinessAndOpenTeam(page);
 }
 
 async function scenario(page: Page, check: () => Promise<void>) {
@@ -64,5 +44,66 @@ test.describe('Equipo del negocio', () => {
         await expectNoSideScroll(page);
       });
     });
+  });
+
+  test('invitar, aceptar con otra cuenta, retirar y que ya no la vea', async ({ page, browser, expectAccessible }) => {
+    await teamReady(page);
+    const invitation = await createInvitation(page);
+    await expectAccessible();
+    await expectNoSideScroll(page);
+
+    const guest = await newPerson(browser, 'Berta Inventada');
+    await guest.page.goto(invitation.path);
+    await guest.page.getByRole('button', { name: 'Aceptar invitación' }).click();
+    await expect(guest.page.getByRole('heading', { level: 1, name: BUSINESS })).toBeVisible();
+    const businessUrl = guest.page.url();
+
+    await page.reload();
+    const card = page.getByRole('listitem').filter({ hasText: 'Berta Inventada' }).first();
+    await expect(card).toContainText('Miembro');
+    await expect(page.getByRole('list', { name: 'Invitaciones creadas' })).toContainText('La aceptó Berta Inventada');
+    await card.getByRole('button', { name: 'Retirar acceso' }).click();
+    await page.getByRole('button', { name: 'Sí, retirar' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Berta Inventada' })).toBeVisible();
+
+    await guest.page.goto(businessUrl);
+    await expect(guest.page.getByRole('alert')).toBeVisible();
+    await expect(guest.page.getByText(BUSINESS)).toHaveCount(0);
+    await guest.context.close();
+  });
+
+  test('una administradora retirada no vuelve con su propio enlace', async ({ page, browser }) => {
+    await teamReady(page);
+    const invitation = await createInvitation(page, 'ADMINISTRATOR');
+    const second = await newPerson(browser, 'Carla Inventada');
+    await second.page.goto(invitation.path);
+    await second.page.getByRole('button', { name: 'Aceptar invitación' }).click();
+    await expect(second.page.getByRole('heading', { level: 1, name: BUSINESS })).toBeVisible();
+    await second.page.getByRole('link', { name: 'Equipo' }).click();
+    const own = await createInvitation(second.page);
+
+    await page.reload();
+    const card = page.getByRole('listitem').filter({ hasText: 'Carla Inventada' }).first();
+    await card.getByRole('button', { name: 'Retirar acceso' }).click();
+    await page.getByRole('button', { name: 'Sí, retirar' }).click();
+    await expect(page.getByRole('list', { name: 'Invitaciones creadas' })).toContainText('Cancelada');
+
+    await second.page.goto(own.path);
+    await expect(second.page.getByRole('alert')).toContainText('no está disponible');
+    await second.page.goto('/negocios');
+    await expect(second.page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(second.page.getByText(BUSINESS)).toHaveCount(0);
+    await second.context.close();
+  });
+
+  test('cancelar una invitación', async ({ page }) => {
+    await teamReady(page);
+    const invitation = await createInvitation(page);
+    const list = page.getByRole('list', { name: 'Invitaciones creadas' });
+    await list.getByRole('button', { name: 'Cancelar invitación' }).click();
+    await page.getByRole('button', { name: 'Sí, cancelar' }).click();
+    await expect(list).toContainText('Cancelada');
+    await page.goto(invitation.path);
+    await expect(page.getByRole('alert')).toContainText('no está disponible');
   });
 });

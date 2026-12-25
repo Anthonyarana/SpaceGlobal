@@ -13,6 +13,7 @@ import { type FieldPath, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
+import { afterAccountStep } from '@/features/invitations/pending-invitation';
 import { type ApiError, forgetSession, useLogin, useLogout } from './api';
 import { fieldMessage, zodCodeMap } from '@/components/forms/form-errors';
 import { PasswordField } from '@/components/forms/password-field';
@@ -80,7 +81,7 @@ export function LoginPage() {
     setServerError(null);
     try {
       await login.mutateAsync(data);
-      await navigate(safeReturnPath(params.get(RETURN_PARAM)), { replace: true });
+      await navigate(afterAccountStep(safeReturnPath(params.get(RETURN_PARAM))), { replace: true });
     } catch (error) {
       clearPassword();
       setServerError(error as ApiError);

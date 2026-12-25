@@ -17,6 +17,7 @@ import { CompanyFormPage } from '@/features/companies/company-form-page';
 import { CompanyPage } from '@/features/companies/company-page';
 import { EstablishmentsPage } from '@/features/companies/establishments-page';
 import { TeamPage } from '@/features/companies/team-page';
+import { InvitationPage } from '@/features/invitations/invitation-page';
 
 function Layout() {
   const { t } = useTranslation();
@@ -128,6 +129,8 @@ export const routes = [
           { path: 'negocios/:companyId/equipo', element: <TeamPage /> },
         ],
       },
+      // Pública: se puede abrir sin sesión (FR-040).
+      { path: 'invitacion', element: <InvitationPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

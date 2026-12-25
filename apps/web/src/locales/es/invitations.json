@@ -1,0 +1,70 @@
+{
+  "page": {
+    "title": "Invitación",
+    "loading": "Cargando la invitación…",
+    "invitedBy": "{{name}} te invita a formar parte de",
+    "someone": "Una persona",
+    "as": {
+      "MEMBER": "como miembro.",
+      "ADMINISTRATOR": "para administrarlo."
+    },
+    "needAccount": "Para responder necesitas tu cuenta. Después volverás aquí.",
+    "register": "Crear cuenta",
+    "login": "Ya tengo cuenta",
+    "accept": "Aceptar invitación",
+    "accepting": "Aceptando…",
+    "reject": "Rechazar",
+    "rejectQuestion": "¿Rechazar la invitación? El enlace dejará de servir.",
+    "rejectYes": "Sí, rechazar",
+    "back": "Volver",
+    "rejected": "Rechazaste la invitación.",
+    "gone": "Esta invitación no está disponible.",
+    "goneHelp": "Pide un enlace nuevo a quien te invitó.",
+    "alreadyMember": "Ya perteneces a este negocio.",
+    "myBusinesses": "Ver mis negocios",
+    "none": "No hay ninguna invitación abierta.",
+    "noneHelp": "Abre otra vez el enlace que te enviaron.",
+    "home": "Ir al inicio",
+    "unavailable": "No pudimos mostrar la invitación.",
+    "tooMany": "Demasiados intentos. Espera unos minutos.",
+    "failed": "No se pudo responder. Inténtalo de nuevo.",
+    "retry": "Reintentar"
+  },
+  "team": {
+    "title": "Invitaciones",
+    "intro": "Crea un enlace y envíaselo a la persona. Sirve una sola vez y vence en 7 días.",
+    "role": "Entrará como",
+    "roles": {
+      "MEMBER": "Miembro",
+      "ADMINISTRATOR": "Administra"
+    },
+    "create": "Crear enlace",
+    "creating": "Creando…",
+    "createFailed": "No se pudo crear el enlace. Inténtalo de nuevo.",
+    "link": "Enlace de invitación",
+    "linkHelp": "Cópialo ahora: no se vuelve a mostrar. Quien lo tenga puede usarlo.",
+    "copy": "Copiar enlace",
+    "copied": "Enlace copiado.",
+    "list": "Invitaciones creadas",
+    "empty": "Todavía no hay invitaciones.",
+    "loading": "Cargando las invitaciones…",
+    "unavailable": "No pudimos cargar las invitaciones.",
+    "status": {
+      "PENDING": "Pendiente",
+      "ACCEPTED": "Aceptada",
+      "REJECTED": "Rechazada",
+      "CANCELLED": "Cancelada",
+      "EXPIRED": "Vencida"
+    },
+    "createdBy": "Creada por {{name}} el {{date}}",
+    "acceptedBy": "La aceptó {{name}}",
+    "expires": "Vence el {{date}}",
+    "cancel": "Cancelar invitación",
+    "cancelQuestion": "¿Cancelar la invitación? El enlace dejará de servir.",
+    "cancelYes": "Sí, cancelar",
+    "keep": "No, dejarla",
+    "cancelled": "Invitación cancelada.",
+    "notPending": "Esa invitación ya no estaba pendiente.",
+    "cancelFailed": "No se pudo cancelar. Inténtalo de nuevo."
+  }
+}

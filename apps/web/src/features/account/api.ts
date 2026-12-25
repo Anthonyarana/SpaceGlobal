@@ -17,6 +17,7 @@ import {
   type Problem,
   problemSchema,
 } from '@spaceglobal/contracts';
+import { forgetPendingInvitation } from '@/features/invitations/pending-invitation';
 
 export const API_BASE = '/api/identity';
 
@@ -180,6 +181,8 @@ export function useLogin() {
 export function useLogout() {
   return useMutation<void, ApiError, void>({
     mutationFn: async () => {
+      // FR-047: antes de cerrar, para que la siguiente persona de la pestaña no herede el enlace.
+      forgetPendingInvitation();
       try {
         await identityApi.logout();
       } catch (error) {

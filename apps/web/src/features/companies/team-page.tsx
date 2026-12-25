@@ -1,11 +1,12 @@
 // R2 T195: /negocios/:id/equipo. Quien administra ve correos, cambia papeles y retira; cualquiera puede salir,
-// confirmándolo (FR-037 a FR-039). Las invitaciones llegan en la fase 12.
+// confirmándolo (FR-037 a FR-039). Debajo, las invitaciones (T215).
 import { CompanyProblemCode, type Member } from '@spaceglobal/contracts';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { LoadingBlock, Skeleton } from '@/components/ui/skeleton';
+import { TeamInvitations } from '@/features/invitations/team-invitations';
 import { useCompany, useMembers, useTeamAction, type TeamAction } from './api';
 
 /** Pide confirmar antes de retirar o salir. El foco entra en la pregunta para que se lea. */
@@ -250,6 +251,7 @@ export function TeamPage() {
         </p>
       ) : null}
       {body}
+      {isAdmin && members.data && members.error?.status !== 404 ? <TeamInvitations companyId={companyId} /> : null}
     </section>
   );
 }

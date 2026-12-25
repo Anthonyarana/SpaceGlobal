@@ -5,6 +5,7 @@ import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useLocation } from 'react-router';
 import { PrivatePageSkeleton } from '@/components/ui/skeleton';
+import { afterAccountStep } from '@/features/invitations/pending-invitation';
 import { useMe } from './api';
 
 export const LOGIN_PATH = '/entrar';
@@ -94,8 +95,10 @@ export function RedirectIfSession({ children, afterSignUp }: { children: ReactNo
   const location = useLocation();
   const loggedOut = (location.state as LoginLocationState | null)?.notice === 'loggedOut';
   if (me.data && !loggedOut) {
-    const target =
-      startedSignedOut && afterSignUp ? afterSignUp : safeReturnPath(new URLSearchParams(location.search).get(RETURN_PARAM));
+    // R2 FR-047: con un enlace de invitación pendiente en la pestaña, se vuelve a él.
+    const target = afterAccountStep(
+      startedSignedOut && afterSignUp ? afterSignUp : safeReturnPath(new URLSearchParams(location.search).get(RETURN_PARAM)),
+    );
     return <Navigate to={target} replace />;
   }
   return children;

@@ -22,6 +22,7 @@ import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { LoadingBlock, Skeleton } from '@/components/ui/skeleton';
 import { LocationFields, type LocationValue, toPersonLocation } from '@/features/location/location-fields';
+import { afterAccountStep } from '@/features/invitations/pending-invitation';
 import { type ApiError, useCreateAccount, useLegalDocuments } from './api';
 import { fieldMessage, zodCodeMap } from '@/components/forms/form-errors';
 import { LegalText } from './legal-text';
@@ -183,7 +184,7 @@ function RegisterForm({
         privacyDocumentId: privacy.id,
         location: toPersonLocation(data),
       });
-      await navigate(WELCOME_PATH, { replace: true });
+      await navigate(afterAccountStep(WELCOME_PATH), { replace: true });
     } catch (error) {
       clearPassword();
       const apiError = error as ApiError;

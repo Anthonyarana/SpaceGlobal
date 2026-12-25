@@ -29,6 +29,8 @@ const envSchema = z.object({
   DB_SSL: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
   DB_SSL_CA_FILE: z.string().optional(),
   DB_POOL_MAX: z.coerce.number().int().min(1).max(50).default(10),
+  /** Consultas de enlaces de invitación cada 15 minutos por origen (FR-024). */
+  ORIGIN_LIMIT_INVITATION_MAX: z.coerce.number().int().min(1).max(100_000).optional(),
   PII_KEYS_FILE: z.string().min(1),
   RUC_INDEX_KEY_FILE: z.string().min(1),
   ORIGIN_KEY_FILE: z.string().min(1),
@@ -62,9 +64,13 @@ export interface AppConfig {
   rucIndexKey: Buffer;
   /** HMAC de la dirección de red para el límite por origen. */
   originKey: Buffer;
+  /** Solo para probar desde un mismo equipo; sin él, 30. */
+  invitationLimitMax?: number;
 }
 
 export const APP_CONFIG = Symbol('APP_CONFIG');
+
+export const INVITATION_LIMIT = { max: 30, windowSeconds: 15 * 60 };
 
 type ReadFile = (path: string) => string;
 const readSecret: ReadFile = (path) => readFileSync(path, 'utf8').trim();
@@ -99,6 +105,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, read: ReadFile 
   const identityToken = read(e.IDENTITY_TOKEN_FILE);
   if (identityToken.length < 32) throw new Error('El token de servicio ante identidad es demasiado corto');
 
+  // Como en identidad: en producción un límite solo puede ser igual o más estricto.
+  if (e.APP_ENV === 'production' && (e.ORIGIN_LIMIT_INVITATION_MAX ?? 0) > INVITATION_LIMIT.max) {
+    throw new Error(`ORIGIN_LIMIT_INVITATION_MAX supera ${INVITATION_LIMIT.max}: solo se permite con APP_ENV=local o APP_ENV=test`);
+  }
+
   return {
     env: e.NODE_ENV,
     appEnv: e.APP_ENV,
@@ -121,5 +132,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, read: ReadFile 
     piiKeys: { current: ringFile.data.current, keys },
     rucIndexKey,
     originKey,
+    ...(e.ORIGIN_LIMIT_INVITATION_MAX ? { invitationLimitMax: e.ORIGIN_LIMIT_INVITATION_MAX } : {}),
   };
 }

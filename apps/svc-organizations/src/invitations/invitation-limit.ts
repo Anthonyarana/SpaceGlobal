@@ -12,10 +12,8 @@ import {
 } from '@spaceglobal/service-kit';
 import type { Request } from 'express';
 import { ActivityService } from '../activity/activity.service.js';
-import { APP_CONFIG, type AppConfig } from '../config/config.js';
+import { APP_CONFIG, type AppConfig, INVITATION_LIMIT } from '../config/config.js';
 import { PrismaService } from '../infrastructure/persistence/prisma.service.js';
-
-export const INVITATION_LIMIT = { max: 30, windowSeconds: 15 * 60 };
 
 @Injectable()
 export class InvitationLimitGuard implements CanActivate {
@@ -33,7 +31,7 @@ export class InvitationLimitGuard implements CanActivate {
     this.fingerprint = (ip) => toBytes(hmacSha256(config.originKey, ip));
     this.limit = new OriginLimitService(prisma, { origin: this.fingerprint }, clock, {
       schema: 'organizacion',
-      rules: { VER_INVITACION: INVITATION_LIMIT },
+      rules: { VER_INVITACION: { ...INVITATION_LIMIT, max: config.invitationLimitMax ?? INVITATION_LIMIT.max } },
     });
   }
 

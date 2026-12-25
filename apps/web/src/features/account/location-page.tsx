@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { EMPTY_LOCATION, LocationFields, type LocationValue, toPersonLocation } from '@/features/location/location-fields';
+import { afterAccountStep } from '@/features/invitations/pending-invitation';
 import { type ApiError, useLegalDocuments, useMe, useUpdateLocation } from './api';
 import { LogoutButton } from './login-page';
 import { PrivacyNotice } from './privacy-notice';
@@ -49,7 +50,7 @@ function LocationForm({ me }: { me: Me }) {
         version: me.version,
         ...(required && privacy ? { privacyDocumentId: privacy.id } : {}),
       });
-      await navigate('/cuenta', { replace: true });
+      await navigate(required ? afterAccountStep('/cuenta') : '/cuenta', { replace: true });
     } catch (error) {
       const { code } = error as ApiError;
       if (code === 'VERSION_CONFLICT') {

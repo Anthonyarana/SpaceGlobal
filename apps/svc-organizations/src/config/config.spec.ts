@@ -44,6 +44,13 @@ describe('loadConfig de svc-organizations', () => {
     expect(() => loadConfig({ ALLOWED_ORIGINS: 'https://localhost' }, files())).toThrow(/DB_HOST.*DB_USER/);
   });
 
+  it('en producción no admite un límite de invitaciones más permisivo que 30', () => {
+    expect(() => loadConfig({ ...env, ORIGIN_LIMIT_INVITATION_MAX: '31' }, files())).toThrow(/ORIGIN_LIMIT_INVITATION_MAX/);
+    const local = loadConfig({ ...env, APP_ENV: 'local', ORIGIN_LIMIT_INVITATION_MAX: '1000' }, files());
+    expect(local.invitationLimitMax).toBe(1000);
+    expect(loadConfig(env, files()).invitationLimitMax).toBeUndefined();
+  });
+
   it('rechaza claves que no miden 32 bytes', () => {
     const short = randomBytes(16).toString('base64');
     expect(() => loadConfig(env, files({ '/run/secrets/organizations-ruc-index-key': short }))).toThrow(/32 bytes/);

@@ -145,6 +145,8 @@ services:
       DB_PASSWORD_FILE: /run/secrets/organizations-app-password
       NODE_ENV: ${NODE_ENV:-production}
       APP_ENV: local
+      # Los recorridos abren muchos enlaces desde el mismo equipo. En producción rigen 30 cada 15 minutos.
+      ORIGIN_LIMIT_INVITATION_MAX: ${ORIGIN_LIMIT_INVITATION_MAX:-1000}
       PORT: "3000"
       LOG_LEVEL: ${LOG_LEVEL:-info}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-https://localhost}

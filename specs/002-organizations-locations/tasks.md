@@ -413,20 +413,26 @@ que después ya no está guardado.
 
 ### Tests for User Story 4c
 
-- [ ] T208 [P] [US4] Probar el almacenamiento del enlace en `apps/web/src/features/invitations/pending-invitation.spec.ts`: se guarda solo en `sessionStorage` con la clave `sg.invitation.token`, nunca en `localStorage` ni cookies; se borra al aceptar, rechazar, cerrar sesión y ante 400 o 404; no se escribe en la consola (FR-047)
-- [ ] T209 [P] [US4] Probar la página en `apps/web/src/features/invitations/invitation-page.spec.tsx`: lee el fragmento y lo borra de la barra; muestra solo los tres datos; un enlace no válido muestra el aviso sin datos y se olvida; quien ya pertenece ve el aviso (FR-040, FR-047; historia 4, esc. 2 y 6)
-- [ ] T210 [P] [US4] Escribir el recorrido completo de SC-018 en `tests/e2e/specs/invitation-journey.spec.ts`: enlace sin sesión → barra sin fragmento → recarga → crear cuenta (variante: entrar con una cuenta de R1 y completar el país) → vuelta sola a la invitación → aceptar; en cada paso el valor está en `sessionStorage` y nunca en `localStorage`, cookies ni `location.href`; tras aceptar ya no está; variantes de rechazo, cierre de sesión a mitad del recorrido y enlace no válido; una pestaña nueva no lo tiene; al final, sin el valor en `docker compose logs` (FR-047, SC-018; historia 4, esc. 4, 21 y 22)
-- [ ] T211 [P] [US4] Escribir el recorrido del equipo con axe en `tests/e2e/specs/team.spec.ts`: invitar a un miembro, aceptar con otra cuenta, verlo en la empresa, retirarlo y comprobar que ya no la ve; una administradora retirada abre su propio enlace y no recupera el acceso (FR-020, FR-046, SC-006, SC-010, SC-017; historia 4, esc. 11 y 19)
+- [X] T208 [P] [US4] Probar el almacenamiento del enlace en `apps/web/src/features/invitations/pending-invitation.spec.ts`: se guarda solo en `sessionStorage` con la clave `sg.invitation.token`, nunca en `localStorage` ni cookies; se borra al aceptar, rechazar, cerrar sesión y ante 400 o 404; no se escribe en la consola (FR-047)
+- [X] T209 [P] [US4] Probar la página en `apps/web/src/features/invitations/invitation-page.spec.tsx`: lee el fragmento y lo borra de la barra; muestra solo los tres datos; un enlace no válido muestra el aviso sin datos y se olvida; quien ya pertenece ve el aviso (FR-040, FR-047; historia 4, esc. 2 y 6)
+- [X] T210 [P] [US4] Escribir el recorrido completo de SC-018 en `tests/e2e/specs/invitation-journey.spec.ts`: enlace sin sesión → barra sin fragmento → recarga → crear cuenta (variante: entrar con una cuenta de R1 y completar el país) → vuelta sola a la invitación → aceptar; en cada paso el valor está en `sessionStorage` y nunca en `localStorage`, cookies ni `location.href`; tras aceptar ya no está; variantes de rechazo, cierre de sesión a mitad del recorrido y enlace no válido; una pestaña nueva no lo tiene; al final, sin el valor en `docker compose logs` (FR-047, SC-018; historia 4, esc. 4, 21 y 22)
+- [X] T211 [P] [US4] Escribir el recorrido del equipo con axe en `tests/e2e/specs/team.spec.ts`: invitar a un miembro, aceptar con otra cuenta, verlo en la empresa, retirarlo y comprobar que ya no la ve; una administradora retirada abre su propio enlace y no recupera el acceso (FR-020, FR-046, SC-006, SC-010, SC-017; historia 4, esc. 11 y 19)
 
 ### Implementation for User Story 4c
 
-- [ ] T212 [US4] Crear el guardado del enlace pendiente en `sessionStorage` en `apps/web/src/features/invitations/pending-invitation.ts` (FR-047)
-- [ ] T213 [US4] Crear `/invitacion`, que lee el fragmento, lo guarda, lo borra de la barra, muestra la vista previa y permite aceptar o rechazar, en `apps/web/src/features/invitations/invitation-page.tsx` y `apps/web/src/app.tsx` (FR-018, FR-040, FR-047)
-- [ ] T214 [US4] Volver a `/invitacion` sin el valor en la ruta después de entrar, crear la cuenta o completar el país, y borrar el valor al cerrar sesión, en `apps/web/src/features/account/login-page.tsx`, `apps/web/src/features/account/register-page.tsx`, `apps/web/src/features/account/location-page.tsx` y `apps/web/src/features/account/api.ts` (FR-018, FR-047; historia 4, esc. 4 y 21)
-- [ ] T215 [US4] Agregar al equipo la creación de invitaciones con el enlace para copiar, la lista con su estado y la cancelación en `apps/web/src/features/companies/team-page.tsx` (FR-017, FR-020)
+- [X] T212 [US4] Crear el guardado del enlace pendiente en `sessionStorage` en `apps/web/src/features/invitations/pending-invitation.ts` (FR-047)
+- [X] T213 [US4] Crear `/invitacion`, que lee el fragmento, lo guarda, lo borra de la barra, muestra la vista previa y permite aceptar o rechazar, en `apps/web/src/features/invitations/invitation-page.tsx` y `apps/web/src/app.tsx` (FR-018, FR-040, FR-047)
+- [X] T214 [US4] Volver a `/invitacion` sin el valor en la ruta después de entrar, crear la cuenta o completar el país, y borrar el valor al cerrar sesión, en `apps/web/src/features/account/login-page.tsx`, `apps/web/src/features/account/register-page.tsx`, `apps/web/src/features/account/location-page.tsx` y `apps/web/src/features/account/api.ts` (FR-018, FR-047; historia 4, esc. 4 y 21)
+- [X] T215 [US4] Agregar al equipo la creación de invitaciones con el enlace para copiar, la lista con su estado y la cancelación en `apps/web/src/features/companies/team-page.tsx` (FR-017, FR-020)
 
 **Checkpoint**: `pnpm nx run web:test`, `pnpm nx run e2e:e2e -- specs/invitation-journey.spec.ts` y
 `pnpm nx run e2e:e2e -- specs/team.spec.ts` pasan; comprobaciones manuales 12, 13, 20 y 21 de quickstart.md.
+
+**Resultado (2026-12-25)**: programada y probada en la nube. La lista y el formulario de invitaciones quedaron en
+`features/invitations/team-invitations.tsx`, que usa la página del equipo. Se añadió `ORIGIN_LIMIT_INVITATION_MAX`
+(1000 en `compose.yaml`; en producción no puede pasar de 30) para que los recorridos desde un mismo equipo no topen
+el límite. La cuenta sin país se simula en las respuestas de identidad, y los registros de Docker solo se revisan
+contra el entorno local. Faltan en el PC las comprobaciones manuales 12, 13, 20 y 21.
 
 ---
 
