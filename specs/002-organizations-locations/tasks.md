@@ -440,14 +440,17 @@ contra el entorno local. Faltan en el PC las comprobaciones manuales 12, 13, 20 
 
 **Purpose**: revisión de seguridad, documentación, despliegue y medición.
 
-- [ ] T216 [P] Programar la limpieza diaria de `intento_limitado` (más de 24 horas) y de las ventanas vencidas de `limite_origen`, con su prueba, en `apps/svc-organizations/src/infrastructure/persistence/cleanup.service.ts` y `apps/svc-organizations/test/cleanup.int-spec.ts` (research §8)
-- [ ] T217 [P] Revisar los controles de nivel 1 de OWASP ASVS 5.0.0 del módulo, y anotar los de nivel 2 pendientes con motivo y fecha, en `docs/security/asvs-organizations.md` (plan.md, Constitution Check)
-- [ ] T218 [P] Registrar las decisiones del servicio nuevo y de la API interna en `docs/adr/0005-servicio-organizaciones.md` y `docs/adr/0006-api-interna-identidad.md`, y agregarlas a `docs/adr/README.md`
-- [ ] T219 [P] Documentar el modelo de `sg_organizations` en `docs/database/organizaciones.md` y las tres columnas nuevas en `docs/database/identidad.md`
+- [X] T216 [P] Programar la limpieza diaria de `intento_limitado` (más de 24 horas) y de las ventanas vencidas de `limite_origen`, con su prueba, en `apps/svc-organizations/src/infrastructure/persistence/cleanup.service.ts` y `apps/svc-organizations/test/cleanup.int-spec.ts` (research §8)
+- [X] T217 [P] Revisar los controles de nivel 1 de OWASP ASVS 5.0.0 del módulo, y anotar los de nivel 2 pendientes con motivo y fecha, en `docs/security/asvs-organizations.md` (plan.md, Constitution Check)
+  **Nota (2026-12-25)**: Hecha por capítulo; falta contrastar requisito por requisito con el texto oficial (anotado en el documento).
+- [X] T218 [P] Registrar las decisiones del servicio nuevo y de la API interna en `docs/adr/0005-servicio-organizaciones.md` y `docs/adr/0006-api-interna-identidad.md`, y agregarlas a `docs/adr/README.md`
+- [X] T219 [P] Documentar el modelo de `sg_organizations` en `docs/database/organizaciones.md` y las tres columnas nuevas en `docs/database/identidad.md`
 - [ ] T220 [P] Probar con axe todas las pantallas nuevas y revisar con teclado y lector de pantalla las listas con búsqueda en `tests/e2e/specs/a11y-r2.spec.ts` (FR-035, SC-010)
-- [ ] T221 [P] Comprobar que ningún texto de las pantallas nuevas está escrito dentro de los componentes en `apps/web/src/i18n-keys.spec.ts` (FR-036)
+  **Nota (2026-12-25)**: Automático hecho (axe, teclado y 320 px). Falta el lector de pantalla a mano.
+- [X] T221 [P] Comprobar que ningún texto de las pantallas nuevas está escrito dentro de los componentes en `apps/web/src/i18n-keys.spec.ts` (FR-036)
 - [ ] T222 Agregar `svc-organizations` (256 MB), su migrador y `svc-identity` a 384 MB en `compose.vm.yaml`, que crea T078 de R1, y desplegar en la VM 1 (plan.md, "Límites de memoria")
 - [ ] T223 Medir memoria y tiempo de `svc-identity` y `svc-organizations`, con la carga de R1 más el recorrido de empresas e invitaciones, en `scripts/measure-r2.mjs`, y anotar el pico real y el p95 en `docs/adr/0007-medicion-memoria-r2.md` (plan.md, "Límites de memoria"; RNF-004)
+  **Nota (2026-12-25)**: Script listo; falta ejecutarlo en el PC y completar ADR 0007.
 - [ ] T224 Completar todas las comprobaciones de `specs/002-organizations-locations/quickstart.md`, incluida la prueba con personas, y anotar los pendientes por confirmar con el Registro Civil (código `30`, tercer dígito `6`, módulo 10) (SC-001, SC-002, SC-009)
 
 **Checkpoint**: `pnpm verify`, `pnpm nx run-many -t integration` y `pnpm nx run e2e:e2e` pasan; el ADR 0007 muestra

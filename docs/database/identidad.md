@@ -36,6 +36,9 @@ erDiagram
         timestamptz creado_en
         timestamptz actualizado_en
         integer version "control de cambios simultáneos"
+        char pais_codigo
+        varchar division_codigo
+        varchar ciudad_codigo
     }
     credencial {
         uuid usuario_id PK, FK
@@ -140,6 +143,21 @@ persona.
 - `documento_legal`: el servicio solo puede leer; los textos se publican con migraciones.
 - `cantidad > 0` en los dos límites; las acciones permitidas están fijadas con `CHECK`.
 
+## Cambios de R2
+
+Tres columnas nuevas en `identidad.usuario`, opcionales: las cuentas anteriores las completan al entrar.
+
+| Columna | Tipo | Regla |
+|---|---|---|
+| `pais_codigo` | `char(2)` | País (ISO 3166-1). Vacío solo en cuentas creadas antes de R2 |
+| `division_codigo` | `varchar(8)` | Provincia; solo con país |
+| `ciudad_codigo` | `varchar(8)` | Ciudad; solo con provincia |
+
+No tienen clave foránea: el catálogo es de `svc-organizations` y el servicio valida con `packages/geo`. Además,
+`registro_actividad` tiene `detalle` (jsonb sin datos personales) y registra `UBICACION_ACTUALIZADA` y
+`DATOS_PERSONALES_CONSULTADOS` (cada consulta de la API interna, ver
+[ADR 0006](../adr/0006-api-interna-identidad.md)).
+
 ## Migraciones aplicadas
 
 | Migración | Contenido |
@@ -152,6 +170,9 @@ persona.
 | `20261223000600_textos_legales_borrador` | Textos legales 0.1 |
 | `20261223000700_terminos_0_2` | Términos 0.2 |
 | `20261224000100_limite_cuenta` | Tabla `limite_cuenta` (FR-031) |
+| `20261225000100_ubicacion_usuario` | País, provincia y ciudad de la persona |
+| `20261225000200_privacidad_0_2` | Aviso de privacidad 0.2 |
+| `20261226000100_actividad_detalle` | Columna `detalle` en `registro_actividad` |
 
 Una migración aplicada no se edita: cada cambio va en una migración nueva.
 

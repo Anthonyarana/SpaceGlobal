@@ -10,3 +10,6 @@ reemplazada.
 | [0002](0002-login-propio.md) | Inicio de sesión propio, con sesiones en base de datos | Aceptada |
 | [0003](0003-cifrado-datos-personales.md) | Cifrado de los datos personales en el servicio | Aceptada |
 | [0004](0004-medicion-memoria-y-acceso.md) | Medición de memoria y tiempo de inicio de sesión (SC-002) | Medido; memoria pendiente de decidir |
+| [0005](0005-servicio-organizaciones.md) | Servicio de organizaciones con base propia | Aceptado |
+| [0006](0006-api-interna-identidad.md) | API interna de identidad para otros servicios | Aceptado |
+| [0007](0007-medicion-memoria-r2.md) | Medición de memoria y tiempo en R2 | Pendiente de medir |

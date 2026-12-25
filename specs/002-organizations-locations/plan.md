@@ -270,7 +270,22 @@ dos servicios, sin resultados.
 
 ## Pantallas
 
-Se usan los estilos y componentes actuales (research §13). El diseño nuevo se integrará después.
+Se usan los estilos y componentes actuales (research §13).
+
+**Diseño actual (provisional, `apps/web/src/index.css`)**: un solo tema claro, letra Plus Jakarta Sans, esquinas de
+6 a 20 px y siluetas al cargar. El color sale de variables, así que el diseño final se cambia en un solo lugar.
+
+| Uso | Color |
+|---|---|
+| Fondo y texto | `#ffffff` y `#10242b` |
+| Principal (botones, foco) | petróleo `#0b5f6b` |
+| Portada y acceso | celeste `#a3dde5`, con texto `#07323b` |
+| Elegido y cierre | petróleo oscuro `#0a3a44` |
+| Fondos suaves | `#ddeff1` y `#f3f9fa` |
+| Errores | `#b3261e` |
+| Solo "hora ociosa" | amarillo `#ffcb2e` (nunca en botones ni texto) |
+
+En pantalla se dice "negocio" y las rutas de la tabla son `/negocios…`.
 
 | Ruta | Contenido | Historia |
 |---|---|---|
