@@ -21,8 +21,14 @@ function show({
   entry = `/invitacion#t=${TOKEN}`,
   me = null as object | null,
   error = null as ApiError | null,
+  meFails = false,
 } = {}) {
-  vi.spyOn(account, 'useMe').mockReturnValue({ data: me, isPending: false } as ReturnType<typeof account.useMe>);
+  vi.spyOn(account, 'useMe').mockReturnValue({
+    data: meFails ? undefined : me,
+    isPending: false,
+    isError: meFails,
+    refetch: vi.fn(),
+  } as unknown as ReturnType<typeof account.useMe>);
   const used = vi.spyOn(api, 'useInvitationPreview').mockReturnValue({
     data: error ? undefined : preview,
     error,
@@ -119,10 +125,25 @@ describe('invitación', () => {
     expect(stored()).toBeNull();
   });
 
-  it('quien ya pertenece ve el aviso', async () => {
+  it('volver de la pregunta devuelve el foco a "Rechazar"', () => {
+    show({ me: { countryRequired: false } });
+    click('Rechazar');
+    click('Volver');
+    expect(document.activeElement?.textContent).toBe('Rechazar');
+  });
+
+  it('si no se sabe si hay sesión, no ofrece crear otra cuenta', () => {
+    show({ meFails: true });
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Crear cuenta' })).toBeNull();
+    expect(stored()).toBe(TOKEN);
+  });
+
+  it('quien ya pertenece ve el aviso y el enlace se olvida', async () => {
     accept.mockRejectedValue(problem(409, 'ALREADY_MEMBER'));
     show({ me: { countryRequired: false } });
     click('Aceptar invitación');
     expect(await screen.findByText('Ya perteneces a este negocio.')).toBeTruthy();
+    expect(stored()).toBeNull();
   });
 });

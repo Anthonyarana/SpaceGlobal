@@ -94,6 +94,8 @@ function Answer({ token, broken, opened }: { token: string | null; broken: boole
   const [confirming, setConfirming] = useState(false);
   const [done, setDone] = useState<'rejected' | 'gone' | 'member' | null>(null);
   const [failure, setFailure] = useState<'tooMany' | 'failed' | null>(null);
+  const rejectRef = useRef<HTMLButtonElement>(null);
+  const returnFocus = useRef(false);
   const busy = accept.isPending || reject.isPending;
 
   useEffect(() => {
@@ -102,12 +104,20 @@ function Answer({ token, broken, opened }: { token: string | null; broken: boole
   useEffect(() => {
     if (isGone(preview.error)) forgetPendingInvitation();
   }, [preview.error]);
+  // Al volver de la pregunta, el foco regresa a "Rechazar".
+  useEffect(() => {
+    if (confirming || !returnFocus.current) return;
+    returnFocus.current = false;
+    rejectRef.current?.focus();
+  }, [confirming]);
 
   const fail = (error: ApiError) => {
     if (isGone(error)) {
       forgetPendingInvitation();
       setDone('gone');
     } else if (error.code === CompanyProblemCode.ALREADY_MEMBER) {
+      // Ya no le sirve a esta persona: guardado, la traería aquí cada vez que entre.
+      forgetPendingInvitation();
       setDone('member');
     } else if (error.status === 401) {
       // La sesión venció: se ofrece entrar otra vez, con el enlace todavía guardado.
@@ -144,6 +154,11 @@ function Answer({ token, broken, opened }: { token: string | null; broken: boole
     }
   };
 
+  const onBack = () => {
+    returnFocus.current = true;
+    setConfirming(false);
+  };
+
   // Una cuenta sin país lo completa antes de aceptar o rechazar (FR-007); al guardarlo vuelve aquí.
   // Primero se limpia la barra: esa navegación anularía esta.
   if (token && !location.hash && me.data?.countryRequired) return <Navigate to={LOCATION_PATH} replace />;
@@ -177,10 +192,18 @@ function Answer({ token, broken, opened }: { token: string | null; broken: boole
         <GoHome />
       </Notice>
     );
-  } else if (preview.isError) {
+    // Sin saber si hay sesión no se ofrece crear otra cuenta.
+  } else if (preview.isError || (me.isError && !me.data)) {
     body = (
-      <Notice title={t(preview.error.status === 429 ? 'page.tooMany' : 'page.unavailable')}>
-        <Button type="button" variant="outline" onClick={() => void preview.refetch()}>
+      <Notice title={t(preview.error?.status === 429 ? 'page.tooMany' : 'page.unavailable')}>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => {
+            if (preview.isError) void preview.refetch();
+            if (me.isError) void me.refetch();
+          }}
+        >
           {t('page.retry')}
         </Button>
       </Notice>
@@ -226,7 +249,7 @@ function Answer({ token, broken, opened }: { token: string | null; broken: boole
             <Button type="button" size="lg" disabled={busy} onClick={() => void onReject()}>
               {t('page.rejectYes')}
             </Button>
-            <Button type="button" size="lg" variant="outline" autoFocus onClick={() => setConfirming(false)}>
+            <Button type="button" size="lg" variant="outline" autoFocus onClick={onBack}>
               {t('page.back')}
             </Button>
           </div>
@@ -235,7 +258,14 @@ function Answer({ token, broken, opened }: { token: string | null; broken: boole
             <Button type="button" size="lg" disabled={busy} onClick={() => void onAccept()}>
               {accept.isPending ? t('page.accepting') : t('page.accept')}
             </Button>
-            <Button type="button" size="lg" variant="outline" disabled={busy} onClick={() => setConfirming(true)}>
+            <Button
+              ref={rejectRef}
+              type="button"
+              size="lg"
+              variant="outline"
+              disabled={busy}
+              onClick={() => setConfirming(true)}
+            >
               {t('page.reject')}
             </Button>
           </div>

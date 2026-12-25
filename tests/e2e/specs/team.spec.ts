@@ -100,9 +100,26 @@ test.describe('Equipo del negocio', () => {
     await teamReady(page);
     const invitation = await createInvitation(page);
     const list = page.getByRole('list', { name: 'Invitaciones creadas' });
-    await list.getByRole('button', { name: 'Cancelar invitación' }).click();
-    await page.getByRole('button', { name: 'Sí, cancelar' }).click();
-    await expect(list).toContainText('Cancelada');
+    await createInvitation(page);
+    await expect(list.getByRole('listitem')).toHaveCount(2);
+    const older = list.getByRole('listitem').nth(1);
+    const newest = list.getByRole('listitem').first();
+
+    // Dejarla devuelve el foco al botón que abrió la pregunta.
+    await older.getByRole('button', { name: 'Cancelar invitación' }).click();
+    await older.getByRole('button', { name: 'No, dejarla' }).click();
+    await expect(older.getByRole('button', { name: 'Cancelar invitación' })).toBeFocused();
+
+    // Cancelar otra no quita de la vista el enlace recién creado, que no se vuelve a mostrar.
+    await older.getByRole('button', { name: 'Cancelar invitación' }).click();
+    await older.getByRole('button', { name: 'Sí, cancelar' }).click();
+    await expect(older).toContainText('Cancelada');
+    await expect(page.getByLabel('Enlace de invitación')).toBeVisible();
+    await newest.getByRole('button', { name: 'Cancelar invitación' }).click();
+    await newest.getByRole('button', { name: 'Sí, cancelar' }).click();
+    await expect(newest).toContainText('Cancelada');
+    await expect(page.getByLabel('Enlace de invitación')).toHaveCount(0);
+
     await page.goto(invitation.path);
     await expect(page.getByRole('alert')).toContainText('no está disponible');
   });

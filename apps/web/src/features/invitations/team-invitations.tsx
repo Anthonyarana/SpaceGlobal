@@ -15,12 +15,14 @@ export function TeamInvitations({ companyId }: { companyId: string }) {
   const create = useCreateInvitation(companyId);
   const cancel = useCancelInvitation(companyId);
   const [role, setRole] = useState<CompanyRole>('MEMBER');
-  const [link, setLink] = useState<string | null>(null);
+  const [link, setLink] = useState<{ id: string; url: string } | null>(null);
   const [copied, setCopied] = useState(false);
   const [asking, setAsking] = useState<string | null>(null);
   const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null);
   const linkRef = useRef<HTMLInputElement>(null);
   const messageRef = useRef<HTMLParagraphElement>(null);
+  /** La invitación cuya pregunta se abrió, para devolver el foco a su botón al dejarla. */
+  const askedFrom = useRef<string | null>(null);
 
   useEffect(() => {
     if (link) linkRef.current?.focus();
@@ -28,6 +30,11 @@ export function TeamInvitations({ companyId }: { companyId: string }) {
   useEffect(() => {
     if (message) messageRef.current?.focus();
   }, [message]);
+  useEffect(() => {
+    if (asking || !askedFrom.current) return;
+    document.getElementById(`cancel-${askedFrom.current}`)?.focus();
+    askedFrom.current = null;
+  }, [asking]);
 
   const date = (value: string) =>
     new Intl.DateTimeFormat(i18n.language, {
@@ -42,7 +49,8 @@ export function TeamInvitations({ companyId }: { companyId: string }) {
     setLink(null);
     setCopied(false);
     try {
-      setLink((await create.mutateAsync({ role })).link);
+      const created = await create.mutateAsync({ role });
+      setLink({ id: created.id, url: created.link });
     } catch {
       setMessage({ error: true, text: t('team.createFailed') });
     }
@@ -51,7 +59,7 @@ export function TeamInvitations({ companyId }: { companyId: string }) {
   const onCopy = async () => {
     linkRef.current?.select();
     try {
-      await navigator.clipboard.writeText(link ?? '');
+      await navigator.clipboard.writeText(link?.url ?? '');
       setCopied(true);
     } catch {
       // Queda seleccionado para copiarlo a mano.
@@ -60,10 +68,12 @@ export function TeamInvitations({ companyId }: { companyId: string }) {
 
   const onCancel = async (id: string) => {
     setMessage(null);
+    // El foco va al mensaje, no al botón.
+    askedFrom.current = null;
     try {
       await cancel.mutateAsync(id);
-      // El enlace a la vista podría ser el que se canceló.
-      setLink(null);
+      // Solo se quita el enlace a la vista si es el que se canceló: el otro no se podría volver a mostrar.
+      setLink((current) => (current?.id === id ? null : current));
       setMessage({ error: false, text: t('team.cancelled') });
     } catch (error) {
       const notPending = (error as { code?: string }).code === CompanyProblemCode.INVITATION_NOT_PENDING;
@@ -110,7 +120,7 @@ export function TeamInvitations({ companyId }: { companyId: string }) {
               id="invitation-link"
               ref={linkRef}
               readOnly
-              value={link}
+              value={link.url}
               onFocus={(event) => event.target.select()}
               aria-describedby="invitation-link-help"
               className="h-12 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-sm"
@@ -191,11 +201,15 @@ export function TeamInvitations({ companyId }: { companyId: string }) {
                         </div>
                       ) : (
                         <Button
+                          id={`cancel-${invitation.id}`}
                           type="button"
                           variant="outline"
                           className="justify-self-start"
                           aria-describedby={titleId}
-                          onClick={() => setAsking(invitation.id)}
+                          onClick={() => {
+                            askedFrom.current = invitation.id;
+                            setAsking(invitation.id);
+                          }}
                         >
                           {t('team.cancel')}
                         </Button>
