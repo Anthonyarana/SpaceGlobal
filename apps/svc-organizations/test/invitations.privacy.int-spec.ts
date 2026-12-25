@@ -66,11 +66,17 @@ describe('privacidad y límite de los enlaces', () => {
       const res = await ctx.anonymous(paths[i % 3]!, ip).send({ token });
       expect(res.status, `consulta ${i + 1}`).not.toBe(429);
     }
-    for (const path of paths) {
+    const noted = async () =>
+      (await query("SELECT 1 FROM organizacion.registro_actividad WHERE tipo = 'LIMITE_ALCANZADO' AND motivo = 'VER_INVITACION'"))
+        .length;
+    const before = await noted();
+    for (const path of [...paths, ...paths, ...paths]) {
       const res = await ctx.anonymous(path, ip).send({ token });
       expect(res.status).toBe(429);
       expect(Number(res.headers['retry-after'])).toBeGreaterThan(0);
     }
+    // Insistir no llena el registro: se anota una vez por origen y ventana.
+    expect((await noted()) - before).toBe(1);
     expect((await ctx.anonymous('/invitations/preview', '10.2.0.2').send({ token })).status).toBe(404);
   });
 });
