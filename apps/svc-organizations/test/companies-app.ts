@@ -43,8 +43,24 @@ export async function startCompaniesApp(overrides: Partial<AppConfig> = {}) {
     const token = randomUUID();
     stub.sessions.set(token, { userId });
     const cookie = `__Host-sg_session=${token}`;
+    // Cada persona llega desde su propia dirección inventada: el límite de enlaces es por origen.
+    const ip = `10.${randomInt(256)}.${randomInt(256)}.${randomInt(1, 255)}`;
+    const post = (path: string, body?: object) =>
+      request(base)
+        .post(path)
+        .set('Cookie', cookie)
+        .set('Origin', ORIGIN)
+        .set('X-Forwarded-For', ip)
+        .send(body);
     return {
       userId,
+      invite: (id: string, role: string) => post(`/companies/${id}/invitations`, { role }),
+      invitations: (id: string) => request(base).get(`/companies/${id}/invitations`).set('Cookie', cookie),
+      cancelInvitation: (id: string, invitationId: string) =>
+        post(`/companies/${id}/invitations/${invitationId}/cancel`),
+      preview: (token: string) => post('/invitations/preview', { token }),
+      accept: (token: string) => post('/invitations/accept', { token }),
+      reject: (token: string) => post('/invitations/reject', { token }),
       list: () => request(base).get('/companies').set('Cookie', cookie),
       get: (id: string) => request(base).get(`/companies/${id}`).set('Cookie', cookie),
       verification: (id: string) => request(base).get(`/companies/${id}/verification`).set('Cookie', cookie),
@@ -79,6 +95,9 @@ export async function startCompaniesApp(overrides: Partial<AppConfig> = {}) {
     app,
     stub,
     person,
+    /** Sin sesión, desde la dirección que se indique. */
+    anonymous: (path: string, ip: string) =>
+      request(base).post(path).set('Origin', ORIGIN).set('X-Forwarded-For', ip),
     logs: () => lines.join(''),
     close: async () => {
       await app.close();

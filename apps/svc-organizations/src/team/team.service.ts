@@ -7,6 +7,7 @@ import { ProblemException, Problems } from '@spaceglobal/service-kit';
 import { ActivityService } from '../activity/activity.service.js';
 import { IdentityClient } from '../identity-client/identity-client.js';
 import { PrismaService, type PrismaTx } from '../infrastructure/persistence/prisma.service.js';
+import { cancelPendingOf, lockCompany } from '../invitations/invitations.repository.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Máximo que acepta identidad en una consulta. */
@@ -65,6 +66,7 @@ export class TeamService {
         { type: 'PAPEL_CAMBIADO', actorUserId: userId, companyId, objectId: memberId, detail: { papel: role } },
         tx,
       );
+      if (current.role === ADMIN) await this.cancelInvitations(tx, companyId, current.userId, userId, 'PAPEL_CAMBIADO');
       return row;
     });
     return this.present(updated, userId, users);
@@ -87,7 +89,7 @@ export class TeamService {
   /** Con la fila del negocio bloqueada, y la pertenencia de quien actúa leída después del bloqueo. */
   private locked<T>(companyId: string, userId: string, work: (tx: PrismaTx, actor: Row) => Promise<T>): Promise<T> {
     return this.prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM organizacion.empresa WHERE id = ${companyId}::uuid FOR UPDATE`;
+      await lockCompany(tx, companyId);
       const actor = await tx.member.findFirst({ where: { companyId, userId, until: null } });
       if (!actor) throw Problems.notFound();
       return work(tx, actor);
@@ -100,15 +102,32 @@ export class TeamService {
       where: { id: target.id },
       data: { until: new Date(), endReason: reason, endedBy: by, version: { increment: 1 } },
     });
-    await this.activity.record(
-      {
-        type: reason === 'SALIO' ? 'MIEMBRO_SALIO' : 'ACCESO_RETIRADO',
-        actorUserId: by,
-        companyId,
-        objectId: target.id,
-      },
-      tx,
-    );
+    const type = reason === 'SALIO' ? 'MIEMBRO_SALIO' : 'ACCESO_RETIRADO';
+    await this.activity.record({ type, actorUserId: by, companyId, objectId: target.id }, tx);
+    await this.cancelInvitations(tx, companyId, target.userId, by, type);
+  }
+
+  /** FR-046: en la misma transacción, los enlaces pendientes que creó dejan de servir. */
+  private async cancelInvitations(
+    tx: PrismaTx,
+    companyId: string,
+    createdBy: string,
+    by: string,
+    cause: 'ACCESO_RETIRADO' | 'MIEMBRO_SALIO' | 'PAPEL_CAMBIADO',
+  ): Promise<void> {
+    for (const id of await cancelPendingOf(tx, companyId, createdBy, by, new Date())) {
+      await this.activity.record(
+        {
+          type: 'INVITACION_CANCELADA',
+          actorUserId: by,
+          companyId,
+          objectId: id,
+          reason: 'CREADORA_DEJO_DE_ADMINISTRAR',
+          detail: { causa: cause },
+        },
+        tx,
+      );
+    }
   }
 
   /** Se llama antes de quitarle el papel a quien administra. */

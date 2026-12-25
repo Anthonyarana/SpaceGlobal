@@ -11,6 +11,10 @@ export const ORGANIZATIONS_SENSITIVE_KEYS: readonly string[] = [
   'legalName',
   'taxId',
   'address',
+  // Invitaciones: el enlace lleva el valor secreto y su huella tampoco se registra (FR-024)
+  'link',
+  'enlace',
+  'tokenHash',
   // Español y columnas de la base (data-model.md §2)
   'razonSocial',
   'razonSocialCifrada',

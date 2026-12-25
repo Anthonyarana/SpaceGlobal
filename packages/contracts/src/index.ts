@@ -12,3 +12,4 @@ export * from './organizations/company.js';
 export * from './organizations/verification.js';
 export * from './organizations/establishment.js';
 export * from './organizations/team.js';
+export * from './organizations/invitation.js';
