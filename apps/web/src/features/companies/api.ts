@@ -7,6 +7,8 @@ import {
   type CompanyInput,
   type CompanySummary,
   type CompanyUpdate,
+  type Verification,
+  verificationSchema,
 } from '@spaceglobal/contracts';
 import { type ApiError, request, useMe } from '@/features/account/api';
 
@@ -20,6 +22,7 @@ const parseCompany = (data: unknown) => companySchema.parse(data);
 const keys = {
   list: (userId: string) => ['companies', userId] as const,
   one: (userId: string, id: string) => ['companies', userId, id] as const,
+  verification: (userId: string, id: string) => ['companies', userId, id, 'verification'] as const,
 };
 
 export function useCompanies() {
@@ -36,6 +39,15 @@ export function useCompany(id: string) {
   return useQuery<Company, ApiError>({
     queryKey: keys.one(userId, id),
     queryFn: () => call(`/companies/${encodeURIComponent(id)}`, parseCompany),
+    enabled: userId !== '',
+  });
+}
+
+export function useVerification(id: string) {
+  const userId = useMe().data?.id ?? '';
+  return useQuery<Verification, ApiError>({
+    queryKey: keys.verification(userId, id),
+    queryFn: () => call(`/companies/${encodeURIComponent(id)}/verification`, (d) => verificationSchema.parse(d)),
     enabled: userId !== '',
   });
 }
@@ -60,6 +72,8 @@ export function useUpdateCompany(id: string) {
       call(`/companies/${encodeURIComponent(id)}`, parseCompany, { method: 'PATCH', body: JSON.stringify(body) }),
     onSuccess: async (company) => {
       queryClient.setQueryData(keys.one(userId, id), company);
+      // Corregir el RUC agrega una entrada al historial.
+      await queryClient.invalidateQueries({ queryKey: keys.verification(userId, id) });
       await queryClient.invalidateQueries({ queryKey: keys.list(userId), exact: true });
     },
   });

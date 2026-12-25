@@ -1,5 +1,5 @@
 // R2 T178: /negocios/:id. Datos del negocio y corrección para quien administra (FR-015, FR-023; historia 2,
-// escenarios 10, 11 y 16). El historial de verificación llega con la historia 5.
+// escenarios 10, 11 y 16). El estado y el historial de verificación van en su propio panel.
 import { type Company, CompanyProblemCode } from '@spaceglobal/contracts';
 import { cityLabel, geo } from '@spaceglobal/geo';
 import { useEffect, useState } from 'react';
@@ -11,7 +11,7 @@ import type { ApiError } from '@/features/account/api';
 import { useLocationNames } from '@/features/location/location-fields';
 import { useCompany, useUpdateCompany } from './api';
 import { CompanyForm } from './company-form';
-import { StatusBadge } from './status-badge';
+import { VerificationPanel } from './verification-panel';
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -32,12 +32,6 @@ function Details({ company }: { company: Company }) {
     .join(', ');
   return (
     <dl className="rounded-xl border bg-background px-5 py-2 sm:px-6">
-      <Row label={t('detail.status')}>
-        <StatusBadge status={company.verificationStatus} />
-        {company.verificationStatus === 'PENDING' ? (
-          <span className="mt-1 block text-sm text-muted-foreground">{t('pendingNote')}</span>
-        ) : null}
-      </Row>
       <Row label={t('form.taxpayerType')}>{t(`types.${company.taxpayerType}`)}</Row>
       <Row label={t('form.taxId')}>{company.taxId}</Row>
       <Row label={t('detail.location')}>{place}</Row>
@@ -74,7 +68,7 @@ export function CompanyPage() {
         <h1 className="sr-only">{t('detail.title')}</h1>
         <LoadingBlock label={t('detail.loading')} className="grid gap-6">
           <SkeletonTitle />
-          <SkeletonRows rows={5} note />
+          <SkeletonRows rows={4} />
         </LoadingBlock>
       </div>
     );
@@ -135,6 +129,7 @@ export function CompanyPage() {
         </>
       ) : (
         <>
+          <VerificationPanel companyId={companyId} />
           <Details company={data} />
           {data.myRole === 'ADMINISTRATOR' ? (
             <Button

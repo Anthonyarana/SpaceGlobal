@@ -21,8 +21,8 @@ export function LoadingBlock({ label, className, children }: { label: string; cl
 
 const WIDTHS = ['w-48', 'w-56', 'w-36', 'w-44', 'w-40'];
 
-/** Tarjeta de datos con etiqueta y valor, como las de "Mi cuenta" y "Mi negocio" (esta, con una nota en la primera). */
-export function SkeletonRows({ rows, note = false }: { rows: number; note?: boolean }) {
+/** Tarjeta de datos con etiqueta y valor, como las de "Mi cuenta" y "Mi negocio". */
+export function SkeletonRows({ rows }: { rows: number }) {
   return (
     <div className="rounded-xl border bg-background px-5 py-2 sm:px-6">
       {Array.from({ length: rows }, (_, i) => (
@@ -34,11 +34,6 @@ export function SkeletonRows({ rows, note = false }: { rows: number; note?: bool
             <div className="flex h-6 items-center">
               <Skeleton className={cn('h-4', WIDTHS[i % WIDTHS.length])} />
             </div>
-            {note && i === 0 ? (
-              <div className="mt-1 flex h-10 items-center sm:h-5">
-                <Skeleton className="h-3.5 w-11/12" />
-              </div>
-            ) : null}
           </div>
         </div>
       ))}

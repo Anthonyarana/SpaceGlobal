@@ -304,12 +304,15 @@ historia 2 porque el registro ya crea el expediente.
 **Independent Test**: registrar una empresa y comprobar que queda "pendiente de verificación" con una entrada en el
 historial con fecha y motivo.
 
-- [ ] T179 [P] [US5] Probar la verificación en `apps/svc-organizations/test/verification.int-spec.ts`: un RUC que no pasa las comprobaciones no crea empresa; la empresa nueva está `PENDIENTE` con una entrada `SISTEMA` y motivo de comprobaciones superadas; la administradora ve el historial y el miembro solo el estado; corregir el RUC agrega una entrada sin cambiar las anteriores (FR-028, FR-029, FR-030, FR-031, FR-043; historia 5, esc. 1 a 6)
-- [ ] T180 [P] [US5] Probar el panel de verificación en `apps/web/src/features/companies/verification-panel.spec.tsx`: estado, explicación "puede alquilar, no publicar" e historial solo para administradoras (FR-031; historia 5, esc. 4 y 5)
-- [ ] T181 [US5] Exponer `GET /companies/{id}/verification`, con los nombres del historial pedidos a identidad con finalidad `VERIFICATION_HISTORY`, en `apps/svc-organizations/src/verification/verification.service.ts` y `apps/svc-organizations/src/verification/verification.controller.ts`, según data-model.md: `verificacion.responsable_usuario_id`, data-model.md: `verificacion.ocurrido_en` (FR-029, FR-030, FR-031)
-- [ ] T182 [US5] Mostrar el estado y el historial en `apps/web/src/features/companies/verification-panel.tsx`, dentro de `apps/web/src/features/companies/company-page.tsx` (FR-031)
+- [X] T179 [P] [US5] Probar la verificación en `apps/svc-organizations/test/verification.int-spec.ts`: un RUC que no pasa las comprobaciones no crea empresa; la empresa nueva está `PENDIENTE` con una entrada `SISTEMA` y motivo de comprobaciones superadas; la administradora ve el historial y el miembro solo el estado; corregir el RUC agrega una entrada sin cambiar las anteriores (FR-028, FR-029, FR-030, FR-031, FR-043; historia 5, esc. 1 a 6)
+- [X] T180 [P] [US5] Probar el panel de verificación en `apps/web/src/features/companies/verification-panel.spec.tsx`: estado, explicación "puede alquilar, no publicar" e historial solo para administradoras (FR-031; historia 5, esc. 4 y 5)
+- [X] T181 [US5] Exponer `GET /companies/{id}/verification`, con los nombres del historial pedidos a identidad con finalidad `VERIFICATION_HISTORY`, en `apps/svc-organizations/src/verification/verification.service.ts` y `apps/svc-organizations/src/verification/verification.controller.ts`, según data-model.md: `verificacion.responsable_usuario_id`, data-model.md: `verificacion.ocurrido_en` (FR-029, FR-030, FR-031)
+- [X] T182 [US5] Mostrar el estado y el historial en `apps/web/src/features/companies/verification-panel.tsx`, dentro de `apps/web/src/features/companies/company-page.tsx` (FR-031)
 
 **Checkpoint**: `pnpm nx run svc-organizations:integration -- verification` y `pnpm nx run web:test` pasan.
+
+**Resultado (2026-12-24)**: hecha. En pantalla se dice "negocio". Se corrigió la fase 8: al cambiar el RUC, el historial
+anotaba al sistema como responsable en vez de a la administradora (FR-043).
 
 ---
 

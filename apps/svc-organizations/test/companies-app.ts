@@ -47,6 +47,7 @@ export async function startCompaniesApp(overrides: Partial<AppConfig> = {}) {
       userId,
       list: () => request(base).get('/companies').set('Cookie', cookie),
       get: (id: string) => request(base).get(`/companies/${id}`).set('Cookie', cookie),
+      verification: (id: string) => request(base).get(`/companies/${id}/verification`).set('Cookie', cookie),
       register: (body: object) =>
         request(base).post('/companies').set('Cookie', cookie).set('Origin', ORIGIN).send(body),
       update: (id: string, body: object) =>
@@ -56,6 +57,7 @@ export async function startCompaniesApp(overrides: Partial<AppConfig> = {}) {
 
   return {
     app,
+    stub,
     person,
     logs: () => lines.join(''),
     close: async () => {

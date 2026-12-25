@@ -19,7 +19,7 @@ import {
 import { geo } from '@spaceglobal/geo';
 import { ProblemException, Problems } from '@spaceglobal/service-kit';
 import { ActivityService } from '../activity/activity.service.js';
-import { PrismaService, type PrismaTx } from '../infrastructure/persistence/prisma.service.js';
+import { PrismaService } from '../infrastructure/persistence/prisma.service.js';
 import { AttemptLimitService } from './attempt-limit.service.js';
 import { CompanyCrypto } from './company-crypto.js';
 
@@ -33,7 +33,7 @@ const TYPE_FROM_DB = Object.fromEntries(Object.entries(TYPE_TO_DB).map(([api, db
   string,
   TaxpayerType
 >;
-const STATUS_FROM_DB: Record<string, VerificationStatus> = {
+export const STATUS_FROM_DB: Record<string, VerificationStatus> = {
   PENDIENTE: 'PENDING',
   VERIFICADA: 'VERIFIED',
   RECHAZADA: 'REJECTED',
@@ -130,7 +130,14 @@ export class CompaniesService {
         });
         await tx.member.create({ data: { companyId: company.id, userId, role: 'ADMINISTRADORA' } });
         const file = await tx.verificationFile.create({ data: { companyId: company.id }, select: { id: true } });
-        await this.systemVerification(tx, file.id, 'COMPROBACIONES_AUTOMATICAS_SUPERADAS');
+        await tx.verification.create({
+          data: {
+            fileId: file.id,
+            status: 'PENDIENTE',
+            responsibleType: 'SISTEMA',
+            reason: 'COMPROBACIONES_AUTOMATICAS_SUPERADAS',
+          },
+        });
         await this.activity.record(
           { type: 'EMPRESA_REGISTRADA', actorUserId: userId, companyId: company.id, objectId: company.id },
           tx,
@@ -185,7 +192,16 @@ export class CompaniesService {
             data: { status: 'PENDIENTE' },
             select: { id: true },
           });
-          await this.systemVerification(tx, file.id, 'RUC_CORREGIDO');
+          // El responsable es quien corrigió (FR-043), no el sistema.
+          await tx.verification.create({
+            data: {
+              fileId: file.id,
+              status: 'PENDIENTE',
+              responsibleType: 'USUARIO',
+              responsibleUserId: userId,
+              reason: 'RUC_CORREGIDO',
+            },
+          });
         }
         await this.activity.record(
           {
@@ -202,9 +218,5 @@ export class CompaniesService {
       throw error;
     }
     return this.get(companyId, 'ADMINISTRATOR');
-  }
-
-  private async systemVerification(tx: PrismaTx, fileId: string, reason: string): Promise<void> {
-    await tx.verification.create({ data: { fileId, status: 'PENDIENTE', responsibleType: 'SISTEMA', reason } });
   }
 }

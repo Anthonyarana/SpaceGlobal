@@ -9,3 +9,4 @@ export * from './identity/session.js';
 export * from './identity/me.js';
 export * from './organizations/tax-id.js';
 export * from './organizations/company.js';
+export * from './organizations/verification.js';

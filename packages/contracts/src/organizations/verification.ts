@@ -1,0 +1,22 @@
+// R2 T181: estado de verificación de un negocio y su historial. Contrato: Verification de organizations-api.yaml.
+import { z } from 'zod';
+import { verificationStatusSchema } from './company.js';
+
+export const verificationEntrySchema = z.object({
+  status: verificationStatusSchema,
+  responsible: z.enum(['SYSTEM', 'USER']),
+  responsibleName: z.string().optional(),
+  /** Código del motivo; la pantalla pone el texto. */
+  reason: z.string(),
+  occurredAt: z.iso.datetime({ offset: true }),
+});
+export type VerificationEntry = z.infer<typeof verificationEntrySchema>;
+
+export const verificationSchema = z.object({
+  status: verificationStatusSchema,
+  /** Clave del texto que explica lo que permite el estado. */
+  explanation: z.string(),
+  /** Solo para quien administra; del más reciente al más antiguo. */
+  history: z.array(verificationEntrySchema).optional(),
+});
+export type Verification = z.infer<typeof verificationSchema>;

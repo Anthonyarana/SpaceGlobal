@@ -17,7 +17,25 @@
   },
   "role": { "ADMINISTRATOR": "Administras", "MEMBER": "Eres parte del equipo" },
   "status": { "PENDING": "Pendiente de verificación", "VERIFIED": "Verificado", "REJECTED": "Rechazado" },
-  "pendingNote": "Podrás alquilar. Para publicar tus espacios o servicios falta revisar tus documentos.",
+  "verification": {
+    "title": "Verificación",
+    "loading": "Cargando la verificación…",
+    "unavailable": "No se pudo cargar la verificación. Inténtalo de nuevo en unos minutos.",
+    "explanation": {
+      "PENDING": "Podrás alquilar. Para publicar tus espacios o servicios falta revisar tus documentos.",
+      "VERIFIED": "Podrás alquilar y publicar tus espacios o servicios.",
+      "REJECTED": "Podrás alquilar, pero no publicar tus espacios o servicios."
+    },
+    "history": "Historial",
+    "entryStatus": "Estado: {{status}}",
+    "system": "El sistema",
+    "someone": "Una persona administradora",
+    "reasons": {
+      "COMPROBACIONES_AUTOMATICAS_SUPERADAS": "Comprobaciones automáticas superadas",
+      "RUC_CORREGIDO": "RUC corregido",
+      "default": "Cambio de estado"
+    }
+  },
   "form": {
     "title": "Registrar mi negocio",
     "intro": "Los campos marcados con * son obligatorios.",
@@ -44,7 +62,6 @@
     "loading": "Cargando el negocio…",
     "notFound": "No encontramos ese negocio.",
     "back": "Volver a mis negocios",
-    "status": "Estado",
     "location": "Ubicación",
     "edit": "Corregir datos",
     "editTitle": "Corregir los datos del negocio",

@@ -54,7 +54,10 @@ test.describe('Registrar mi negocio', () => {
     await page.getByRole('button', { name: 'Registrar negocio' }).click();
 
     await expect(page.getByRole('heading', { level: 1, name: 'Eventos de Prueba' })).toBeVisible();
-    await expect(page.getByText('Pendiente de verificación')).toBeVisible();
+    const verification = page.getByRole('region', { name: 'Verificación' });
+    await expect(verification.getByText('Pendiente de verificación', { exact: true })).toBeVisible();
+    await expect(verification.getByRole('listitem')).toHaveCount(1);
+    await expect(verification.getByRole('listitem')).toContainText('El sistema');
     await expect(page.getByText(ruc)).toBeVisible();
     await expectAccessible();
     await expectNoSideScroll(page);
@@ -64,6 +67,16 @@ test.describe('Registrar mi negocio', () => {
     await page.getByLabel('Dirección').fill('Calle Corregida 45');
     await page.getByRole('button', { name: 'Guardar cambios' }).click();
     await expect(page.getByText('Calle Corregida 45')).toBeVisible();
+
+    // Corregir el RUC agrega una entrada con quien lo corrigió, sin quitar la anterior.
+    await page.getByRole('button', { name: 'Corregir datos' }).click();
+    await page.getByLabel('RUC', { exact: true }).fill(fakeRuc());
+    await page.getByRole('button', { name: 'Guardar cambios' }).click();
+    await expect(verification.getByRole('listitem')).toHaveCount(2);
+    await expect(verification.getByRole('listitem').first()).toContainText('RUC corregido');
+    await expect(verification.getByRole('listitem').first()).toContainText('Ana Pérez');
+    await expectAccessible();
+    await expectNoSideScroll(page);
 
     await page.getByRole('link', { name: 'Volver a mis negocios' }).click();
     await expect(page.getByRole('link', { name: /Eventos de Prueba/ })).toContainText('Administras');
@@ -116,6 +129,7 @@ test.describe('Registrar mi negocio en un celular angosto (320 px)', () => {
     await check();
     await page.getByRole('button', { name: 'Registrar negocio' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Eventos de Prueba' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Verificación' }).getByRole('listitem')).toHaveCount(1);
     await check();
     await page.getByRole('link', { name: 'Volver a mis negocios' }).click();
     await expect(page.getByRole('link', { name: /Eventos de Prueba/ })).toBeVisible();
