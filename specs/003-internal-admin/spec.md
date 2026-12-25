@@ -31,6 +31,9 @@ RF-T-014, HU-T-014 · RN-010, RN-014, RN-021 · RNF-001, 002, 004, 008, 010, 011
 - Q: ¿Se borran las cuentas? → A: No. Se les revoca el acceso y se conservan con su historial.
 - Q: ¿Segundo código al entrar? → A: Se deja para el módulo de correos (R5). Será obligatorio para las cuentas internas
   antes de aceptar usuarios reales.
+- Q: ¿Qué puede hacer una cuenta interna en "Mi cuenta"? → A: Ver sus datos y cambiar su contraseña, además de entrar y
+  salir. Nombre y correo los fija el administrador general. Corregir datos, cambiar el correo, la ubicación y los
+  consentimientos son operaciones de clientes (FR-006).
 
 ## User Scenarios & Testing *(mandatory)*
 

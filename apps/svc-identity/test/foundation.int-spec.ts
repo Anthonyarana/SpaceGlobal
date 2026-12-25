@@ -53,7 +53,7 @@ describe('base de datos sg_identity', () => {
     await client.end();
   });
 
-  it('crea las 10 tablas del esquema identidad (limite_cuenta: FR-031)', async () => {
+  it('crea las 12 tablas del esquema identidad (limite_cuenta: FR-031; permisos: R2B T301)', async () => {
     const { rows } = await client.query<{ table_name: string }>(
       `SELECT table_name FROM information_schema.tables WHERE table_schema = 'identidad' ORDER BY table_name`,
     );
@@ -63,8 +63,10 @@ describe('base de datos sg_identity', () => {
       'documento_legal',
       'limite_cuenta',
       'limite_origen',
+      'permiso',
       'registro_actividad',
       'rol',
+      'rol_permiso',
       'sesion',
       'usuario',
       'usuario_rol',
@@ -72,7 +74,7 @@ describe('base de datos sg_identity', () => {
   });
 
   it('crea el rol CLIENTE de nivel operativo (T014)', async () => {
-    const { rows } = await client.query(`SELECT codigo, nombre, nivel FROM identidad.rol`);
+    const { rows } = await client.query(`SELECT codigo, nombre, nivel FROM identidad.rol WHERE codigo = 'CLIENTE'`);
     expect(rows).toEqual([{ codigo: 'CLIENTE', nombre: 'Cliente', nivel: 'OPERATIVO' }]);
   });
 

@@ -1,9 +1,19 @@
 // R2 T162: protege las rutas privadas preguntando a identidad en cada petición, así una sesión cerrada deja de
 // servir de inmediato (FR-010). Una cuenta sin país no puede usar lo privado (FR-007; research.md §11).
+// R2B T306: el tipo de cuenta y los permisos llegan de identidad en cada petición; sin marca, solo clientes.
 // Uso:  @UseGuards(SessionGuard)  y  @CurrentSession() session: VerifiedSession
 import { type CanActivate, createParamDecorator, type ExecutionContext, Injectable } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import { LocationProblemCode, type VerifiedSession } from '@spaceglobal/contracts';
-import { ProblemException, Problems, readCookie, SESSION_COOKIE } from '@spaceglobal/service-kit';
+import {
+  ACCESS_RULE,
+  type AccessRule,
+  assertAccess,
+  ProblemException,
+  Problems,
+  readCookie,
+  SESSION_COOKIE,
+} from '@spaceglobal/service-kit';
 import type { Request } from 'express';
 import { IdentityClient } from './identity-client.js';
 
@@ -11,14 +21,23 @@ type WithSession = Request & { verifiedSession?: VerifiedSession };
 
 @Injectable()
 export class SessionGuard implements CanActivate {
-  constructor(private readonly identity: IdentityClient) {}
+  constructor(
+    private readonly identity: IdentityClient,
+    private readonly reflector: Reflector,
+  ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest<WithSession>();
     const token = readCookie(req.headers.cookie, SESSION_COOKIE);
     const session = token ? await this.identity.verifySession(token) : null;
-    if (!session) throw Problems.unauthenticated();
-    if (session.countryRequired) {
+    const rule = this.reflector.getAllAndOverride<AccessRule | undefined>(ACCESS_RULE, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    // Una ruta con permiso no delata que existe (FR-005).
+    if (!session) throw typeof rule === 'object' ? Problems.notFound() : Problems.unauthenticated();
+    assertAccess(rule, session);
+    if (session.accountType === 'CUSTOMER' && session.countryRequired) {
       throw new ProblemException({
         status: 403,
         code: LocationProblemCode.COUNTRY_REQUIRED,

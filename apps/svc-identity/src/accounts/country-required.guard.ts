@@ -21,6 +21,8 @@ export class CountryRequiredGuard implements CanActivate {
     if (this.reflector.get<boolean>(ALLOWED, context.getHandler())) return true;
     const session = context.switchToHttp().getRequest<Request>().session;
     if (!session) throw Problems.unauthenticated();
+    // R2B: el país es de la cuenta de cliente.
+    if (session.accountType === 'INTERNAL') return true;
     const user = await this.prisma.user.findUnique({ where: { id: session.userId }, select: { countryCode: true } });
     if (!user?.countryCode) {
       throw new ProblemException({

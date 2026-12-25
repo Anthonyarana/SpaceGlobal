@@ -1,0 +1,136 @@
+# Cambios de R2B, fase 1, en la API de Identidad (versión 1.2.0). Solo lo que cambia; el resto sigue en
+# specs/001-user-accounts/contracts/identity-api.yaml y specs/002-organizations-locations/contracts/identity-api-r2.yaml.
+# Las respuestas solo agregan campos. Identidad y los servicios que la consultan se despliegan juntos.
+openapi: 3.1.0
+info:
+  title: SpaceGlobal 360 · API de Identidad (cambios de R2B)
+  version: 1.2.0
+  license:
+    name: Uso académico
+    identifier: LicenseRef-SpaceGlobal
+servers:
+- url: /api/identity
+  description: Pública, a través del gateway
+- url: http://svc-identity:3001
+  description: Interna, solo en la red de Docker; no pasa por el gateway
+paths:
+  /me:
+    get:
+      operationId: getMe
+      summary: Datos de la cuenta; agrega tipo de cuenta y permisos
+      description: La usan clientes y cuentas internas. Una cuenta interna llega con `countryRequired` en falso.
+      x-requisitos: [FR-003, FR-004, FR-006]
+      security:
+      - sesion: []
+      responses:
+        '200':
+          description: Igual que en R2, más `accountType` y `permissions`
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Access'}
+        '401': {description: Sin sesión vigente}
+    patch:
+      operationId: updateMe
+      summary: Solo clientes
+      security:
+      - sesion: []
+      responses:
+        '404': {$ref: '#/components/responses/Hidden'}
+  /me/location:
+    put:
+      operationId: updateMyLocation
+      summary: Solo clientes
+      security:
+      - sesion: []
+      responses:
+        '404': {$ref: '#/components/responses/Hidden'}
+  /me/email:
+    put:
+      operationId: changeEmail
+      summary: Solo clientes
+      security:
+      - sesion: []
+      responses:
+        '404': {$ref: '#/components/responses/Hidden'}
+  /me/consents:
+    get:
+      operationId: listConsents
+      summary: Solo clientes
+      security:
+      - sesion: []
+      responses:
+        '404': {$ref: '#/components/responses/Hidden'}
+  /me/password:
+    put:
+      operationId: changePassword
+      summary: Sin cambios; la usan clientes y cuentas internas
+      security:
+      - sesion: []
+      responses:
+        '204': {description: Contraseña cambiada}
+  /sessions:
+    post:
+      operationId: login
+      summary: La sesión de una cuenta interna vence a las 8 horas; la de un cliente, a los 7 días
+      x-requisitos: [FR-012, FR-013]
+      security: []
+      responses:
+        '200':
+          description: Igual que antes; el cuerpo agrega `accountType` y `permissions`
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Access'}
+  /sessions/current:
+    delete:
+      operationId: logout
+      summary: Sin cambios; la usan clientes y cuentas internas
+      security:
+      - sesion: []
+      responses:
+        '204': {description: Sesión cerrada}
+  /internal/sessions/verify:
+    post:
+      operationId: verifySessionInternal
+      summary: (Interna) Validar la sesión; agrega tipo de cuenta y permisos vigentes
+      description: Los permisos se calculan en cada llamada; quitar un rol rige en la siguiente petición.
+      x-requisitos: [FR-004]
+      servers:
+      - url: http://svc-identity:3001
+      security:
+      - servicio: []
+      responses:
+        '200':
+          description: userId, countryRequired y expiresAt como antes, más `accountType` y `permissions`
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Access'}
+        '401': {description: Sesión cerrada, vencida o de una cuenta desactivada}
+components:
+  securitySchemes:
+    sesion: {type: apiKey, in: cookie, name: __Host-sg_session}
+    servicio: {type: http, scheme: bearer}
+  responses:
+    Hidden:
+      description: >-
+        Una cuenta interna recibe 404 NOT_FOUND, igual que en una ruta inexistente. Para un cliente la operación sigue
+        como antes.
+  schemas:
+    Access:
+      type: object
+      required: [accountType, permissions]
+      properties:
+        accountType:
+          type: string
+          enum: [CUSTOMER, INTERNAL]
+        permissions:
+          type: array
+          description: Vacío para un cliente
+          items:
+            type: string
+            enum:
+            - CUENTAS_ADMINISTRAR
+            - HISTORIAL_VER
+            - CLIENTES_BLOQUEAR
+            - NEGOCIOS_VER
+            - DOCUMENTOS_REVISAR
+            - NEGOCIOS_DECIDIR

@@ -13,15 +13,19 @@ pregunta primero y se anota en `spec.md`.
 
 **Goal**: el sistema sabe qué puede hacer cada cuenta, y los dos servicios lo comprueban.
 
-- [ ] T301 Escribir la migración de `permiso`, `rol_permiso`, los tres roles, `tipo_usuario` `INTERNO` y la sesión de 8 horas, en `apps/svc-identity/prisma/` (FR-001, FR-002, FR-012)
-- [ ] T302 [P] Probar la migración: roles y permisos iguales a la tabla de FR-002, y el servicio no puede modificarlos (FR-002)
-- [ ] T303 [P] Agregar tipo de cuenta y permisos a los contratos de `me` y `verify`, en `packages/contracts/` y `contracts/identity-api-r2b.yaml`
-- [ ] T304 Calcular los permisos vigentes en cada consulta y devolverlos en `GET /me` y `/internal/sessions/verify`; una cuenta interna no necesita país (FR-003, FR-004)
-- [ ] T305 Dar 8 horas a la sesión de una cuenta interna, con su prueba (FR-012)
-- [ ] T306 Crear la protección por permiso en los dos servicios: 404 sin permiso, y separación entre cuentas internas y de clientes (FR-005, FR-006)
-- [ ] T307 [P] Probar que ninguna operación de clientes acepta una cuenta interna, y que el registro público no crea roles internos (FR-006, FR-007)
+- [X] T301 Escribir la migración de `permiso`, `rol_permiso`, los tres roles, `tipo_usuario` `INTERNO` y la sesión de 8 horas, en `apps/svc-identity/prisma/` (FR-001, FR-002, FR-012)
+- [X] T302 [P] Probar la migración: roles y permisos iguales a la tabla de FR-002, y el servicio no puede modificarlos (FR-002)
+- [X] T303 [P] Agregar tipo de cuenta y permisos a los contratos de `me` y `verify`, en `packages/contracts/` y `contracts/identity-api-r2b.yaml`
+- [X] T304 Calcular los permisos vigentes en cada consulta y devolverlos en `GET /me` y `/internal/sessions/verify`; una cuenta interna no necesita país (FR-003, FR-004)
+- [X] T305 Dar 8 horas a la sesión de una cuenta interna, con su prueba (FR-012)
+- [X] T306 Crear la protección por permiso en los dos servicios: 404 sin permiso, y separación entre cuentas internas y de clientes (FR-005, FR-006)
+- [X] T307 [P] Probar que ninguna operación de clientes acepta una cuenta interna, y que el registro público no crea roles internos (FR-006, FR-007)
 
 **Checkpoint**: las pruebas de R1 y R2 siguen pasando sin cambios.
+
+**Nota (2026-12-25)**: hecha. De las pruebas anteriores se ajustaron solo las que describían el modelo viejo: la lista
+de tablas y de roles (`foundation`), la respuesta de `verify` (`internal-api`) y el armado de la guarda (`session.spec`).
+`contracts/identity-api-r2b.yaml` quedó en `specs/003-internal-admin/contracts/`.
 
 ## Phase 2: Primer administrador general y entrada al panel (US1)
 

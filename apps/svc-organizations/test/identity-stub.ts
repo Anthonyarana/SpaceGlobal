@@ -6,6 +6,8 @@ import type { AddressInfo } from 'node:net';
 
 export interface StubSession {
   userId: string;
+  accountType?: 'CUSTOMER' | 'INTERNAL';
+  permissions?: string[];
   countryRequired?: boolean;
   expiresAt?: string;
 }
@@ -57,6 +59,8 @@ export async function startIdentityStub(token = 'token-de-servicio-solo-para-pru
         return send(200, {
           userId: session.userId,
           countryRequired: session.countryRequired ?? false,
+          accountType: session.accountType ?? 'CUSTOMER',
+          permissions: session.permissions ?? [],
           expiresAt: session.expiresAt ?? new Date(Date.now() + 3600_000).toISOString(),
         });
       }

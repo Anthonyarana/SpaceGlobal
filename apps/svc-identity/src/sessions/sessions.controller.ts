@@ -1,5 +1,6 @@
 // T055: POST /sessions y DELETE /sessions/current (identity-api.yaml: createSession, deleteCurrentSession).
 // Las dos cambian el estado, así que el OriginGuard global exige un Origin permitido (research.md §5).
+import { AnyAccount } from '@spaceglobal/service-kit';
 import { Body, Controller, Delete, Header, HttpCode, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { type Login, loginSchema, type Me } from '@spaceglobal/contracts';
 import type { Request, Response } from 'express';
@@ -30,6 +31,7 @@ export class SessionsController {
 
   /** operationId: deleteCurrentSession (FR-012, FR-013). Solo cierra la sesión que hace la petición. */
   @Delete('current')
+  @AnyAccount()
   @HttpCode(204)
   @UseGuards(SessionGuard)
   @Header('Cache-Control', 'no-store')

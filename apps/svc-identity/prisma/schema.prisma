@@ -93,7 +93,7 @@ model Session {
 }
 
 // ---------------------------------------------------------------------------------------------------------
-// T014: rol y usuario_rol. En este módulo solo existe el rol CLIENTE (FR-008), creado por migración.
+// T014: rol y usuario_rol. Los roles se crean por migración: CLIENTE (R1) y los tres internos (R2B, T301).
 model Role {
   id          String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   code        String  @unique(map: "rol_codigo_key") @map("codigo") @db.VarChar(20)
@@ -102,9 +102,34 @@ model Role {
   level       String  @map("nivel") @db.VarChar(12)
   description String? @map("descripcion")
 
-  users UserRole[]
+  users       UserRole[]
+  permissions RolePermission[]
 
   @@map("rol")
+  @@schema("identidad")
+}
+
+/// R2B: qué puede hacer cada rol (spec 003, FR-002). El servicio solo lee estas dos tablas.
+model Permission {
+  id          String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code        String @unique(map: "permiso_codigo_key") @map("codigo") @db.VarChar(40)
+  description String @map("descripcion")
+
+  roles RolePermission[]
+
+  @@map("permiso")
+  @@schema("identidad")
+}
+
+model RolePermission {
+  roleId       String @map("rol_id") @db.Uuid
+  permissionId String @map("permiso_id") @db.Uuid
+
+  role       Role       @relation(fields: [roleId], references: [id])
+  permission Permission @relation(fields: [permissionId], references: [id])
+
+  @@id([roleId, permissionId], map: "rol_permiso_pkey")
+  @@map("rol_permiso")
   @@schema("identidad")
 }
 

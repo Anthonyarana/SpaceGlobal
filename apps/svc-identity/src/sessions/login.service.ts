@@ -26,7 +26,7 @@ import { ProblemException, Problems } from '../infrastructure/http/problem.js';
 import { toBytes } from '../infrastructure/persistence/bytes.js';
 import { PrismaService } from '../infrastructure/persistence/prisma.service.js';
 import { AttemptRepository } from './attempt.repository.js';
-import { type ActiveSession, type CreatedSession, SessionService } from './session.service.js';
+import { accountTypeOf, type ActiveSession, type CreatedSession, SessionService } from './session.service.js';
 
 /** Motivos internos de un acceso fallido. Nunca se muestran a la persona (FR-010). */
 export const LoginFailure = {
@@ -78,7 +78,7 @@ export class LoginService {
   private async attempt(input: Login, client: ClientInfo, slot: LimitSlot): Promise<LoginResult> {
     const user = await this.prisma.user.findUnique({
       where: { emailIndex: toBytes(this.fingerprinter.email(input.email)) },
-      select: { id: true, status: true, credential: { select: { passwordHash: true } } },
+      select: { id: true, status: true, userType: true, credential: { select: { passwordHash: true } } },
     });
 
     if (!user?.credential) {
@@ -108,7 +108,7 @@ export class LoginService {
 
     const session = await this.prisma.$transaction(async (tx) => {
       await this.attempts.reset(tx, user.id, this.clock.now());
-      const created = await this.sessions.create(user.id, client, tx);
+      const created = await this.sessions.create(user.id, client, tx, accountTypeOf(user.userType));
       await this.activity.record(
         { action: ActivityAction.LOGIN_SUCCEEDED, userId: user.id, actorId: user.id, reason: 'CONTRASENA_CORRECTA' },
         tx,

@@ -2,6 +2,7 @@
 // components.schemas.CreateAccount, Me y LegalDocument. Los usan svc-identity (validación en el servidor)
 // y la web (formularios), así las reglas no se duplican (research.md §2).
 import { z } from 'zod';
+import { accessFields } from './access.js';
 import { personLocationSchema } from './location.js';
 
 /** Códigos de error de campo propios (los de Zod, como "too_small", se usan tal cual para el resto). */
@@ -115,6 +116,8 @@ export const meSchema = z.strictObject({
   /** R2: nulo en las cuentas anteriores que todavía no eligieron país. */
   location: personLocationSchema.nullable(),
   countryRequired: z.boolean(),
+  /** R2B: cliente o personal de SpaceGlobal, y sus permisos vigentes. */
+  ...accessFields,
 });
 export type Me = z.infer<typeof meSchema>;
 

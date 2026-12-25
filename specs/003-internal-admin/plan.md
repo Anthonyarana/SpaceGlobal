@@ -38,6 +38,9 @@ panel interno en la web. **No hay microservicios nuevos.** Este documento reúne
 | `activacion_cuenta` | Nueva: `usuario_id`, `token_hash` (SHA-256), `creada_por`, `vence_en`, `usada_en`, `anulada_en` |
 | `documento_legal` | Aviso de privacidad 0.3, que agrega los documentos del negocio y quién los ve |
 
+Fase 1 (migración `20261227000100_roles_y_permisos`): PostgreSQL además impide que un cliente reciba un rol interno,
+que una cuenta interna reciba `CLIENTE`, que una cuenta cambie de tipo y que una sesión dure lo que no corresponde.
+
 **`proveedores`** (`svc-organizations`)
 
 | Tabla | Cambio |
@@ -70,8 +73,16 @@ El contrato OpenAPI de cada fase se escribe antes de su código, en `contracts/`
 | organizations | `POST /reviews/{companyId}/decisions` | `NEGOCIOS_DECIDIR` |
 | organizations | `GET /reviews-activity` | `HISTORIAL_VER` |
 
-Sin permiso se responde 404, igual que una ruta inexistente (FR-005). Una cuenta interna también recibe 404 en las
-operaciones de clientes, y al revés (FR-006).
+Sin permiso se responde 404, igual que una ruta inexistente (FR-005), también sin sesión. Una cuenta interna también
+recibe 404 en las operaciones de clientes, y al revés (FR-006).
+
+**Cómo se comprueba** (`packages/service-kit`, `access.ts`): la guarda de sesión de cada servicio mira la marca de la
+ruta. Sin marca, solo clientes, así que lo nuevo queda cerrado al personal; `@AnyAccount()` es la cuenta propia (ver
+datos, cambiar contraseña y salir); `@RequirePermission(…)` es solo del personal con ese permiso. Tipo y permisos se
+leen en cada petición y no se guardan en ningún lado.
+
+Contratos: [identity-api-r2b.yaml](./contracts/identity-api-r2b.yaml). Los dos servicios se despliegan juntos: el
+`svc-organizations` anterior rechaza los campos nuevos.
 
 ## Pantallas
 

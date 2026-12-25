@@ -1,4 +1,5 @@
 // T028: protección de rutas privadas (FR-014). Sin una sesión vigente responde 401 con formato RFC 9457.
+// R2B T306: además decide quién pasa (service-kit, access.ts): sin marca, solo clientes.
 // Uso:  @UseGuards(SessionGuard)  y  @CurrentSession() session: ActiveSession
 import {
   type CanActivate,
@@ -6,6 +7,8 @@ import {
   type ExecutionContext,
   Injectable,
 } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { ACCESS_RULE, type AccessRule, assertAccess } from '@spaceglobal/service-kit';
 import type { Request } from 'express';
 import { Problems } from '../infrastructure/http/problem.js';
 import { readCookie, SESSION_COOKIE } from './session-cookie.js';
@@ -22,12 +25,23 @@ declare global {
 
 @Injectable()
 export class SessionGuard implements CanActivate {
-  constructor(private readonly sessions: SessionService) {}
+  constructor(
+    private readonly sessions: SessionService,
+    private readonly reflector: Reflector,
+  ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest<Request>();
     const session = await this.sessions.verify(readCookie(req.headers.cookie, SESSION_COOKIE));
-    if (!session) throw Problems.unauthenticated();
+    const rule = this.reflector.getAllAndOverride<AccessRule | undefined>(ACCESS_RULE, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    if (!session) {
+      // Una ruta con permiso no delata que existe (FR-005).
+      throw typeof rule === 'object' ? Problems.notFound() : Problems.unauthenticated();
+    }
+    assertAccess(rule, session);
     req.session = session;
     return true;
   }

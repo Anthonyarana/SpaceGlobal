@@ -1,6 +1,7 @@
 // T070: operaciones de /me del contrato identity-api.yaml: updateMe, changeEmail, changePassword y listConsents.
 // getMe sigue en AccountsController (T046). Todas exigen una sesión vigente y actúan solo sobre su cuenta (FR-023);
 // las que cambian datos exigen además un Origin permitido (OriginGuard global, research.md §5).
+// R2B: una cuenta interna solo cambia su contraseña aquí; lo demás le responde 404 (spec 003, FR-006).
 import { Body, Controller, Get, Header, HttpCode, Patch, Put, UseGuards } from '@nestjs/common';
 import {
   type ChangeEmail,
@@ -14,6 +15,7 @@ import {
   type UpdateMyLocation,
   updateMyLocationSchema,
 } from '@spaceglobal/contracts';
+import { AnyAccount } from '@spaceglobal/service-kit';
 import { ConsentsService } from '../consents/consents.service.js';
 import { ZodValidationPipe } from '../infrastructure/http/zod-validation.pipe.js';
 import { CurrentSession, SessionGuard } from '../sessions/session.guard.js';
@@ -64,6 +66,7 @@ export class MeController {
 
   /** operationId: changePassword (FR-020, FR-021). 204; se cierran las demás sesiones. */
   @Put('password')
+  @AnyAccount()
   @HttpCode(204)
   @Header('Cache-Control', 'no-store')
   changePassword(

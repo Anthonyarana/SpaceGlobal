@@ -2,6 +2,7 @@
 // (configureApp) y con los registros capturados en memoria para revisarlos (SC-005).
 import { randomInt, randomUUID } from 'node:crypto';
 import { Writable } from 'node:stream';
+import type { Type } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
@@ -10,6 +11,7 @@ import { configureApp } from '../src/bootstrap.js';
 import type { AppConfig } from '../src/config/config.js';
 import { type Clock, CLOCK } from '../src/infrastructure/clock.js';
 import { createLogger, LOGGER } from '../src/infrastructure/logging/logger.js';
+import { SessionsModule } from '../src/sessions/sessions.module.js';
 import { integrationConfig } from './support.js';
 
 export const ORIGIN = 'https://localhost';
@@ -22,7 +24,7 @@ export interface TestApp {
 }
 
 /** `clock` reemplaza el reloj del sistema, para probar el vencimiento de las sesiones (SC-006). */
-export async function startApp(overrides: Partial<AppConfig> = {}, options: { clock?: Clock } = {}): Promise<TestApp> {
+export async function startApp(overrides: Partial<AppConfig> = {}, options: { clock?: Clock; probes?: Type[] } = {}): Promise<TestApp> {
   const config = integrationConfig(overrides);
   const lines: string[] = [];
   const stream = new Writable({
@@ -31,7 +33,11 @@ export async function startApp(overrides: Partial<AppConfig> = {}, options: { cl
       cb();
     },
   });
-  let builder = Test.createTestingModule({ imports: [AppModule.forRoot(config)] })
+  let builder = Test.createTestingModule({
+    // `probes`: rutas solo de prueba para las protecciones que todavía no usa ninguna operación real.
+    imports: [AppModule.forRoot(config), ...(options.probes ? [SessionsModule] : [])],
+    controllers: options.probes ?? [],
+  })
     .overrideProvider(LOGGER)
     .useValue(createLogger('trace', stream));
   if (options.clock) builder = builder.overrideProvider(CLOCK).useValue(options.clock);

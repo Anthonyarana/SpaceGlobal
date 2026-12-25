@@ -37,6 +37,7 @@ export function isUniqueEmailViolation(error: unknown): boolean {
   const meta = JSON.stringify(error.meta ?? {});
   return meta.includes('correo_indice') || meta.includes('emailIndex') || meta === '{}';
 }
+import { accountTypeOf, currentRoles, permissionsOf } from '../sessions/session.service.js';
 
 @Injectable()
 export class AccountsRepository {
@@ -82,13 +83,11 @@ export class AccountsRepository {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       include: {
-        roles: {
-          where: { validFrom: { lte: now }, OR: [{ validUntil: null }, { validUntil: { gt: now } }] },
-          include: { role: { select: { code: true } } },
-        },
+        roles: currentRoles(now),
       },
     });
     if (!user) return null;
+    const accountType = accountTypeOf(user.userType);
     return {
       id: user.id,
       fullName: this.cipher.decrypt(user.nameEncrypted, 'usuario.nombre'),
@@ -102,7 +101,9 @@ export class AccountsRepository {
       location: user.countryCode
         ? { country: user.countryCode, division: user.divisionCode, city: user.cityCode }
         : null,
-      countryRequired: !user.countryCode,
+      countryRequired: accountType === 'CUSTOMER' && !user.countryCode,
+      accountType,
+      permissions: permissionsOf(accountType, user.roles),
     };
   }
 }

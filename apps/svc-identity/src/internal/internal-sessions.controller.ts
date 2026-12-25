@@ -3,17 +3,13 @@ import { Body, Controller, Header, HttpCode, Post, UseGuards } from '@nestjs/com
 import { type VerifiedSession, type VerifySession, verifySessionSchema } from '@spaceglobal/contracts';
 import { Problems } from '../infrastructure/http/problem.js';
 import { ZodValidationPipe } from '../infrastructure/http/zod-validation.pipe.js';
-import { PrismaService } from '../infrastructure/persistence/prisma.service.js';
 import { SessionService } from '../sessions/session.service.js';
 import { ServiceTokenGuard } from './service-token.guard.js';
 
 @Controller('internal/sessions')
 @UseGuards(ServiceTokenGuard)
 export class InternalSessionsController {
-  constructor(
-    private readonly sessions: SessionService,
-    private readonly prisma: PrismaService,
-  ) {}
+  constructor(private readonly sessions: SessionService) {}
 
   @Post('verify')
   @HttpCode(200)
@@ -21,11 +17,12 @@ export class InternalSessionsController {
   async verify(@Body(new ZodValidationPipe(verifySessionSchema)) body: VerifySession): Promise<VerifiedSession> {
     const session = await this.sessions.verify(body.sessionToken);
     if (!session) throw Problems.unauthenticated();
-    const user = await this.prisma.user.findUnique({ where: { id: session.userId }, select: { countryCode: true } });
     return {
       userId: session.userId,
-      countryRequired: !user?.countryCode,
+      countryRequired: session.countryRequired,
       expiresAt: session.expiresAt.toISOString(),
+      accountType: session.accountType,
+      permissions: session.permissions,
     };
   }
 }

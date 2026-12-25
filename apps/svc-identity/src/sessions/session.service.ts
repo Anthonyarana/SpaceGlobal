@@ -5,11 +5,14 @@
 // - Cerrar una sesión no cierra las demás (FR-013); cambiar la contraseña sí cierra las otras (FR-021).
 import { createHash, randomBytes } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
+import type { AccountType, Permission } from '@spaceglobal/contracts';
 import { type Clock, CLOCK } from '../infrastructure/clock.js';
 import type { ClientInfo } from '../infrastructure/http/client-info.js';
 import { PrismaService, type PrismaTx } from '../infrastructure/persistence/prisma.service.js';
 
 export const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+/** R2B FR-012: una cuenta interna vuelve a entrar cada jornada. La base exige las dos duraciones. */
+export const INTERNAL_SESSION_TTL_MS = 8 * 60 * 60 * 1000;
 const TOKEN_BYTES = 32;
 // base64url de 32 bytes: 43 caracteres.
 const TOKEN_FORMAT = /^[A-Za-z0-9_-]{43}$/;
@@ -25,11 +28,33 @@ export interface ActiveSession {
   id: string;
   userId: string;
   expiresAt: Date;
+  accountType: AccountType;
+  /** Permisos vigentes ahora; vacío para un cliente (FR-004, FR-006). */
+  permissions: Permission[];
+  countryRequired: boolean;
 }
 
 /** SHA-256 del valor de la cookie, listo para la columna bytea. */
 export function hashToken(token: string): Uint8Array<ArrayBuffer> {
   return new Uint8Array(createHash('sha256').update(token, 'utf8').digest());
+}
+
+export const accountTypeOf = (userType: string): AccountType => (userType === 'INTERNO' ? 'INTERNAL' : 'CUSTOMER');
+
+/** Los roles vigentes en `now`, con sus permisos. Se leen en cada petición: quitar uno rige de inmediato. */
+export const currentRoles = (now: Date) => ({
+  where: { validFrom: { lte: now }, OR: [{ validUntil: null }, { validUntil: { gt: now } }] },
+  select: { role: { select: { code: true, permissions: { select: { permission: { select: { code: true } } } } } } },
+});
+
+/** La suma de los permisos de sus roles (FR-003). Un cliente nunca tiene ninguno (FR-006). */
+export function permissionsOf(
+  accountType: AccountType,
+  roles: { role: { permissions: { permission: { code: string } }[] } }[],
+): Permission[] {
+  if (accountType !== 'INTERNAL') return [];
+  const codes = roles.flatMap((r) => r.role.permissions.map((p) => p.permission.code as Permission));
+  return [...new Set(codes)].sort();
 }
 
 @Injectable()
@@ -40,10 +65,17 @@ export class SessionService {
   ) {}
 
   /** Abre una sesión. Con `tx` queda dentro de la transacción del registro o del acceso. */
-  async create(userId: string, client: ClientInfo, tx?: PrismaTx): Promise<CreatedSession> {
+  async create(
+    userId: string,
+    client: ClientInfo,
+    tx?: PrismaTx,
+    accountType: AccountType = 'CUSTOMER',
+  ): Promise<CreatedSession> {
     const token = randomBytes(TOKEN_BYTES).toString('base64url');
     const createdAt = this.clock.now();
-    const expiresAt = new Date(createdAt.getTime() + SESSION_TTL_MS);
+    // La base comprueba que la duración corresponda al tipo de la cuenta (R2B T301).
+    const ttl = accountType === 'INTERNAL' ? INTERNAL_SESSION_TTL_MS : SESSION_TTL_MS;
+    const expiresAt = new Date(createdAt.getTime() + ttl);
     const session = await (tx ?? this.prisma).session.create({
       data: {
         userId,
@@ -72,9 +104,23 @@ export class SessionService {
         expiresAt: { gt: now },
         user: { status: 'ACTIVO' },
       },
-      select: { id: true, userId: true, expiresAt: true },
+      select: {
+        id: true,
+        userId: true,
+        expiresAt: true,
+        user: { select: { userType: true, countryCode: true, roles: currentRoles(now) } },
+      },
     });
-    return session;
+    if (!session) return null;
+    const { user, ...active } = session;
+    const accountType = accountTypeOf(user.userType);
+    return {
+      ...active,
+      accountType,
+      permissions: permissionsOf(accountType, user.roles),
+      // Una cuenta interna no necesita país (T304).
+      countryRequired: accountType === 'CUSTOMER' && !user.countryCode,
+    };
   }
 
   /** Cierra una sesión de inmediato (FR-012). Devuelve falso si ya estaba cerrada. */

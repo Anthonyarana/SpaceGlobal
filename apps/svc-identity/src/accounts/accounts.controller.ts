@@ -1,6 +1,7 @@
 // T046: POST /accounts, GET /legal-documents y GET /me (identity-api.yaml).
 import { Body, Controller, Get, Header, HttpCode, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { createAccountSchema, type CreateAccount, type LegalDocument, type Me } from '@spaceglobal/contracts';
+import { AnyAccount } from '@spaceglobal/service-kit';
 import type { Request, Response } from 'express';
 import { LegalDocumentsService, toApi } from '../consents/legal-documents.service.js';
 import { clientInfo } from '../infrastructure/http/client-info.js';
@@ -40,6 +41,7 @@ export class AccountsController {
 
   /** operationId: getMe (FR-018, FR-023). Solo los datos de quien tiene la sesión. */
   @Get('me')
+  @AnyAccount()
   @UseGuards(SessionGuard)
   @Header('Cache-Control', 'no-store')
   getMe(@CurrentSession() session: ActiveSession): Promise<Me> {

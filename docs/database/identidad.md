@@ -13,6 +13,8 @@
 
 ```mermaid
 erDiagram
+    rol ||--o{ rol_permiso : "permite"
+    permiso ||--o{ rol_permiso : "se da en"
     usuario ||--|| credencial : "tiene"
     usuario ||--o{ sesion : "abre"
     usuario ||--o{ usuario_rol : "recibe"
@@ -29,7 +31,7 @@ erDiagram
         bytea correo_indice UK "HMAC del correo"
         bytea telefono_cifrado "opcional"
         timestamptz correo_confirmado_en "nulo hasta R5"
-        varchar tipo_usuario
+        varchar tipo_usuario "EXTERNO o INTERNO"
         varchar idioma_preferido
         varchar zona_horaria
         varchar estado "ACTIVO o SUSPENDIDO"
@@ -76,6 +78,15 @@ erDiagram
         timestamptz vigente_hasta
         uuid asignado_por
     }
+    permiso {
+        uuid id PK
+        varchar codigo UK
+        text descripcion
+    }
+    rol_permiso {
+        uuid rol_id PK, FK
+        uuid permiso_id PK, FK
+    }
     documento_legal {
         uuid id PK
         varchar tipo "TERMINOS, PRIVACIDAD, MAYORIA_EDAD"
@@ -119,14 +130,14 @@ erDiagram
 `limite_origen` no tiene relación con otras tablas a propósito: guarda una huella de la dirección de red, no una
 persona.
 
-## Las 10 tablas
+## Las 12 tablas
 
 | Tabla | Para qué | Requisitos | Quién escribe |
 |---|---|---|---|
 | `usuario` | La persona, con sus datos personales cifrados | FR-001, FR-002, FR-018, FR-019, FR-025 | Registro, corrección de datos, cambio de correo |
 | `credencial` | Hash de la contraseña, intentos fallidos y bloqueo | FR-003, FR-015, FR-016, FR-024 | Registro, acceso, cambio de contraseña |
 | `sesion` | Una sesión por dispositivo; solo el hash del valor de la cookie | FR-011 a FR-014, FR-021 | Acceso, cierre, cambio de contraseña |
-| `rol` | Tipos de usuario; por ahora solo `CLIENTE` | FR-008 | Migraciones |
+| `rol` | `CLIENTE` y los tres roles internos, con su nivel | FR-008; 003 FR-001 | Migraciones |
 | `usuario_rol` | Roles asignados, con vigencia | FR-008 | Registro |
 | `documento_legal` | Cada versión de los textos legales, una sola vez | FR-005, FR-006, FR-026 | Migraciones |
 | `consentimiento` | Qué versión aceptó o conoció cada persona, y cuándo | FR-005, FR-006, FR-026 | Registro |
@@ -137,7 +148,7 @@ persona.
 ## Restricciones que decide PostgreSQL
 
 - Correo único por su huella (`usuario_correo_indice_key`), también con registros simultáneos.
-- Sesión de 7 días exactos (`expira_en = creada_en + 7 días`) y valor de cookie de 32 bytes.
+- Sesión de 168 horas exactas para un cliente y de 8 para una cuenta interna y valor de cookie de 32 bytes.
 - `intentos_fallidos` entre 0 y 5; hash con formato Argon2id.
 - `consentimiento` y `registro_actividad`: el servicio solo puede insertar y leer (no modificar ni borrar).
 - `documento_legal`: el servicio solo puede leer; los textos se publican con migraciones.
@@ -158,6 +169,30 @@ No tienen clave foránea: el catálogo es de `svc-organizations` y el servicio v
 `DATOS_PERSONALES_CONSULTADOS` (cada consulta de la API interna, ver
 [ADR 0006](../adr/0006-api-interna-identidad.md)).
 
+## Cambios de R2B (fase 1)
+
+| Tabla | Cambio |
+|---|---|
+| `permiso` | Nueva: `id`, `codigo` único, `descripcion`. El servicio solo la lee |
+| `rol_permiso` | Nueva: `rol_id`, `permiso_id`. El servicio solo la lee |
+| `rol` | Tres roles internos (abajo) |
+| `usuario` | `tipo_usuario` admite `INTERNO` y no se puede cambiar después |
+| `usuario_rol` | `CLIENTE` solo para clientes; los demás roles, solo para internos |
+| `sesion` | 8 horas para una cuenta interna, 168 para una de cliente |
+
+| Permiso | `ADMIN_GENERAL` | `AGENTE_PROVEEDOR` | `GERENTE_PROVEEDOR` |
+|---|---|---|---|
+| Nivel | Operativo | Operativo | Táctico |
+| `CUENTAS_ADMINISTRAR` (cuentas internas y roles) | Sí | | |
+| `HISTORIAL_VER` | Sí | | |
+| `CLIENTES_BLOQUEAR` | Sí | | |
+| `NEGOCIOS_VER` | | Sí | Sí |
+| `DOCUMENTOS_REVISAR` | | Sí | |
+| `NEGOCIOS_DECIDIR` | | | Sí |
+
+Los permisos de una persona son la suma de los de sus roles vigentes (`vigente_hasta` vacío o futuro) y se calculan en
+cada petición. Quitar un rol pone la fecha de fin; no borra nada.
+
 ## Migraciones aplicadas
 
 | Migración | Contenido |
@@ -173,6 +208,7 @@ No tienen clave foránea: el catálogo es de `svc-organizations` y el servicio v
 | `20261225000100_ubicacion_usuario` | País, provincia y ciudad de la persona |
 | `20261225000200_privacidad_0_2` | Aviso de privacidad 0.2 |
 | `20261226000100_actividad_detalle` | Columna `detalle` en `registro_actividad` |
+| `20261227000100_roles_y_permisos` | Permisos, roles internos, cuenta `INTERNO` y sesión de 8 horas (R2B) |
 
 Una migración aplicada no se edita: cada cambio va en una migración nueva.
 

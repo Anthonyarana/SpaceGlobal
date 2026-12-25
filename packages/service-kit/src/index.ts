@@ -1,4 +1,5 @@
 // Piezas comunes de los servicios (constitución, principio III: se comparten desde packages/, nunca entre servicios).
+export { ACCESS_RULE, AnyAccount, assertAccess, RequirePermission, type AccessRule } from './http/access.js';
 export { BaseOriginGuard, isOriginAllowed } from './http/origin.guard.js';
 export { clientInfo, type ClientInfo } from './http/client-info.js';
 export { CORRELATION_HEADER, CorrelationIdMiddleware, resolveCorrelationId } from './http/correlation-id.middleware.js';

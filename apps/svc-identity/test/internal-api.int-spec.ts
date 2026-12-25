@@ -62,7 +62,13 @@ describe('POST /internal/sessions/verify', () => {
   it('devuelve el usuario, el vencimiento y si le falta el país', async () => {
     const user = await signedIn();
     const res = await verify(user.token).expect(200);
-    expect(res.body).toEqual({ userId: user.userId, countryRequired: false, expiresAt: expect.any(String) as string });
+    expect(res.body).toEqual({
+      userId: user.userId,
+      countryRequired: false,
+      expiresAt: expect.any(String) as string,
+      accountType: 'CUSTOMER',
+      permissions: [],
+    });
     expect(res.headers['cache-control']).toBe('no-store');
 
     await t.app.get(PrismaService).user.update({

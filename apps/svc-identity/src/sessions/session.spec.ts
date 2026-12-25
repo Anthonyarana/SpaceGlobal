@@ -1,4 +1,5 @@
 // Pruebas unitarias de T028. Las de integración con PostgreSQL real (SC-006) llegan con T050.
+import { Reflector } from '@nestjs/core';
 import { describe, expect, it, vi } from 'vitest';
 import { FixedClock } from '../infrastructure/clock.js';
 import { ProblemException } from '../infrastructure/http/problem.js';
@@ -94,21 +95,25 @@ describe('SessionGuard (FR-014)', () => {
     const req: Record<string, unknown> = { headers: cookie ? { cookie } : {} };
     return {
       req,
-      ctx: { switchToHttp: () => ({ getRequest: () => req }) } as never,
+      ctx: {
+        switchToHttp: () => ({ getRequest: () => req }),
+        getHandler: () => () => {},
+        getClass: () => class {},
+      } as never,
     };
   };
 
   it('rechaza sin sesión con 401', async () => {
-    const guard = new SessionGuard({ verify: vi.fn().mockResolvedValue(null) } as never);
+    const guard = new SessionGuard({ verify: vi.fn().mockResolvedValue(null) } as never, new Reflector());
     const { ctx } = context();
     await expect(guard.canActivate(ctx)).rejects.toBeInstanceOf(ProblemException);
     await expect(guard.canActivate(ctx)).rejects.toMatchObject({ code: 'UNAUTHENTICATED' });
   });
 
   it('deja pasar con sesión vigente y la adjunta a la petición', async () => {
-    const active = { id: 's1', userId: 'u1', expiresAt: NOW };
+    const active = { id: 's1', userId: 'u1', expiresAt: NOW, accountType: 'CUSTOMER', permissions: [] };
     const verify = vi.fn().mockResolvedValue(active);
-    const guard = new SessionGuard({ verify } as never);
+    const guard = new SessionGuard({ verify } as never, new Reflector());
     const { ctx, req } = context(`${SESSION_COOKIE}=${'A'.repeat(43)}`);
     await expect(guard.canActivate(ctx)).resolves.toBe(true);
     expect(verify).toHaveBeenCalledWith('A'.repeat(43));
