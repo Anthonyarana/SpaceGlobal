@@ -8,5 +8,7 @@ export default defineConfig({
     include: ['src/**/*.spec.ts'],
     environment: 'node',
     passWithNoTests: false,
+    // En el PC, con todas las tareas en paralelo, el primer arranque de Nest pasa de los 10 s por defecto.
+    hookTimeout: 30_000,
   },
 });
