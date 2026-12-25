@@ -129,21 +129,26 @@ export function CompanyPage() {
         </>
       ) : (
         <>
-          <VerificationPanel companyId={companyId} />
           <Details company={data} />
-          {data.myRole === 'ADMINISTRATOR' ? (
-            <Button
-              type="button"
-              className="justify-self-start"
-              onClick={() => {
-                setSaved(false);
-                setConflict(false);
-                setEditing(true);
-              }}
-            >
-              {t('detail.edit')}
+          <div className="flex flex-wrap gap-3">
+            {data.myRole === 'ADMINISTRATOR' ? (
+              <Button
+                type="button"
+                onClick={() => {
+                  setSaved(false);
+                  setConflict(false);
+                  setEditing(true);
+                }}
+              >
+                {t('detail.edit')}
+              </Button>
+            ) : null}
+            <Button asChild variant="outline">
+              <Link to={`/negocios/${companyId}/establecimientos`}>{t('establishments.title')}</Link>
             </Button>
-          ) : null}
+          </div>
+          {/* Va al final: su historial llega después y así no empuja los datos ni los botones. */}
+          <VerificationPanel companyId={companyId} />
         </>
       )}
     </section>

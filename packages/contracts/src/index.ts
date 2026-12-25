@@ -10,3 +10,4 @@ export * from './identity/me.js';
 export * from './organizations/tax-id.js';
 export * from './organizations/company.js';
 export * from './organizations/verification.js';
+export * from './organizations/establishment.js';

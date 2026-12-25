@@ -15,6 +15,7 @@ import { WelcomePage } from '@/features/account/welcome-page';
 import { CompaniesPage } from '@/features/companies/companies-page';
 import { CompanyFormPage } from '@/features/companies/company-form-page';
 import { CompanyPage } from '@/features/companies/company-page';
+import { EstablishmentsPage } from '@/features/companies/establishments-page';
 
 function Layout() {
   const { t } = useTranslation();
@@ -122,6 +123,7 @@ export const routes = [
           { path: 'negocios', element: <CompaniesPage /> },
           { path: 'negocios/nuevo', element: <CompanyFormPage /> },
           { path: 'negocios/:companyId', element: <CompanyPage /> },
+          { path: 'negocios/:companyId/establecimientos', element: <EstablishmentsPage /> },
         ],
       },
       { path: '*', element: <NotFoundPage /> },

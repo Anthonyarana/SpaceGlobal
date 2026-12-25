@@ -51,7 +51,7 @@ const versionConflict = () =>
 
 const isUniqueViolation = (error: unknown) => (error as { code?: string }).code === 'P2002';
 
-function assertLocation(location: CompanyLocation): void {
+export function assertLocation(location: CompanyLocation): void {
   const code = geo.checkLocation(location, { requireDivisionAndCity: true });
   if (!code) return;
   const field = code.startsWith('COUNTRY') ? 'country' : code.startsWith('DIVISION') ? 'division' : 'city';

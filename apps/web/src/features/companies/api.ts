@@ -7,6 +7,11 @@ import {
   type CompanyInput,
   type CompanySummary,
   type CompanyUpdate,
+  type Establishment,
+  type EstablishmentInput,
+  establishmentSchema,
+  establishmentsSchema,
+  type EstablishmentUpdate,
   type Verification,
   verificationSchema,
 } from '@spaceglobal/contracts';
@@ -49,6 +54,33 @@ export function useVerification(id: string) {
     queryKey: keys.verification(userId, id),
     queryFn: () => call(`/companies/${encodeURIComponent(id)}/verification`, (d) => verificationSchema.parse(d)),
     enabled: userId !== '',
+  });
+}
+
+const establishmentsKey = (userId: string, id: string) => ['companies', userId, id, 'establishments'] as const;
+const establishmentsPath = (id: string) => `/companies/${encodeURIComponent(id)}/establishments`;
+
+export function useEstablishments(companyId: string) {
+  const userId = useMe().data?.id ?? '';
+  return useQuery<Establishment[], ApiError>({
+    queryKey: establishmentsKey(userId, companyId),
+    queryFn: () => call(establishmentsPath(companyId), (d) => establishmentsSchema.parse(d)),
+    enabled: userId !== '',
+  });
+}
+
+/** Registrar y corregir (incluye desactivar y reactivar). Al terminar, con éxito o no, se vuelve a leer la lista. */
+export function useSaveEstablishment(companyId: string) {
+  const queryClient = useQueryClient();
+  const userId = useMe().data?.id ?? '';
+  return useMutation<Establishment, ApiError, { id?: string; body: EstablishmentInput | EstablishmentUpdate }>({
+    mutationFn: ({ id, body }) =>
+      call(
+        id ? `${establishmentsPath(companyId)}/${encodeURIComponent(id)}` : establishmentsPath(companyId),
+        (d) => establishmentSchema.parse(d),
+        { method: id ? 'PATCH' : 'POST', body: JSON.stringify(body) },
+      ),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: establishmentsKey(userId, companyId) }),
   });
 }
 

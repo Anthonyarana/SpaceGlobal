@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { EstablishmentsController } from '../establishments/establishments.controller.js';
+import { EstablishmentsService } from '../establishments/establishments.service.js';
 import { MembershipGuard } from '../team/membership.guard.js';
 import { VerificationController } from '../verification/verification.controller.js';
 import { VerificationService } from '../verification/verification.service.js';
@@ -8,7 +10,7 @@ import { CompaniesService } from './companies.service.js';
 import { CompanyCrypto } from './company-crypto.js';
 
 @Module({
-  controllers: [CompaniesController, VerificationController],
-  providers: [CompaniesService, CompanyCrypto, AttemptLimitService, MembershipGuard, VerificationService],
+  controllers: [CompaniesController, VerificationController, EstablishmentsController],
+  providers: [CompaniesService, CompanyCrypto, AttemptLimitService, MembershipGuard, VerificationService, EstablishmentsService],
 })
 export class CompaniesModule {}

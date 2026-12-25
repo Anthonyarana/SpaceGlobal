@@ -48,6 +48,15 @@ export async function startCompaniesApp(overrides: Partial<AppConfig> = {}) {
       list: () => request(base).get('/companies').set('Cookie', cookie),
       get: (id: string) => request(base).get(`/companies/${id}`).set('Cookie', cookie),
       verification: (id: string) => request(base).get(`/companies/${id}/verification`).set('Cookie', cookie),
+      establishments: (id: string) => request(base).get(`/companies/${id}/establishments`).set('Cookie', cookie),
+      addEstablishment: (id: string, body: object) =>
+        request(base).post(`/companies/${id}/establishments`).set('Cookie', cookie).set('Origin', ORIGIN).send(body),
+      editEstablishment: (id: string, establishmentId: string, body: object) =>
+        request(base)
+          .patch(`/companies/${id}/establishments/${establishmentId}`)
+          .set('Cookie', cookie)
+          .set('Origin', ORIGIN)
+          .send(body),
       register: (body: object) =>
         request(base).post('/companies').set('Cookie', cookie).set('Origin', ORIGIN).send(body),
       update: (id: string, body: object) =>
@@ -76,6 +85,14 @@ export const companyBody = (overrides: Record<string, unknown> = {}) => ({
   taxId: fakeRuc(),
   location: { country: 'EC', division: '17', city: '1701' },
   address: 'Calle Inventada 123',
+  ...overrides,
+});
+
+export const establishmentBody = (overrides: Record<string, unknown> = {}) => ({
+  name: 'Salón de Prueba',
+  location: { country: 'EC', division: '17', city: '1701' },
+  address: 'Avenida Inventada 45',
+  timeZone: 'America/Guayaquil',
   ...overrides,
 });
 

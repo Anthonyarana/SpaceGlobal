@@ -68,6 +68,38 @@
     "editIntro": "Si cambias el RUC, el negocio vuelve a quedar pendiente de verificación.",
     "saved": "Se guardaron los cambios."
   },
+  "establishments": {
+    "title": "Establecimientos",
+    "back": "Volver al negocio",
+    "loading": "Cargando los establecimientos…",
+    "unavailable": "No se pudieron cargar los establecimientos. Inténtalo de nuevo en unos minutos.",
+    "empty": "Este negocio todavía no tiene establecimientos.",
+    "new": "Registrar establecimiento",
+    "editTitle": "Corregir el establecimiento",
+    "submit": "Guardar establecimiento",
+    "name": "Nombre del establecimiento",
+    "timeZone": "Zona horaria",
+    "timeZoneHint": "La proponemos según la provincia. Puedes cambiarla.",
+    "zones": {
+      "America/Guayaquil": "Ecuador continental (America/Guayaquil)",
+      "Pacific/Galapagos": "Galápagos (Pacific/Galapagos)"
+    },
+    "zoneLabel": "Zona horaria: {{zone}}",
+    "active": "Activo",
+    "inactive": "Inactivo",
+    "edit": "Corregir",
+    "deactivate": "Desactivar",
+    "reactivate": "Reactivar",
+    "saved": "Se guardó {{name}}.",
+    "deactivated": "Se desactivó {{name}}. No se borra: puedes reactivarlo.",
+    "reactivated": "Se reactivó {{name}}.",
+    "toggleFailed": "No se pudo cambiar. Revisa los datos actuales e inténtalo otra vez.",
+    "conflict": "Los datos cambiaron en otra ventana. Lo que escribiste sigue aquí: si quieres conservarlo, vuelve a guardar.",
+    "errors": {
+      "name": "Escribe el nombre del establecimiento (de 2 a 120 caracteres).",
+      "timeZone": "Elige la zona horaria."
+    }
+  },
   "problems": {
     "taken": "Ese RUC ya está registrado. Pide una invitación a quien administra ese negocio.",
     "limit_one": "Llegaste al límite de 5 intentos en 24 horas. Podrás volver a intentar en {{count}} hora.",

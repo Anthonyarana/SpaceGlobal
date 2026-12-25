@@ -4,12 +4,20 @@ import type { VerificationEntry } from '@spaceglobal/contracts';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { LoadingBlock, Skeleton } from '@/components/ui/skeleton';
+import { useMe } from '@/features/account/api';
 import { useVerification } from './api';
 import { StatusBadge } from './status-badge';
 
-const dateFormat = new Intl.DateTimeFormat('es-EC', { dateStyle: 'long', timeStyle: 'short' });
+/** Con la zona horaria de la cuenta, como los consentimientos de "Mi cuenta"; no la del navegador. */
+function formatDate(iso: string, timeZone: string | undefined): string {
+  try {
+    return new Intl.DateTimeFormat('es-EC', { dateStyle: 'long', timeStyle: 'short', timeZone }).format(new Date(iso));
+  } catch {
+    return iso;
+  }
+}
 
-function Entry({ entry }: { entry: VerificationEntry }) {
+function Entry({ entry, timeZone }: { entry: VerificationEntry; timeZone: string | undefined }) {
   const { t } = useTranslation('companies');
   const who =
     entry.responsible === 'SYSTEM'
@@ -21,7 +29,7 @@ function Entry({ entry }: { entry: VerificationEntry }) {
         {t([`verification.reasons.${entry.reason}` as 'verification.reasons.default', 'verification.reasons.default'])}
       </p>
       <p className="text-sm text-muted-foreground break-words">
-        <time dateTime={entry.occurredAt}>{dateFormat.format(new Date(entry.occurredAt))}</time> · {who}
+        <time dateTime={entry.occurredAt}>{formatDate(entry.occurredAt, timeZone)}</time> · {who}
       </p>
       <p className="text-sm text-muted-foreground">
         {t('verification.entryStatus', { status: t(`status.${entry.status}`) })}
@@ -33,6 +41,7 @@ function Entry({ entry }: { entry: VerificationEntry }) {
 export function VerificationPanel({ companyId }: { companyId: string }) {
   const { t } = useTranslation('companies');
   const verification = useVerification(companyId);
+  const timeZone = useMe().data?.timeZone;
   const data = verification.data;
 
   return (
@@ -66,7 +75,7 @@ export function VerificationPanel({ companyId }: { companyId: string }) {
               </h3>
               <ol aria-labelledby="history-title">
                 {data.history.map((entry) => (
-                  <Entry key={`${entry.occurredAt}-${entry.reason}`} entry={entry} />
+                  <Entry key={`${entry.occurredAt}-${entry.reason}`} entry={entry} timeZone={timeZone} />
                 ))}
               </ol>
             </>

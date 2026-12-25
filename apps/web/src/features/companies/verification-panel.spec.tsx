@@ -4,12 +4,16 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '@/i18n';
 import type { Verification } from '@spaceglobal/contracts';
+import * as account from '@/features/account/api';
 import * as api from './api';
 import { VerificationPanel } from './verification-panel';
 
 const base: Verification = { status: 'PENDING', explanation: 'VERIFICATION_PENDING' };
 
 function show(result: Partial<ReturnType<typeof api.useVerification>>) {
+  vi.spyOn(account, 'useMe').mockReturnValue({ data: { timeZone: 'Pacific/Galapagos' } } as ReturnType<
+    typeof account.useMe
+  >);
   vi.spyOn(api, 'useVerification').mockReturnValue(result as ReturnType<typeof api.useVerification>);
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -50,6 +54,8 @@ describe('panel de verificación', () => {
     expect(entries).toHaveLength(2);
     expect(entries[0]?.textContent).toContain('RUC corregido');
     expect(entries[0]?.textContent).toContain('Ana Pérez');
+    // 15:00 UTC son las 9:00 en Galápagos, la zona de la cuenta.
+    expect(entries[0]?.textContent).toMatch(/9:00/);
     expect(entries[1]?.textContent).toContain('Comprobaciones automáticas superadas');
     expect(entries[1]?.textContent).toContain('El sistema');
   });

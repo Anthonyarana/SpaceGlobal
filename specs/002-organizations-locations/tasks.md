@@ -325,19 +325,22 @@ su zona horaria; desactivar uno y reactivarlo.
 
 ### Tests for User Story 3
 
-- [ ] T183 [P] [US3] Probar los establecimientos en `apps/svc-organizations/test/establishments.int-spec.ts`: registro con todos los datos; datos faltantes dan 400; la zona horaria debe ser del país; administradora y miembro pueden registrar, corregir, desactivar y reactivar; el desactivado sigue en la lista como inactivo; reactivar conserva los datos; conflicto de `version`; quien no pertenece recibe 404; quedan `ESTABLECIMIENTO_REGISTRADO`, `ESTABLECIMIENTO_CORREGIDO`, `ESTABLECIMIENTO_DESACTIVADO` y `ESTABLECIMIENTO_REACTIVADO`; un establecimiento cuya ciudad dejó de estar vigente se reactiva con ella (FR-023, FR-025, FR-026, FR-027, FR-032, FR-034, RN-013; historia 3, esc. 1, 2 y 5 a 8)
-- [ ] T184 [P] [US3] Probar en `apps/svc-organizations/test/establishments.privacy.int-spec.ts` que la dirección del establecimiento no es legible en la base ni aparece en los registros (FR-033, SC-019)
-- [ ] T185 [P] [US3] Probar la pantalla en `apps/web/src/features/companies/establishments-page.spec.tsx`: Pichincha propone `America/Guayaquil`, Galápagos propone `Pacific/Galapagos`, la zona se puede cambiar entre las del país y hay botones para desactivar y reactivar (FR-026, FR-027; historia 3, esc. 3, 4 y 8)
-- [ ] T186 [P] [US3] Escribir el recorrido con axe en `tests/e2e/specs/establishments.spec.ts`: Quito y Puerto Ayora con su zona horaria, desactivar y reactivar (FR-025, FR-026, FR-027, SC-010)
+- [X] T183 [P] [US3] Probar los establecimientos en `apps/svc-organizations/test/establishments.int-spec.ts`: registro con todos los datos; datos faltantes dan 400; la zona horaria debe ser del país; administradora y miembro pueden registrar, corregir, desactivar y reactivar; el desactivado sigue en la lista como inactivo; reactivar conserva los datos; conflicto de `version`; quien no pertenece recibe 404; quedan `ESTABLECIMIENTO_REGISTRADO`, `ESTABLECIMIENTO_CORREGIDO`, `ESTABLECIMIENTO_DESACTIVADO` y `ESTABLECIMIENTO_REACTIVADO`; un establecimiento cuya ciudad dejó de estar vigente se reactiva con ella (FR-023, FR-025, FR-026, FR-027, FR-032, FR-034, RN-013; historia 3, esc. 1, 2 y 5 a 8)
+- [X] T184 [P] [US3] Probar en `apps/svc-organizations/test/establishments.privacy.int-spec.ts` que la dirección del establecimiento no es legible en la base ni aparece en los registros (FR-033, SC-019)
+- [X] T185 [P] [US3] Probar la pantalla en `apps/web/src/features/companies/establishments-page.spec.tsx`: Pichincha propone `America/Guayaquil`, Galápagos propone `Pacific/Galapagos`, la zona se puede cambiar entre las del país y hay botones para desactivar y reactivar (FR-026, FR-027; historia 3, esc. 3, 4 y 8)
+- [X] T186 [P] [US3] Escribir el recorrido con axe en `tests/e2e/specs/establishments.spec.ts`: Quito y Puerto Ayora con su zona horaria, desactivar y reactivar (FR-025, FR-026, FR-027, SC-010)
 
 ### Implementation for User Story 3
 
-- [ ] T187 [P] [US3] Crear los esquemas de establecimiento en `packages/contracts/src/organizations/establishment.ts`, según data-model.md: `establecimiento.nombre`, data-model.md: `establecimiento.direccion_cifrada` (longitud antes de cifrar), data-model.md: `establecimiento.zona_horaria` (FR-025, FR-026)
-- [ ] T188 [US3] Registrar, corregir, desactivar y reactivar con dirección cifrada, zona validada contra `pais_zona_horaria` y actividad en `apps/svc-organizations/src/establishments/establishments.repository.ts`, `apps/svc-organizations/src/establishments/establishments.service.ts` y `apps/svc-organizations/src/establishments/establishments.controller.ts`, según data-model.md: `establecimiento.activo`, data-model.md: `establecimiento.version`, data-model.md: `establecimiento.actualizado_por` (FR-025, FR-026, FR-027, FR-032, FR-033)
-- [ ] T189 [US3] Crear `/empresas/:id/establecimientos` con la lista, el formulario, la zona propuesta, la desactivación y la reactivación en `apps/web/src/features/companies/establishments-page.tsx` (FR-025, FR-026, FR-027, FR-035)
+- [X] T187 [P] [US3] Crear los esquemas de establecimiento en `packages/contracts/src/organizations/establishment.ts`, según data-model.md: `establecimiento.nombre`, data-model.md: `establecimiento.direccion_cifrada` (longitud antes de cifrar), data-model.md: `establecimiento.zona_horaria` (FR-025, FR-026)
+- [X] T188 [US3] Registrar, corregir, desactivar y reactivar con dirección cifrada, zona validada contra `pais_zona_horaria` y actividad en `apps/svc-organizations/src/establishments/establishments.repository.ts`, `apps/svc-organizations/src/establishments/establishments.service.ts` y `apps/svc-organizations/src/establishments/establishments.controller.ts`, según data-model.md: `establecimiento.activo`, data-model.md: `establecimiento.version`, data-model.md: `establecimiento.actualizado_por` (FR-025, FR-026, FR-027, FR-032, FR-033)
+- [X] T189 [US3] Crear `/empresas/:id/establecimientos` con la lista, el formulario, la zona propuesta, la desactivación y la reactivación en `apps/web/src/features/companies/establishments-page.tsx` (FR-025, FR-026, FR-027, FR-035)
 
 **Checkpoint**: `pnpm nx run svc-organizations:integration -- establishments` y
 `pnpm nx run e2e:e2e -- specs/establishments.spec.ts` pasan; comprobaciones manuales 11 y 18 de quickstart.md.
+
+**Resultado (2026-12-24)**: hecha. La ruta quedó como `/negocios/:id/establecimientos` y la lógica de datos de T188
+está en `establishments.service.ts`. Las comprobaciones manuales quedan para la persona responsable.
 
 ---
 
