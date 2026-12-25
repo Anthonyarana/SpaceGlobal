@@ -58,6 +58,8 @@ export function TeamPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const messageRef = useRef<HTMLParagraphElement>(null);
+  /** El botón que abrió la pregunta, para devolverle el foco al cancelar. */
+  const askedFrom = useRef<string | null>(null);
   const isAdmin = company.data?.myRole === 'ADMINISTRATOR';
 
   useEffect(() => {
@@ -67,11 +69,23 @@ export function TeamPage() {
     if (notice || failure) messageRef.current?.focus();
   }, [notice, failure]);
 
+  const ask = (what: string) => {
+    askedFrom.current = `ask-${what}`;
+    setAsking(what);
+  };
+  const cancel = () => setAsking(null);
+  useEffect(() => {
+    if (asking || !askedFrom.current) return;
+    document.getElementById(askedFrom.current)?.focus();
+    askedFrom.current = null;
+  }, [asking]);
+
   const nameOf = (member: Member) => member.name || t('team.unnamed');
 
   const run = async (request: TeamAction, done: string) => {
     setNotice(null);
     setFailure(null);
+    askedFrom.current = null;
     try {
       await action.mutateAsync(request);
       setAsking(null);
@@ -103,7 +117,8 @@ export function TeamPage() {
         <Skeleton className="h-10 w-40" />
       </LoadingBlock>
     );
-  } else if (!members.data) {
+    // Con 404 ya no pertenezco: no se siguen mostrando los datos que quedaban en la pestaña.
+  } else if (!members.data || members.error?.status === 404) {
     body = (
       <div className="grid justify-items-start gap-3">
         <p role="alert">{t(members.error?.status === 404 ? 'detail.notFound' : 'team.unavailable')}</p>
@@ -141,7 +156,7 @@ export function TeamPage() {
                       question={t('team.removeQuestion', { name: nameOf(member) })}
                       yes={t('team.removeYes')}
                       busy={action.isPending}
-                      onNo={() => setAsking(null)}
+                      onNo={cancel}
                       onYes={() =>
                         void run({ kind: 'remove', memberId: member.id }, t('team.removed', { name: nameOf(member) }))
                       }
@@ -163,10 +178,11 @@ export function TeamPage() {
                         {t(`team.make.${next}`)}
                       </Button>
                       <Button
+                        id={`ask-${member.id}`}
                         type="button"
                         variant="outline"
                         aria-describedby={titleId}
-                        onClick={() => setAsking(member.id)}
+                        onClick={() => ask(member.id)}
                       >
                         {t('team.remove')}
                       </Button>
@@ -182,11 +198,17 @@ export function TeamPage() {
             question={t('team.leaveQuestion', { business: company.data?.legalName ?? '' })}
             yes={t('team.leaveYes')}
             busy={action.isPending}
-            onNo={() => setAsking(null)}
+            onNo={cancel}
             onYes={() => void run({ kind: 'leave' }, '')}
           />
         ) : (
-          <Button type="button" variant="outline" className="justify-self-start" onClick={() => setAsking('leave')}>
+          <Button
+            id="ask-leave"
+            type="button"
+            variant="outline"
+            className="justify-self-start"
+            onClick={() => ask('leave')}
+          >
             {t('team.leave')}
           </Button>
         )}
@@ -217,7 +239,7 @@ export function TeamPage() {
           {notice}
         </p>
       ) : null}
-      {failure ? (
+      {failure && members.error?.status !== 404 ? (
         <p
           ref={messageRef}
           tabIndex={-1}

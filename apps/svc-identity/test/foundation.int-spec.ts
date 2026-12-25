@@ -204,6 +204,12 @@ describe('servicio contra PostgreSQL real', () => {
     expect(res.body).toEqual({ status: 'ok' });
   });
 
+  it('trabaja en hora UTC aunque el servidor de la base esté en otra', async () => {
+    const rows = await app.get(PrismaService).$queryRaw<{ setting: string; source: string }[]>`SELECT setting, source FROM pg_settings WHERE name = 'TimeZone'`;
+    // "client": lo fija el servicio, no la configuración del servidor.
+    expect(rows).toEqual([{ setting: 'UTC', source: 'client' }]);
+  });
+
   it('el registro de actividad guarda códigos y nombres de campo, con correlación (T027)', async () => {
     const prisma = app.get(PrismaService);
     const client = await appClient();

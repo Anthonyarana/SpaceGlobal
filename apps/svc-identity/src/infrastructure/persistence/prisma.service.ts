@@ -24,6 +24,8 @@ export function createAdapter(db: DatabaseConfig): PrismaPg {
     idleTimeoutMillis: 30_000,
     statement_timeout: 10_000,
     application_name: 'svc-identity',
+    // Prisma envía las fechas sin zona: con el servidor en otra hora, se guardarían corridas.
+    options: '-c timezone=UTC',
   });
 }
 

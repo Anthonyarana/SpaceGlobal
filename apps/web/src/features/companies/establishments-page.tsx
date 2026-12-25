@@ -135,7 +135,8 @@ export function EstablishmentsPage() {
         <Skeleton className="h-10 w-40" />
       </LoadingBlock>
     );
-  } else if (!list.data) {
+    // Con 404 ya no pertenezco: no se siguen mostrando los datos que quedaban en la pestaña.
+  } else if (!list.data || list.error?.status === 404) {
     body = (
       <div className="grid justify-items-start gap-3">
         <p role="alert">{t(list.error?.status === 404 ? 'detail.notFound' : 'establishments.unavailable')}</p>
@@ -234,7 +235,7 @@ export function EstablishmentsPage() {
           {notice}
         </p>
       ) : null}
-      {failed ? (
+      {failed && list.error?.status !== 404 ? (
         <p role="alert" className="rounded-md border border-destructive bg-destructive-soft p-3 text-sm">
           {t('establishments.toggleFailed')}
         </p>

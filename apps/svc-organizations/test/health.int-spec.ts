@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/bootstrap.js';
 import type { AppConfig } from '../src/config/config.js';
+import { PrismaService } from '../src/infrastructure/persistence/prisma.service.js';
 import { integrationConfig } from './support.js';
 
 async function start(config: AppConfig): Promise<NestExpressApplication> {
@@ -29,6 +30,13 @@ describe('svc-organizations con PostgreSQL real', () => {
     const res = await request(app.getHttpServer()).get('/health');
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ status: 'ok' });
+  });
+
+  it('trabaja en hora UTC aunque el servidor de la base esté en otra', async () => {
+    app = await start(integrationConfig());
+    const rows = await app.get(PrismaService).$queryRaw<{ setting: string; source: string }[]>`SELECT setting, source FROM pg_settings WHERE name = 'TimeZone'`;
+    // "client": lo fija el servicio, no la configuración del servidor.
+    expect(rows).toEqual([{ setting: 'UTC', source: 'client' }]);
   });
 
   it('si se le configura la base de identidad, no puede entrar y /health responde 503', async () => {

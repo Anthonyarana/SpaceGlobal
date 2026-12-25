@@ -76,6 +76,8 @@ describe('equipo', () => {
     click('Retirar acceso');
     expect(act).not.toHaveBeenCalled();
     click('Cancelar');
+    // El foco vuelve al botón que abrió la pregunta.
+    expect(document.activeElement?.textContent).toBe('Retirar acceso');
     click('Retirar acceso');
     click('Sí, retirar');
     await waitFor(() => expect(act).toHaveBeenCalledWith({ kind: 'remove', memberId: 'm2' }));
