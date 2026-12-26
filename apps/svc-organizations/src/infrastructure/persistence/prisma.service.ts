@@ -5,6 +5,9 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { APP_CONFIG, type AppConfig } from '../../config/config.js';
 import { PrismaClient } from '../../generated/prisma/client.js';
 
+/** Cuánto espera una operación por una conexión libre. Pasado ese tiempo se responde 503 (ProblemFilter). */
+export const CONNECTION_WAIT_MS = 5_000;
+
 export type DatabaseConfig = AppConfig['database'];
 
 /** Cliente transaccional que reciben los repositorios dentro de `$transaction`. */
@@ -20,7 +23,7 @@ export function createAdapter(db: DatabaseConfig): PrismaPg {
     ssl: db.ssl,
     max: db.max,
     // Una consulta que tarde demasiado no debe dejar al servicio sin conexiones (RNF-004: p95 < 2 s).
-    connectionTimeoutMillis: 5_000,
+    connectionTimeoutMillis: CONNECTION_WAIT_MS,
     idleTimeoutMillis: 30_000,
     statement_timeout: 10_000,
     application_name: 'svc-organizations',
@@ -32,7 +35,11 @@ export function createAdapter(db: DatabaseConfig): PrismaPg {
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleInit, OnModuleDestroy {
   constructor(@Inject(APP_CONFIG) config: AppConfig) {
-    super({ adapter: createAdapter(config.database) });
+    super({
+      adapter: createAdapter(config.database),
+      // Por defecto Prisma solo espera 2 s para empezar una transacción, menos que el resto de las consultas.
+      transactionOptions: { maxWait: CONNECTION_WAIT_MS },
+    });
   }
 
   /**

@@ -29,7 +29,8 @@ function isDatabaseUnavailable(error: unknown): boolean {
   if (!(error instanceof Error)) return false;
   const code = (error as { code?: unknown }).code;
   return (
-    ['P1001', 'P1002', 'P1017', 'P2024', 'ECONNREFUSED', 'ETIMEDOUT', '57P01', '57P03'].includes(String(code)) ||
+    // P2024 y P2028: no hubo conexión libre a tiempo o la transacción tardó demasiado; no se guardó nada.
+    ['P1001', 'P1002', 'P1017', 'P2024', 'P2028', 'ECONNREFUSED', 'ETIMEDOUT', '57P01', '57P03'].includes(String(code)) ||
     error.name === 'PrismaClientInitializationError' ||
     /connect(ion)? (refused|terminated|timeout)|Can't reach database/i.test(error.message)
   );

@@ -8,7 +8,8 @@ export default defineConfig({
     include: ['src/**/*.spec.ts'],
     environment: 'node',
     passWithNoTests: false,
-    // En el PC, con todas las tareas en paralelo, el primer arranque de Nest pasa de los 10 s por defecto.
+    // En el PC, con todas las tareas en paralelo, el primer arranque de Nest pasa de los límites por defecto.
+    testTimeout: 30_000,
     hookTimeout: 30_000,
   },
 });

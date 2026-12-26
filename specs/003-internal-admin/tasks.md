@@ -46,6 +46,10 @@ prueba `routes.spec.ts` en los dos servicios y el 404 sin `Origin` en rutas del 
 activación y el panel para no crear un administrador en la base local. De las pruebas anteriores se ajustaron la lista
 de tablas (`foundation`) y los límites por defecto (`config.spec`, `origin-limit.spec`). Falta el checkpoint en el PC.
 
+**Revisión (2026-12-26)**: con la base lenta, las transacciones se rendían a los 2 segundos con un error 500. En los dos
+servicios esperan ahora hasta 5, y si no alcanza se responde 503 (`busy-database.int-spec.ts`, `problem.filter.spec.ts`).
+Si el único administrador general olvida su contraseña no hay forma de recuperarla: conviene tener dos (fase 3).
+
 ## Phase 3: Cuentas internas (US2)
 
 **Goal**: crear cuentas, dar y quitar roles, y desactivar.
