@@ -52,6 +52,8 @@ WORKDIR /app
 COPY --from=build --chown=root:root /out/package.json ./package.json
 COPY --from=build --chown=root:root /out/node_modules ./node_modules
 COPY --from=build --chown=root:root /out/dist ./dist
+# Carpeta de los documentos cifrados. Un volumen nuevo copia este dueño, así "node" puede escribir sin ser root.
+RUN install -d -o node -g node -m 0700 /data/documents
 USER node
 EXPOSE 3000
 STOPSIGNAL SIGTERM

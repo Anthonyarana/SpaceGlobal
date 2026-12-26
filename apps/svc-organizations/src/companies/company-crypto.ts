@@ -5,7 +5,7 @@ import { normalizeTaxId } from '@spaceglobal/contracts';
 import { hmacSha256, PersonalDataCipher, toBytes } from '@spaceglobal/service-kit';
 import { APP_CONFIG, type AppConfig } from '../config/config.js';
 
-type Context = 'empresa.razon_social' | 'empresa.identificacion' | 'empresa.direccion' | 'establecimiento.direccion';
+type Context = 'empresa.razon_social' | 'empresa.identificacion' | 'empresa.direccion' | 'establecimiento.direccion' | 'documento.observacion';
 
 @Injectable()
 export class CompanyCrypto {

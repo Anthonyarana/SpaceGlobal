@@ -273,11 +273,15 @@ model VerificationFile {
   id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   /// Sin clave foránea: la empresa está en otro esquema (principio III); se crean en la misma transacción
   companyId String   @unique(map: "expediente_empresa_id_key") @map("empresa_id") @db.Uuid
-  /// PENDIENTE, VERIFICADA o RECHAZADA; en R2 solo PENDIENTE
+  /// PENDIENTE, EN_REVISION, CON_OBSERVACIONES, POR_DECIDIR, VERIFICADA, RECHAZADA o SUSPENDIDA
   status    String   @default("PENDIENTE") @map("estado") @db.VarChar(20)
+  /// Cambia con cada documento o cambio de estado
+  version   Int      @default(1)
   updatedAt DateTime @default(now()) @updatedAt @map("actualizado_en") @db.Timestamptz(6)
 
   verifications Verification[]
+  documents     ProviderDocument[]
+  decisions     ProviderDecision[]
 
   @@map("expediente")
   @@schema("proveedores")
@@ -297,5 +301,47 @@ model Verification {
 
   @@index([fileId, occurredAt], map: "verificacion_expediente_ocurrido_idx")
   @@map("verificacion")
+  @@schema("proveedores")
+}
+
+model ProviderDocument {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  fileId               String    @map("expediente_id") @db.Uuid
+  type                 String    @map("tipo") @db.VarChar(30)
+  /// Nombre del archivo cifrado en el volumen
+  storageId            String    @unique(map: "documento_proveedor_archivo_id_key") @map("archivo_id") @db.Uuid
+  format               String    @map("formato") @db.VarChar(4)
+  size                 Int       @map("tamano")
+  digest               Bytes     @map("huella")
+  /// CARGADO, ENVIADO, APROBADO, OBSERVADO o REEMPLAZADO
+  status               String    @default("CARGADO") @map("estado") @db.VarChar(20)
+  uploadedBy           String    @map("cargado_por") @db.Uuid
+  uploadedAt           DateTime  @default(now()) @map("cargado_en") @db.Timestamptz(6)
+  sentAt               DateTime? @map("enviado_en") @db.Timestamptz(6)
+  observationEncrypted Bytes?    @map("observacion_cifrada")
+  reviewedBy           String?   @map("revisado_por") @db.Uuid
+  reviewedAt           DateTime? @map("revisado_en") @db.Timestamptz(6)
+
+  file VerificationFile @relation(fields: [fileId], references: [id])
+
+  @@unique([fileId, type], map: "documento_proveedor_vigente_key", where: raw("(estado)::text <> 'REEMPLAZADO'::text"))
+  @@index([fileId], map: "documento_proveedor_expediente_idx")
+  @@map("documento_proveedor")
+  @@schema("proveedores")
+}
+
+/// La escribe la fase 5; solo inserción
+model ProviderDecision {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  fileId          String   @map("expediente_id") @db.Uuid
+  type            String   @map("tipo") @db.VarChar(20)
+  reasonEncrypted Bytes?   @map("motivo_cifrado")
+  decidedBy       String   @map("decidido_por") @db.Uuid
+  decidedAt       DateTime @default(now()) @map("decidido_en") @db.Timestamptz(6)
+
+  file VerificationFile @relation(fields: [fileId], references: [id])
+
+  @@index([fileId, decidedAt], map: "decision_proveedor_expediente_idx")
+  @@map("decision_proveedor")
   @@schema("proveedores")
 }

@@ -4,7 +4,8 @@ import { verificationStatusSchema } from './company.js';
 
 export const verificationEntrySchema = z.object({
   status: verificationStatusSchema,
-  responsible: z.enum(['SYSTEM', 'USER']),
+  /** STAFF: personal de SpaceGlobal; se muestra como "SpaceGlobal", sin nombre (spec 003, FR-025). */
+  responsible: z.enum(['SYSTEM', 'USER', 'STAFF']),
   responsibleName: z.string().optional(),
   /** Código del motivo; la pantalla pone el texto. */
   reason: z.string(),

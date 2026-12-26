@@ -256,6 +256,7 @@ usa `ROL_CREADO`, `ROL_CAMBIADO`, `ROL_DESACTIVADO` y `ROL_REACTIVADO`, con el c
 | `20261228000100_activacion_cuenta` | Enlaces de activación y su límite por origen (R2B) |
 | `20261229000100_cuentas_internas` | Contraseña invalidada por un enlace nuevo (R2B) |
 | `20261230000100_roles_desde_el_panel` | Roles creados y cambiados desde el panel (R2B) |
+| `20261231000100_privacidad_0_3` | Aviso de privacidad 0.3: documentos del negocio (R2B fase 4) |
 
 Una migración aplicada no se edita: cada cambio va en una migración nueva.
 

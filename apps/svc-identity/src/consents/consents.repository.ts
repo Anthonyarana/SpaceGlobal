@@ -16,4 +16,9 @@ export class ConsentsRepository {
       ],
     });
   }
+
+  /** R2B fase 4: la persona vio un aviso de privacidad después de registrarse. */
+  async recordPrivacyNotice(tx: PrismaTx, userId: string, documentId: string, at: Date): Promise<void> {
+    await tx.consent.create({ data: { userId, documentId, action: 'INFORMADO', occurredAt: at } });
+  }
 }

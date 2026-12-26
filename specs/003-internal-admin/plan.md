@@ -58,6 +58,15 @@ desactivado, aunque el servicio tuviera un error.
 - Un documento reemplazado antes de enviarse se borra; uno ya revisado se conserva como evidencia.
 - La limpieza diaria borra los archivos que quedaron sin registro y las activaciones vencidas hace más de 30 días.
 
+**Fase 4** (migraciones `20261231000100_documentos_del_negocio` y `20261231000100_privacidad_0_3`):
+
+- Un documento "reemplazado" (`REEMPLAZADO`) deja de contar pero se conserva; PostgreSQL impide borrar uno enviado.
+- Archivo en el volumen `documentos`: versión, IV, etiqueta y contenido cifrado; el identificador es dato asociado.
+  Se escribe en un temporal y se renombra. Los sin fila se borran pasada una hora.
+- La constancia del aviso vive en `identidad` (`consentimiento`). La web la pide con `POST /me/privacy-notice` y
+  `svc-organizations` la comprueba antes de cada carga en `POST /internal/users/privacy-notice`.
+- El enlace de Nginx de documentos admite 5 MB y guarda el cuerpo completo antes de pasarlo.
+
 ## Operaciones
 
 El contrato OpenAPI de cada fase se escribe antes de su código, en `contracts/`.

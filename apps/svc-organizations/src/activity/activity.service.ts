@@ -25,6 +25,8 @@ export const ACTIVITY_TYPES = [
   'MIEMBRO_SALIO',
   'VERIFICACION_CAMBIADA',
   'LIMITE_ALCANZADO',
+  'DOCUMENTO_CARGADO',
+  'DOCUMENTOS_ENVIADOS',
 ] as const;
 
 export type ActivityType = (typeof ACTIVITY_TYPES)[number];

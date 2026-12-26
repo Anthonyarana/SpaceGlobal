@@ -34,6 +34,10 @@ const envSchema = z.object({
   PII_KEYS_FILE: z.string().min(1),
   RUC_INDEX_KEY_FILE: z.string().min(1),
   ORIGIN_KEY_FILE: z.string().min(1),
+  /** Cifrado de los documentos de los negocios (spec 003, FR-017). */
+  FILES_KEY_FILE: z.string().min(1),
+  /** Carpeta del volumen propio donde se guardan cifrados. */
+  DOCUMENTS_DIR: z.string().min(1).default('/data/documents'),
 });
 
 const keyRingFileSchema = z.strictObject({
@@ -64,6 +68,9 @@ export interface AppConfig {
   rucIndexKey: Buffer;
   /** HMAC de la dirección de red para el límite por origen. */
   originKey: Buffer;
+  /** AES-256-GCM de los documentos. */
+  filesKey: Buffer;
+  documentsDir: string;
   /** Solo para probar desde un mismo equipo; sin él, 30. */
   invitationLimitMax?: number;
 }
@@ -102,6 +109,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, read: ReadFile 
   const originKey = decodeKey(read(e.ORIGIN_KEY_FILE), 'de la huella del origen');
   if (rucIndexKey.equals(originKey)) throw new Error('La huella del RUC y la del origen deben usar claves distintas');
 
+  const filesKey = decodeKey(read(e.FILES_KEY_FILE), 'de los documentos');
+  if ([rucIndexKey, originKey, ...keys.values()].some((k) => k.equals(filesKey))) {
+    throw new Error('Los documentos deben usar una clave propia');
+  }
+
   const identityToken = read(e.IDENTITY_TOKEN_FILE);
   if (identityToken.length < 32) throw new Error('El token de servicio ante identidad es demasiado corto');
 
@@ -132,6 +144,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, read: ReadFile 
     piiKeys: { current: ringFile.data.current, keys },
     rucIndexKey,
     originKey,
+    filesKey,
+    documentsDir: e.DOCUMENTS_DIR,
     ...(e.ORIGIN_LIMIT_INVITATION_MAX ? { invitationLimitMax: e.ORIGIN_LIMIT_INVITATION_MAX } : {}),
   };
 }

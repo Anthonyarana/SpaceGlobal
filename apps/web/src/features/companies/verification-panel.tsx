@@ -19,10 +19,13 @@ function formatDate(iso: string, timeZone: string | undefined): string {
 
 function Entry({ entry, timeZone }: { entry: VerificationEntry; timeZone: string | undefined }) {
   const { t } = useTranslation('companies');
+  // El personal aparece como "SpaceGlobal", sin nombre (spec 003, FR-025).
   const who =
     entry.responsible === 'SYSTEM'
       ? t('verification.system')
-      : (entry.responsibleName ?? t('verification.someone'));
+      : entry.responsible === 'STAFF'
+        ? 'SpaceGlobal'
+        : (entry.responsibleName ?? t('verification.someone'));
   return (
     <li className="grid gap-1 border-t py-3.5">
       <p className="font-medium break-words">

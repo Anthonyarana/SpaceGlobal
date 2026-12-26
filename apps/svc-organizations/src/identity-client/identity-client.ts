@@ -5,6 +5,7 @@ import {
   type DisplayedUser,
   displayedUsersSchema,
   type DisplayUsers,
+  privacyNoticeStatusSchema,
   type VerifiedSession,
   verifiedSessionSchema,
 } from '@spaceglobal/contracts';
@@ -35,6 +36,12 @@ export class IdentityClient {
   async displayUsers(query: DisplayUsers): Promise<DisplayedUser[]> {
     const res = await this.post('/internal/users/display', query);
     return this.read('/internal/users/display', res, displayedUsersSchema);
+  }
+
+  /** Si la persona ya vio el aviso de privacidad vigente (spec 003, FR-019). */
+  async privacyNoticeShown(userId: string): Promise<boolean> {
+    const res = await this.post('/internal/users/privacy-notice', { userId });
+    return (await this.read('/internal/users/privacy-notice', res, privacyNoticeStatusSchema)).shown;
   }
 
   private async post(path: string, body: object): Promise<Response> {

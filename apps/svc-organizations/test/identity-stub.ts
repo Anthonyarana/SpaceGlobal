@@ -24,6 +24,8 @@ export interface IdentityStub {
   /** Sesiones vigentes por valor de la cookie. */
   sessions: Map<string, StubSession>;
   users: Map<string, StubUser>;
+  /** Cuentas que todavía no vieron el aviso de privacidad vigente. */
+  withoutNotice: Set<string>;
   /** Peticiones recibidas, para comprobar qué se pidió (sin guardar el token de servicio). */
   calls: Array<{ path: string; body: unknown }>;
   /** Simula que identidad no responde. */
@@ -39,7 +41,7 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
 }
 
 export async function startIdentityStub(token = 'token-de-servicio-solo-para-pruebas-0123456789'): Promise<IdentityStub> {
-  const stub: Omit<IdentityStub, 'url' | 'close'> = { token, sessions: new Map(), users: new Map(), calls: [], down: false };
+  const stub: Omit<IdentityStub, 'url' | 'close'> = { token, sessions: new Map(), users: new Map(), withoutNotice: new Set(), calls: [], down: false };
 
   const server: Server = createServer((req, res) => {
     void (async () => {
@@ -72,6 +74,10 @@ export async function startIdentityStub(token = 'token-de-servicio-solo-para-pru
           return [{ userId: user.userId, name: user.name, ...(fields.includes('email') && user.email ? { email: user.email } : {}) }];
         });
         return send(200, out);
+      }
+      if (req.method === 'POST' && req.url === '/internal/users/privacy-notice') {
+        const { userId = '' } = (body ?? {}) as { userId?: string };
+        return send(200, { shown: !stub.withoutNotice.has(userId) });
       }
       return send(404);
     })();

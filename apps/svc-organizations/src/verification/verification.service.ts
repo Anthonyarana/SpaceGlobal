@@ -7,6 +7,9 @@ import { STATUS_FROM_DB } from '../companies/companies.service.js';
 import { IdentityClient } from '../identity-client/identity-client.js';
 import { PrismaService } from '../infrastructure/persistence/prisma.service.js';
 
+/** Cambios que hace la propia gente del negocio. */
+const BUSINESS_REASONS = new Set(['RUC_CORREGIDO', 'TIPO_CORREGIDO', 'DOCUMENTOS_ENVIADOS']);
+
 @Injectable()
 export class VerificationService {
   constructor(
@@ -24,7 +27,11 @@ export class VerificationService {
     const result: Verification = { status, explanation: `VERIFICATION_${status}` };
     if (role !== 'ADMINISTRATOR') return result;
 
-    const userIds = [...new Set(file.verifications.flatMap((v) => v.responsibleUserId ?? []))].slice(0, 200);
+    // Solo se nombra a la gente del negocio; al personal se le muestra como "SpaceGlobal" (spec 003, FR-025).
+    const byBusiness = (reason: string) => BUSINESS_REASONS.has(reason);
+    const userIds = [
+      ...new Set(file.verifications.flatMap((v) => (byBusiness(v.reason) ? (v.responsibleUserId ?? []) : []))),
+    ].slice(0, 200);
     const users = userIds.length
       ? await this.identity.displayUsers({
           requesterUserId: userId,
@@ -35,10 +42,11 @@ export class VerificationService {
       : [];
     const names = new Map(users.map((u) => [u.userId, u.name]));
     result.history = file.verifications.map((v) => {
-      const name = v.responsibleUserId ? names.get(v.responsibleUserId) : undefined;
+      const staff = v.responsibleType === 'USUARIO' && !byBusiness(v.reason);
+      const name = v.responsibleUserId && !staff ? names.get(v.responsibleUserId) : undefined;
       return {
         status: STATUS_FROM_DB[v.status] ?? 'PENDING',
-        responsible: v.responsibleType === 'USUARIO' ? 'USER' : 'SYSTEM',
+        responsible: staff ? 'STAFF' : v.responsibleType === 'USUARIO' ? 'USER' : 'SYSTEM',
         ...(name ? { responsibleName: name } : {}),
         reason: v.reason,
         occurredAt: v.occurredAt.toISOString(),

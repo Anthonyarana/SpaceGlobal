@@ -12,6 +12,7 @@ import {
   type CompanyUpdate,
   LocationProblemCode,
   normalizeTaxId,
+  requiredDocuments,
   taxIdProblem,
   type TaxpayerType,
   type VerificationStatus,
@@ -19,6 +20,7 @@ import {
 import { geo } from '@spaceglobal/geo';
 import { ProblemException, Problems } from '@spaceglobal/service-kit';
 import { ActivityService } from '../activity/activity.service.js';
+import { VerificationResetService } from '../documents/verification-reset.service.js';
 import { PrismaService } from '../infrastructure/persistence/prisma.service.js';
 import { AttemptLimitService } from './attempt-limit.service.js';
 import { CompanyCrypto } from './company-crypto.js';
@@ -29,12 +31,16 @@ const TYPE_TO_DB: Record<TaxpayerType, string> = {
   PRIVATE_COMPANY: 'SOCIEDAD_PRIVADA',
   PUBLIC_ENTITY: 'ENTIDAD_PUBLICA',
 };
-const TYPE_FROM_DB = Object.fromEntries(Object.entries(TYPE_TO_DB).map(([api, db]) => [db, api])) as Record<
+export const TYPE_FROM_DB = Object.fromEntries(Object.entries(TYPE_TO_DB).map(([api, db]) => [db, api])) as Record<
   string,
   TaxpayerType
 >;
 export const STATUS_FROM_DB: Record<string, VerificationStatus> = {
   PENDIENTE: 'PENDING',
+  EN_REVISION: 'IN_REVIEW',
+  CON_OBSERVACIONES: 'OBSERVED',
+  POR_DECIDIR: 'AWAITING_DECISION',
+  SUSPENDIDA: 'SUSPENDED',
   VERIFICADA: 'VERIFIED',
   RECHAZADA: 'REJECTED',
 };
@@ -70,6 +76,7 @@ export class CompaniesService {
     private readonly crypto: CompanyCrypto,
     private readonly limits: AttemptLimitService,
     private readonly activity: ActivityService,
+    private readonly verificationReset: VerificationResetService,
   ) {}
 
   async list(userId: string): Promise<CompanySummary[]> {
@@ -168,9 +175,13 @@ export class CompaniesService {
     // El país forma parte de la huella: cambiarlo es, para la unicidad, cambiar de RUC.
     const taxIdChanged = taxId !== current.taxId || location.country !== current.location.country;
     if (taxIdChanged) await this.limits.consume(userId, 'CORRECCION_RUC');
+    const typeChanged = taxpayerType !== current.taxpayerType;
 
+    // Archivos de borradores que dejan de pedirse; se borran cuando la base confirme.
+    let obsolete: string[];
     try {
-      await this.prisma.$transaction(async (tx) => {
+      obsolete = await this.prisma.$transaction(async (tx) => {
+        let removed: string[] = [];
         const { count } = await tx.company.updateMany({
           where: { id: companyId, version: input.version },
           data: {
@@ -186,21 +197,12 @@ export class CompaniesService {
           },
         });
         if (count !== 1) throw versionConflict();
-        if (taxIdChanged) {
-          const file = await tx.verificationFile.update({
-            where: { companyId },
-            data: { status: 'PENDIENTE' },
-            select: { id: true },
-          });
-          // El responsable es quien corrigió (FR-043), no el sistema.
-          await tx.verification.create({
-            data: {
-              fileId: file.id,
-              status: 'PENDIENTE',
-              responsibleType: 'USUARIO',
-              responsibleUserId: userId,
-              reason: 'RUC_CORREGIDO',
-            },
+        if (taxIdChanged || typeChanged) {
+          removed = await this.verificationReset.apply(tx, {
+            userId,
+            companyId,
+            reason: taxIdChanged ? 'RUC_CORREGIDO' : 'TIPO_CORREGIDO',
+            required: requiredDocuments(location.country, taxpayerType),
           });
         }
         await this.activity.record(
@@ -212,11 +214,13 @@ export class CompaniesService {
           },
           tx,
         );
+        return removed;
       });
     } catch (error) {
       if (isUniqueViolation(error)) throw taxIdTaken();
       throw error;
     }
+    await this.verificationReset.discard(obsolete);
     return this.get(companyId, 'ADMINISTRATOR');
   }
 }

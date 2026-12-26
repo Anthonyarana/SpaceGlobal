@@ -1,7 +1,8 @@
 # Entorno local completo (quickstart.md). Antes: `pnpm secrets:dev`.
 # Límites de memoria: constitución ("Restricciones técnicas") y plan.md de R2, "Límites de memoria": 384 MB
 # svc-identity (justificado), 256 MB svc-organizations, 64 MB gateway.
-# En local está prohibido borrar el volumen pgdata o usar `docker compose down -v`: tiene los datos de R1.
+# En local está prohibido borrar el volumen pgdata o usar `docker compose down -v`: tiene los datos de R1. Lo mismo
+# vale para el volumen documentos, con los archivos cifrados de los negocios.
 name: spaceglobal
 
 x-db-env: &db-env
@@ -156,11 +157,17 @@ services:
       ORIGIN_KEY_FILE: /run/secrets/organizations-origin-key
       IDENTITY_URL: http://svc-identity:3001
       IDENTITY_TOKEN_FILE: /run/secrets/organizations-to-identity-token
+      # R2B fase 4: documentos de los negocios, cifrados con clave propia en un volumen propio (spec 003, FR-017).
+      FILES_KEY_FILE: /run/secrets/organizations-files-key
+      DOCUMENTS_DIR: /data/documents
+    volumes:
+      - documentos:/data/documents
     secrets:
       - organizations-app-password
       - organizations-pii-keys.json
       - organizations-ruc-index-key
       - organizations-origin-key
+      - organizations-files-key
       - organizations-to-identity-token
     networks: [backend]
     mem_limit: 256m
@@ -217,6 +224,8 @@ networks:
 
 volumes:
   pgdata: {}
+  # Documentos cifrados de los negocios. Como pgdata, no se borra: sin él se pierden los archivos.
+  documentos: {}
 
 secrets:
   postgres-superuser-password:
@@ -241,6 +250,8 @@ secrets:
     file: ./.secrets/organizations-ruc-index-key
   organizations-origin-key:
     file: ./.secrets/organizations-origin-key
+  organizations-files-key:
+    file: ./.secrets/organizations-files-key
   organizations-to-identity-token:
     file: ./.secrets/organizations-to-identity-token
   tls-cert:

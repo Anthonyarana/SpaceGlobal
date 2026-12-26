@@ -43,7 +43,15 @@ export type CompanyUpdate = z.infer<typeof companyUpdateSchema>;
 
 export const roleSchema = z.enum(['ADMINISTRATOR', 'MEMBER']);
 export type CompanyRole = z.infer<typeof roleSchema>;
-export const verificationStatusSchema = z.enum(['PENDING', 'VERIFIED', 'REJECTED']);
+export const verificationStatusSchema = z.enum([
+  'PENDING',
+  'IN_REVIEW',
+  'OBSERVED',
+  'AWAITING_DECISION',
+  'VERIFIED',
+  'REJECTED',
+  'SUSPENDED',
+]);
 export type VerificationStatus = z.infer<typeof verificationStatusSchema>;
 
 export const companySummarySchema = z.object({

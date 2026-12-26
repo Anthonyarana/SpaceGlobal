@@ -1,5 +1,9 @@
 import { CleanupService } from '../infrastructure/persistence/cleanup.service.js';
 import { Module } from '@nestjs/common';
+import { DocumentsController } from '../documents/documents.controller.js';
+import { DocumentsService } from '../documents/documents.service.js';
+import { fileStoreProvider } from '../documents/file-store.provider.js';
+import { VerificationResetService } from '../documents/verification-reset.service.js';
 import { EstablishmentsController } from '../establishments/establishments.controller.js';
 import { EstablishmentsService } from '../establishments/establishments.service.js';
 import { InvitationLimitGuard } from '../invitations/invitation-limit.js';
@@ -16,7 +20,7 @@ import { CompaniesService } from './companies.service.js';
 import { CompanyCrypto } from './company-crypto.js';
 
 @Module({
-  controllers: [CompaniesController, VerificationController, EstablishmentsController, TeamController, CompanyInvitationsController, InvitationsController],
-  providers: [CompaniesService, CompanyCrypto, AttemptLimitService, MembershipGuard, VerificationService, EstablishmentsService, TeamService, InvitationsService, InvitationLimitGuard, CleanupService],
+  controllers: [CompaniesController, DocumentsController, VerificationController, EstablishmentsController, TeamController, CompanyInvitationsController, InvitationsController],
+  providers: [CompaniesService, CompanyCrypto, AttemptLimitService, MembershipGuard, VerificationService, EstablishmentsService, TeamService, InvitationsService, InvitationLimitGuard, CleanupService, DocumentsService, VerificationResetService, fileStoreProvider],
 })
 export class CompaniesModule {}

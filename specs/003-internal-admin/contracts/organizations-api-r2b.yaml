@@ -1,0 +1,144 @@
+# R2B, fase 4: documentos para verificar un negocio (versión 1.1.0). Solo lo que cambia; el resto sigue en
+# specs/002-organizations-locations/contracts/organizations-api.yaml. La revisión y la decisión son de la fase 5.
+openapi: 3.1.0
+info:
+  title: SpaceGlobal 360 · API de Organizaciones (cambios de R2B)
+  version: 1.1.0
+  license:
+    name: Uso académico
+    identifier: LicenseRef-SpaceGlobal
+servers:
+- url: /api/organizations
+  description: Pública, a través del gateway
+security:
+- sessionCookie: []
+paths:
+  /companies/{companyId}/documents:
+    parameters:
+    - $ref: '#/components/parameters/CompanyId'
+    get:
+      operationId: listCompanyDocuments
+      summary: Documentos exigidos y su estado. Solo quien administra el negocio
+      x-requisitos: [FR-015, FR-017, FR-021]
+      responses:
+        '200':
+          description: Con Cache-Control no-store
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CompanyDocuments'}
+        '403': {description: 'Es miembro sin administrar (FORBIDDEN_ROLE)'}
+        '404': {description: No pertenece al negocio o no existe}
+  /companies/{companyId}/documents/{type}:
+    parameters:
+    - $ref: '#/components/parameters/CompanyId'
+    - name: type
+      in: path
+      required: true
+      schema: {$ref: '#/components/schemas/DocumentType'}
+    get:
+      operationId: getCompanyDocument
+      summary: El archivo, descifrado. Las imágenes se muestran; los PDF se descargan
+      x-requisitos: [FR-017]
+      responses:
+        '200':
+          description: Con nosniff y no-store
+          content:
+            application/pdf: {schema: {type: string, format: binary}}
+            image/jpeg: {schema: {type: string, format: binary}}
+            image/png: {schema: {type: string, format: binary}}
+        '403': {description: FORBIDDEN_ROLE}
+        '404': {description: No hay documento, o no pertenece al negocio}
+    put:
+      operationId: uploadCompanyDocument
+      summary: Subir o reemplazar. Un archivo por petición, como cuerpo binario
+      x-requisitos: [FR-015, FR-016, FR-017, FR-019, FR-024]
+      requestBody:
+        required: true
+        description: De 1 byte a 5 MB. El tipo se decide por el contenido; el nombre no se envía
+        content:
+          application/octet-stream: {schema: {type: string, format: binary}}
+      responses:
+        '200':
+          description: La lista actualizada
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CompanyDocuments'}
+        '400': {description: 'DOCUMENT_TYPE_NOT_ALLOWED, DOCUMENT_DAMAGED o DOCUMENT_INCOMPLETE'}
+        '403': {description: FORBIDDEN_ROLE}
+        '404': {description: No pertenece al negocio}
+        '409': {description: 'PRIVACY_NOTICE_NOT_SHOWN, DOCUMENTS_LOCKED o DOCUMENT_NOT_REQUIRED'}
+        '413': {description: DOCUMENT_TOO_LARGE}
+        '415': {description: El cuerpo no es application/octet-stream}
+        '429': {description: Más de 30 cargas de la cuenta en 24 horas, con Retry-After}
+        '503': {description: 'UPLOADS_BUSY: ya hay dos cargas en curso'}
+  /companies/{companyId}/verification/submit:
+    parameters:
+    - $ref: '#/components/parameters/CompanyId'
+    post:
+      operationId: submitVerification
+      summary: Enviar los documentos a revisión
+      x-requisitos: [FR-020]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version]
+              properties:
+                version: {type: integer, minimum: 1}
+      responses:
+        '200':
+          description: La lista actualizada, en revisión
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CompanyDocuments'}
+        '403': {description: FORBIDDEN_ROLE}
+        '404': {description: No pertenece al negocio}
+        '409': {description: 'VERSION_CONFLICT, DOCUMENTS_MISSING o DOCUMENTS_LOCKED'}
+components:
+  securitySchemes:
+    sessionCookie: {type: apiKey, in: cookie, name: __Host-sg_session}
+  parameters:
+    CompanyId:
+      name: companyId
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+  schemas:
+    VerificationStatus:
+      type: string
+      enum: [PENDING, IN_REVIEW, OBSERVED, AWAITING_DECISION, VERIFIED, REJECTED, SUSPENDED]
+    DocumentType:
+      type: string
+      enum: [RUC, NATIONAL_ID, PASSPORT, APPOINTMENT, REPRESENTATIVE_ID, DESIGNATION, AUTHORITY_ID]
+    CompanyDocuments:
+      type: object
+      required: [status, version, canSubmit, documents]
+      properties:
+        status: {$ref: '#/components/schemas/VerificationStatus'}
+        version: {type: integer, minimum: 1}
+        canSubmit: {type: boolean}
+        documents:
+          type: array
+          items:
+            type: object
+            required: [type, canUpload]
+            properties:
+              type: {$ref: '#/components/schemas/DocumentType'}
+              canUpload: {type: boolean}
+              file:
+                type: object
+                required: [format, size, uploadedAt, state]
+                properties:
+                  format: {type: string, enum: [PDF, JPG, PNG]}
+                  size: {type: integer, minimum: 1}
+                  uploadedAt: {type: string, format: date-time}
+                  state: {type: string, enum: [UPLOADED, SENT, APPROVED, OBSERVED]}
+                  observation: {type: string}
+    Verification:
+      description: >-
+        Como en la versión 1.0, con los estados nuevos. En el historial, responsible admite STAFF: personal de
+        SpaceGlobal, sin nombre (FR-025).
+      type: object

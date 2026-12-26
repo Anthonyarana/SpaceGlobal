@@ -1,5 +1,7 @@
 // Configuración de pruebas: claves aleatorias y valores inventados. No se compila en la imagen (tsconfig.build.json).
 import { randomBytes } from 'node:crypto';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import type { AppConfig } from '../config/config.js';
 
 export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
@@ -23,6 +25,8 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     piiKeys: { current: 1, keys: new Map([[1, randomBytes(32)]]) },
     rucIndexKey: randomBytes(32),
     originKey: randomBytes(32),
+    filesKey: randomBytes(32),
+    documentsDir: path.join(tmpdir(), `sg-documentos-${randomBytes(8).toString('hex')}`),
     ...overrides,
   };
 }

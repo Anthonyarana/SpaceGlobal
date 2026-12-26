@@ -5,8 +5,15 @@ import { type Clock, CLOCK, Problems } from '@spaceglobal/service-kit';
 import { ActivityService } from '../activity/activity.service.js';
 import { PrismaService } from '../infrastructure/persistence/prisma.service.js';
 
-export type LimitedAction = 'REGISTRO_EMPRESA' | 'CORRECCION_RUC';
+export type LimitedAction = 'REGISTRO_EMPRESA' | 'CORRECCION_RUC' | 'CARGA_DOCUMENTO';
 export const MAX_ATTEMPTS = 5;
+/** Cargas de documentos en 24 horas: alcanza para corregir varias veces (spec 003, FR-024). */
+export const MAX_DOCUMENT_UPLOADS = 30;
+const LIMITS: Record<LimitedAction, number> = {
+  REGISTRO_EMPRESA: MAX_ATTEMPTS,
+  CORRECCION_RUC: MAX_ATTEMPTS,
+  CARGA_DOCUMENTO: MAX_DOCUMENT_UPLOADS,
+};
 const WINDOW_MS = 24 * 3600 * 1000;
 
 @Injectable()
@@ -27,7 +34,7 @@ export class AttemptLimitService {
         orderBy: { occurredAt: 'asc' },
         select: { occurredAt: true },
       });
-      const oldest = recent[recent.length - MAX_ATTEMPTS];
+      const oldest = recent[recent.length - LIMITS[action]];
       if (oldest) return Math.ceil((oldest.occurredAt.getTime() + WINDOW_MS - now.getTime()) / 1000);
       await tx.limitedAttempt.create({ data: { userId, action, occurredAt: now } });
       return null;

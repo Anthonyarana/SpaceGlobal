@@ -151,8 +151,9 @@ export function useUpdateCompany(id: string) {
       call(`/companies/${encodeURIComponent(id)}`, parseCompany, { method: 'PATCH', body: JSON.stringify(body) }),
     onSuccess: async (company) => {
       queryClient.setQueryData(keys.one(userId, id), company);
-      // Corregir el RUC agrega una entrada al historial.
+      // Corregir el RUC o el tipo agrega una entrada al historial y cambia los documentos pedidos.
       await queryClient.invalidateQueries({ queryKey: keys.verification(userId, id) });
+      await queryClient.invalidateQueries({ queryKey: ['companies', userId, id, 'documents'] });
       await queryClient.invalidateQueries({ queryKey: keys.list(userId), exact: true });
     },
   });

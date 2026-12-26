@@ -2,8 +2,10 @@
 // getMe sigue en AccountsController (T046). Todas exigen una sesión vigente y actúan solo sobre su cuenta (FR-023);
 // las que cambian datos exigen además un Origin permitido (OriginGuard global, research.md §5).
 // R2B: una cuenta interna solo cambia su contraseña aquí; lo demás le responde 404 (spec 003, FR-006).
-import { Body, Controller, Get, Header, HttpCode, Patch, Put, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, Patch, Post, Put, UseGuards } from '@nestjs/common';
 import {
+  type AcknowledgePrivacy,
+  acknowledgePrivacySchema,
   type ChangeEmail,
   changeEmailSchema,
   type ChangePassword,
@@ -74,6 +76,17 @@ export class MeController {
     @Body(new ZodValidationPipe(changePasswordSchema)) body: ChangePassword,
   ): Promise<void> {
     return this.credentials.changePassword(session, body);
+  }
+
+  /** operationId: acknowledgePrivacyNotice (spec 003, FR-019): se le mostró el aviso vigente. */
+  @Post('privacy-notice')
+  @HttpCode(204)
+  @Header('Cache-Control', 'no-store')
+  acknowledgePrivacy(
+    @CurrentSession() session: ActiveSession,
+    @Body(new ZodValidationPipe(acknowledgePrivacySchema)) body: AcknowledgePrivacy,
+  ): Promise<void> {
+    return this.consents.acknowledgePrivacyNotice(session.userId, body.privacyDocumentId);
   }
 
   /** operationId: listConsents (FR-018, FR-026). */

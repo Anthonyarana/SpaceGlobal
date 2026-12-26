@@ -19,17 +19,23 @@ Dueño: `svc-organizations`. Detalle de columnas y reglas:
 | `organizacion.miembro` | Quién pertenece y con qué papel; salir cierra la fila | Leer, insertar, actualizar |
 | `organizacion.invitacion` | Invitaciones; guarda solo el hash del enlace | Leer, insertar, actualizar |
 | `organizacion.limite_origen` | Límite de enlaces por origen | Leer, insertar, actualizar, borrar |
-| `organizacion.intento_limitado` | Máximo 5 registros o correcciones de RUC en 24 h | Leer, insertar, borrar |
+| `organizacion.intento_limitado` | Máximo 5 registros o correcciones de RUC, y 30 cargas de documentos, en 24 h | Leer, insertar, borrar |
 | `organizacion.registro_actividad` | Auditoría, sin datos personales | Leer, insertar |
 | `proveedores.expediente` | Estado de verificación del negocio | Leer, insertar, actualizar |
 | `proveedores.verificacion` | Historial de ese estado | Leer, insertar |
+| `proveedores.documento_proveedor` | Documentos del negocio; uno enviado no se borra | Leer, insertar, actualizar, borrar |
+| `proveedores.decision_proveedor` | Decisiones del gerente (las escribirá la fase 5) | Leer, insertar |
 
 ## Datos protegidos
 
 - Cifrados (AES-256-GCM): razón social, RUC y direcciones del negocio y de los locales.
+- Documentos: el archivo está en el volumen `documentos`, cifrado con `organizations-files-key`; la base guarda formato,
+  tamaño y huella. Las observaciones y los motivos se guardan cifrados. Un respaldo necesita la base, el volumen y
+  la clave.
 - `empresa.identificacion_indice`: HMAC de `pais:ruc`; con él el RUC es único por país.
 - Las personas se guardan solo como `usuario_id`; sus nombres están en `sg_identity`.
 
 ## Limpieza diaria
 
-Borra los intentos de más de 24 horas y las ventanas de origen terminadas. No toca `registro_actividad`.
+Borra los intentos de más de 24 horas, las ventanas de origen terminadas y los archivos de documentos sin fila en la
+base de hace más de una hora. No toca `registro_actividad`.

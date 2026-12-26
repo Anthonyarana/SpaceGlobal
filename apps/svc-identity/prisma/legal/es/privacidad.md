@@ -1,6 +1,6 @@
 # Aviso de privacidad de SpaceGlobal 360
 
-**Borrador 0.2, pendiente de revisión legal profesional.** Este texto no es definitivo y puede cambiar antes de
+**Borrador 0.3, pendiente de revisión legal profesional.** Este texto no es definitivo y puede cambiar antes de
 que el servicio acepte usuarios reales. Se toma como referencia la Ley Orgánica de Protección de Datos
 Personales del Ecuador.
 
@@ -16,9 +16,20 @@ Personales del Ecuador.
 | Idioma y zona horaria | Sí, con valor inicial | Mostrarte textos, fechas y horas correctamente |
 | Dirección de red y dispositivo | Se registran automáticamente | Detectar accesos indebidos a tu cuenta |
 
-No pedimos fecha de nacimiento ni datos de pago. No pedimos tu cédula ni tu dirección personal. Si registras una
-empresa, pedimos su razón social, su RUC y su dirección. El RUC de una persona natural contiene su número de
+No pedimos fecha de nacimiento ni datos de pago. No pedimos tu dirección personal. Si registras un
+negocio, pedimos su razón social, su RUC y su dirección. El RUC de una persona natural contiene su número de
 cédula; la razón social, el RUC y la dirección se guardan cifrados.
+
+### Documentos para verificar tu negocio
+
+Solo si quieres que verifiquemos tu negocio te pediremos documentos. Según el tipo de contribuyente pueden ser:
+el certificado del RUC, la cédula o el pasaporte, el nombramiento o la designación de quien representa al negocio
+y su documento de identidad. Se usan únicamente para comprobar que el negocio existe y quién lo representa.
+
+- Se guardan cifrados.
+- Los ven quienes administran el negocio y el personal de SpaceGlobal que tiene permiso para revisarlos.
+- Las demás personas del equipo solo ven el estado de la verificación.
+- Un documento que reemplazas antes de enviarlo se borra. Uno que ya enviaste se conserva como constancia.
 
 ## 2. Cómo protegemos tus datos
 
@@ -31,7 +42,7 @@ cédula; la razón social, el RUC y la dirección se guardan cifrados.
 
 ## 3. Con quién se comparten
 
-Si perteneces al equipo de una empresa, las demás personas del equipo ven tu nombre. Tu correo solo lo ven las
+Si perteneces al equipo de un negocio, las demás personas del equipo ven tu nombre. Tu correo solo lo ven las
 administradoras. Tu teléfono no lo ve nadie del equipo. Quien recibe una invitación ve el nombre de quien invita.
 
 Tus datos no se venden ni se usan para publicidad. Por ahora la plataforma no envía publicidad y, si algún día
@@ -45,7 +56,8 @@ lo hace, te pedirá permiso por separado.
 
 ## 5. Constancia de este aviso
 
-Al crear tu cuenta se registra que este aviso se te mostró, con su versión y la fecha.
+Al crear tu cuenta, o antes de subir tu primer documento, se registra que este aviso se te mostró, con su versión
+y la fecha.
 
 ## 6. Pendiente de completar antes de aceptar usuarios reales
 

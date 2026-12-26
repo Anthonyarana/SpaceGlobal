@@ -1,8 +1,17 @@
 // R2 T158: operationId displayUsersInternal. Entrega solo lo pedido, nunca el teléfono (FR-039), y cada llamada
 // queda registrada sin valores legibles (constitución, principio IX, regla 6). Si no se puede registrar, no entrega.
 import { Body, Controller, Header, HttpCode, Post, UseGuards } from '@nestjs/common';
-import { type DisplayedUser, type DisplayPurpose, type DisplayUsers, displayUsersSchema } from '@spaceglobal/contracts';
+import {
+  type DisplayedUser,
+  type DisplayPurpose,
+  type DisplayUsers,
+  displayUsersSchema,
+  type PrivacyNoticeQuery,
+  privacyNoticeQuerySchema,
+  type PrivacyNoticeStatus,
+} from '@spaceglobal/contracts';
 import { ActivityAction, ActivityService } from '../activity/activity.service.js';
+import { ConsentsService } from '../consents/consents.service.js';
 import { PersonalDataCipher } from '../infrastructure/crypto/personal-data-cipher.js';
 import { ZodValidationPipe } from '../infrastructure/http/zod-validation.pipe.js';
 import { PrismaService } from '../infrastructure/persistence/prisma.service.js';
@@ -22,7 +31,18 @@ export class InternalUsersController {
     private readonly prisma: PrismaService,
     private readonly cipher: PersonalDataCipher,
     private readonly activity: ActivityService,
+    private readonly consents: ConsentsService,
   ) {}
+
+  /** operationId: privacyNoticeStatusInternal (spec 003, FR-019). Solo responde sí o no. */
+  @Post('privacy-notice')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async privacyNotice(
+    @Body(new ZodValidationPipe(privacyNoticeQuerySchema)) body: PrivacyNoticeQuery,
+  ): Promise<PrivacyNoticeStatus> {
+    return { shown: await this.consents.hasCurrentPrivacyNotice(body.userId) };
+  }
 
   @Post('display')
   @HttpCode(200)

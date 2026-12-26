@@ -65,7 +65,7 @@ test.describe('Ubicación', () => {
     await expect(page.getByLabel('Contraseña', { exact: true })).toHaveValue('');
   });
 
-  test('una cuenta sin país va a completar su ubicación y ve el aviso 0.2', async ({ page, expectAccessible }) => {
+  test('una cuenta sin país va a completar su ubicación y ve el aviso 0.3', async ({ page, expectAccessible }) => {
     await fillAccount(page);
     await pick(page, /^País/, 'Ecuador');
     await page.getByRole('button', { name: 'Crear cuenta' }).click();
@@ -78,7 +78,7 @@ test.describe('Ubicación', () => {
     });
     await page.goto('/cuenta');
     await expect(page).toHaveURL(/\/cuenta\/ubicacion$/);
-    await expect(page.getByRole('region', { name: 'Aviso de privacidad' })).toContainText('0.2');
+    await expect(page.getByRole('region', { name: 'Aviso de privacidad' })).toContainText('0.3');
     await expectAccessible();
   });
 });

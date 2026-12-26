@@ -144,6 +144,9 @@ export function CompanyPage() {
               </Button>
             ) : null}
             <Button asChild variant="outline">
+              <Link to={`/negocios/${companyId}/verificacion`}>{t('documents.open')}</Link>
+            </Button>
+            <Button asChild variant="outline">
               <Link to={`/negocios/${companyId}/establecimientos`}>{t('establishments.title')}</Link>
             </Button>
             <Button asChild variant="outline">

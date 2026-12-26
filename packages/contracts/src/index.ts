@@ -13,6 +13,7 @@ export * from './identity/me.js';
 export * from './organizations/tax-id.js';
 export * from './organizations/company.js';
 export * from './organizations/verification.js';
+export * from './organizations/documents.js';
 export * from './organizations/establishment.js';
 export * from './organizations/team.js';
 export * from './organizations/invitation.js';

@@ -12,6 +12,7 @@ function files(overrides: Record<string, string> = {}) {
     '/run/secrets/organizations-ruc-index-key': key(),
     '/run/secrets/organizations-origin-key': key(),
     '/run/secrets/organizations-to-identity-token': key(),
+    '/run/secrets/organizations-files-key': key(),
     ...overrides,
   };
   return (path: string) => {
@@ -30,6 +31,7 @@ const env = {
   RUC_INDEX_KEY_FILE: '/run/secrets/organizations-ruc-index-key',
   ORIGIN_KEY_FILE: '/run/secrets/organizations-origin-key',
   IDENTITY_TOKEN_FILE: '/run/secrets/organizations-to-identity-token',
+  FILES_KEY_FILE: '/run/secrets/organizations-files-key',
 };
 
 describe('loadConfig de svc-organizations', () => {
@@ -63,6 +65,16 @@ describe('loadConfig de svc-organizations', () => {
       '/run/secrets/organizations-origin-key': same,
     });
     expect(() => loadConfig(env, read)).toThrow(/distintas/);
+  });
+
+  it('los documentos usan una clave propia y la carpeta del volumen', () => {
+    expect(loadConfig(env, files()).documentsDir).toBe('/data/documents');
+    const same = key();
+    const read = files({
+      '/run/secrets/organizations-origin-key': same,
+      '/run/secrets/organizations-files-key': same,
+    });
+    expect(() => loadConfig(env, read)).toThrow(/clave propia/);
   });
 
   it('el mensaje de error no contiene la contraseña ni las claves', () => {

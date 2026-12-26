@@ -1,7 +1,8 @@
 // R2 T156: API interna de svc-identity (identity-api-r2.yaml, /internal/*). FR-007, FR-010, FR-039 y principio IX.
 import { randomUUID } from 'node:crypto';
+import pg from 'pg';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { InternalListener } from '../src/internal/internal-listener.js';
 import { PrismaService } from '../src/infrastructure/persistence/prisma.service.js';
 import { createAccount, login, logout, sessionCookieFrom, startApp, type TestApp } from './app.js';
@@ -37,14 +38,14 @@ const readsOf = (actorId: string) =>
   t.app.get(PrismaService).activityLog.findMany({ where: { actorId, action: 'DATOS_PERSONALES_CONSULTADOS' } });
 
 describe('puerto interno', () => {
-  it.each(['/internal/sessions/verify', '/internal/users/display'])('%s exige el token de servicio', async (path) => {
+  it.each(['/internal/sessions/verify', '/internal/users/display', '/internal/users/privacy-notice'])('%s exige el token de servicio', async (path) => {
     await internal(path, {}, null).expect(403);
     await internal(path, {}, 'otro-token').expect(403);
     await internal(path, {}, `${TOKEN}x`).expect(403);
   });
 
   it('las rutas internas no existen en el puerto público, ni con el token', async () => {
-    for (const path of ['/internal/sessions/verify', '/INTERNAL/Sessions/verify', '/internal/users/display']) {
+    for (const path of ['/internal/sessions/verify', '/INTERNAL/Sessions/verify', '/internal/users/display', '/internal/users/privacy-notice']) {
       await t.http().post(path).set('Authorization', `Bearer ${TOKEN}`).set('Origin', 'https://localhost').send({}).expect(404);
     }
   });
@@ -138,5 +139,46 @@ describe('POST /internal/users/display', () => {
     expect(written).not.toContain(NAME);
     expect(written).not.toContain(other.email);
     expect(written).not.toContain(PHONE);
+  });
+});
+
+describe('constancia del aviso de privacidad (spec 003, FR-019)', () => {
+  const shown = async (userId: string) =>
+    (await internal('/internal/users/privacy-notice', { userId }).expect(200)).body as { shown: boolean };
+  const userOf = async (token: string) =>
+    ((await internal('/internal/sessions/verify', { sessionToken: token }).expect(200)).body as { userId: string }).userId;
+  const acknowledge = (cookie: string, privacyDocumentId: string) =>
+    t.http().post('/me/privacy-notice').set('Origin', 'https://localhost').set('Cookie', cookie).send({ privacyDocumentId });
+  const notice = async (version: string) =>
+    (await t.app.get(PrismaService).legalDocument.findFirstOrThrow({ where: { type: 'PRIVACIDAD', version } })).id;
+
+  it('una cuenta nueva ya lo vio al registrarse; una que no, lo ve y queda constancia una sola vez', async () => {
+    const account = await signedIn();
+    const userId = await userOf(account.token);
+    expect(await shown(userId)).toEqual({ shown: true });
+
+    // Una cuenta de antes de la versión 0.3 solo tiene la constancia de un aviso anterior.
+    const prisma = t.app.get(PrismaService);
+    const older = await signedIn();
+    const olderId = await userOf(older.token);
+    const current = await notice('0.3');
+    const client = new pg.Client({ connectionString: inject('db').superuserUrl });
+    await client.connect();
+    await client.query('DELETE FROM identidad.consentimiento WHERE usuario_id = $1 AND documento_id = $2', [olderId, current]);
+    await client.end();
+    expect(await shown(olderId)).toEqual({ shown: false });
+    const before = await prisma.consent.count({ where: { userId: olderId } });
+    expect((await acknowledge(older.cookie, await notice('0.2'))).status).toBe(409);
+    await acknowledge(older.cookie, current).expect(204);
+    await acknowledge(older.cookie, current).expect(204);
+    expect(await prisma.consent.count({ where: { userId: olderId } })).toBe(before + 1);
+    expect(await shown(olderId)).toEqual({ shown: true });
+    expect(await shown(randomUUID())).toEqual({ shown: false });
+  });
+
+  it('exige sesión y un origen permitido', async () => {
+    const id = await notice('0.3');
+    await t.http().post('/me/privacy-notice').set('Origin', 'https://localhost').send({ privacyDocumentId: id }).expect(401);
+    await t.http().post('/me/privacy-notice').send({ privacyDocumentId: id }).expect(403);
   });
 });

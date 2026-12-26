@@ -33,3 +33,13 @@ export const displayedUsersSchema = z.array(
   z.strictObject({ userId: z.uuid(), name: z.string().optional(), email: z.string().optional() }),
 );
 export type DisplayedUser = z.infer<typeof displayedUsersSchema>[number];
+
+/** R2B fase 4: antes de la primera carga de documentos hay que haber visto el aviso vigente (spec 003, FR-019). */
+export const privacyNoticeQuerySchema = z.strictObject({ userId: z.uuid() });
+export type PrivacyNoticeQuery = z.infer<typeof privacyNoticeQuerySchema>;
+export const privacyNoticeStatusSchema = z.strictObject({ shown: z.boolean() });
+export type PrivacyNoticeStatus = z.infer<typeof privacyNoticeStatusSchema>;
+
+/** POST /me/privacy-notice: la persona vio el aviso vigente. */
+export const acknowledgePrivacySchema = z.strictObject({ privacyDocumentId: z.uuid() });
+export type AcknowledgePrivacy = z.infer<typeof acknowledgePrivacySchema>;

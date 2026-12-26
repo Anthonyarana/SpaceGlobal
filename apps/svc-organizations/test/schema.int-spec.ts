@@ -8,7 +8,7 @@ import { connectAs } from './support.js';
 const ALL = ['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER'] as const;
 type Privilege = (typeof ALL)[number];
 
-/** Permisos esperados de sg_organizations_app en cada tabla (migraciones 20261225100200 a 20261225100600). */
+/** Permisos esperados de sg_organizations_app en cada tabla (migraciones 20261225100200 a 20261231000100). */
 const EXPECTED: Record<string, Privilege[]> = {
   // Catálogo: solo lectura; lo cargan las migraciones.
   'organizacion.catalogo_version': ['SELECT'],
@@ -28,6 +28,9 @@ const EXPECTED: Record<string, Privilege[]> = {
   'organizacion.registro_actividad': ['SELECT', 'INSERT'],
   'proveedores.expediente': ['SELECT', 'INSERT', 'UPDATE'],
   'proveedores.verificacion': ['SELECT', 'INSERT'],
+  // Un borrador reemplazado se borra; lo enviado no (lo impide un disparador).
+  'proveedores.documento_proveedor': ['SELECT', 'INSERT', 'UPDATE', 'DELETE'],
+  'proveedores.decision_proveedor': ['SELECT', 'INSERT'],
 };
 
 let app: pg.Client;

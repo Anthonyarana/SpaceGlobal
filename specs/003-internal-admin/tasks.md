@@ -98,16 +98,20 @@ existen cuatro roles.
 
 **Goal**: el propietario envía sus documentos y ve el estado.
 
-- [ ] T322 Escribir la migración de los estados nuevos, `version`, `documento_proveedor` y `decision_proveedor`, con permisos de solo inserción donde corresponde (FR-020)
-- [ ] T323 [P] Escribir `contracts/organizations-api-r2b.yaml` y los esquemas Zod de documentos y revisión
-- [ ] T324 Crear `FileStore` en volumen: cifrado, escritura completa o nada, y clave propia en `/run/secrets` (FR-017, SC-007)
-- [ ] T325 [P] Probar `FileStore`: el archivo no se puede leer ni cambiar por otro, y un corte a la mitad no deja restos (FR-017)
-- [ ] T326 [P] Probar los tipos de archivo: PDF, JPG y PNG válidos; extensión falsa, dañado y más de 5 MB rechazados (FR-016)
-- [ ] T327 Programar cargar, reemplazar, ver y enviar, con límite por cuenta y máximo dos subidas a la vez (FR-015, FR-016, FR-024)
-- [ ] T328 Permitir 5 MB en Nginx solo en la ruta de documentos; el resto sigue en 64 KB
-- [ ] T329 Publicar el aviso de privacidad 0.3 y mostrarlo antes de la primera carga, con constancia (FR-019)
-- [ ] T330 Crear `/negocios/:id/verificacion` (US3, FR-021, FR-025)
-- [ ] T331 [P] Escribir el recorrido de la historia 3, también como miembro del negocio, con axe y a 320 px (US3)
+- [x] T322 Escribir la migración de los estados nuevos, `version`, `documento_proveedor` y `decision_proveedor`, con permisos de solo inserción donde corresponde (FR-020)
+- [x] T323 [P] Escribir `contracts/organizations-api-r2b.yaml` y los esquemas Zod de documentos y revisión
+- [x] T324 Crear `FileStore` en volumen: cifrado, escritura completa o nada, y clave propia en `/run/secrets` (FR-017, SC-007)
+- [x] T325 [P] Probar `FileStore`: el archivo no se puede leer ni cambiar por otro, y un corte a la mitad no deja restos (FR-017)
+- [x] T326 [P] Probar los tipos de archivo: PDF, JPG y PNG válidos; extensión falsa, dañado y más de 5 MB rechazados (FR-016)
+- [x] T327 Programar cargar, reemplazar, ver y enviar, con límite por cuenta y máximo dos subidas a la vez (FR-015, FR-016, FR-024)
+- [x] T328 Permitir 5 MB en Nginx solo en la ruta de documentos; el resto sigue en 64 KB
+- [x] T329 Publicar el aviso de privacidad 0.3 y mostrarlo antes de la primera carga, con constancia (FR-019)
+- [x] T330 Crear `/negocios/:id/verificacion` (US3, FR-021, FR-025)
+- [x] T331 [P] Escribir el recorrido de la historia 3, también como miembro del negocio, con axe y a 320 px (US3)
+
+Fase 4 programada y probada en la nube. Sin revisar ni probar en el PC: faltan Docker, Nginx (límite de 5 MB), el
+volumen con usuario sin root y la comprobación de que la migración coincide con `schema.prisma`. Antes de
+`comprobar.ps1` hay que ejecutar `pnpm secrets:dev`.
 
 ## Phase 5: Revisión y decisión (US4)
 

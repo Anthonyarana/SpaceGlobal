@@ -399,6 +399,53 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/Access'}
         '401': {description: Sesión cerrada, vencida o de una cuenta desactivada}
+  /me/privacy-notice:
+    post:
+      operationId: acknowledgePrivacyNotice
+      summary: Fase 4. Deja constancia de que se mostró el aviso de privacidad vigente. Solo clientes
+      x-requisitos: [FR-019]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [privacyDocumentId]
+              properties:
+                privacyDocumentId: {type: string, format: uuid}
+      responses:
+        '204': {description: Constancia guardada (repetirlo no agrega otra)}
+        '409': {description: LEGAL_DOCUMENT_NOT_CURRENT}
+  /internal/users/privacy-notice:
+    post:
+      operationId: privacyNoticeStatusInternal
+      summary: Fase 4. Si la persona ya vio el aviso vigente. La usa svc-organizations antes de aceptar un documento
+      x-requisitos: [FR-019]
+      servers: [{url: 'http://svc-identity:3001'}]
+      security: [{serviceToken: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [userId]
+              properties:
+                userId: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Sí o no
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [shown]
+                properties:
+                  shown: {type: boolean}
+        '403': {description: Sin token de servicio}
+
 components:
   securitySchemes:
     sesion: {type: apiKey, in: cookie, name: __Host-sg_session}

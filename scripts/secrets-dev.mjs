@@ -43,6 +43,8 @@ const secrets = [
   },
   { name: 'organizations-ruc-index-key', create: () => b64(32), description: 'clave HMAC-SHA-256 de la huella del RUC' },
   { name: 'organizations-origin-key', create: () => b64(32), description: 'clave HMAC-SHA-256 de la huella del origen' },
+  // R2B fase 4: sin esta clave los documentos guardados no se pueden abrir.
+  { name: 'organizations-files-key', create: () => b64(32), description: 'clave AES-256-GCM de los documentos' },
   {
     name: 'organizations-to-identity-token',
     create: password,
@@ -103,6 +105,6 @@ if (rotateTls || !existsSync(certFile) || !existsSync(keyFile)) {
 
 console.log(
   created > 0
-    ? `\nListo: ${created} secreto(s) nuevo(s) en .secrets/. Respáldalos: sin identity-pii-keys.json ni organizations-pii-keys.json los datos no se recuperan.`
+    ? `\nListo: ${created} secreto(s) nuevo(s) en .secrets/. Respáldalos: sin identity-pii-keys.json, organizations-pii-keys.json ni organizations-files-key los datos no se recuperan.`
     : '\nNo había nada que generar.',
 );

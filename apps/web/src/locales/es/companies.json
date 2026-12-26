@@ -15,16 +15,31 @@
     "empty": "Todavía no tienes ningún negocio registrado.",
     "new": "Registrar mi negocio"
   },
-  "role": { "ADMINISTRATOR": "Administras", "MEMBER": "Eres parte del equipo" },
-  "status": { "PENDING": "Pendiente de verificación", "VERIFIED": "Verificado", "REJECTED": "Rechazado" },
+  "role": {
+    "ADMINISTRATOR": "Administras",
+    "MEMBER": "Eres parte del equipo"
+  },
+  "status": {
+    "PENDING": "Pendiente de verificación",
+    "IN_REVIEW": "En revisión",
+    "OBSERVED": "Con observaciones",
+    "AWAITING_DECISION": "Por decidir",
+    "VERIFIED": "Verificado",
+    "REJECTED": "Rechazado",
+    "SUSPENDED": "Suspendido"
+  },
   "verification": {
     "title": "Verificación",
     "loading": "Cargando la verificación…",
     "unavailable": "No se pudo cargar la verificación. Inténtalo de nuevo en unos minutos.",
     "explanation": {
       "PENDING": "Podrás alquilar. Para publicar tus espacios o servicios falta revisar tus documentos.",
+      "IN_REVIEW": "Recibimos tus documentos. Mientras los revisamos no se pueden cambiar.",
+      "OBSERVED": "Hay documentos que corregir. Cambia solo los observados y vuelve a enviar.",
+      "AWAITING_DECISION": "La revisión terminó y falta la decisión. Todavía no se pueden cambiar los documentos.",
       "VERIFIED": "Podrás alquilar y publicar tus espacios o servicios.",
-      "REJECTED": "Podrás alquilar, pero no publicar tus espacios o servicios."
+      "REJECTED": "Podrás alquilar, pero no publicar tus espacios o servicios.",
+      "SUSPENDED": "La verificación está suspendida. Podrás alquilar, pero no publicar."
     },
     "history": "Historial",
     "entryStatus": "Estado: {{status}}",
@@ -33,6 +48,8 @@
     "reasons": {
       "COMPROBACIONES_AUTOMATICAS_SUPERADAS": "Comprobaciones automáticas superadas",
       "RUC_CORREGIDO": "RUC corregido",
+      "TIPO_CORREGIDO": "Tipo de contribuyente corregido",
+      "DOCUMENTOS_ENVIADOS": "Documentos enviados a revisión",
       "default": "Cambio de estado"
     }
   },
@@ -65,7 +82,7 @@
     "location": "Ubicación",
     "edit": "Corregir datos",
     "editTitle": "Corregir los datos del negocio",
-    "editIntro": "Si cambias el RUC, el negocio vuelve a quedar pendiente de verificación.",
+    "editIntro": "Si cambias el RUC, el negocio vuelve a quedar pendiente de verificación. También si cambias el tipo de contribuyente después de enviar tus documentos.",
     "saved": "Se guardaron los cambios."
   },
   "team": {
@@ -74,8 +91,14 @@
     "unavailable": "No se pudo cargar el equipo. Inténtalo de nuevo en unos minutos.",
     "unnamed": "Cuenta sin nombre",
     "you": "(tú)",
-    "roles": { "ADMINISTRATOR": "Administra", "MEMBER": "Miembro" },
-    "make": { "ADMINISTRATOR": "Dar administración", "MEMBER": "Pasar a miembro" },
+    "roles": {
+      "ADMINISTRATOR": "Administra",
+      "MEMBER": "Miembro"
+    },
+    "make": {
+      "ADMINISTRATOR": "Dar administración",
+      "MEMBER": "Pasar a miembro"
+    },
     "changed": {
       "ADMINISTRATOR": "{{name}} ahora administra el negocio.",
       "MEMBER": "{{name}} ahora es miembro."
@@ -135,8 +158,12 @@
     "unavailable": "No se pudo guardar. Inténtalo de nuevo en unos minutos."
   },
   "errors": {
-    "legalName": { "default": "Escribe el nombre del negocio (de 2 a 300 caracteres)." },
-    "taxpayerType": { "default": "Elige el tipo de contribuyente." },
+    "legalName": {
+      "default": "Escribe el nombre del negocio (de 2 a 300 caracteres)."
+    },
+    "taxpayerType": {
+      "default": "Elige el tipo de contribuyente."
+    },
     "taxId": {
       "default": "Escribe el RUC.",
       "TAX_ID_LENGTH": "El RUC tiene 13 dígitos.",
@@ -145,6 +172,67 @@
       "TAX_ID_SUFFIX": "El RUC debe terminar en 001.",
       "TAX_ID_CHECK_DIGIT": "El RUC no es válido. Revisa los números de la cédula."
     },
-    "address": { "default": "Escribe la dirección (de 5 a 300 caracteres)." }
+    "address": {
+      "default": "Escribe la dirección (de 5 a 300 caracteres)."
+    }
+  },
+  "documents": {
+    "open": "Verificación",
+    "pageTitle": "Verificación del negocio",
+    "title": "Documentos",
+    "loading": "Cargando los documentos…",
+    "unavailable": "No se pudieron cargar los documentos. Inténtalo de nuevo en unos minutos.",
+    "memberOnly": "Los documentos solo los ve quien administra el negocio.",
+    "noticeFirst": "Antes de subir tu primer documento, lee cómo tratamos tus datos.",
+    "noticeSeen": "He leído el aviso",
+    "noticeUnavailable": "No se pudo cargar el aviso de privacidad. Sin él no se pueden subir documentos.",
+    "formats": "PDF, JPG o PNG, de hasta 5 MB cada uno.",
+    "types": {
+      "RUC": "Certificado del RUC",
+      "NATIONAL_ID": "Cédula",
+      "PASSPORT": "Pasaporte o documento de identidad",
+      "APPOINTMENT": "Nombramiento del representante legal",
+      "REPRESENTATIVE_ID": "Documento de identidad del representante",
+      "DESIGNATION": "Documento que designa a la autoridad",
+      "AUTHORITY_ID": "Documento de identidad de la autoridad"
+    },
+    "states": {
+      "UPLOADED": "Cargado, sin enviar",
+      "SENT": "Enviado",
+      "APPROVED": "Aprobado",
+      "OBSERVED": "Con observación"
+    },
+    "missing": "Falta cargar",
+    "size": "{{size}} KB",
+    "observation": "Observación:",
+    "upload": "Subir",
+    "replace": "Reemplazar",
+    "fileFor": "Archivo para {{name}}",
+    "download": "Descargar",
+    "show": "Ver",
+    "hide": "Ocultar",
+    "imageOf": "Documento cargado: {{name}}",
+    "uploading": "Subiendo {{name}}…",
+    "uploaded": "Se cargó {{name}}.",
+    "submit": "Enviar a revisión",
+    "sent": "Enviaste tus documentos. Ahora están en revisión.",
+    "needAll": "Para enviar, carga todos los documentos.",
+    "changeOne": "Para enviar otra vez, cambia al menos un documento.",
+    "errors": {
+      "DOCUMENT_TYPE_NOT_ALLOWED": "El archivo no es un PDF, JPG o PNG. No importa el nombre que tenga.",
+      "DOCUMENT_DAMAGED": "El archivo está dañado o incompleto. Prueba con otra copia.",
+      "DOCUMENT_TOO_LARGE": "El archivo pasa de 5 MB.",
+      "DOCUMENT_INCOMPLETE": "La subida se cortó. Tu documento anterior sigue como estaba.",
+      "DOCUMENTS_LOCKED": "Ahora no se pueden cambiar los documentos.",
+      "DOCUMENT_NOT_REQUIRED": "Ese documento ya no se pide a tu negocio.",
+      "DOCUMENTS_MISSING": "Faltan documentos por cargar o corregir.",
+      "PRIVACY_NOTICE_NOT_SHOWN": "Primero lee el aviso de privacidad.",
+      "UPLOADS_BUSY": "Hay otras subidas en curso. Espera unos segundos e inténtalo otra vez.",
+      "VERSION_CONFLICT": "Los documentos cambiaron mientras los veías. Revísalos y vuelve a enviar.",
+      "FORBIDDEN_ROLE": "Ya no tienes permiso para hacer este cambio.",
+      "limit_one": "Llegaste al límite de 30 subidas en 24 horas. Podrás volver a intentar en {{count}} hora.",
+      "limit_other": "Llegaste al límite de 30 subidas en 24 horas. Podrás volver a intentar en {{count}} horas.",
+      "default": "No se pudo completar. Inténtalo de nuevo en unos minutos."
+    }
   }
 }

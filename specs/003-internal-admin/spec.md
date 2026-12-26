@@ -60,6 +60,13 @@ RF-T-014, HU-T-014 · RN-010, RN-014, RN-021 · RNF-001, 002, 004, 008, 010, 011
 - Q: ¿Qué muestra el resumen sobre las cuentas internas activas (FR-038) y quién lo ve? → A: Solo la cantidad, y solo
   quien administra cuentas.
 
+### Session 2026-12-26 (fase 4)
+
+- Q: Si se rechaza un negocio, ¿qué debe subir el dueño antes de volver a enviar? → A: Al menos un documento nuevo.
+- Q: Si cambia el tipo de contribuyente sin cambiar el RUC y los documentos ya se enviaron, ¿qué pasa? → A: Vuelve a
+  Pendiente, porque los documentos exigidos pueden ser otros.
+- Q: ¿Cuántas cargas de documentos se permiten por cuenta en 24 horas? → A: 30, contando las rechazadas.
+
 ## User Scenarios & Testing *(mandatory)*
 
 Todos los datos de los ejemplos son ficticios.
@@ -338,6 +345,10 @@ quitarle uno y comprobar que lo pierde en su siguiente acción.
   | Verificado | Suspendido | Gerente |
   | Suspendido | Verificado | Gerente |
   | Cualquiera, salvo Suspendido | Pendiente | Sistema, al corregirse el RUC |
+  | En revisión, Con observaciones, Por decidir, Verificado o Rechazado | Pendiente | Sistema, al cambiar el tipo de contribuyente |
+
+  Al volver a Pendiente hay que cargar y enviar otra vez los documentos. Con observaciones solo se cambian los
+  observados. Las cargas tienen un límite de 30 por cuenta en 24 horas.
 
 - **FR-021**: Observar, rechazar, suspender y reactivar MUST exigir un motivo de 10 a 500 caracteres, que ve quien
   administra el negocio.

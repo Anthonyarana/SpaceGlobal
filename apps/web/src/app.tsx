@@ -21,6 +21,7 @@ import { CompanyFormPage } from '@/features/companies/company-form-page';
 import { CompanyPage } from '@/features/companies/company-page';
 import { EstablishmentsPage } from '@/features/companies/establishments-page';
 import { TeamPage } from '@/features/companies/team-page';
+import { VerificationPage } from '@/features/companies/verification-page';
 import { InvitationPage } from '@/features/invitations/invitation-page';
 
 function Layout() {
@@ -128,6 +129,7 @@ export const routes = [
           { path: 'negocios/:companyId', element: <CompanyPage /> },
           { path: 'negocios/:companyId/establecimientos', element: <EstablishmentsPage /> },
           { path: 'negocios/:companyId/equipo', element: <TeamPage /> },
+          { path: 'negocios/:companyId/verificacion', element: <VerificationPage /> },
         ],
       },
       // Pública: se puede abrir sin sesión (FR-040).
