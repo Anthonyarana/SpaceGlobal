@@ -7,11 +7,10 @@ import {
   createStaffSchema,
   DEACTIVATION_REASONS,
   type DeactivationReason,
-  STAFF_ROLES,
+  type InternalRole,
   type StaffAccount,
-  type StaffRole,
 } from '@spaceglobal/contracts';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -22,6 +21,8 @@ import { Button } from '@/components/ui/button';
 import { PrivatePageSkeleton } from '@/components/ui/skeleton';
 import { type ApiError, useMe } from '@/features/account/api';
 import { useStaff, useStaffChange } from './accounts-api';
+import { Alert } from './alert';
+import { useRoles } from './roles-api';
 
 type Shown = ActivationLink & { name: string };
 /** Tras una acción: el enlace nuevo, si lo hay, o de quién es la cuenta cuyo enlace dejó de servir. */
@@ -38,18 +39,12 @@ function useFailure() {
         return t('accounts.errors.own');
       case 'ACCOUNT_DEACTIVATED':
         return t('accounts.errors.deactivated');
+      case 'ROLE_UNAVAILABLE':
+        return t('accounts.errors.roleUnavailable');
       default:
         return t('accounts.errors.unavailable');
     }
   };
-}
-
-function Alert({ children }: { children: ReactNode }) {
-  return children ? (
-    <div role="alert" className="rounded-md border border-destructive bg-destructive-soft p-3 text-sm">
-      {children}
-    </div>
-  ) : null;
 }
 
 function LinkNotice({ shown, onClose }: { shown: Shown; onClose: () => void }) {
@@ -98,27 +93,50 @@ function LinkNotice({ shown, onClose }: { shown: Shown; onClose: () => void }) {
   );
 }
 
-function RoleBoxes({ prefix, inputs }: { prefix: string; inputs: (role: StaffRole) => React.ComponentProps<'input'> }) {
+/** Los roles salen de la base. Uno desactivado solo aparece en la cuenta que ya lo tiene, para poder quitárselo. */
+function RoleBoxes({
+  prefix,
+  roles,
+  held = [],
+  inputs,
+}: {
+  prefix: string;
+  roles: InternalRole[];
+  held?: readonly string[];
+  inputs: (role: string) => React.ComponentProps<'input'>;
+}) {
   const { t } = useTranslation('staff');
   return (
     <>
-      {STAFF_ROLES.map((role) => (
-        <div key={role} className="flex min-h-11 items-center gap-3">
-          <input
-            id={`${prefix}-${role}`}
-            type="checkbox"
-            value={role}
-            className="size-6 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2"
-            {...inputs(role)}
-          />
-          <label htmlFor={`${prefix}-${role}`}>{t(`panel.roles.${role}`)}</label>
-        </div>
-      ))}
+      {roles
+        .filter((role) => role.active || held.includes(role.code))
+        .map((role) => (
+          <div key={role.code} className="flex min-h-11 items-center gap-3">
+            <input
+              id={`${prefix}-${role.code}`}
+              type="checkbox"
+              value={role.code}
+              className="size-6 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2"
+              {...inputs(role.code)}
+            />
+            <label htmlFor={`${prefix}-${role.code}`}>
+              {role.active ? role.name : t('accounts.inactiveRole', { name: role.name })}
+            </label>
+          </div>
+        ))}
     </>
   );
 }
 
-function CreateForm({ onCreated, onCancel }: { onCreated: (shown: Shown) => void; onCancel: () => void }) {
+function CreateForm({
+  roles,
+  onCreated,
+  onCancel,
+}: {
+  roles: InternalRole[];
+  onCreated: (shown: Shown) => void;
+  onCancel: () => void;
+}) {
   const { t } = useTranslation('staff');
   const { t: tAccount } = useTranslation('account');
   const change = useStaffChange();
@@ -128,7 +146,7 @@ function CreateForm({ onCreated, onCancel }: { onCreated: (shown: Shown) => void
     handleSubmit,
     setFocus,
     formState: { errors, isSubmitting },
-  } = useForm<{ fullName: string; email: string; roles: StaffRole[] }>({
+  } = useForm<{ fullName: string; email: string; roles: string[] }>({
     resolver: zodResolver(createStaffSchema, { error: zodCodeMap }),
     defaultValues: { fullName: '', email: '', roles: [] },
   });
@@ -176,7 +194,7 @@ function CreateForm({ onCreated, onCancel }: { onCreated: (shown: Shown) => void
       />
       <fieldset className="grid gap-1" aria-describedby={errors.roles ? 'create-roles-error' : undefined}>
         <legend className="mb-1 text-sm font-medium">{t('accounts.roles')}</legend>
-        <RoleBoxes prefix="create" inputs={() => register('roles')} />
+        <RoleBoxes prefix="create" roles={roles} inputs={() => register('roles')} />
         {errors.roles ? (
           <p id="create-roles-error" className="text-sm font-medium text-destructive">
             {t('accounts.errors.noRole')}
@@ -199,11 +217,13 @@ function CreateForm({ onCreated, onCancel }: { onCreated: (shown: Shown) => void
 /** Confirmación de una acción sobre una cuenta. El foco entra al abrirse y Escape la cierra. */
 function ActionForm({
   account,
+  roles: allRoles,
   action,
   onClose,
   onDone,
 }: {
   account: StaffAccount;
+  roles: InternalRole[];
   action: Action;
   onClose: () => void;
   onDone: (message: string, outcome: Outcome) => void;
@@ -211,7 +231,7 @@ function ActionForm({
   const { t } = useTranslation('staff');
   const change = useStaffChange();
   const failure = useFailure();
-  const [roles, setRoles] = useState<StaffRole[]>(() => STAFF_ROLES.filter((r) => account.roles.includes(r)));
+  const [roles, setRoles] = useState<string[]>(() => account.roles);
   const [reason, setReason] = useState<DeactivationReason | ''>('');
   const [missing, setMissing] = useState(false);
   const ref = useRef<HTMLFormElement>(null);
@@ -260,6 +280,8 @@ function ActionForm({
           <legend className="mb-1 text-sm font-medium">{t('accounts.roles')}</legend>
           <RoleBoxes
             prefix={id}
+            roles={allRoles}
+            held={account.roles}
             inputs={(role) => ({
               checked: roles.includes(role),
               onChange: (event) =>
@@ -317,10 +339,12 @@ function ActionForm({
 
 function Account({
   account,
+  roles: allRoles,
   formatDate,
   onDone,
 }: {
   account: StaffAccount;
+  roles: InternalRole[];
   formatDate: (iso: string) => string;
   onDone: (message: string, outcome: Outcome) => void;
 }) {
@@ -333,7 +357,9 @@ function Account({
     setOpen(null);
     if (from) triggers.current[from]?.focus();
   };
-  const roles = STAFF_ROLES.filter((r) => account.roles.includes(r)).map((r) => t(`panel.roles.${r}`));
+  const roles = allRoles
+    .filter((r) => account.roles.includes(r.code))
+    .map((r) => (r.active ? r.name : t('accounts.inactiveRole', { name: r.name })));
   const titleId = `account-${account.id}`;
 
   return (
@@ -383,6 +409,7 @@ function Account({
         <ActionForm
           key={open}
           account={account}
+          roles={allRoles}
           action={open}
           onClose={close}
           onDone={(message, outcome) => {
@@ -398,6 +425,7 @@ function Account({
 export function AccountsPage() {
   const { t } = useTranslation('staff');
   const staff = useStaff();
+  const roles = useRoles();
   const me = useMe();
   const [creating, setCreating] = useState(false);
   const [shown, setShown] = useState<Shown | null>(null);
@@ -414,17 +442,17 @@ export function AccountsPage() {
   }, [message]);
 
   if (staff.error?.status === 404) return <NotFoundPage />;
-  if (staff.isError) {
+  if (staff.isError || roles.isError) {
     return (
       <div role="alert" className="mx-auto grid w-full max-w-3xl justify-items-start gap-3 px-4 py-14">
         <p>{t('accounts.unavailable')}</p>
-        <Button type="button" variant="outline" onClick={() => void staff.refetch()}>
+        <Button type="button" variant="outline" onClick={() => void Promise.all([staff.refetch(), roles.refetch()])}>
           {t('panel.retry')}
         </Button>
       </div>
     );
   }
-  if (!staff.data) return <PrivatePageSkeleton label={t('accounts.loading')} rows={5} />;
+  if (!staff.data || !roles.data) return <PrivatePageSkeleton label={t('accounts.loading')} rows={5} />;
 
   const format = new Intl.DateTimeFormat(me.data?.locale ?? 'es-EC', {
     dateStyle: 'medium',
@@ -472,6 +500,7 @@ export function AccountsPage() {
 
       {creating ? (
         <CreateForm
+          roles={roles.data.roles}
           onCreated={(link) => {
             setCreating(false);
             done(t('accounts.done.create', { name: link.name }), { shown: link });
@@ -499,7 +528,7 @@ export function AccountsPage() {
         <h2 className="text-lg font-semibold">{t('accounts.list', { count: staff.data.accounts.length })}</h2>
         <ul className="grid gap-3">
           {staff.data.accounts.map((account) => (
-            <Account key={account.id} account={account} formatDate={(iso) => format.format(new Date(iso))} onDone={done} />
+            <Account roles={roles.data.roles} key={account.id} account={account} formatDate={(iso) => format.format(new Date(iso))} onDone={done} />
           ))}
         </ul>
       </div>

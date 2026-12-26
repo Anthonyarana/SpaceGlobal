@@ -1,4 +1,4 @@
-// R2B T313: /interno (FR-005). El servidor decide quién entra: a quien no es una cuenta interna le responde 404 y aquí
+// R2B T313 y T354: /interno (FR-005, FR-038). El servidor decide quién entra: a quien no es una cuenta interna le responde 404 y aquí
 // se ve "página no encontrada". Las secciones se muestran según los permisos; sus pantallas llegan en las fases
 // siguientes. Se descarga solo al entrar (app.tsx).
 import type { Permission } from '@spaceglobal/contracts';
@@ -15,11 +15,11 @@ import { usePanel } from './api';
 
 const SECTIONS = [
   { key: 'accounts', permission: 'CUENTAS_ADMINISTRAR', to: '/interno/cuentas' },
+  { key: 'roles', permission: 'ROLES_ADMINISTRAR', to: '/interno/roles' },
   { key: 'customers', permission: 'CLIENTES_BLOQUEAR' },
   { key: 'history', permission: 'HISTORIAL_VER' },
   { key: 'businesses', permission: 'NEGOCIOS_VER' },
 ] as const satisfies readonly { key: string; permission: Permission; to?: string }[];
-const ROLES = ['ADMIN_GENERAL', 'AGENTE_PROVEEDOR', 'GERENTE_PROVEEDOR'] as const;
 
 function Title() {
   const { t } = useTranslation('staff');
@@ -51,8 +51,8 @@ export function PanelPage() {
   }
   if (!panel.data) return <PrivatePageSkeleton label={t('panel.loading')} rows={5} />;
 
-  const { roles, permissions } = panel.data;
-  const names = ROLES.filter((r) => roles.includes(r)).map((r) => t(`panel.roles.${r}`));
+  const { roles, permissions, activeAccounts } = panel.data;
+  const names = roles.map((r) => r.name);
   const sections = SECTIONS.filter((s) => permissions.includes(s.permission));
 
   return (
@@ -78,9 +78,12 @@ export function PanelPage() {
             <li key={section.key} className="grid content-start gap-2 rounded-xl border bg-background p-5">
               <h2 className="text-lg font-semibold">{t(`panel.section.${section.key}.title`)}</h2>
               <p className="text-sm text-muted-foreground">{t(`panel.section.${section.key}.text`)}</p>
+              {section.key === 'accounts' && activeAccounts !== null ? (
+                <p className="text-sm font-medium">{t('panel.activeAccounts', { count: activeAccounts })}</p>
+              ) : null}
               {'to' in section ? (
                 <Button asChild variant="outline" size="sm" className="justify-self-start">
-                  <Link to={section.to}>{t('panel.open')}</Link>
+                  <Link to={section.to}>{t(`panel.section.${section.key}.open`)}</Link>
                 </Button>
               ) : (
                 <p className="justify-self-start rounded-md bg-soft px-2 py-1 text-sm font-medium">{t('panel.soon')}</p>

@@ -55,6 +55,11 @@ RF-T-014, HU-T-014 · RN-010, RN-014, RN-021 · RNF-001, 002, 004, 008, 010, 011
   le genera un enlace.
 - Q: ¿Cómo vuelve a entrar una cuenta reactivada? → A: Con su misma contraseña y sus roles.
 
+### Session 2026-12-26 (fase 3B)
+
+- Q: ¿Qué muestra el resumen sobre las cuentas internas activas (FR-038) y quién lo ve? → A: Solo la cantidad, y solo
+  quien administra cuentas.
+
 ## User Scenarios & Testing *(mandatory)*
 
 Todos los datos de los ejemplos son ficticios.

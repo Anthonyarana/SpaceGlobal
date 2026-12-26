@@ -19,16 +19,38 @@ const account = (id: string, fullName: string, self: boolean) => ({
   self,
 });
 
-function server(allowed = true) {
+const role = (code: string, name: string, over: object = {}) => ({
+  id: code,
+  code,
+  name,
+  description: '',
+  level: 'OPERATIVO',
+  active: true,
+  protected: code === 'ADMIN_GENERAL',
+  permissions: [],
+  people: 0,
+  version: 1,
+  ...over,
+});
+const ROLES = [
+  role('ADMIN_GENERAL', 'Administrador general'),
+  role('AGENTE_PROVEEDOR', 'Agente de incorporación'),
+  role('R_VIEJO', 'Rol viejo', { active: false }),
+];
+
+function server(allowed = true, held = ['AGENTE_PROVEEDOR']) {
   const sent: { url: string; method: string; body: unknown }[] = [];
   vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
     const url = input as string;
     const method = init?.method ?? 'GET';
     if (method !== 'GET') sent.push({ url, method, body: init?.body ? JSON.parse(init.body as string) : null });
+    if (method === 'GET' && url.endsWith('/roles') && allowed) return Promise.resolve(json(200, { roles: ROLES }));
     if (url.endsWith('/staff') && allowed) {
       return Promise.resolve(
         method === 'GET'
-          ? json(200, { accounts: [account('yo', 'Yo Misma', true), account('otra', 'Otra Persona', false)] })
+          ? json(200, {
+              accounts: [account('yo', 'Yo Misma', true), { ...account('otra', 'Otra Persona', false), roles: held }],
+            })
           : json(201, { id: 'nueva', link: LINK, expiresAt: '2026-12-28T00:00:00.000Z' }),
       );
     }
@@ -115,5 +137,17 @@ describe('cuentas internas', () => {
     fireEvent.change(screen.getByLabelText('Motivo'), { target: { value: 'CAMBIO_DE_FUNCIONES' } });
     fireEvent.click(screen.getByRole('button', { name: 'Desactivar cuenta' }));
     await waitFor(() => expect(sent[0]?.body).toEqual({ reason: 'CAMBIO_DE_FUNCIONES' }));
+  });
+
+  it('un rol desactivado no se ofrece; quien ya lo tiene lo ve y lo puede quitar', async () => {
+    const sent = server(true, ['AGENTE_PROVEEDOR', 'R_VIEJO']);
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Crear cuenta' }));
+    expect(screen.queryByLabelText('Rol viejo (desactivado)')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar roles: Otra Persona' }));
+    fireEvent.click(screen.getByLabelText('Rol viejo (desactivado)'));
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar roles' }));
+    await waitFor(() => expect(sent[0]?.body).toEqual({ roles: ['AGENTE_PROVEEDOR'] }));
   });
 });

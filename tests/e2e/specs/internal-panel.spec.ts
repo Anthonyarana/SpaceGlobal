@@ -49,7 +49,9 @@ async function screens(page: Page, expectAccessible: () => Promise<void>) {
     return route.fulfill({ json: ME });
   });
   await page.route('**/api/identity/panel', (route) =>
-    route.fulfill({ json: { roles: ['ADMIN_GENERAL'], permissions: PERMISSIONS } }),
+    route.fulfill({
+      json: { roles: [{ code: 'ADMIN_GENERAL', name: 'Administrador general' }], permissions: PERMISSIONS, activeAccounts: 3 },
+    }),
   );
 
   await page.goto(`/activar#t=${TOKEN}`);
@@ -70,6 +72,7 @@ async function screens(page: Page, expectAccessible: () => Promise<void>) {
   await expect(page).toHaveURL(/\/interno$/);
   await expect(page.getByRole('heading', { name: 'Panel interno' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Cuentas internas' })).toBeVisible();
+  await expect(page.getByText('3 cuentas activas')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Negocios' })).toHaveCount(0);
   await expectAccessible();
   await expectNoSideScroll(page);

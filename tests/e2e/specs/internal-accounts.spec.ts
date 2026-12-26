@@ -10,6 +10,23 @@ const TOKEN = 'c'.repeat(43);
 const LINK = `https://localhost/activar#t=${TOKEN}`;
 const PERMISSIONS = ['CLIENTES_BLOQUEAR', 'CUENTAS_ADMINISTRAR', 'HISTORIAL_VER'];
 
+const ROLES = [
+  ['ADMIN_GENERAL', 'Administrador general'],
+  ['AGENTE_PROVEEDOR', 'Agente de incorporación'],
+  ['GERENTE_PROVEEDOR', 'Gerente de proveedores'],
+].map(([code, name]) => ({
+  id: code,
+  code,
+  name,
+  description: '',
+  level: 'OPERATIVO',
+  active: true,
+  protected: code === 'ADMIN_GENERAL',
+  permissions: [],
+  people: 0,
+  version: 1,
+}));
+
 type Account = {
   id: string;
   fullName: string;
@@ -54,8 +71,11 @@ async function fakeServer(page: Page) {
     }),
   );
   await page.route('**/api/identity/panel', (route) =>
-    route.fulfill({ json: { roles: ['ADMIN_GENERAL'], permissions: PERMISSIONS } }),
+    route.fulfill({
+      json: { roles: [{ code: 'ADMIN_GENERAL', name: 'Administrador general' }], permissions: PERMISSIONS, activeAccounts: 1 },
+    }),
   );
+  await page.route('**/api/identity/roles', (route) => route.fulfill({ json: { roles: ROLES } }));
   await page.route('**/api/identity/staff**', (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname.split('/staff')[1] ?? '';

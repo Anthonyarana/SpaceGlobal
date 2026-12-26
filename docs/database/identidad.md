@@ -68,6 +68,8 @@ erDiagram
         varchar nombre
         varchar nivel
         text descripcion
+        boolean activo "desactivado no se asigna"
+        integer version
     }
     usuario_rol {
         uuid id PK
@@ -94,6 +96,7 @@ erDiagram
         uuid id PK
         varchar codigo UK
         text descripcion
+        boolean reservado "solo del administrador general"
     }
     rol_permiso {
         uuid rol_id PK, FK
@@ -150,7 +153,7 @@ persona.
 | `credencial` | Hash de la contraseña, intentos fallidos y bloqueo | FR-003, FR-015, FR-016, FR-024 | Registro, acceso, cambio de contraseña |
 | `sesion` | Una sesión por dispositivo; solo el hash del valor de la cookie | FR-011 a FR-014, FR-021 | Acceso, cierre, cambio de contraseña |
 | `activacion_cuenta` | Enlaces de activación de cuentas internas; solo su huella | 003 FR-009 | Comando del primer administrador, activación, limpieza |
-| `rol` | `CLIENTE` y los tres roles internos, con su nivel | FR-008; 003 FR-001 | Migraciones |
+| `rol` | `CLIENTE` y los roles internos, con su nivel | FR-008; 003 FR-001, FR-033 | Migraciones y, los internos, el panel |
 | `usuario_rol` | Roles asignados, con vigencia | FR-008 | Registro |
 | `documento_legal` | Cada versión de los textos legales, una sola vez | FR-005, FR-006, FR-026 | Migraciones |
 | `consentimiento` | Qué versión aceptó o conoció cada persona, y cuándo | FR-005, FR-006, FR-026 | Registro |
@@ -222,6 +225,18 @@ cada petición. Quitar un rol pone la fecha de fin; no borra nada.
 - `registro_actividad` usa `ROL_ASIGNADO`, `ROL_RETIRADO`, `CUENTA_DESACTIVADA`, `CUENTA_REACTIVADA` y
   `DATOS_PERSONALES_CONSULTADOS` (lista de cuentas, con la cantidad en `detalle`).
 
+## Cambios de R2B (fase 3B)
+
+| Tabla | Cambio |
+|---|---|
+| `rol` | `activo` y `version`. El servicio inserta y cambia nombre, nivel, descripción, `activo` y `version`; no borra |
+| `permiso` | `reservado`: solo del administrador general. Nuevo `ROLES_ADMINISTRAR` |
+| `rol_permiso` | El servicio agrega y quita filas |
+
+Disparadores (valen también para el superusuario): `rol_protegido` (`ADMIN_GENERAL` y `CLIENTE` no cambian, ningún rol
+se borra ni cambia de código), `rol_nombre_unico`, `rol_permiso_protegido` y `usuario_rol_activo`. `registro_actividad`
+usa `ROL_CREADO`, `ROL_CAMBIADO`, `ROL_DESACTIVADO` y `ROL_REACTIVADO`, con el código del rol como motivo.
+
 ## Migraciones aplicadas
 
 | Migración | Contenido |
@@ -240,6 +255,7 @@ cada petición. Quitar un rol pone la fecha de fin; no borra nada.
 | `20261227000100_roles_y_permisos` | Permisos, roles internos, cuenta `INTERNO` y sesión de 8 horas (R2B) |
 | `20261228000100_activacion_cuenta` | Enlaces de activación y su límite por origen (R2B) |
 | `20261229000100_cuentas_internas` | Contraseña invalidada por un enlace nuevo (R2B) |
+| `20261230000100_roles_desde_el_panel` | Roles creados y cambiados desde el panel (R2B) |
 
 Una migración aplicada no se edita: cada cambio va en una migración nueva.
 

@@ -5,6 +5,7 @@ export * from './common/health.js';
 export * from './identity/access.js';
 export * from './identity/account.js';
 export * from './identity/location.js';
+export * from './identity/roles.js';
 export * from './identity/staff.js';
 export * from './identity/internal.js';
 export * from './identity/session.js';

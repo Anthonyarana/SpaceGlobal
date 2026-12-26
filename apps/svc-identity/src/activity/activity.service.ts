@@ -28,6 +28,10 @@ export const ActivityAction = {
   ROLE_REMOVED: 'ROL_RETIRADO',
   ACCOUNT_DEACTIVATED: 'CUENTA_DESACTIVADA',
   ACCOUNT_REACTIVATED: 'CUENTA_REACTIVADA',
+  ROLE_CREATED: 'ROL_CREADO',
+  ROLE_CHANGED: 'ROL_CAMBIADO',
+  ROLE_DEACTIVATED: 'ROL_DESACTIVADO',
+  ROLE_REACTIVATED: 'ROL_REACTIVADO',
 } as const;
 export type ActivityAction = (typeof ActivityAction)[keyof typeof ActivityAction];
 
@@ -58,7 +62,10 @@ export interface ActivityEntry {
   reason?: string | null;
   fields?: readonly TrackedField[];
   /** Solo en consultas de datos personales: cuántas personas y, entre servicios, quién preguntó. Sin datos personales. */
-  detail?: { servicio?: 'svc-organizations'; cantidad: number };
+  detail?:
+    | { servicio?: 'svc-organizations'; cantidad: number }
+    /** Cambios de roles (FR-037): códigos de permisos, sin datos personales. */
+    | { agregados: string[]; quitados: string[] };
 }
 
 @Injectable()

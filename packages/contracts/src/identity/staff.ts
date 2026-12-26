@@ -16,14 +16,22 @@ export type ActivateAccount = z.infer<typeof activateAccountSchema>;
 export const activationPreviewSchema = z.strictObject({ fullName: z.string(), email: z.string() });
 export type ActivationPreview = z.infer<typeof activationPreviewSchema>;
 
-export const panelSchema = z.strictObject({ roles: z.array(z.string()), permissions: z.array(permissionSchema) });
+export const panelSchema = z.strictObject({
+  roles: z.array(z.strictObject({ code: z.string(), name: z.string() })),
+  permissions: z.array(permissionSchema),
+  /** Cuentas internas que pueden entrar. Solo para quien administra cuentas (FR-038). */
+  activeAccounts: z.number().int().nullable(),
+});
 export type Panel = z.infer<typeof panelSchema>;
 
 // R2B fase 3 (FR-008 a FR-014 y FR-031): cuentas internas.
 
-export const STAFF_ROLES = ['ADMIN_GENERAL', 'AGENTE_PROVEEDOR', 'GERENTE_PROVEEDOR'] as const;
-export const staffRoleSchema = z.enum(STAFF_ROLES);
-export type StaffRole = z.infer<typeof staffRoleSchema>;
+/** Código de un rol interno. Cuáles existen lo dice la base (GET /roles): el servidor rechaza los que no. */
+export const staffRoleSchema = z
+  .string()
+  .max(20)
+  .regex(/^[A-Z][A-Z0-9_]*$/)
+  .refine((code) => code !== 'CLIENTE');
 
 /** Motivos para desactivar: una lista, para no escribir datos personales en el historial (FR-031). */
 export const DEACTIVATION_REASONS = [
@@ -38,7 +46,7 @@ export type DeactivationReason = z.infer<typeof deactivationReasonSchema>;
 const rolesSchema = z
   .array(staffRoleSchema)
   .min(1)
-  .max(STAFF_ROLES.length)
+  .max(50)
   .refine((roles) => new Set(roles).size === roles.length);
 
 export const createStaffSchema = z.strictObject({ fullName: fullNameSchema, email: emailSchema, roles: rolesSchema });
@@ -76,4 +84,5 @@ export type ActivationLink = z.infer<typeof activationLinkSchema>;
 export const StaffProblemCode = {
   OWN_ACCOUNT: 'OWN_ACCOUNT',
   ACCOUNT_DEACTIVATED: 'ACCOUNT_DEACTIVATED',
+  ROLE_UNAVAILABLE: 'ROLE_UNAVAILABLE',
 } as const;

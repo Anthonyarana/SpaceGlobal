@@ -1,4 +1,4 @@
-# Cambios de R2B, fases 1 a 3, en la API de Identidad (versión 1.2.0). Solo lo que cambia; el resto sigue en
+# Cambios de R2B, fases 1 a 3B, en la API de Identidad (versión 1.2.0). Solo lo que cambia; el resto sigue en
 # specs/001-user-accounts/contracts/identity-api.yaml y specs/002-organizations-locations/contracts/identity-api-r2.yaml.
 # Las respuestas solo agregan campos. Identidad y los servicios que la consultan se despliegan juntos.
 openapi: 3.1.0
@@ -76,15 +76,24 @@ paths:
       - sesion: []
       responses:
         '200':
-          description: Roles y permisos vigentes
+          description: Roles y permisos vigentes, y el resumen
           content:
             application/json:
               schema:
                 type: object
-                required: [roles, permissions]
+                required: [roles, permissions, activeAccounts]
                 properties:
-                  roles: {type: array, items: {type: string}}
+                  roles:
+                    type: array
+                    items:
+                      type: object
+                      required: [code, name]
+                      properties: {code: {type: string}, name: {type: string}}
                   permissions: {type: array, items: {type: string}}
+                  activeAccounts:
+                    type: integer
+                    nullable: true
+                    description: Cuentas internas que pueden entrar; null sin CUENTAS_ADMINISTRAR (FR-038)
         '404': {description: 'Sin sesión o cuenta de cliente, igual que una ruta inexistente'}
   /staff:
     get:
@@ -126,7 +135,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: {type: object, additionalProperties: false, required: [fullName, email, roles], properties: {fullName: {type: string}, email: {type: string, format: email}, roles: {type: array, minItems: 1, uniqueItems: true, items: {enum: [ADMIN_GENERAL, AGENTE_PROVEEDOR, GERENTE_PROVEEDOR]}}}}
+            schema: {type: object, additionalProperties: false, required: [fullName, email, roles], properties: {fullName: {type: string}, email: {type: string, format: email}, roles: {type: array, minItems: 1, uniqueItems: true, items: {type: string, maxLength: 20, description: Código de un rol de GET /roles}}}}
       responses:
         '201':
           description: Cuenta creada; incluye id y enlace
@@ -154,7 +163,7 @@ paths:
         '204':
           description: Hecho
         '400': {description: Datos no válidos}
-        '409': {description: 'OWN_ACCOUNT o ACCOUNT_DEACTIVATED'}
+        '409': {description: 'OWN_ACCOUNT, ACCOUNT_DEACTIVATED o ROLE_UNAVAILABLE'}
         '404': {description: 'Sin permiso, sin sesión, Origin ajeno o cuenta inexistente'}
   /staff/{id}/activation-link:
     parameters:
@@ -207,6 +216,98 @@ paths:
           description: Hecho
         '409': {description: OWN_ACCOUNT}
         '404': {description: 'Sin permiso, sin sesión, Origin ajeno o cuenta inexistente'}
+  /roles:
+    get:
+      operationId: listRoles
+      summary: Roles internos (sin CLIENTE); con CUENTAS_ADMINISTRAR
+      x-requisitos: [FR-033]
+      security:
+      - sesion: []
+      responses:
+        '200':
+          description: Lista
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [roles]
+                properties:
+                  roles: {type: array, items: {$ref: '#/components/schemas/Role'}}
+        '404': {description: 'Sin permiso o sin sesión'}
+    post:
+      operationId: createRole
+      summary: Crear un rol (ROLES_ADMINISTRAR)
+      x-requisitos: [FR-033, FR-035, FR-037]
+      security:
+      - sesion: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RoleInput'}
+      responses:
+        '201': {description: 'Creado; devuelve id'}
+        '400': {description: Datos no válidos}
+        '409': {description: ROLE_NAME_TAKEN}
+        '404': {description: 'Sin permiso, sin sesión u Origin ajeno'}
+  /roles/{id}:
+    parameters:
+    - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    patch:
+      operationId: updateRole
+      summary: Cambiar un rol; rige desde la siguiente petición
+      x-requisitos: [FR-033, FR-034, FR-036, FR-037]
+      security:
+      - sesion: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+              - {$ref: '#/components/schemas/RoleInput'}
+              - {type: object, required: [version], properties: {version: {type: integer, minimum: 1}}}
+      responses:
+        '204': {description: Hecho}
+        '400': {description: Datos no válidos}
+        '409': {description: 'ROLE_CHANGED, ROLE_NAME_TAKEN o ROLE_PROTECTED'}
+        '404': {description: 'Sin permiso, sin sesión, Origin ajeno o rol inexistente'}
+  /roles/{id}/deactivate:
+    parameters:
+    - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: deactivateRole
+      summary: No se da a nadie más; quien lo tiene lo conserva
+      x-requisitos: [FR-034, FR-037]
+      security:
+      - sesion: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RoleVersion'}
+      responses:
+        '204': {description: Hecho}
+        '409': {description: 'ROLE_CHANGED o ROLE_PROTECTED'}
+        '404': {description: 'Sin permiso, sin sesión, Origin ajeno o rol inexistente'}
+  /roles/{id}/reactivate:
+    parameters:
+    - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: reactivateRole
+      summary: Volver a permitir asignarlo
+      x-requisitos: [FR-034, FR-037]
+      security:
+      - sesion: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RoleVersion'}
+      responses:
+        '204': {description: Hecho}
+        '409': {description: 'ROLE_CHANGED o ROLE_PROTECTED'}
+        '404': {description: 'Sin permiso, sin sesión, Origin ajeno o rol inexistente'}
   /me:
     get:
       operationId: getMe
@@ -322,8 +423,40 @@ components:
             type: string
             enum:
             - CUENTAS_ADMINISTRAR
+            - ROLES_ADMINISTRAR
             - HISTORIAL_VER
             - CLIENTES_BLOQUEAR
             - NEGOCIOS_VER
             - DOCUMENTOS_REVISAR
             - NEGOCIOS_DECIDIR
+    RoleInput:
+      type: object
+      required: [name, description, level, permissions]
+      properties:
+        name: {type: string, minLength: 3, maxLength: 60}
+        description: {type: string, maxLength: 200}
+        level: {type: string, enum: [OPERATIVO, TACTICO, ESTRATEGICO]}
+        permissions:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items: {type: string, enum: [HISTORIAL_VER, CLIENTES_BLOQUEAR, NEGOCIOS_VER, DOCUMENTOS_REVISAR, NEGOCIOS_DECIDIR]}
+    RoleVersion:
+      type: object
+      additionalProperties: false
+      required: [version]
+      properties: {version: {type: integer, minimum: 1}}
+    Role:
+      type: object
+      required: [id, code, name, description, level, active, protected, permissions, people, version]
+      properties:
+        id: {type: string, format: uuid}
+        code: {type: string}
+        name: {type: string}
+        description: {type: string}
+        level: {type: string, enum: [OPERATIVO, TACTICO, ESTRATEGICO]}
+        active: {type: boolean}
+        protected: {type: boolean}
+        permissions: {type: array, items: {type: string}}
+        people: {type: integer}
+        version: {type: integer}

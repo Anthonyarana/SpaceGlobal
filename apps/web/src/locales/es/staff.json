@@ -27,15 +27,11 @@
     "sections": "Secciones",
     "soon": "Disponible pronto",
     "account": "Mi cuenta",
-    "roles": {
-      "ADMIN_GENERAL": "Administrador general",
-      "AGENTE_PROVEEDOR": "Agente de incorporación",
-      "GERENTE_PROVEEDOR": "Gerente de proveedores"
-    },
     "section": {
       "accounts": {
         "title": "Cuentas internas",
-        "text": "Crear cuentas y dar o quitar roles."
+        "text": "Crear cuentas y dar o quitar roles.",
+        "open": "Abrir cuentas internas"
       },
       "customers": {
         "title": "Clientes",
@@ -48,9 +44,15 @@
       "businesses": {
         "title": "Negocios",
         "text": "Revisar documentos y decidir."
+      },
+      "roles": {
+        "title": "Roles",
+        "text": "Crear roles y elegir qué permite cada uno.",
+        "open": "Abrir roles"
       }
     },
-    "open": "Abrir cuentas internas"
+    "activeAccounts_one": "{{count}} cuenta activa",
+    "activeAccounts_other": "{{count}} cuentas activas"
   },
   "accounts": {
     "title": "Cuentas internas",
@@ -127,7 +129,83 @@
       "deactivated": "La cuenta está desactivada. Reactívala primero.",
       "noRole": "Elige al menos un rol.",
       "noReason": "Elige un motivo.",
-      "unavailable": "No se pudo guardar. Inténtalo de nuevo."
+      "unavailable": "No se pudo guardar. Inténtalo de nuevo.",
+      "roleUnavailable": "Uno de los roles ya no se puede dar. Revisa la lista y vuelve a intentarlo."
+    },
+    "inactiveRole": "{{name}} (desactivado)"
+  },
+  "roles": {
+    "title": "Roles",
+    "intro": "Qué puede hacer cada tipo de trabajo. Un cambio rige desde la siguiente acción de quien lo tiene.",
+    "loading": "Cargando los roles…",
+    "unavailable": "No se pudieron cargar los roles.",
+    "list_one": "{{count}} rol",
+    "list_other": "{{count}} roles",
+    "create": {
+      "open": "Crear rol",
+      "title": "Crear rol",
+      "submit": "Guardar rol nuevo"
+    },
+    "save": "Guardar cambios",
+    "field": {
+      "name": "Nombre del rol",
+      "description": "Descripción (opcional)",
+      "level": "Nivel",
+      "chooseLevel": "Elige un nivel",
+      "permissions": "Permisos",
+      "people": "Personas que lo tienen"
+    },
+    "level": {
+      "OPERATIVO": "Operativo",
+      "TACTICO": "Táctico",
+      "ESTRATEGICO": "Estratégico"
+    },
+    "permission": {
+      "CUENTAS_ADMINISTRAR": "Administrar cuentas internas y sus roles",
+      "ROLES_ADMINISTRAR": "Crear, cambiar y desactivar roles",
+      "HISTORIAL_VER": "Ver el historial interno",
+      "CLIENTES_BLOQUEAR": "Buscar, bloquear y desbloquear cuentas de clientes",
+      "NEGOCIOS_VER": "Ver datos y documentos de negocios en revisión",
+      "DOCUMENTOS_REVISAR": "Aceptar u observar documentos",
+      "NEGOCIOS_DECIDIR": "Aprobar, rechazar, suspender y reactivar negocios"
+    },
+    "reserved": "Administrar cuentas y roles es solo del administrador general.",
+    "affects_one": "Este cambio afecta a {{count}} persona, desde su siguiente acción.",
+    "affects_other": "Este cambio afecta a {{count}} personas, desde su siguiente acción.",
+    "status": {
+      "active": "Activo",
+      "inactive": "Desactivado"
+    },
+    "protected": "El rol de administrador general no se cambia ni se desactiva.",
+    "action": {
+      "edit": "Cambiar",
+      "deactivate": "Desactivar",
+      "reactivate": "Reactivar"
+    },
+    "submit": {
+      "deactivate": "Desactivar rol",
+      "reactivate": "Reactivar rol"
+    },
+    "confirm": {
+      "deactivate": "No se podrá dar a nadie más. No se borra.",
+      "reactivate": "Se podrá volver a dar.",
+      "keep_one": "{{count}} persona lo conserva hasta que se lo quites.",
+      "keep_other": "{{count}} personas lo conservan hasta que se lo quites."
+    },
+    "done": {
+      "create": "Se creó el rol {{name}}.",
+      "update": "Se guardó el rol {{name}}.",
+      "deactivate": "Se desactivó el rol {{name}}.",
+      "reactivate": "Se reactivó el rol {{name}}."
+    },
+    "errors": {
+      "name": "Escribe un nombre de 3 a 60 letras.",
+      "description": "Usa 200 letras como máximo.",
+      "level": "Elige un nivel.",
+      "permissions": "Elige al menos un permiso.",
+      "nameTaken": "Ya hay un rol con ese nombre.",
+      "changed": "Otra persona cambió ese rol. La lista muestra cómo quedó; revisa y vuelve a intentarlo.",
+      "protected": "Ese rol no se cambia ni se desactiva."
     }
   }
 }

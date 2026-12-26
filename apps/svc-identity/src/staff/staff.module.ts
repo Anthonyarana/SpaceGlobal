@@ -3,12 +3,14 @@ import { ActivationsModule } from '../activations/activations.module.js';
 import { ActivityModule } from '../activity/activity.module.js';
 import { SessionsModule } from '../sessions/sessions.module.js';
 import { PanelController } from './panel.controller.js';
+import { RolesController } from './roles.controller.js';
+import { RolesService } from './roles.service.js';
 import { StaffController } from './staff.controller.js';
 import { StaffService } from './staff.service.js';
 
 @Module({
   imports: [SessionsModule, ActivationsModule, ActivityModule],
-  controllers: [PanelController, StaffController],
-  providers: [StaffService],
+  controllers: [PanelController, StaffController, RolesController],
+  providers: [StaffService, RolesService],
 })
 export class StaffModule {}

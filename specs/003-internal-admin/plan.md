@@ -131,6 +131,23 @@ Contratos: [identity-api-r2b.yaml](./contracts/identity-api-r2b.yaml). Los dos s
   docker compose exec svc-identity node dist/commands/create-first-admin.js --recuperar --correo trabajo@ejemplo.com
   ```
 
+## Roles desde el panel (fase 3B)
+
+- **Reglas en PostgreSQL**: disparadores protegen a `ADMIN_GENERAL` y `CLIENTE` (ni el rol ni sus permisos), impiden
+  dar un permiso `reservado` a otro rol, borrar un rol, cambiar su código y asignar uno desactivado. Valen para
+  cualquiera que escriba en la base: una migración futura que deba dar un permiso al administrador general tiene que
+  desactivar `rol_permiso_protegido` mientras lo hace.
+- **Nombre único** sin distinguir mayúsculas: disparador con candado, no índice de expresión (Prisma no lo declara).
+- **Dos cambios a la vez**: los cambios de roles y de cuentas usan el mismo candado; cada rol tiene `version` y quien
+  llega con una vieja recibe `ROLE_CHANGED` y ve los datos actuales.
+- **Permisos en cada petición**: ningún servicio los guarda, así que el cambio rige desde la siguiente acción.
+- **Lista de roles**: la base decide cuáles existen; `/interno/cuentas` y `/interno/roles` la leen de `GET /roles`.
+- **Registro**: `ROL_CREADO` y `ROL_CAMBIADO` (con permisos agregados y quitados), `ROL_DESACTIVADO` y `ROL_REACTIVADO`.
+  Nombre, descripción y nivel anteriores no se guardan.
+- **Decidido al programar** (para revisar): el rol `CLIENTE` no aparece en el panel; "personas que lo tienen" cuenta las
+  cuentas sin desactivar; quien tiene un rol desactivado lo conserva, con sus permisos, y puede recibir otros; el código
+  de un rol nuevo lo genera el servidor; nombre de 3 a 60 caracteres y descripción opcional de hasta 200.
+
 ## Pantallas
 
 | Ruta | Quién | Contenido |
@@ -138,7 +155,7 @@ Contratos: [identity-api-r2b.yaml](./contracts/identity-api-r2b.yaml). Los dos s
 | `/activar` | Persona nueva | Elegir la contraseña. El enlace llega en el fragmento, como las invitaciones de R2 |
 | `/interno` | Interno | Resumen y lo que su rol permite |
 | `/interno/cuentas` | Administrador general | Lista, crear, roles, desactivar y generar otro enlace |
-| `/interno/roles` | Administrador general | Lista de roles, crear, permisos con casillas y desactivar |
+| `/interno/roles` | Administrador general | Lista de roles, crear, cambiar, permisos con casillas, desactivar y reactivar |
 | `/interno/clientes` | Administrador general | Buscar por correo exacto, bloquear y desbloquear |
 | `/interno/historial` | Administrador general | Pestañas "Cuentas" y "Negocios", con filtros |
 | `/interno/negocios` | Agente y gerente | Negocios por revisar o por decidir |

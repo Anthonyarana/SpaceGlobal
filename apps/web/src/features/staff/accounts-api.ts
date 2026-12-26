@@ -6,10 +6,10 @@ import {
   type DeactivationReason,
   type StaffList,
   staffListSchema,
-  type StaffRole,
 } from '@spaceglobal/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type ApiError, request } from '@/features/account/api';
+import { ROLES_KEY } from './roles-api';
 
 const STAFF_KEY = ['identity', 'staff'] as const;
 
@@ -27,7 +27,7 @@ export function useStaff() {
 
 export type StaffChange =
   | { kind: 'create'; body: CreateStaff }
-  | { kind: 'roles'; id: string; roles: StaffRole[] }
+  | { kind: 'roles'; id: string; roles: string[] }
   | { kind: 'link'; id: string }
   | { kind: 'deactivate'; id: string; reason: DeactivationReason }
   | { kind: 'reactivate'; id: string };
@@ -65,6 +65,10 @@ export function useStaffChange() {
     mutationFn: send,
     gcTime: 0,
     // También tras un fallo: la lista puede haber cambiado, o quien mira puede haber perdido el permiso.
-    onSettled: () => client.invalidateQueries({ queryKey: STAFF_KEY }),
+    onSettled: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: STAFF_KEY }),
+        client.invalidateQueries({ queryKey: ROLES_KEY }),
+      ]),
   });
 }

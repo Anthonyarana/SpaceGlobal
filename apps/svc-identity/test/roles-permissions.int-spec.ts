@@ -31,6 +31,7 @@ type RoleCode = (typeof ROLES)[number];
 const TABLE = [
   ['Crear, activar y desactivar cuentas internas', 'CUENTAS_ADMINISTRAR', [true, false, false]],
   ['Dar y quitar roles', 'CUENTAS_ADMINISTRAR', [true, false, false]],
+  ['Crear, cambiar y desactivar roles', 'ROLES_ADMINISTRAR', [true, false, false]],
   ['Ver el historial interno', 'HISTORIAL_VER', [true, false, false]],
   ['Buscar por correo, bloquear y desbloquear cuentas de clientes', 'CLIENTES_BLOQUEAR', [true, false, false]],
   ['Ver datos y documentos de negocios en revisión', 'NEGOCIOS_VER', [false, true, true]],
@@ -45,6 +46,7 @@ const permissionsOfRole = (role: RoleCode) =>
 @UseGuards(SessionGuard)
 class ProbeController {
   @Get('CUENTAS_ADMINISTRAR') @RequirePermission('CUENTAS_ADMINISTRAR') a() { return {}; }
+  @Get('ROLES_ADMINISTRAR') @RequirePermission('ROLES_ADMINISTRAR') g() { return {}; }
   @Get('HISTORIAL_VER') @RequirePermission('HISTORIAL_VER') b() { return {}; }
   @Get('CLIENTES_BLOQUEAR') @RequirePermission('CLIENTES_BLOQUEAR') c() { return {}; }
   @Get('NEGOCIOS_VER') @RequirePermission('NEGOCIOS_VER') d() { return {}; }
@@ -109,19 +111,22 @@ describe('migración de roles y permisos (T302)', () => {
   it('da a cada rol exactamente los permisos de la tabla, y al cliente ninguno', async () => {
     const rows = await t.app
       .get(PrismaService)
-      .role.findMany({ include: { permissions: { include: { permission: true } } } });
+      .role.findMany({
+        where: { code: { in: [...ROLES, 'CLIENTE'] } },
+        include: { permissions: { include: { permission: true } } },
+      });
     const got = Object.fromEntries(rows.map((r) => [r.code, r.permissions.map((p) => p.permission.code).sort()]));
     expect(got).toEqual({ CLIENTE: [], ...Object.fromEntries(ROLES.map((r) => [r, permissionsOfRole(r)])) });
   });
 
-  it('el servicio solo puede leer roles y permisos', async () => {
+  it('el servicio no puede cambiar los permisos que existen, borrar roles ni cambiar su código', async () => {
     const client = await asService();
     for (const sql of [
       `INSERT INTO identidad.permiso (codigo, descripcion) VALUES ('OTRO', 'x')`,
       `UPDATE identidad.permiso SET descripcion = 'x'`,
-      `DELETE FROM identidad.rol_permiso`,
-      `INSERT INTO identidad.rol_permiso SELECT r.id, p.id FROM identidad.rol r, identidad.permiso p WHERE r.codigo = 'CLIENTE'`,
-      `UPDATE identidad.rol SET nivel = 'TACTICO'`,
+      `DELETE FROM identidad.permiso`,
+      `DELETE FROM identidad.rol`,
+      `UPDATE identidad.rol SET codigo = 'OTRO'`,
     ]) {
       expect(await sqlState(client, sql), sql).toBe(NO_PRIVILEGE);
     }

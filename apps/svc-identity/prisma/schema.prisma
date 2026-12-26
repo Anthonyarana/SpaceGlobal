@@ -106,6 +106,9 @@ model Role {
   /// OPERATIVO, TACTICO o ESTRATEGICO
   level       String  @map("nivel") @db.VarChar(12)
   description String? @map("descripcion")
+  /// R2B fase 3B: desactivado, no se asigna a nadie más.
+  active      Boolean @default(true) @map("activo")
+  version     Int     @default(1)
 
   users       UserRole[]
   permissions RolePermission[]
@@ -114,11 +117,13 @@ model Role {
   @@schema("identidad")
 }
 
-/// R2B: qué puede hacer cada rol (spec 003, FR-002). El servicio solo lee estas dos tablas.
+/// R2B: qué puede hacer cada rol (spec 003, FR-002). Los permisos los define el código; el servicio solo los lee.
 model Permission {
   id          String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   code        String @unique(map: "permiso_codigo_key") @map("codigo") @db.VarChar(40)
   description String @map("descripcion")
+  /// Solo del administrador general.
+  reserved    Boolean @default(false) @map("reservado")
 
   roles RolePermission[]
 

@@ -24,6 +24,18 @@ export class PanelController {
       where: { id: session.userId },
       select: { roles: currentRoles(this.clock.now()) },
     });
-    return { roles: [...new Set(user.roles.map((r) => r.role.code))].sort(), permissions: session.permissions };
+    const codes = [...new Set(user.roles.map((r) => r.role.code))];
+    const roles = await this.prisma.role.findMany({
+      where: { code: { in: codes } },
+      select: { code: true, name: true },
+      orderBy: { name: 'asc' },
+    });
+    // FR-038: solo la cantidad, y solo para quien administra cuentas. Las mismas que la lista marca como activas.
+    const activeAccounts = session.permissions.includes('CUENTAS_ADMINISTRAR')
+      ? await this.prisma.user.count({
+          where: { userType: 'INTERNO', status: 'ACTIVO', credential: { invalidatedAt: null } },
+        })
+      : null;
+    return { roles, permissions: session.permissions, activeAccounts };
   }
 }

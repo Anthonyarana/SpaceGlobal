@@ -76,13 +76,16 @@ del orden de los archivos; y el recorrido de accesibilidad de R2 tiene 3 minutos
 
 **Goal**: el administrador general crea un rol, elige sus permisos y lo asigna. Agregada el 2026-12-26.
 
-- [ ] T349 Escribir la migración: `activo` y `version` en `rol`, `ROLES_ADMINISTRAR`, permisos reservados, acceso del servicio y las reglas de la base (FR-033 a FR-037)
-- [ ] T350 [P] Probar en la base: `ADMIN_GENERAL` y `CLIENTE` no cambian, un permiso reservado no llega a otro rol, un rol no se borra y uno desactivado no se asigna (FR-034, FR-035, FR-037, SC-009)
-- [ ] T351 [P] Probar que cambiar los permisos de un rol rige en la siguiente petición en los dos servicios, y dos cambios a la vez (FR-036)
-- [ ] T352 Programar listar, crear, cambiar, desactivar y reactivar roles, con su registro (FR-033 a FR-037)
-- [ ] T353 Crear `/interno/roles`, y usar los roles activos en `/interno/cuentas` (FR-033, FR-036)
-- [ ] T354 Mostrar en `/interno` las cuentas internas activas (FR-038). Los negocios se suman en T338
-- [ ] T355 [P] Escribir el recorrido de la historia 7, con axe y a 320 px (US7, FR-028)
+- [X] T349 Escribir la migración: `activo` y `version` en `rol`, `ROLES_ADMINISTRAR`, permisos reservados, acceso del servicio y las reglas de la base (FR-033 a FR-037)
+- [X] T350 [P] Probar en la base: `ADMIN_GENERAL` y `CLIENTE` no cambian, un permiso reservado no llega a otro rol, un rol no se borra y uno desactivado no se asigna (FR-034, FR-035, FR-037, SC-009)
+- [X] T351 [P] Probar que cambiar los permisos de un rol rige en la siguiente petición en los dos servicios, y dos cambios a la vez (FR-036)
+- [X] T352 Programar listar, crear, cambiar, desactivar y reactivar roles, con su registro (FR-033 a FR-037)
+- [X] T353 Crear `/interno/roles`, y usar los roles activos en `/interno/cuentas` (FR-033, FR-036)
+- [X] T354 Mostrar en `/interno` las cuentas internas activas (FR-038). Los negocios se suman en T338
+- [X] T355 [P] Escribir el recorrido de la historia 7, con axe y a 320 px (US7, FR-028)
+
+Programada el 2026-12-26 y probada en la nube. Falta la revisión y la comprobación en la PC de Anthony, incluida la de
+que la migración coincide con `schema.prisma`.
 
 **Checkpoint**: Anthony crea el rol "Supervisor" con dos permisos y comprueba que solo permite eso.
 

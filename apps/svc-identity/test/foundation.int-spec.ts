@@ -154,7 +154,7 @@ describe('base de datos sg_identity', () => {
       }
     });
 
-    it('no puede publicar ni cambiar textos legales ni roles', async () => {
+    it('no puede publicar ni cambiar textos legales, ni borrar roles', async () => {
       expect(
         await sqlError(
           client,
@@ -162,7 +162,8 @@ describe('base de datos sg_identity', () => {
         ),
       ).toBe(INSUFFICIENT_PRIVILEGE);
       expect(await sqlError(client, `UPDATE identidad.documento_legal SET contenido = 'x'`)).toBe(INSUFFICIENT_PRIVILEGE);
-      expect(await sqlError(client, `INSERT INTO identidad.rol (codigo, nombre, nivel) VALUES ('ADMIN', 'A', 'ESTRATEGICO')`)).toBe(INSUFFICIENT_PRIVILEGE);
+      // Desde R2B 3B el servicio crea roles; borrarlos, nunca (FR-034).
+      expect(await sqlError(client, `DELETE FROM identidad.rol`)).toBe(INSUFFICIENT_PRIVILEGE);
     });
 
     it('no puede borrar cuentas, credenciales ni sesiones', async () => {

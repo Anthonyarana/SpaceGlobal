@@ -1,7 +1,5 @@
-// R2B fase 3 (spec 003, US2): cuentas internas. Cada cambio toma el candado de administradores y vuelve a comprobar,
-// ya dentro, que quien lo hace sigue siendo un administrador general activo. Como además nadie puede cambiarse a sí
-// mismo, después de cualquier cambio queda al menos ese administrador (FR-010, FR-011), también si dos lo intentan a
-// la vez: el segundo ya no lo es y se rechaza.
+// R2B fase 3 (spec 003, US2): cuentas internas. Los cambios van por `asAdministrator`, que mantiene al menos un
+// administrador general activo (FR-010) porque además nadie puede cambiarse a sí mismo (FR-011).
 import { Inject, Injectable } from '@nestjs/common';
 import {
   AccountProblemCode,
@@ -10,9 +8,8 @@ import {
   type DeactivationReason,
   type StaffAccount,
   StaffProblemCode,
-  type StaffRole,
 } from '@spaceglobal/contracts';
-import { ActivationService, lockAdministrators } from '../activations/activation.service.js';
+import { ActivationService } from '../activations/activation.service.js';
 import { ActivityAction, ActivityService } from '../activity/activity.service.js';
 import { APP_CONFIG, type AppConfig } from '../config/config.js';
 import { type Clock, CLOCK } from '../infrastructure/clock.js';
@@ -20,6 +17,7 @@ import { Fingerprinter, PersonalDataCipher } from '../infrastructure/crypto/pers
 import { ProblemException, Problems } from '../infrastructure/http/problem.js';
 import { toBytes } from '../infrastructure/persistence/bytes.js';
 import { PrismaService, type PrismaTx } from '../infrastructure/persistence/prisma.service.js';
+import { asAdministrator } from './as-administrator.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -104,7 +102,7 @@ export class StaffService {
     }
   }
 
-  setRoles(actorId: string, userId: string, roles: StaffRole[]): Promise<void> {
+  setRoles(actorId: string, userId: string, roles: string[]): Promise<void> {
     return this.change(actorId, async (tx) => {
       await this.other(tx, actorId, userId);
       const current = await tx.userRole.findMany({
@@ -113,7 +111,7 @@ export class StaffService {
       });
       const have = current.map((r) => r.role.code);
       await this.assign(tx, actorId, userId, roles.filter((r) => !have.includes(r)));
-      for (const code of have.filter((c) => !(roles as string[]).includes(c))) {
+      for (const code of have.filter((c) => !roles.includes(c))) {
         // La fecha de fin es la de la base. GREATEST cumple la regla "fin posterior al inicio" si el rol es de este
         // mismo instante. Nada se borra.
         await tx.$executeRaw`
@@ -158,21 +156,7 @@ export class StaffService {
   }
 
   private change<T>(actorId: string, work: (tx: PrismaTx) => Promise<T>): Promise<T> {
-    return this.prisma.$transaction(async (tx) => {
-      await lockAdministrators(tx);
-      const stillAdmin = await tx.user.count({
-        where: {
-          id: actorId,
-          userType: 'INTERNO',
-          status: 'ACTIVO',
-          credential: { invalidatedAt: null },
-          roles: { some: { role: { code: 'ADMIN_GENERAL' }, validFrom: { lte: this.clock.now() }, validUntil: null } },
-        },
-      });
-      // Dejó de serlo mientras esperaba su turno: se le responde como a cualquiera sin permiso.
-      if (stillAdmin === 0) throw Problems.notFound();
-      return work(tx);
-    });
+    return asAdministrator(this.prisma, this.clock, actorId, work);
   }
 
   /** La cuenta interna sobre la que se actúa, que no puede ser la propia. */
@@ -185,9 +169,16 @@ export class StaffService {
     return target;
   }
 
-  private async assign(tx: PrismaTx, actorId: string, userId: string, codes: StaffRole[]): Promise<void> {
+  private async assign(tx: PrismaTx, actorId: string, userId: string, codes: string[]): Promise<void> {
     if (codes.length === 0) return;
-    const roles = await tx.role.findMany({ where: { code: { in: codes } }, select: { id: true, code: true } });
+    // Los roles salen de la base: activos y nunca el de cliente. Cambiar roles usa este mismo candado.
+    const roles = await tx.role.findMany({
+      where: { code: { in: codes, not: 'CLIENTE' }, active: true },
+      select: { id: true, code: true },
+    });
+    if (roles.length !== codes.length) {
+      throw conflict(StaffProblemCode.ROLE_UNAVAILABLE, 'Ese rol no existe o está desactivado');
+    }
     for (const role of roles) {
       await tx.userRole.create({
         data: { userId, roleId: role.id, validFrom: this.clock.now(), assignedBy: actorId },

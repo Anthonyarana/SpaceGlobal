@@ -70,6 +70,7 @@ function Layout() {
 const PanelPage = lazy(() => import('@/features/staff/panel-page').then((m) => ({ default: m.PanelPage })));
 
 const AccountsPage = lazy(() => import('@/features/staff/accounts-page').then((m) => ({ default: m.AccountsPage })));
+const RolesPage = lazy(() => import('@/features/staff/roles-page').then((m) => ({ default: m.RolesPage })));
 
 function Panel({ children }: { children: ReactNode }) {
   const { t } = useTranslation('staff');
@@ -147,6 +148,14 @@ export const routes = [
         element: (
           <Panel>
             <AccountsPage />
+          </Panel>
+        ),
+      },
+      {
+        path: 'interno/roles',
+        element: (
+          <Panel>
+            <RolesPage />
           </Panel>
         ),
       },

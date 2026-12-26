@@ -33,7 +33,11 @@ function server(accountType: 'CUSTOMER' | 'INTERNAL' | null) {
       return Promise.resolve(accountType ? json(200, me(accountType)) : json(401, problem(401, 'UNAUTHENTICATED')));
     }
     if (url.endsWith('/panel') && accountType === 'INTERNAL') {
-      return Promise.resolve(json(200, { roles: ['AGENTE_PROVEEDOR'], permissions: me('INTERNAL').permissions }));
+      return Promise.resolve(json(200, {
+          roles: [{ code: 'AGENTE_PROVEEDOR', name: 'Agente de incorporación' }],
+          permissions: me('INTERNAL').permissions,
+          activeAccounts: null,
+        }),);
     }
     return Promise.resolve(json(404, problem(404, 'NOT_FOUND')));
   });

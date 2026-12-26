@@ -226,11 +226,12 @@ describe('entrada al panel (T313, FR-005)', () => {
   it('responde sus roles y permisos a una cuenta interna, también sin roles', async () => {
     const admin = await signInStaff(t, ['ADMIN_GENERAL']);
     expect((await panel(admin.cookie).expect(200)).body).toEqual({
-      roles: ['ADMIN_GENERAL'],
-      permissions: ['CLIENTES_BLOQUEAR', 'CUENTAS_ADMINISTRAR', 'HISTORIAL_VER'],
+      roles: [{ code: 'ADMIN_GENERAL', name: 'Administrador general' }],
+      permissions: ['CLIENTES_BLOQUEAR', 'CUENTAS_ADMINISTRAR', 'HISTORIAL_VER', 'ROLES_ADMINISTRAR'],
+      activeAccounts: expect.any(Number) as number,
     });
     const none = await signInStaff(t, []);
-    expect((await panel(none.cookie).expect(200)).body).toEqual({ roles: [], permissions: [] });
+    expect((await panel(none.cookie).expect(200)).body).toEqual({ roles: [], permissions: [], activeAccounts: null });
   });
 
   it('a un cliente y a quien no tiene sesión les responde 404, como una ruta que no existe', async () => {
