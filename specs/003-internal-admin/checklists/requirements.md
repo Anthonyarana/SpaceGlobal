@@ -33,3 +33,5 @@
 
 - 2026-12-25: las tres dudas se resolvieron con las respuestas de la persona responsable (FR-013, FR-015 y FR-029).
 - 32 requisitos, 6 historias y ninguna marca pendiente. Aprobada el 2026-12-25.
+- 2026-12-26: se agregó la historia 7 (roles desde el panel) y el resumen del inicio, a pedido de Anthony. 38 requisitos y
+  7 historias.

@@ -48,6 +48,7 @@ de tablas (`foundation`) y los límites por defecto (`config.spec`, `origin-limi
 
 **Revisión (2026-12-26)**: con la base lenta, las transacciones se rendían a los 2 segundos con un error 500. En los dos
 servicios esperan ahora hasta 5, y si no alcanza se responde 503 (`busy-database.int-spec.ts`, `problem.filter.spec.ts`).
+En el PC pasó todo en `d4c65e6` (203 y 128 de integración, 124 recorridos) y Anthony entró al panel: checkpoint hecho.
 Si el único administrador general olvida su contraseña no hay forma de recuperarla: conviene tener dos (fase 3).
 
 ## Phase 3: Cuentas internas (US2)
@@ -61,6 +62,20 @@ Si el único administrador general olvida su contraseña no hay forma de recuper
 - [ ] T319 Registrar cada acción con su responsable (FR-026)
 - [ ] T320 Crear `/interno/cuentas` (FR-008, FR-014)
 - [ ] T321 [P] Escribir el recorrido de la historia 2, con axe y a 320 px (US2, FR-028)
+
+## Phase 3B: Roles y permisos desde el panel (US7)
+
+**Goal**: el administrador general crea un rol, elige sus permisos y lo asigna. Agregada el 2026-12-26.
+
+- [ ] T349 Escribir la migración: `activo` y `version` en `rol`, `ROLES_ADMINISTRAR`, permisos reservados, acceso del servicio y las reglas de la base (FR-033 a FR-037)
+- [ ] T350 [P] Probar en la base: `ADMIN_GENERAL` y `CLIENTE` no cambian, un permiso reservado no llega a otro rol, un rol no se borra y uno desactivado no se asigna (FR-034, FR-035, FR-037, SC-009)
+- [ ] T351 [P] Probar que cambiar los permisos de un rol rige en la siguiente petición en los dos servicios, y dos cambios a la vez (FR-036)
+- [ ] T352 Programar listar, crear, cambiar, desactivar y reactivar roles, con su registro (FR-033 a FR-037)
+- [ ] T353 Crear `/interno/roles`, y usar los roles activos en `/interno/cuentas` (FR-033, FR-036)
+- [ ] T354 Mostrar en `/interno` las cuentas internas activas (FR-038). Los negocios se suman en T338
+- [ ] T355 [P] Escribir el recorrido de la historia 7, con axe y a 320 px (US7, FR-028)
+
+**Checkpoint**: Anthony crea el rol "Supervisor" con dos permisos y comprueba que solo permite eso.
 
 ## Phase 4: Documentos del negocio (US3)
 
@@ -87,7 +102,7 @@ Si el único administrador general olvida su contraseña no hay forma de recuper
 - [ ] T335 Programar aceptar, observar y terminar la revisión (FR-020, FR-021)
 - [ ] T336 Programar aprobar, rechazar, suspender y reactivar (FR-020 a FR-023)
 - [ ] T337 Ajustar la corrección del RUC: vuelve a pendiente salvo si está suspendido (FR-020, FR-023)
-- [ ] T338 Crear `/interno/negocios` y su detalle
+- [ ] T338 Crear `/interno/negocios` y su detalle, y agregar al resumen de `/interno` los negocios por revisar y por decidir (FR-038)
 - [ ] T339 [P] Escribir el recorrido completo: enviar, observar, corregir, aceptar, aprobar y suspender (US4)
 
 **Checkpoint**: un negocio llega a "Verificado" con tres personas distintas.
@@ -106,4 +121,4 @@ Si el único administrador general olvida su contraseña no hay forma de recuper
 
 ## Orden
 
-Las fases van en orden. La 1 es la base de todas; la 4 no depende de la 3, pero la 5 necesita las dos.
+Las fases van en orden: 1, 2, 3, 3B, 4, 5 y 6. La 1 es la base de todas; la 4 no depende de la 3, pero la 5 necesita las dos.

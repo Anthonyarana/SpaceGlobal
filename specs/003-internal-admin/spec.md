@@ -38,6 +38,10 @@ RF-T-014, HU-T-014 · RN-010, RN-014, RN-021 · RNF-001, 002, 004, 008, 010, 011
   mismo correo, genera un enlace nuevo que anula el anterior. Con otro correo, se niega mientras haya uno sin activar.
 - Q: ¿Qué pasa después de elegir la contraseña? → A: Se va a "Entrar". El enlace no abre sesiones.
 - Q: ¿Qué datos muestra un enlace vigente? → A: Solo el nombre y el correo de la cuenta. Uno que no sirve, ninguno.
+- Q: ¿El administrador general puede crear roles y elegir sus permisos? → A: Sí, después de la fase 3. Los permisos son sobre
+  acciones, no sobre tablas, y su lista la define el código. Agregado el 2026-12-26.
+- Q: ¿Qué se ve al entrar al panel? → A: Un resumen con las cuentas internas activas y los negocios por revisar. Agregado el
+  2026-12-26.
 - Q: ¿Qué muestra el panel mientras no existan sus pantallas? → A: Las secciones que permite el rol, marcadas
   "Disponible pronto", además de cambiar la contraseña y salir.
 
@@ -198,6 +202,32 @@ y volver a entrar.
 6. **Given** el propietario de un negocio verificado, **When** se bloquea su cuenta, **Then** el negocio no cambia de
    estado: suspenderlo lo decide el gerente de proveedores.
 
+### User Story 7 - Crear roles y elegir sus permisos (Priority: P2)
+
+Como administrador general, quiero crear roles y marcar qué permite cada uno, para adaptar el acceso a cómo trabaja el
+equipo.
+
+**Why this priority**: los tres roles iniciales bastan para aprobar negocios; esta historia evita cambiar el código cada vez
+que cambie el equipo.
+
+**Independent Test**: crear el rol "Supervisor" con dos permisos, dárselo a una persona y comprobar que hace solo eso;
+quitarle uno y comprobar que lo pierde en su siguiente acción.
+
+**Acceptance Scenarios**:
+
+1. **Given** el administrador general, **When** abre "Roles", **Then** ve cada rol con su nivel, sus permisos y cuántas
+   personas lo tienen.
+2. **Given** un nombre que nadie usa, un nivel y al menos un permiso, **When** crea el rol, **Then** ya se puede asignar.
+3. **Given** un rol asignado a varias personas, **When** cambia sus permisos, **Then** antes de guardar se le dice a
+   cuántas afecta, y al guardar rige desde la siguiente acción de cada una.
+4. **Given** el rol de administrador general, **When** intenta cambiarlo o desactivarlo, **Then** se rechaza.
+5. **Given** un rol cualquiera, **When** intenta darle los permisos de administrar cuentas o roles, **Then** no están
+   disponibles: son solo del administrador general.
+6. **Given** un rol que ya no se usa, **When** lo desactiva, **Then** no se puede asignar a nadie más; quien lo tiene lo
+   conserva hasta que se le quite. El rol no se borra.
+7. **Given** dos administradores que cambian el mismo rol a la vez, **When** ambos guardan, **Then** solo vale el primero y
+   el segundo ve los datos actuales.
+
 ### Edge Cases
 
 - El propietario envía los documentos mientras otra administradora del mismo negocio los reemplaza: solo se envía lo que
@@ -214,7 +244,7 @@ y volver a entrar.
 **Roles y permisos**
 
 - **FR-001**: El sistema MUST tener roles internos con un nivel (operativo, táctico o estratégico), cada uno con una
-  lista de permisos. En este módulo existen los tres de la tabla.
+  lista de permisos. El sistema empieza con los tres de la tabla.
 - **FR-002**: Los permisos MUST ser los siguientes, y el sistema MUST verificarlos en el servidor en cada acción:
 
   | Permiso | Administrador general | Agente de incorporación | Gerente de proveedores |
@@ -222,6 +252,7 @@ y volver a entrar.
   | Nivel | Operativo | Operativo | Táctico |
   | Crear, activar y desactivar cuentas internas | Sí | No | No |
   | Dar y quitar roles | Sí | No | No |
+  | Crear, cambiar y desactivar roles | Sí | No | No |
   | Ver el historial interno | Sí | No | No |
   | Buscar por correo, bloquear y desbloquear cuentas de clientes | Sí | No | No |
   | Ver datos y documentos de negocios en revisión | No | Sí | Sí |
@@ -230,6 +261,17 @@ y volver a entrar.
 
 - **FR-003**: Una cuenta interna MUST poder tener varios roles, y suma sus permisos.
 - **FR-004**: Quitar un rol o desactivar una cuenta MUST tener efecto desde la siguiente acción de esa persona.
+- **FR-033**: El administrador general MUST poder crear un rol con un nombre único, un nivel y al menos un permiso, y cambiar
+  su nombre, descripción, nivel y permisos.
+- **FR-034**: El rol de administrador general y el de cliente MUST NOT poder cambiarse ni desactivarse.
+- **FR-035**: Los permisos de administrar cuentas y de administrar roles MUST ser solo del administrador general. Con
+  cualquiera de los dos, otra persona podría darse a sí misma el control a través de alguien más.
+- **FR-036**: Cambiar los permisos de un rol MUST regir desde la siguiente acción de quienes lo tienen, y el sistema MUST
+  decir antes a cuántas personas afecta.
+- **FR-037**: Un rol MUST NOT poder borrarse. Desactivado, no se asigna a nadie más. Cada cambio queda en el historial con los
+  permisos agregados y quitados.
+- **FR-038**: El inicio del panel MUST mostrar las cuentas internas activas y los negocios por revisar y por decidir. El
+  administrador general ve solo la cantidad de negocios, sin sus datos.
 - **FR-005**: Quien no tiene un permiso MUST NOT poder saber si lo que pidió existe.
 
 **Cuentas internas**
@@ -328,13 +370,15 @@ y volver a entrar.
 - **SC-005**: Tras quitar un rol o desactivar una cuenta, su siguiente acción se rechaza en el 100 % de los casos.
 - **SC-006**: El 100 % de las consultas de documentos y de las decisiones aparece en el historial.
 - **SC-007**: En una copia de la base y de los archivos, ningún documento se puede leer.
+- **SC-009**: En el 100 % de las pruebas, ningún rol creado desde el panel permite administrar cuentas o roles.
 - **SC-008**: Las consultas habituales del panel responden en menos de 2 segundos en el 95 % de los casos.
 
 ## Assumptions
 
 - **Sin correos hasta R5**: el administrador general entrega el enlace de activación por su cuenta, y el propietario ve
   el resultado al entrar a su negocio.
-- **Roles fijos**: desde el panel se dan y se quitan roles, pero no se crean roles ni se cambian sus permisos.
+- **Lista de permisos fija**: desde el panel se elige qué permisos tiene un rol, pero no se crean permisos: cada uno necesita
+  una función en el código. La lista crece con cada módulo.
 - **Un mismo empleado puede ser agente y gerente** mientras el equipo sea pequeño. El historial muestra con qué cuenta se
   hizo cada paso.
 - **El derecho a alquilar cada local** (escritura o contrato) se revisa con cada espacio, en el catálogo.

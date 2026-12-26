@@ -29,9 +29,10 @@ panel interno en la web. **No hay microservicios nuevos.** Este documento reúne
 
 | Tabla | Cambio |
 |---|---|
-| `permiso` | Nueva: `id`, `codigo` único, `descripcion`. Solo lectura para el servicio |
-| `rol_permiso` | Nueva: `rol_id`, `permiso_id`. Solo lectura para el servicio |
+| `permiso` | Nueva: `id`, `codigo` único, `descripcion`. Solo lectura para el servicio. La fase 3B agrega `ROLES_ADMINISTRAR` y la columna `reservado` |
+| `rol_permiso` | Nueva: `rol_id`, `permiso_id`. Desde la fase 3B, el servicio agrega y quita filas |
 | `rol` | Tres filas: `ADMIN_GENERAL` y `AGENTE_PROVEEDOR` (operativo), `GERENTE_PROVEEDOR` (táctico) |
+| `rol` (fase 3B) | Columnas `activo` y `version`; nombre único sin distinguir mayúsculas. El servicio crea y cambia roles, nunca los borra |
 | `usuario_rol` | Sin cambios. Quitar un rol pone `vigente_hasta`; nada se borra |
 | `usuario` | `tipo_usuario` admite `INTERNO`. Bloquear usa el estado `SUSPENDIDO`, que ya existe |
 | `sesion` | La duración puede ser de 168 horas o de 8 |
@@ -40,6 +41,9 @@ panel interno en la web. **No hay microservicios nuevos.** Este documento reúne
 
 Fase 1 (migración `20261227000100_roles_y_permisos`): PostgreSQL además impide que un cliente reciba un rol interno,
 que una cuenta interna reciba `CLIENTE`, que una cuenta cambie de tipo y que una sesión dure lo que no corresponde.
+
+Fase 3B: PostgreSQL además impide cambiar `ADMIN_GENERAL` y `CLIENTE`, dar un permiso reservado a otro rol y asignar un rol
+desactivado, aunque el servicio tuviera un error.
 
 **`proveedores`** (`svc-organizations`)
 
@@ -64,6 +68,7 @@ El contrato OpenAPI de cada fase se escribe antes de su código, en `contracts/`
 | identity | `GET /panel` | Cualquier cuenta interna |
 | identity | `GET /me`: agrega tipo de cuenta y permisos | Sesión |
 | identity | `GET /staff` · `POST /staff` · `PUT /staff/{id}/roles` | `CUENTAS_ADMINISTRAR` |
+| identity | `GET /roles` · `POST /roles` · `PATCH /roles/{id}` · `POST /roles/{id}/deactivate` · `/reactivate` | `ROLES_ADMINISTRAR`; `GET` también con `CUENTAS_ADMINISTRAR` |
 | identity | `POST /staff/{id}/activation-link` · `/deactivate` · `/reactivate` | `CUENTAS_ADMINISTRAR` |
 | identity | `POST /customers/search` · `POST /customers/{id}/block` · `/unblock` | `CLIENTES_BLOQUEAR` |
 | identity | `GET /staff-activity` | `HISTORIAL_VER` |
@@ -72,6 +77,7 @@ El contrato OpenAPI de cada fase se escribe antes de su código, en `contracts/`
 | organizations | `GET /reviews` · `GET /reviews/{companyId}` · `GET /reviews/{companyId}/documents/{id}` | `NEGOCIOS_VER` |
 | organizations | `POST /reviews/{companyId}/documents/{id}/review` · `POST /reviews/{companyId}/finish` | `DOCUMENTOS_REVISAR` |
 | organizations | `POST /reviews/{companyId}/decisions` | `NEGOCIOS_DECIDIR` |
+| organizations | `GET /reviews/summary`: solo cantidades | `NEGOCIOS_VER` o `CUENTAS_ADMINISTRAR` |
 | organizations | `GET /reviews-activity` | `HISTORIAL_VER` |
 
 Sin permiso se responde 404, igual que una ruta inexistente (FR-005), también sin sesión. Una cuenta interna también
@@ -109,8 +115,9 @@ Contratos: [identity-api-r2b.yaml](./contracts/identity-api-r2b.yaml). Los dos s
 | Ruta | Quién | Contenido |
 |---|---|---|
 | `/activar` | Persona nueva | Elegir la contraseña. El enlace llega en el fragmento, como las invitaciones de R2 |
-| `/interno` | Interno | Inicio con lo que su rol permite |
+| `/interno` | Interno | Resumen y lo que su rol permite |
 | `/interno/cuentas` | Administrador general | Lista, crear, roles, desactivar y generar otro enlace |
+| `/interno/roles` | Administrador general | Lista de roles, crear, permisos con casillas y desactivar |
 | `/interno/clientes` | Administrador general | Buscar por correo exacto, bloquear y desbloquear |
 | `/interno/historial` | Administrador general | Pestañas "Cuentas" y "Negocios", con filtros |
 | `/interno/negocios` | Agente y gerente | Negocios por revisar o por decidir |
