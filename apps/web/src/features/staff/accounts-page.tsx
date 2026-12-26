@@ -24,6 +24,8 @@ import { type ApiError, useMe } from '@/features/account/api';
 import { useStaff, useStaffChange } from './accounts-api';
 
 type Shown = ActivationLink & { name: string };
+/** Tras una acción: el enlace nuevo, si lo hay, o de quién es la cuenta cuyo enlace dejó de servir. */
+type Outcome = { shown?: Shown | undefined; annulled?: string };
 type Action = 'roles' | 'link' | 'deactivate' | 'reactivate';
 
 function useFailure() {
@@ -204,7 +206,7 @@ function ActionForm({
   account: StaffAccount;
   action: Action;
   onClose: () => void;
-  onDone: (message: string, shown?: Shown) => void;
+  onDone: (message: string, outcome: Outcome) => void;
 }) {
   const { t } = useTranslation('staff');
   const change = useStaffChange();
@@ -230,7 +232,10 @@ function ActionForm({
             ? { kind: action, id, reason: reason as DeactivationReason }
             : { kind: action, id },
       );
-      onDone(t(`accounts.done.${action}`, { name }), link ? { ...link, name } : undefined);
+      onDone(t(`accounts.done.${action}`, { name }), {
+        shown: link ? { ...link, name } : undefined,
+        ...(action === 'deactivate' ? { annulled: name } : {}),
+      });
     } catch {
       // El mensaje se muestra abajo.
     }
@@ -317,7 +322,7 @@ function Account({
 }: {
   account: StaffAccount;
   formatDate: (iso: string) => string;
-  onDone: (message: string, shown?: Shown) => void;
+  onDone: (message: string, outcome: Outcome) => void;
 }) {
   const { t } = useTranslation('staff');
   const [open, setOpen] = useState<Action | null>(null);
@@ -380,9 +385,9 @@ function Account({
           account={account}
           action={open}
           onClose={close}
-          onDone={(message, shown) => {
+          onDone={(message, outcome) => {
             setOpen(null);
-            onDone(message, shown);
+            onDone(message, outcome);
           }}
         />
       ) : null}
@@ -396,7 +401,8 @@ export function AccountsPage() {
   const me = useMe();
   const [creating, setCreating] = useState(false);
   const [shown, setShown] = useState<Shown | null>(null);
-  const [message, setMessage] = useState('');
+  // `focus`: el foco va al aviso, salvo con un enlace nuevo, que lo pide para sí.
+  const [message, setMessage] = useState({ text: '', focus: false });
   const createButton = useRef<HTMLButtonElement>(null);
   const messageBox = useRef<HTMLParagraphElement>(null);
 
@@ -404,8 +410,8 @@ export function AccountsPage() {
     document.title = `${t('accounts.title')} · SpaceGlobal 360`;
   }, [t]);
   useEffect(() => {
-    if (message && !shown) messageBox.current?.focus();
-  }, [message, shown]);
+    if (message.focus) messageBox.current?.focus();
+  }, [message]);
 
   if (staff.error?.status === 404) return <NotFoundPage />;
   if (staff.isError) {
@@ -425,9 +431,10 @@ export function AccountsPage() {
     timeStyle: 'short',
     ...(me.data ? { timeZone: me.data.timeZone } : {}),
   });
-  const done = (text: string, link?: Shown) => {
-    setMessage(text);
-    setShown(link ?? null);
+  // El enlace a la vista no se puede volver a pedir: otra acción no lo quita, salvo que lo deje sin valor.
+  const done = (text: string, { shown: link, annulled }: Outcome) => {
+    setMessage({ text, focus: !link });
+    setShown((current) => link ?? (current?.name === annulled ? null : current));
   };
 
   return (
@@ -451,7 +458,7 @@ export function AccountsPage() {
         tabIndex={-1}
         className="rounded-md bg-soft p-3 text-sm font-medium break-words empty:hidden"
       >
-        {message}
+        {message.text}
       </p>
       {shown ? (
         <LinkNotice
@@ -467,7 +474,7 @@ export function AccountsPage() {
         <CreateForm
           onCreated={(link) => {
             setCreating(false);
-            done(t('accounts.done.create', { name: link.name }), link);
+            done(t('accounts.done.create', { name: link.name }), { shown: link });
           }}
           onCancel={() => {
             setCreating(false);
@@ -480,8 +487,7 @@ export function AccountsPage() {
           type="button"
           className="justify-self-start"
           onClick={() => {
-            setMessage('');
-            setShown(null);
+            setMessage({ text: '', focus: false });
             setCreating(true);
           }}
         >

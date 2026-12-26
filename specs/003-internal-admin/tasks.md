@@ -66,7 +66,11 @@ Si el único administrador general olvida su contraseña no hay forma de recuper
 **Nota (2026-12-26)**: programada. Además de lo listado: el comando `--recuperar` para el único administrador, la columna
 `credencial.invalidada_en` y que un acceso simultáneo a una desactivación no deje una sesión viva. El recorrido T321
 simula las cuentas internas para no crearlas en la base local; el servidor se prueba en `staff-accounts.int-spec.ts`.
-Falta comprobarlo en el PC.
+Comprobada en el PC en `8199a9e` (TODO BIEN).
+
+**Revisión (2026-12-26)**, tres arreglos: el enlace recién creado se conserva en `/interno/cuentas` al cambiar otra cuenta;
+las pruebas de integración de identidad comparten la clave de cifrado, porque comparten la base y su resultado dependía
+del orden de los archivos; y el recorrido de accesibilidad de R2 tiene 3 minutos de límite.
 
 ## Phase 3B: Roles y permisos desde el panel (US7)
 

@@ -4,6 +4,10 @@ import { inject } from 'vitest';
 import type { AppConfig } from '../src/config/config.js';
 import { testConfig } from '../src/test-support/test-config.js';
 
+// Los archivos de prueba comparten la base: con una clave distinta en cada uno, la lista de cuentas internas no podría
+// leer las que creó otro archivo, y el resultado dependería del orden. No protege nada real.
+const SHARED_PII_KEY = Buffer.alloc(32, 7);
+
 /** Configuración del servicio conectada a la base de integración como sg_identity_app. */
 export function integrationConfig(overrides: Partial<AppConfig> = {}): AppConfig {
   const db = inject('db');
@@ -17,6 +21,7 @@ export function integrationConfig(overrides: Partial<AppConfig> = {}): AppConfig
       ssl: false,
       max: 5,
     },
+    piiKeys: { current: 1, keys: new Map([[1, SHARED_PII_KEY]]) },
     ...overrides,
   });
 }

@@ -32,7 +32,7 @@ function server(allowed = true) {
           : json(201, { id: 'nueva', link: LINK, expiresAt: '2026-12-28T00:00:00.000Z' }),
       );
     }
-    if (url.endsWith('/deactivate')) return Promise.resolve(json(204, {}));
+    if (url.endsWith('/deactivate') || url.endsWith('/roles')) return Promise.resolve(json(204, {}));
     return Promise.resolve(
       json(404, { type: 'about:blank', title: 'x', status: 404, code: 'NOT_FOUND', correlationId: 'c' }),
     );
@@ -86,6 +86,23 @@ describe('cuentas internas', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Ya lo entregué' }));
     expect(screen.queryByDisplayValue(LINK)).toBeNull();
+  });
+
+  it('otra acción no quita el enlace que todavía no se copió, y el foco va al aviso', async () => {
+    server();
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Crear cuenta' }));
+    fireEvent.change(screen.getByLabelText(/^Nombre completo/), { target: { value: 'Persona Nueva' } });
+    fireEvent.change(screen.getByLabelText(/^Correo de trabajo/), { target: { value: 'nueva@ejemplo.com' } });
+    fireEvent.click(screen.getByLabelText('Agente de incorporación'));
+    fireEvent.click(screen.getByRole('button', { name: 'Crear y generar enlace' }));
+    await screen.findByDisplayValue(LINK);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Cambiar roles: Otra Persona' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar roles' }));
+    await waitFor(() => expect(document.activeElement?.textContent).toContain('Otra Persona'));
+    expect(document.activeElement?.getAttribute('role')).toBe('status');
+    expect(screen.getByDisplayValue(LINK)).toBeTruthy();
   });
 
   it('desactivar pide un motivo de la lista', async () => {

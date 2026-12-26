@@ -56,6 +56,9 @@ async function walk(page: Page, check: () => Promise<void>) {
 }
 
 test.describe('Accesibilidad de las pantallas de R2', () => {
+  // Recorre todas las pantallas: en una PC con Docker encendido tarda cerca de un minuto, el límite general.
+  test.describe.configure({ timeout: 180_000 });
+
   test('todas, con las listas usadas con el teclado', async ({ page, expectAccessible }) => {
     await walk(page, expectAccessible);
   });
