@@ -31,15 +31,20 @@ de tablas y de roles (`foundation`), la respuesta de `verify` (`internal-api`) y
 
 **Goal**: el primer administrador activa su cuenta y entra a `/interno`.
 
-- [ ] T308 Escribir la migración de `activacion_cuenta` (FR-009)
-- [ ] T309 [P] Probar la activación: un solo uso, vence a las 48 horas, una nueva anula la anterior, y el valor no aparece en los registros (FR-009)
-- [ ] T310 Programar `POST /activations/check` y `POST /activations`, con límite por origen (FR-009, FR-013)
-- [ ] T311 Crear el comando del primer administrador y probar que se niega si ya hay uno activo (FR-007)
-- [ ] T312 Crear `/activar`, reutilizando el manejo del enlace de invitación de R2 (FR-009)
-- [ ] T313 Crear `/interno` con su menú según permisos, y enviar ahí a las cuentas internas al entrar (FR-005)
-- [ ] T314 [P] Escribir el recorrido: activar, entrar, y un cliente que abre `/interno` ve "página no encontrada" (US1)
+- [X] T308 Escribir la migración de `activacion_cuenta` (FR-009)
+- [X] T309 [P] Probar la activación: un solo uso, vence a las 48 horas, una nueva anula la anterior, y el valor no aparece en los registros (FR-009)
+- [X] T310 Programar `POST /activations/check` y `POST /activations`, con límite por origen (FR-009, FR-013)
+- [X] T311 Crear el comando del primer administrador y probar que se niega si ya hay uno activo (FR-007)
+- [X] T312 Crear `/activar`, reutilizando el manejo del enlace de invitación de R2 (FR-009)
+- [X] T313 Crear `/interno` con su menú según permisos, y enviar ahí a las cuentas internas al entrar (FR-005)
+- [X] T314 [P] Escribir el recorrido: activar, entrar, y un cliente que abre `/interno` ve "página no encontrada" (US1)
 
 **Checkpoint**: Anthony crea su administrador general en su PC y entra al panel.
+
+**Nota (2026-12-25)**: programada. Se agregó `GET /panel` (la entrada que responde 404 a quien no es del personal), la
+prueba `routes.spec.ts` en los dos servicios y el 404 sin `Origin` en rutas del personal. El recorrido T314 simula la
+activación y el panel para no crear un administrador en la base local. De las pruebas anteriores se ajustaron la lista
+de tablas (`foundation`) y los límites por defecto (`config.spec`, `origin-limit.spec`). Falta el checkpoint en el PC.
 
 ## Phase 3: Cuentas internas (US2)
 

@@ -75,6 +75,7 @@ services:
       APP_ENV: local
       ORIGIN_LIMIT_REGISTRATION_MAX: ${ORIGIN_LIMIT_REGISTRATION_MAX:-1000}
       ORIGIN_LIMIT_FAILED_LOGIN_MAX: ${ORIGIN_LIMIT_FAILED_LOGIN_MAX:-1000}
+      ORIGIN_LIMIT_ACTIVATION_MAX: ${ORIGIN_LIMIT_ACTIVATION_MAX:-1000}
       DB_USER: sg_identity_app
       DB_PASSWORD_FILE: /run/secrets/identity-app-password
       PII_KEYS_FILE: /run/secrets/identity-pii-keys.json

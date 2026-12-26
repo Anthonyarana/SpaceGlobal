@@ -34,6 +34,12 @@ RF-T-014, HU-T-014 · RN-010, RN-014, RN-021 · RNF-001, 002, 004, 008, 010, 011
 - Q: ¿Qué puede hacer una cuenta interna en "Mi cuenta"? → A: Ver sus datos y cambiar su contraseña, además de entrar y
   salir. Nombre y correo los fija el administrador general. Corregir datos, cambiar el correo, la ubicación y los
   consentimientos son operaciones de clientes (FR-006).
+- Q: Si se pierde el enlace del primer administrador antes de activarlo, ¿qué hace el comando al repetirlo? → A: Con el
+  mismo correo, genera un enlace nuevo que anula el anterior. Con otro correo, se niega mientras haya uno sin activar.
+- Q: ¿Qué pasa después de elegir la contraseña? → A: Se va a "Entrar". El enlace no abre sesiones.
+- Q: ¿Qué datos muestra un enlace vigente? → A: Solo el nombre y el correo de la cuenta. Uno que no sirve, ninguno.
+- Q: ¿Qué muestra el panel mientras no existan sus pantallas? → A: Las secciones que permite el rol, marcadas
+  "Disponible pronto", además de cambiar la contraseña y salir.
 
 ## User Scenarios & Testing *(mandatory)*
 

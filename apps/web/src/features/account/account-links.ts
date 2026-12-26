@@ -9,6 +9,7 @@ export function useAccountLinks(): Array<{ to: string; label: string; primary: b
   const { t } = useTranslation();
   const me = useMe();
   if (me.isPending) return null;
+  if (me.data?.accountType === 'INTERNAL') return [{ to: '/interno', label: t('nav.panel'), primary: true }];
   if (me.data) return [{ to: '/cuenta', label: t('nav.myAccount'), primary: true }];
   return [
     { to: '/registro', label: t('home.createAccount'), primary: true },

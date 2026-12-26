@@ -10,6 +10,8 @@ generator client {
   runtime                = "nodejs"
   importFileExtension    = "js"
   generatedFileExtension = "ts"
+  // R2B: índice único parcial (un solo enlace de activación vigente por cuenta).
+  previewFeatures        = ["partialIndexes"]
 }
 
 datasource db {
@@ -46,6 +48,7 @@ model User {
   credential Credential?
   sessions   Session[]
   roles      UserRole[]
+  activations AccountActivation[]
   consents   Consent[]
   activities ActivityLog[]
   limits     AccountLimit[]
@@ -253,5 +256,25 @@ model AccountLimit {
 
   @@id([userId, action, windowStart], map: "limite_cuenta_pkey")
   @@map("limite_cuenta")
+  @@schema("identidad")
+}
+
+/// R2B: enlace de un solo uso para elegir la contraseña (spec 003, FR-009). Solo se guarda su huella.
+model AccountActivation {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String    @map("usuario_id") @db.Uuid
+  tokenHash  Bytes     @unique(map: "activacion_cuenta_token_hash_key") @map("token_hash")
+  /// Nulo cuando lo genera el comando del servidor.
+  createdBy  String?   @map("creada_por") @db.Uuid
+  createdAt  DateTime  @default(now()) @map("creada_en") @db.Timestamptz(6)
+  expiresAt  DateTime  @map("vence_en") @db.Timestamptz(6)
+  usedAt     DateTime? @map("usada_en") @db.Timestamptz(6)
+  annulledAt DateTime? @map("anulada_en") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@unique([userId], map: "activacion_cuenta_una_vigente_key", where: raw("((usada_en IS NULL) AND (anulada_en IS NULL))"))
+  @@index([userId], map: "activacion_cuenta_usuario_id_idx")
+  @@map("activacion_cuenta")
   @@schema("identidad")
 }

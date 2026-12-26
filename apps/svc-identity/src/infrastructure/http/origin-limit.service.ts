@@ -15,7 +15,7 @@ import { PrismaService } from '../persistence/prisma.service.js';
 
 export { FAILED_LOGIN_WAIT_MS, windowFor } from '@spaceglobal/service-kit';
 
-export type OriginLimitAction = 'REGISTRO' | 'ACCESO_FALLIDO';
+export type OriginLimitAction = 'REGISTRO' | 'ACCESO_FALLIDO' | 'ACTIVACION';
 
 /** Intento reservado: identifica la ventana en que se contó, para devolverlo con `settle`. */
 export type LimitSlot = ServiceLimitSlot<OriginLimitAction>;
@@ -32,7 +32,11 @@ export class OriginLimitService extends ServiceOriginLimitService<OriginLimitAct
   ) {
     super(prisma, fingerprinter, clock, {
       schema: 'identidad',
-      rules: { REGISTRO: config.originLimits.registration, ACCESO_FALLIDO: config.originLimits.failedLogin },
+      rules: {
+        REGISTRO: config.originLimits.registration,
+        ACCESO_FALLIDO: config.originLimits.failedLogin,
+        ACTIVACION: config.originLimits.activation,
+      },
     });
   }
 }

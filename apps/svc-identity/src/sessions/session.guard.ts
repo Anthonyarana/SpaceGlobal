@@ -8,7 +8,7 @@ import {
   Injectable,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { ACCESS_RULE, type AccessRule, assertAccess } from '@spaceglobal/service-kit';
+import { ACCESS_RULE, type AccessRule, assertAccess, isStaffRule } from '@spaceglobal/service-kit';
 import type { Request } from 'express';
 import { Problems } from '../infrastructure/http/problem.js';
 import { readCookie, SESSION_COOKIE } from './session-cookie.js';
@@ -39,7 +39,7 @@ export class SessionGuard implements CanActivate {
     ]);
     if (!session) {
       // Una ruta con permiso no delata que existe (FR-005).
-      throw typeof rule === 'object' ? Problems.notFound() : Problems.unauthenticated();
+      throw isStaffRule(rule) ? Problems.notFound() : Problems.unauthenticated();
     }
     assertAccess(rule, session);
     req.session = session;

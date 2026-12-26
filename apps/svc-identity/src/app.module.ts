@@ -1,5 +1,6 @@
 import { type DynamicModule, type MiddlewareConsumer, Module, type NestModule } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { ActivationsModule } from './activations/activations.module.js';
 import { AccountsModule } from './accounts/accounts.module.js';
 import { ActivityModule } from './activity/activity.module.js';
 import type { AppConfig } from './config/config.js';
@@ -13,6 +14,7 @@ import { LoggingModule } from './infrastructure/logging/logging.module.js';
 import { PersistenceModule } from './infrastructure/persistence/persistence.module.js';
 import { LoginModule } from './sessions/login.module.js';
 import { SessionsModule } from './sessions/sessions.module.js';
+import { StaffModule } from './staff/staff.module.js';
 
 @Module({})
 export class AppModule implements NestModule {
@@ -30,6 +32,8 @@ export class AppModule implements NestModule {
         LoginModule,
         HealthModule,
         InternalModule,
+        ActivationsModule,
+        StaffModule,
       ],
       providers: [
         { provide: APP_FILTER, useClass: ProblemFilter },

@@ -10,6 +10,7 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     originLimits: {
       registration: { ...DEFAULT_ORIGIN_LIMITS.registration },
       failedLogin: { ...DEFAULT_ORIGIN_LIMITS.failedLogin },
+      activation: { ...DEFAULT_ORIGIN_LIMITS.activation },
     },
     port: 0,
     internalPort: 0,

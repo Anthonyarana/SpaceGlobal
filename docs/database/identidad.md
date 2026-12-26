@@ -17,6 +17,7 @@ erDiagram
     permiso ||--o{ rol_permiso : "se da en"
     usuario ||--|| credencial : "tiene"
     usuario ||--o{ sesion : "abre"
+    usuario ||--o{ activacion_cuenta : "se activa con"
     usuario ||--o{ usuario_rol : "recibe"
     rol ||--o{ usuario_rol : "se asigna en"
     usuario ||--o{ consentimiento : "registra"
@@ -78,6 +79,16 @@ erDiagram
         timestamptz vigente_hasta
         uuid asignado_por
     }
+    activacion_cuenta {
+        uuid id PK
+        uuid usuario_id FK
+        bytea token_hash UK "SHA-256 del enlace"
+        uuid creada_por "nulo desde el comando"
+        timestamptz creada_en
+        timestamptz vence_en
+        timestamptz usada_en
+        timestamptz anulada_en
+    }
     permiso {
         uuid id PK
         varchar codigo UK
@@ -130,13 +141,14 @@ erDiagram
 `limite_origen` no tiene relación con otras tablas a propósito: guarda una huella de la dirección de red, no una
 persona.
 
-## Las 12 tablas
+## Las 13 tablas
 
 | Tabla | Para qué | Requisitos | Quién escribe |
 |---|---|---|---|
 | `usuario` | La persona, con sus datos personales cifrados | FR-001, FR-002, FR-018, FR-019, FR-025 | Registro, corrección de datos, cambio de correo |
 | `credencial` | Hash de la contraseña, intentos fallidos y bloqueo | FR-003, FR-015, FR-016, FR-024 | Registro, acceso, cambio de contraseña |
 | `sesion` | Una sesión por dispositivo; solo el hash del valor de la cookie | FR-011 a FR-014, FR-021 | Acceso, cierre, cambio de contraseña |
+| `activacion_cuenta` | Enlaces de activación de cuentas internas; solo su huella | 003 FR-009 | Comando del primer administrador, activación, limpieza |
 | `rol` | `CLIENTE` y los tres roles internos, con su nivel | FR-008; 003 FR-001 | Migraciones |
 | `usuario_rol` | Roles asignados, con vigencia | FR-008 | Registro |
 | `documento_legal` | Cada versión de los textos legales, una sola vez | FR-005, FR-006, FR-026 | Migraciones |
@@ -193,6 +205,14 @@ No tienen clave foránea: el catálogo es de `svc-organizations` y el servicio v
 Los permisos de una persona son la suma de los de sus roles vigentes (`vigente_hasta` vacío o futuro) y se calculan en
 cada petición. Quitar un rol pone la fecha de fin; no borra nada.
 
+## Cambios de R2B (fase 2)
+
+- `activacion_cuenta`: un solo enlace sin usar ni anular por cuenta (índice único parcial), 48 horas exactas, nunca usado
+  y anulado a la vez, y solo para cuentas internas. El servicio inserta, lee, borra las viejas (30 días después de
+  vencer) y solo puede cambiar `usada_en` y `anulada_en`.
+- `limite_origen` admite la acción `ACTIVACION`.
+- `registro_actividad` usa `CUENTA_INTERNA_CREADA`, `ENLACE_DE_ACTIVACION_GENERADO` y `CUENTA_ACTIVADA`.
+
 ## Migraciones aplicadas
 
 | Migración | Contenido |
@@ -209,6 +229,7 @@ cada petición. Quitar un rol pone la fecha de fin; no borra nada.
 | `20261225000200_privacidad_0_2` | Aviso de privacidad 0.2 |
 | `20261226000100_actividad_detalle` | Columna `detalle` en `registro_actividad` |
 | `20261227000100_roles_y_permisos` | Permisos, roles internos, cuenta `INTERNO` y sesión de 8 horas (R2B) |
+| `20261228000100_activacion_cuenta` | Enlaces de activación y su límite por origen (R2B) |
 
 Una migración aplicada no se edita: cada cambio va en una migración nueva.
 

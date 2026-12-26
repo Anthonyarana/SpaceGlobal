@@ -5,7 +5,8 @@
   },
   "nav": {
     "label": "Cuenta",
-    "myAccount": "Mi cuenta"
+    "myAccount": "Mi cuenta",
+    "panel": "Panel"
   },
   "home": {
     "title": "Alquila las horas vacías y paga menos",

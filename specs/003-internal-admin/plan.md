@@ -61,6 +61,7 @@ El contrato OpenAPI de cada fase se escribe antes de su código, en `contracts/`
 | Servicio | Operación | Permiso |
 |---|---|---|
 | identity | `POST /activations/check` · `POST /activations` | El enlace |
+| identity | `GET /panel` | Cualquier cuenta interna |
 | identity | `GET /me`: agrega tipo de cuenta y permisos | Sesión |
 | identity | `GET /staff` · `POST /staff` · `PUT /staff/{id}/roles` | `CUENTAS_ADMINISTRAR` |
 | identity | `POST /staff/{id}/activation-link` · `/deactivate` · `/reactivate` | `CUENTAS_ADMINISTRAR` |
@@ -81,8 +82,27 @@ ruta. Sin marca, solo clientes, así que lo nuevo queda cerrado al personal; `@A
 datos, cambiar contraseña y salir); `@RequirePermission(…)` es solo del personal con ese permiso. Tipo y permisos se
 leen en cada petición y no se guardan en ningún lado.
 
+`@InternalAccount()` es la entrada al panel: cualquier cuenta interna. En las rutas del personal, un `Origin` ausente o
+ajeno también responde 404 y no 403. La prueba `routes.spec.ts` de cada servicio falla si una ruta marcada no tiene
+`SessionGuard`, porque quedaría abierta.
+
 Contratos: [identity-api-r2b.yaml](./contracts/identity-api-r2b.yaml). Los dos servicios se despliegan juntos: el
 `svc-organizations` anterior rechaza los campos nuevos.
+
+## Activación y primer administrador (fase 2)
+
+- Migración `20261228000100_activacion_cuenta`: un enlace vigente por cuenta, 48 horas exactas, solo cuentas internas; el
+  servicio solo puede marcar su final. Agrega `ACTIVACION` a los límites por origen: 30 cada 15 minutos
+  (`ORIGIN_LIMIT_ACTIVATION_MAX`; en local, 1000).
+- El valor del enlace son 32 bytes al azar; la base guarda su SHA-256. La web lo tiene solo en memoria: al recargar
+  `/activar` hay que abrirlo otra vez.
+- Comando (con el entorno en marcha, también en PowerShell):
+
+  ```
+  docker compose exec svc-identity node dist/commands/create-first-admin.js --nombre "Nombre Apellido" --correo trabajo@ejemplo.com
+  ```
+
+  El enlace usa la primera dirección de `ALLOWED_ORIGINS` y se escribe solo en esa consola.
 
 ## Pantallas
 

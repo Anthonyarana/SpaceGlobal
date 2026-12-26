@@ -1,0 +1,54 @@
+{
+  "activation": {
+    "title": "Activar mi cuenta",
+    "intro": "Elige la contraseña de tu cuenta de trabajo. Nadie más la conocerá.",
+    "name": "Nombre",
+    "email": "Correo",
+    "password": "Contraseña nueva",
+    "submit": "Activar mi cuenta",
+    "submitting": "Activando…",
+    "loading": "Comprobando el enlace…",
+    "gone": "Este enlace ya no sirve",
+    "goneHint": "Puede que ya lo hayas usado, que haya vencido o que se haya generado otro. Abre el enlace completo que te entregaron o pide uno nuevo.",
+    "home": "Ir al inicio",
+    "retry": "Reintentar",
+    "tooMany_one": "Demasiados intentos. Espera {{count}} minuto y vuelve a probar.",
+    "tooMany_other": "Demasiados intentos. Espera {{count}} minutos y vuelve a probar.",
+    "unavailable": "El servicio no está disponible. Inténtalo de nuevo en unos minutos."
+  },
+  "panel": {
+    "title": "Panel interno",
+    "intro": "Lo que puedes hacer depende de tu rol.",
+    "loading": "Cargando el panel…",
+    "unavailable": "No se pudo cargar el panel.",
+    "retry": "Reintentar",
+    "yourRoles": "Tus roles",
+    "noRoles": "Todavía no tienes ningún rol asignado. Pídelo al administrador general.",
+    "sections": "Secciones",
+    "soon": "Disponible pronto",
+    "account": "Mi cuenta",
+    "roles": {
+      "ADMIN_GENERAL": "Administrador general",
+      "AGENTE_PROVEEDOR": "Agente de incorporación",
+      "GERENTE_PROVEEDOR": "Gerente de proveedores"
+    },
+    "section": {
+      "accounts": {
+        "title": "Cuentas internas",
+        "text": "Crear cuentas y dar o quitar roles."
+      },
+      "customers": {
+        "title": "Clientes",
+        "text": "Buscar por correo, bloquear y desbloquear."
+      },
+      "history": {
+        "title": "Historial",
+        "text": "Ver quién hizo cada cambio."
+      },
+      "businesses": {
+        "title": "Negocios",
+        "text": "Revisar documentos y decidir."
+      }
+    }
+  }
+}

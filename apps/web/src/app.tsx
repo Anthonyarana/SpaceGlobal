@@ -1,8 +1,12 @@
+import { lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Outlet, createBrowserRouter } from 'react-router';
 import { AccountLayout } from '@/components/layout/account-layout';
 import { AuthLayout } from '@/components/layout/auth-layout';
+import { NotFoundPage } from '@/components/layout/not-found-page';
 import { Button } from '@/components/ui/button';
+import { PrivatePageSkeleton } from '@/components/ui/skeleton';
+import { ActivationPage } from '@/features/staff/activation-page';
 import { AccountPage } from '@/features/account/account-page';
 import { LocationPage } from '@/features/account/location-page';
 import { LoginPage } from '@/features/account/login-page';
@@ -62,17 +66,15 @@ function Layout() {
   );
 }
 
-function NotFoundPage() {
-  const { t } = useTranslation();
+// R2B (plan.md, "Panel"): el panel interno se descarga solo al entrar en /interno.
+const PanelPage = lazy(() => import('@/features/staff/panel-page').then((m) => ({ default: m.PanelPage })));
+
+function Panel() {
+  const { t } = useTranslation('staff');
   return (
-    <section aria-labelledby="nf-title" className="mx-auto w-full max-w-3xl px-4 py-14">
-      <h1 id="nf-title" className="text-[32px] leading-tight font-bold tracking-tight">
-        {t('notFound.title')}
-      </h1>
-      <Button asChild variant="link" className="mt-4 px-0">
-        <Link to="/">{t('notFound.back')}</Link>
-      </Button>
-    </section>
+    <Suspense fallback={<PrivatePageSkeleton label={t('panel.loading')} rows={5} />}>
+      <PanelPage />
+    </Suspense>
   );
 }
 
@@ -131,6 +133,10 @@ export const routes = [
       },
       // Pública: se puede abrir sin sesión (FR-040).
       { path: 'invitacion', element: <InvitationPage /> },
+      // R2B: la activación se abre con el enlace. El panel no usa RequireSession: a quien no es personal le debe
+      // parecer que no existe, sin mandarlo a entrar (FR-005).
+      { path: 'activar', element: <ActivationPage /> },
+      { path: 'interno', element: <Panel /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

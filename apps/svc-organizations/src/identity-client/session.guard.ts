@@ -9,6 +9,7 @@ import {
   ACCESS_RULE,
   type AccessRule,
   assertAccess,
+  isStaffRule,
   ProblemException,
   Problems,
   readCookie,
@@ -35,7 +36,7 @@ export class SessionGuard implements CanActivate {
       context.getClass(),
     ]);
     // Una ruta con permiso no delata que existe (FR-005).
-    if (!session) throw typeof rule === 'object' ? Problems.notFound() : Problems.unauthenticated();
+    if (!session) throw isStaffRule(rule) ? Problems.notFound() : Problems.unauthenticated();
     assertAccess(rule, session);
     if (session.accountType === 'CUSTOMER' && session.countryRequired) {
       throw new ProblemException({

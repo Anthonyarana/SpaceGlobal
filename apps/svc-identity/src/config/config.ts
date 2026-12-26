@@ -12,6 +12,8 @@ import type { KeyRing } from '../infrastructure/crypto/personal-data-cipher.js';
 export const DEFAULT_ORIGIN_LIMITS = {
   registration: { max: 10, windowSeconds: 60 * 60 },
   failedLogin: { max: 20, windowSeconds: 15 * 60 },
+  /** R2B: consultar y usar un enlace de activación. */
+  activation: { max: 30, windowSeconds: 15 * 60 },
 } as const;
 
 export interface OriginLimitRule {
@@ -29,6 +31,8 @@ const envSchema = z.object({
   ORIGIN_LIMIT_REGISTRATION_WINDOW_SECONDS: positiveInt(7 * 24 * 3600),
   ORIGIN_LIMIT_FAILED_LOGIN_MAX: positiveInt(1_000_000),
   ORIGIN_LIMIT_FAILED_LOGIN_WINDOW_SECONDS: positiveInt(7 * 24 * 3600),
+  ORIGIN_LIMIT_ACTIVATION_MAX: positiveInt(1_000_000),
+  ORIGIN_LIMIT_ACTIVATION_WINDOW_SECONDS: positiveInt(7 * 24 * 3600),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   /** R2: API interna, solo en la red de Docker. */
   INTERNAL_PORT: z.coerce.number().int().min(1).max(65535).default(3001),
@@ -64,7 +68,7 @@ const keyRingFileSchema = z.strictObject({
 export interface AppConfig {
   env: 'development' | 'test' | 'production';
   appEnv: 'local' | 'test' | 'production';
-  originLimits: { registration: OriginLimitRule; failedLogin: OriginLimitRule };
+  originLimits: { registration: OriginLimitRule; failedLogin: OriginLimitRule; activation: OriginLimitRule };
   port: number;
   internalPort: number;
   /** Token que presenta svc-organizations. */
@@ -103,6 +107,7 @@ function assertNotLooser(limits: AppConfig['originLimits']): void {
   const rules = [
     ['ORIGIN_LIMIT_REGISTRATION', limits.registration, DEFAULT_ORIGIN_LIMITS.registration],
     ['ORIGIN_LIMIT_FAILED_LOGIN', limits.failedLogin, DEFAULT_ORIGIN_LIMITS.failedLogin],
+    ['ORIGIN_LIMIT_ACTIVATION', limits.activation, DEFAULT_ORIGIN_LIMITS.activation],
   ] as const;
   for (const [name, actual, allowed] of rules) {
     if (actual.max > allowed.max) {
@@ -140,6 +145,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, read: ReadFile 
     failedLogin: {
       max: e.ORIGIN_LIMIT_FAILED_LOGIN_MAX ?? DEFAULT_ORIGIN_LIMITS.failedLogin.max,
       windowSeconds: e.ORIGIN_LIMIT_FAILED_LOGIN_WINDOW_SECONDS ?? DEFAULT_ORIGIN_LIMITS.failedLogin.windowSeconds,
+    },
+    activation: {
+      max: e.ORIGIN_LIMIT_ACTIVATION_MAX ?? DEFAULT_ORIGIN_LIMITS.activation.max,
+      windowSeconds: e.ORIGIN_LIMIT_ACTIVATION_WINDOW_SECONDS ?? DEFAULT_ORIGIN_LIMITS.activation.windowSeconds,
     },
   };
   if (e.APP_ENV === 'production') assertNotLooser(originLimits);

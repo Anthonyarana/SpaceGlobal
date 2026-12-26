@@ -13,11 +13,10 @@ import { type FieldPath, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
-import { afterAccountStep } from '@/features/invitations/pending-invitation';
 import { type ApiError, forgetSession, useLogin, useLogout } from './api';
 import { fieldMessage, zodCodeMap } from '@/components/forms/form-errors';
 import { PasswordField } from '@/components/forms/password-field';
-import { LOGIN_PATH, type LoginLocationState, RETURN_PARAM, safeReturnPath } from './require-session';
+import { afterLogin, LOGIN_PATH, type LoginLocationState, RETURN_PARAM } from './require-session';
 import { TextField } from '@/components/forms/text-field';
 
 function failureMessage(t: TFunction<'account'>, error: ApiError): string {
@@ -80,8 +79,8 @@ export function LoginPage() {
   const onValid = async (data: Login) => {
     setServerError(null);
     try {
-      await login.mutateAsync(data);
-      await navigate(afterAccountStep(safeReturnPath(params.get(RETURN_PARAM))), { replace: true });
+      const me = await login.mutateAsync(data);
+      await navigate(afterLogin(me.accountType, params.get(RETURN_PARAM)), { replace: true });
     } catch (error) {
       clearPassword();
       setServerError(error as ApiError);

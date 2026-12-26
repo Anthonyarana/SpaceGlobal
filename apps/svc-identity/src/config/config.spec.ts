@@ -53,6 +53,7 @@ describe('loadConfig', () => {
       expect(originLimits).toEqual({
         registration: { max: 10, windowSeconds: 3600 },
         failedLogin: { max: 20, windowSeconds: 900 },
+        activation: { max: 30, windowSeconds: 900 },
       });
     });
 

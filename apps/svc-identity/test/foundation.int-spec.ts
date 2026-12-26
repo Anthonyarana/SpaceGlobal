@@ -53,11 +53,12 @@ describe('base de datos sg_identity', () => {
     await client.end();
   });
 
-  it('crea las 12 tablas del esquema identidad (limite_cuenta: FR-031; permisos: R2B T301)', async () => {
+  it('crea las 13 tablas del esquema identidad (limite_cuenta: FR-031; R2B T301 y T308)', async () => {
     const { rows } = await client.query<{ table_name: string }>(
       `SELECT table_name FROM information_schema.tables WHERE table_schema = 'identidad' ORDER BY table_name`,
     );
     expect(rows.map((r) => r.table_name)).toEqual([
+      'activacion_cuenta',
       'consentimiento',
       'credencial',
       'documento_legal',

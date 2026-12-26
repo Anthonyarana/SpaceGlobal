@@ -27,6 +27,7 @@ describe('OriginLimitService', () => {
         originLimits: {
           registration: { max: 10, windowSeconds: 3600 },
           failedLogin: { max: 20, windowSeconds: 900 },
+          activation: { max: 30, windowSeconds: 900 },
         },
       },
     );
@@ -42,7 +43,7 @@ describe('OriginLimitService', () => {
     });
   });
 
-  const LIMITS = { originLimits: { registration: { max: 10, windowSeconds: 3600 }, failedLogin: { max: 20, windowSeconds: 900 } } };
+  const LIMITS = { originLimits: { registration: { max: 10, windowSeconds: 3600 }, failedLogin: { max: 20, windowSeconds: 900 }, activation: { max: 30, windowSeconds: 900 } } };
   const make = (prisma: Record<string, unknown>) =>
     new OriginLimitService(
       prisma as never,

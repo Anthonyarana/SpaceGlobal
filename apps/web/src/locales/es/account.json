@@ -46,7 +46,8 @@
     "createAccount": "Crear una cuenta",
     "notice": {
       "needSession": "Inicia sesión para ver esa página.",
-      "loggedOut": "Cerraste la sesión."
+      "loggedOut": "Cerraste la sesión.",
+      "activated": "Tu cuenta está activa. Entra con tu correo y tu contraseña."
     },
     "logout": "Cerrar sesión",
     "loggingOut": "Cerrando la sesión…",

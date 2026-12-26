@@ -11,12 +11,14 @@ import { useMe } from './api';
 export const LOGIN_PATH = '/entrar';
 export const RETURN_PARAM = 'volver';
 export const DEFAULT_AFTER_LOGIN = '/cuenta';
+/** R2B: el inicio de una cuenta interna. */
+export const PANEL_PATH = '/interno';
 export const LOCATION_PATH = '/cuenta/ubicacion';
 /** R2 FR-009: la pregunta que se hace al terminar de crear la cuenta. */
 export const WELCOME_PATH = '/bienvenida';
 
 /** Aviso que /entrar muestra según cómo se llegó a ella. */
-export type LoginNotice = 'needSession' | 'loggedOut';
+export type LoginNotice = 'needSession' | 'loggedOut' | 'activated';
 export interface LoginLocationState {
   notice?: LoginNotice;
 }
@@ -62,6 +64,11 @@ export function loginPathFor(returnTo: string): string {
   return `${LOGIN_PATH}?${RETURN_PARAM}=${encodeURIComponent(returnTo)}`;
 }
 
+/** A dónde va quien acaba de entrar: una cuenta interna, siempre al panel; un cliente, a la página pedida. */
+export function afterLogin(accountType: 'CUSTOMER' | 'INTERNAL', returnTo: string | null): string {
+  return accountType === 'INTERNAL' ? PANEL_PATH : afterAccountStep(safeReturnPath(returnTo));
+}
+
 /** Muestra `children` solo con una sesión vigente. */
 export function RequireSession({ children }: { children: ReactNode }) {
   const { t } = useTranslation('account');
@@ -76,6 +83,8 @@ export function RequireSession({ children }: { children: ReactNode }) {
     const state: LoginLocationState = { notice: 'needSession' };
     return <Navigate to={loginPathFor(`${location.pathname}${location.search}${location.hash}`)} replace state={state} />;
   }
+  // R2B FR-006: estas páginas son de clientes.
+  if (me.data.accountType === 'INTERNAL') return <Navigate to={PANEL_PATH} replace />;
   // R2 FR-007: una cuenta sin país lo completa antes de cualquier otra página privada.
   if (me.data.countryRequired && location.pathname !== LOCATION_PATH) return <Navigate to={LOCATION_PATH} replace />;
   return children;
@@ -93,12 +102,13 @@ export function RedirectIfSession({ children, afterSignUp }: { children: ReactNo
   const [startedSignedOut, setStartedSignedOut] = useState(false);
   if (me.data === null && !startedSignedOut) setStartedSignedOut(true);
   const location = useLocation();
-  const loggedOut = (location.state as LoginLocationState | null)?.notice === 'loggedOut';
-  if (me.data && !loggedOut) {
+  // Tras cerrar sesión o activar otra cuenta, /entrar se muestra aunque quede una sesión en la memoria.
+  const notice = (location.state as LoginLocationState | null)?.notice;
+  if (me.data && notice !== 'loggedOut' && notice !== 'activated') {
+    const returnTo = new URLSearchParams(location.search).get(RETURN_PARAM);
     // R2 FR-047: con un enlace de invitación pendiente en la pestaña, se vuelve a él.
-    const target = afterAccountStep(
-      startedSignedOut && afterSignUp ? afterSignUp : safeReturnPath(new URLSearchParams(location.search).get(RETURN_PARAM)),
-    );
+    const target =
+      startedSignedOut && afterSignUp ? afterAccountStep(afterSignUp) : afterLogin(me.data.accountType, returnTo);
     return <Navigate to={target} replace />;
   }
   return children;

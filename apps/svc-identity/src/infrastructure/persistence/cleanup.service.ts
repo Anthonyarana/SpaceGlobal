@@ -15,6 +15,8 @@ import { PrismaService } from './prisma.service.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const FIRST_RUN_DELAY_MS = 60 * 1000;
+/** R2B: una activación vencida se conserva 30 días y después se borra. */
+const ACTIVATION_RETENTION_MS = 30 * DAY_MS;
 
 export interface CleanupResult {
   originLimits: number;
@@ -59,24 +61,34 @@ export class CleanupService implements OnApplicationBootstrap, OnModuleDestroy {
   async runOnce(): Promise<CleanupResult> {
     const now = this.clock.now();
     const before = (seconds: number) => new Date(now.getTime() - seconds * 1000);
-    const { registration, failedLogin } = this.config.originLimits;
-    const [registro, accesoFallido, cambioCorreo] = await this.prisma.$transaction([
+    const { registration, failedLogin, activation } = this.config.originLimits;
+    const [registro, accesoFallido, activacion, cambioCorreo] = await this.prisma.$transaction([
       this.prisma.originLimit.deleteMany({
         where: { action: 'REGISTRO', windowStart: { lte: before(registration.windowSeconds) } },
       }),
       this.prisma.originLimit.deleteMany({
         where: { action: 'ACCESO_FALLIDO', windowStart: { lte: before(failedLogin.windowSeconds) } },
       }),
+      this.prisma.originLimit.deleteMany({
+        where: { action: 'ACTIVACION', windowStart: { lte: before(activation.windowSeconds) } },
+      }),
       this.prisma.accountLimit.deleteMany({
         where: { action: 'CAMBIO_CORREO', windowStart: { lte: before(ACCOUNT_LIMITS.CAMBIO_CORREO.windowSeconds) } },
       }),
     ]);
-    return { originLimits: registro.count + accesoFallido.count, accountLimits: cambioCorreo.count };
+    return { originLimits: registro.count + accesoFallido.count + activacion.count, accountLimits: cambioCorreo.count };
+  }
+
+  /** R2B: borra las activaciones que vencieron hace más de 30 días. Devuelve cuántas borró. */
+  async removeOldActivations(): Promise<number> {
+    const limit = new Date(this.clock.now().getTime() - ACTIVATION_RETENTION_MS);
+    const { count } = await this.prisma.accountActivation.deleteMany({ where: { expiresAt: { lte: limit } } });
+    return count;
   }
 
   private async safeRun(): Promise<void> {
     try {
-      const removed = await this.runOnce();
+      const removed = { ...(await this.runOnce()), activations: await this.removeOldActivations() };
       this.logger.info({ event: 'limpieza_limites', ...removed }, 'Limpieza de límites vencidos');
     } catch (error) {
       this.logger.error({ event: 'limpieza_limites_fallida', err: error }, 'No se pudo limpiar los límites vencidos');

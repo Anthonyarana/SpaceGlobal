@@ -146,7 +146,7 @@ function ChangeEmailForm() {
   );
 }
 
-function ChangePasswordForm() {
+export function ChangePasswordForm() {
   const { t } = useTranslation('account');
   const changePassword = useChangePassword();
   const [result, setResult] = useState<Result>(null);

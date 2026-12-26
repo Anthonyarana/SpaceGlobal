@@ -1,4 +1,4 @@
-# Cambios de R2B, fase 1, en la API de Identidad (versión 1.2.0). Solo lo que cambia; el resto sigue en
+# Cambios de R2B, fases 1 y 2, en la API de Identidad (versión 1.2.0). Solo lo que cambia; el resto sigue en
 # specs/001-user-accounts/contracts/identity-api.yaml y specs/002-organizations-locations/contracts/identity-api-r2.yaml.
 # Las respuestas solo agregan campos. Identidad y los servicios que la consultan se despliegan juntos.
 openapi: 3.1.0
@@ -14,6 +14,78 @@ servers:
 - url: http://svc-identity:3001
   description: Interna, solo en la red de Docker; no pasa por el gateway
 paths:
+  /activations/check:
+    post:
+      operationId: checkActivation
+      summary: Qué cuenta activa un enlace vigente
+      x-requisitos: [FR-009]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [token]
+              properties:
+                token: {type: string, maxLength: 64}
+      responses:
+        '200':
+          description: Solo nombre y correo
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [fullName, email]
+                properties:
+                  fullName: {type: string}
+                  email: {type: string, format: email}
+        '403': {description: Origin ausente o no permitido}
+        '404': {description: Usado, vencido, reemplazado o inexistente; sin ningún dato}
+        '429': {description: 'Límite por origen: 30 cada 15 minutos'}
+  /activations:
+    post:
+      operationId: activateAccount
+      summary: Elegir la contraseña; gasta el enlace y no abre sesión
+      x-requisitos: [FR-009, FR-013]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [token, password]
+              properties:
+                token: {type: string, maxLength: 64}
+                password: {type: string, minLength: 12, maxLength: 128}
+      responses:
+        '204': {description: Cuenta activada}
+        '400': {description: La contraseña no cumple la política; el enlace sigue vigente}
+        '403': {description: Origin ausente o no permitido}
+        '404': {description: El enlace ya no sirve}
+        '429': {description: 'Límite por origen: 30 cada 15 minutos'}
+  /panel:
+    get:
+      operationId: getPanel
+      summary: Entrada al panel interno
+      x-requisitos: [FR-005]
+      security:
+      - sesion: []
+      responses:
+        '200':
+          description: Roles y permisos vigentes
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [roles, permissions]
+                properties:
+                  roles: {type: array, items: {type: string}}
+                  permissions: {type: array, items: {type: string}}
+        '404': {description: 'Sin sesión o cuenta de cliente, igual que una ruta inexistente'}
   /me:
     get:
       operationId: getMe

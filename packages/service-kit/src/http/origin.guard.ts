@@ -3,6 +3,7 @@
 // Las lecturas (GET, HEAD, OPTIONS) no se comprueban. Cada servicio crea su guarda con sus orígenes permitidos.
 import type { CanActivate, ExecutionContext } from '@nestjs/common';
 import type { Request } from 'express';
+import { ACCESS_RULE, type AccessRule, isStaffRule } from './access.js';
 import { Problems } from './problem.js';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -31,7 +32,10 @@ export class BaseOriginGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     if (context.getType() !== 'http') return true;
     const req = context.switchToHttp().getRequest<Request>();
-    if (!isOriginAllowed(req.method, req.headers.origin, this.#allowed)) throw Problems.originNotAllowed();
-    return true;
+    if (isOriginAllowed(req.method, req.headers.origin, this.#allowed)) return true;
+    // R2B FR-005: en una ruta del personal, un 403 delataría que existe.
+    const rule = (Reflect.getMetadata(ACCESS_RULE, context.getHandler()) ??
+      Reflect.getMetadata(ACCESS_RULE, context.getClass())) as AccessRule | undefined;
+    throw isStaffRule(rule) ? Problems.notFound() : Problems.originNotAllowed();
   }
 }

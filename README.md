@@ -41,6 +41,17 @@ El certificado es local, así que el navegador mostrará un aviso la primera vez
 > **Claves de cifrado**: `.secrets/identity-pii-keys.json` cifra los datos personales. Si se pierde, esos
 > datos no se pueden recuperar. `pnpm secrets:dev` nunca sobrescribe claves existentes.
 
+## Primer administrador general (panel interno)
+
+Con el entorno levantado, una sola vez:
+
+```powershell
+docker compose exec svc-identity node dist/commands/create-first-admin.js --nombre "Nombre Apellido" --correo trabajo@ejemplo.com
+```
+
+El enlace de activación aparece solo en esa consola, sirve una vez y vence a las 48 horas. Si se pierde antes de
+usarlo, repite el comando con el mismo correo: genera otro y anula el anterior.
+
 ## Verificación
 
 Todo en un solo comando (con Docker Desktop abierto); el resultado queda en `out/comprobar/resumen.txt`:
