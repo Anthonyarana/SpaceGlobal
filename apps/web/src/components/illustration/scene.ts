@@ -1,7 +1,7 @@
 // Escenas isométricas dibujadas con cajas, sin archivos de imagen. Son provisionales: cuando exista el catálogo (R3), cada
 // espacio mostrará sus fotos y el dibujo quedará para los que no tengan. Los colores siguen la paleta de index.css.
 
-export type SceneKind = 'meetingRoom' | 'office' | 'auditorium' | 'technology' | 'furniture' | 'tools' | 'staff' | 'logistics';
+export type SceneKind = 'meetingRoom' | 'office' | 'auditorium' | 'technology' | 'furniture' | 'staff' | 'logistics';
 
 type P3 = [number, number, number];
 type Tone = [top: string, left: string, right: string];
@@ -100,9 +100,6 @@ const RESOURCES: Record<Exclude<SceneKind, 'meetingRoom' | 'office' | 'auditoriu
     plane(-390, '#b5dde2', [[138, 14, 10], [138, 76, 10], [138, 76, 54], [138, 14, 54]]), plane(150, '#8fd0d9', [[50, 45, 21], [138, 14, 54], [138, 14, 10], [138, 76, 10], [138, 76, 54]], 0.22),
     disc(200, '#10242b', 'x', [50, 45, 21], 4), disc(201, '#e3f4f6', 'x', [50.2, 45, 21], 2.3), box(28, 36, 26, 8, 2, 0.6, T.petrol, 200), box(28, 41, 26, 8, 2, 0.6, T.petrol, 200)],
   furniture: () => [floor(120, 84), ...[0, 1, 2, 3, 4].flatMap((i) => [0, 1, 2, 3].flatMap((j) => chair(12 + i * 21, 10 + j * 18, 'y+', j % 2 ? T.petrol : T.teal)))],
-  tools: () => [floor(110, 78), box(10, 8, 0, 56, 26, 20, T.petrol), box(30, 16, 20, 16, 10, 4, T.dark, 1), plane(60, '#e3f4f6', [[16, 34, 6], [30, 34, 6], [30, 34, 13], [16, 34, 13]]),
-    box(34, 48, 0, 22, 16, 9, T.dark, 30), box(40, 51, 9, 11, 10, 16, T.teal, 31), box(34, 49, 25, 34, 14, 14, T.teal, 32), box(68, 52, 28, 9, 8, 8, T.dark, 33), box(77, 55, 31, 22, 2, 2, T.gray, 34),
-    plane(140, '#e3f4f6', [[38, 63, 30], [54, 63, 30], [54, 63, 34], [38, 63, 34]]), box(82, 12, 0, 16, 12, 12, T.teal), box(82, 30, 0, 16, 12, 12, T.teal)],
   staff: () => [floor(124, 88), box(46, 16, 0, 26, 14, 12, T.dark), box(47, 15, 12, 24, 14, 24, T.teal, 1), box(40, 20, 14, 7, 9, 17, T.petrol, 2), box(71, 20, 14, 7, 9, 17, T.petrol, 3),
     box(53, 17, 36, 12, 11, 13, ['#e0b999', '#c99a76', '#b98964'], 6), box(52, 16, 48, 14, 12, 5, T.dark, 7), box(50, 20, 40, 3, 6, 8, T.petrol, 8), box(65, 20, 40, 3, 6, 8, T.petrol, 9),
     box(16, 46, 0, 88, 26, 14, T.wood, 10), box(22, 48, 14, 76, 22, 4, T.petrol, 20),

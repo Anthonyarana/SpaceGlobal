@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
 import { DayBoard } from './day-board';
 
 const PLACES = ['meetingRoom', 'office', 'auditorium'] as const satisfies readonly SceneKind[];
-const RESOURCES = ['technology', 'furniture', 'tools', 'staff', 'logistics'] as const satisfies readonly SceneKind[];
+const RESOURCES = ['technology', 'furniture', 'staff', 'logistics'] as const satisfies readonly SceneKind[];
 const CONTAINER = 'mx-auto w-full max-w-7xl px-4 sm:px-6';
 
 function Category({ kind, className }: { kind: (typeof PLACES | typeof RESOURCES)[number]; className: string }) {
@@ -71,7 +71,7 @@ export function HomePage() {
         <h2 id="resources-title" className="text-[28px] leading-tight font-semibold tracking-tight sm:text-4xl">
           {t('home.resources')}
         </h2>
-        <ul className="mt-7 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-5">
+        <ul className="mt-7 grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4">
           {RESOURCES.map((kind) => (
             <Category key={kind} kind={kind} className="aspect-[4/3] bg-canvas" />
           ))}

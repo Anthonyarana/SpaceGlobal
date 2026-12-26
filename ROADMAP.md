@@ -57,6 +57,9 @@ Decidido el 2026-12-25. Tendrá su propia especificación.
 5. La cancelación es flexible, moderada o estricta. Las condiciones de cada una se definen en la especificación.
 6. Los horarios y bloqueos nacen en `svc-reservations`, que R4 completa con las reservas.
 7. Los reportes tácticos y estratégicos se hacen después de R4, porque miden uso y demanda.
+8. **Se alquila lo que la gente usa durante una reunión o un evento**: espacios, equipos, mobiliario, personal técnico y
+   logística. Las herramientas de trabajo (taladros, escaleras) quedan fuera: el personal técnico lleva las suyas.
+   Decidido el 2026-12-26. Se aparta del RF-O-006 del documento de arquitectura, que las incluye y debe corregirse.
 
 ## Decisiones pendientes
 
