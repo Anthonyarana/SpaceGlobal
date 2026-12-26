@@ -93,6 +93,8 @@ function LinkNotice({ shown, onClose }: { shown: Shown; onClose: () => void }) {
   );
 }
 
+const isActive = (roles: InternalRole[], code: string) => roles.some((role) => role.active && role.code === code);
+
 /** Los roles salen de la base. Uno desactivado solo aparece en la cuenta que ya lo tiene, para poder quitárselo. */
 function RoleBoxes({
   prefix,
@@ -145,12 +147,21 @@ function CreateForm({
     register,
     handleSubmit,
     setFocus,
+    getValues,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<{ fullName: string; email: string; roles: string[] }>({
     resolver: zodResolver(createStaffSchema, { error: zodCodeMap }),
     defaultValues: { fullName: '', email: '', roles: [] },
   });
   useEffect(() => setFocus('fullName'), [setFocus]);
+  // Un rol marcado que otra persona desactivó mientras tanto ya no se ve, así que tampoco se envía.
+  useEffect(() => {
+    setValue(
+      'roles',
+      getValues('roles').filter((code) => isActive(roles, code)),
+    );
+  }, [roles, getValues, setValue]);
 
   return (
     <form
@@ -234,20 +245,22 @@ function ActionForm({
   const [roles, setRoles] = useState<string[]>(() => account.roles);
   const [reason, setReason] = useState<DeactivationReason | ''>('');
   const [missing, setMissing] = useState(false);
+  // Un rol marcado que otra persona desactivó mientras tanto ya no se ve, así que tampoco se envía.
+  const chosen = roles.filter((code) => account.roles.includes(code) || isActive(allRoles, code));
   const ref = useRef<HTMLFormElement>(null);
   useEffect(() => ref.current?.querySelector<HTMLElement>('input, select, button')?.focus(), []);
   const id = account.id;
   const name = account.fullName;
 
   const submit = async () => {
-    if ((action === 'roles' && roles.length === 0) || (action === 'deactivate' && !reason)) {
+    if ((action === 'roles' && chosen.length === 0) || (action === 'deactivate' && !reason)) {
       setMissing(true);
       return;
     }
     try {
       const link = await change.mutateAsync(
         action === 'roles'
-          ? { kind: action, id, roles }
+          ? { kind: action, id, roles: chosen }
           : action === 'deactivate'
             ? { kind: action, id, reason: reason as DeactivationReason }
             : { kind: action, id },

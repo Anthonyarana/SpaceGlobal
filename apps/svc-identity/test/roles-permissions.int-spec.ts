@@ -99,7 +99,8 @@ const NO_PRIVILEGE = '42501';
 
 describe('migración de roles y permisos (T302)', () => {
   it('crea los roles de FR-001 con su nivel', async () => {
-    const rows = await t.app.get(PrismaService).role.findMany({ orderBy: { code: 'asc' } });
+    const rows = await t.app.get(PrismaService)
+      .role.findMany({ where: { code: { in: [...ROLES, 'CLIENTE'] } }, orderBy: { code: 'asc' } });
     expect(rows.map((r) => [r.code, r.level])).toEqual([
       ['ADMIN_GENERAL', 'OPERATIVO'],
       ['AGENTE_PROVEEDOR', 'OPERATIVO'],

@@ -204,12 +204,25 @@ describe('crear y cambiar roles (T352, FR-033, FR-036, FR-037)', () => {
       { permissions: ['BORRAR_TODO'] },
       { level: 'OTRO' },
       { name: '  ' },
+      { name: 'Nulo\u0000 rol' },
+      { name: 'Administrador general\u200B' },
+      { description: 'Con\u0000nulo' },
     ]) {
       await send(a, 'post', '/roles', newRole(over)).expect(400);
     }
     const role = await createRole(a);
     for (const name of [role.name, role.name.toUpperCase(), 'Administrador general']) {
       const res = await send(a, 'post', '/roles', newRole({ name })).expect(409);
+      expect((res.body as { code: string }).code).toBe('ROLE_NAME_TAKEN');
+    }
+  });
+
+  it('en el nombre, "_", "%" y "\\" son letras como las demás', async () => {
+    const a = await admin();
+    await createRole(a, { name: 'Turno A1' });
+    for (const name of ['Turno_A1', 'Turno %', '100 %', 'Noche \\ tarde']) {
+      await send(a, 'post', '/roles', newRole({ name })).expect(201);
+      const res = await send(a, 'post', '/roles', newRole({ name: name.toUpperCase() })).expect(409);
       expect((res.body as { code: string }).code).toBe('ROLE_NAME_TAKEN');
     }
   });

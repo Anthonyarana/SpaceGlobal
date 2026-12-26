@@ -57,6 +57,8 @@ function RoleForm({
   const { t } = useTranslation('staff');
   const change = useRoleChange();
   const failure = useFailure();
+  // La versión con la que se abrió: si la lista se actualiza debajo, guardar no debe pisar el cambio de otra persona.
+  const [openedVersion] = useState(role?.version ?? 1);
   const {
     register,
     control,
@@ -93,7 +95,7 @@ function RoleForm({
           try {
             await change.mutateAsync(
               role
-                ? { kind: 'update', id: role.id, body: { ...body, version: role.version } }
+                ? { kind: 'update', id: role.id, body: { ...body, version: openedVersion } }
                 : { kind: 'create', body },
             );
             onSaved(body.name);

@@ -150,4 +150,48 @@ describe('cuentas internas', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Guardar roles' }));
     await waitFor(() => expect(sent[0]?.body).toEqual({ roles: ['AGENTE_PROVEEDOR'] }));
   });
+
+  it.each(['crear', 'cambiar'])('al %s, un rol que se desactivó mientras tanto deja de enviarse', async (where) => {
+    const sent: { roles: string[] }[] = [];
+    let extra = role('R_1', 'Supervisor');
+    vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = input as string;
+      if ((init?.method ?? 'GET') !== 'GET') {
+        sent.push(JSON.parse(init?.body as string) as { roles: string[] });
+        extra = { ...extra, active: false };
+        return Promise.resolve(
+          json(409, {
+            type: 'about:blank',
+            title: 'x',
+            status: 409,
+            code: 'ROLE_UNAVAILABLE',
+            correlationId: '0193f3a8-6b5e-7cc2-9a65-3f1d2b3c4d5e',
+          }),
+        );
+      }
+      if (url.endsWith('/roles')) return Promise.resolve(json(200, { roles: [...ROLES, extra] }));
+      if (url.endsWith('/staff')) return Promise.resolve(json(200, { accounts: [account('otra', 'Otra Persona', false)] }));
+      return Promise.resolve(
+        json(404, { type: 'about:blank', title: 'x', status: 404, code: 'NOT_FOUND', correlationId: 'c' }),
+      );
+    });
+    show();
+    const save = where === 'crear' ? 'Crear y generar enlace' : 'Guardar roles';
+    if (where === 'crear') {
+      fireEvent.click(await screen.findByRole('button', { name: 'Crear cuenta' }));
+      fireEvent.change(screen.getByLabelText(/^Nombre completo/), { target: { value: 'Persona Nueva' } });
+      fireEvent.change(screen.getByLabelText(/^Correo de trabajo/), { target: { value: 'nueva@ejemplo.com' } });
+      fireEvent.click(screen.getByLabelText('Agente de incorporación'));
+    } else {
+      fireEvent.click(await screen.findByRole('button', { name: 'Cambiar roles: Otra Persona' }));
+    }
+    fireEvent.click(screen.getByLabelText('Supervisor'));
+    fireEvent.click(screen.getByRole('button', { name: save }));
+    await screen.findByText(/^Uno de los roles ya no se puede dar/);
+    await waitFor(() => expect(screen.queryByLabelText('Supervisor')).toBeNull());
+    fireEvent.click(screen.getByRole('button', { name: save }));
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[0]?.roles).toContain('R_1');
+    expect(sent[1]?.roles).toEqual(['AGENTE_PROVEEDOR']);
+  });
 });

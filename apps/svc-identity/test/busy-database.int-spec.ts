@@ -17,7 +17,7 @@ it('una transacción espera más de 2 segundos por una conexión y termina bien'
   // Que esas consultas tomen antes todas las conexiones del grupo.
   await new Promise((resolve) => setTimeout(resolve, 300));
   const start = performance.now();
-  await expect(prisma.$transaction((tx) => tx.role.count())).resolves.toBe(4);
+  await expect(prisma.$transaction((tx) => tx.role.count({ where: { code: 'CLIENTE' } }))).resolves.toBe(1);
   expect(performance.now() - start).toBeGreaterThan(2_000);
   await busy;
 });

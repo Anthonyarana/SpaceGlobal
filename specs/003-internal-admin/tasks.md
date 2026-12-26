@@ -84,8 +84,13 @@ del orden de los archivos; y el recorrido de accesibilidad de R2 tiene 3 minutos
 - [X] T354 Mostrar en `/interno` las cuentas internas activas (FR-038). Los negocios se suman en T338
 - [X] T355 [P] Escribir el recorrido de la historia 7, con axe y a 320 px (US7, FR-028)
 
-Programada el 2026-12-26 y probada en la nube. Falta la revisión y la comprobación en la PC de Anthony, incluida la de
-que la migración coincide con `schema.prisma`.
+**Nota (2026-12-26)**: programada y probada en la nube. Falta comprobarla en la PC de Anthony, incluido que la migración
+coincide con `schema.prisma`.
+
+**Revisión (2026-12-26)**, cuatro arreglos: cambiar un rol se guarda con la versión que se abrió, para no pisar el cambio
+de otra persona; el nombre se compara igual que en la base ("_", "%" y "\\" son letras) y no admite caracteres invisibles;
+en `/interno/cuentas`, un rol desactivado mientras se elegía deja de enviarse; y dos pruebas ya no suponen que solo
+existen cuatro roles.
 
 **Checkpoint**: Anthony crea el rol "Supervisor" con dos permisos y comprueba que solo permite eso.
 

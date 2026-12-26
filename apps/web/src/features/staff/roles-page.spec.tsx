@@ -109,6 +109,27 @@ describe('roles', () => {
     expect((sent[0]?.body as { permissions: string[] }).permissions.sort()).toEqual(['HISTORIAL_VER', 'NEGOCIOS_VER']);
   });
 
+  it('guarda sobre lo que se abrió: si la lista se actualiza con el cambio de otra persona, no lo pisa', async () => {
+    const sent: { version: number }[] = [];
+    let list = ROLES;
+    vi.stubGlobal('fetch', (_: RequestInfo | URL, init?: RequestInit) => {
+      if ((init?.method ?? 'GET') === 'GET') return Promise.resolve(json(200, { roles: list }));
+      const body = JSON.parse(init?.body as string) as { version: number };
+      sent.push(body);
+      // Mientras tanto, otra persona dio otro permiso: el rol va por la versión 2.
+      list = [role('R_1', 'Supervisor', { version: 2, permissions: ['NEGOCIOS_VER', 'CLIENTES_BLOQUEAR'] })];
+      return Promise.resolve(problem(409, sent.length === 1 ? 'ROLE_NAME_TAKEN' : 'ROLE_CHANGED'));
+    });
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Cambiar: Supervisor' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await screen.findByText('Ya hay un rol con ese nombre.');
+    await screen.findAllByText('Buscar, bloquear y desbloquear cuentas de clientes', { selector: 'li' });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[1]?.version).toBe(1);
+  });
+
   it('si otra persona lo cambió antes, cierra el formulario y lo dice', async () => {
     server({ conflict: true });
     show();

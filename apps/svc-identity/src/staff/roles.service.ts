@@ -130,11 +130,10 @@ export class RolesService {
   }
 
   private async freeName(tx: PrismaTx, name: string, id: string | null): Promise<void> {
-    const other = await tx.role.findFirst({
-      where: { name: { equals: name, mode: 'insensitive' }, ...(id ? { id: { not: id } } : {}) },
-      select: { id: true },
-    });
-    if (other) throw nameTaken();
+    // Igual que el disparador `rol_nombre_unico`. El `insensitive` de Prisma usa ILIKE: ahí "_" y "%" son comodines.
+    const same = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM identidad.rol WHERE lower(nombre) = lower(${name})`;
+    if (same.some((role) => role.id !== id)) throw nameTaken();
   }
 
   private async setPermissions(tx: PrismaTx, roleId: string, add: string[], remove: string[]): Promise<void> {

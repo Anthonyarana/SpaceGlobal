@@ -7,9 +7,11 @@ export const ROLE_LEVELS = ['OPERATIVO', 'TACTICO', 'ESTRATEGICO'] as const;
 export const roleLevelSchema = z.enum(ROLE_LEVELS);
 export type RoleLevel = z.infer<typeof roleLevelSchema>;
 
+/** Sin caracteres de control ni invisibles: dos nombres no pueden verse iguales y ser distintos. */
+const VISIBLE = /^[^\p{Cc}\p{Cf}]*$/u;
 const roleFields = {
-  name: z.string().trim().min(3).max(60),
-  description: z.string().trim().max(200),
+  name: z.string().trim().min(3).max(60).regex(VISIBLE),
+  description: z.string().trim().max(200).regex(VISIBLE),
   level: roleLevelSchema,
   permissions: z
     .array(assignablePermissionSchema)
