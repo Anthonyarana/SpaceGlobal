@@ -49,6 +49,85 @@
         "title": "Negocios",
         "text": "Revisar documentos y decidir."
       }
+    },
+    "open": "Abrir cuentas internas"
+  },
+  "accounts": {
+    "title": "Cuentas internas",
+    "back": "Volver al panel",
+    "intro": "Las personas de SpaceGlobal que pueden entrar al panel.",
+    "loading": "Cargando las cuentas…",
+    "unavailable": "No se pudieron cargar las cuentas.",
+    "sending": "Enviando…",
+    "cancel": "Cancelar",
+    "list_one": "{{count}} cuenta",
+    "list_other": "{{count}} cuentas",
+    "roles": "Roles",
+    "noRoles": "Ninguno",
+    "lastAccess": "Último acceso",
+    "never": "Nunca ha entrado",
+    "self": "Es tu cuenta. Solo otro administrador puede cambiar tus roles o desactivarla.",
+    "status": {
+      "ACTIVE": "Activa",
+      "PENDING": "Por activar",
+      "DEACTIVATED": "Desactivada"
+    },
+    "create": {
+      "open": "Crear cuenta",
+      "title": "Crear cuenta interna",
+      "name": "Nombre completo",
+      "email": "Correo de trabajo",
+      "emailHint": "No puede ser un correo que ya tenga cuenta.",
+      "submit": "Crear y generar enlace"
+    },
+    "action": {
+      "roles": "Cambiar roles",
+      "link": "Enlace nuevo",
+      "deactivate": "Desactivar",
+      "reactivate": "Reactivar"
+    },
+    "submit": {
+      "roles": "Guardar roles",
+      "link": "Generar enlace",
+      "deactivate": "Desactivar cuenta",
+      "reactivate": "Reactivar cuenta"
+    },
+    "confirm": {
+      "link": "Su contraseña actual deja de servir y se cierran sus sesiones. Podrá entrar cuando abra el enlace nuevo.",
+      "deactivate": "Se cierran sus sesiones y no podrá entrar. No se borra nada.",
+      "reactivate": "Volverá a entrar con su misma contraseña y sus roles."
+    },
+    "reason": "Motivo",
+    "chooseReason": "Elige un motivo",
+    "reasons": {
+      "YA_NO_TRABAJA_AQUI": "Ya no trabaja aquí",
+      "CAMBIO_DE_FUNCIONES": "Cambio de funciones",
+      "SOSPECHA_DE_USO_INDEBIDO": "Sospecha de uso indebido",
+      "CUENTA_CREADA_POR_ERROR": "Cuenta creada por error"
+    },
+    "done": {
+      "create": "Se creó la cuenta de {{name}}.",
+      "roles": "Se guardaron los roles de {{name}}.",
+      "link": "Se generó un enlace nuevo para {{name}}.",
+      "deactivate": "Se desactivó la cuenta de {{name}}.",
+      "reactivate": "Se reactivó la cuenta de {{name}}."
+    },
+    "link": {
+      "title": "Enlace de activación de {{name}}",
+      "once": "Cópialo y entrégalo ahora: no se vuelve a mostrar. Sirve una sola vez y vence en 48 horas.",
+      "label": "Enlace",
+      "copy": "Copiar enlace",
+      "copied": "Enlace copiado.",
+      "copyFailed": "No se pudo copiar. Selecciona el texto del enlace y cópialo a mano.",
+      "done": "Ya lo entregué"
+    },
+    "errors": {
+      "emailTaken": "Ese correo ya tiene una cuenta. La cuenta de trabajo usa otro correo.",
+      "own": "No puedes hacer ese cambio en tu propia cuenta.",
+      "deactivated": "La cuenta está desactivada. Reactívala primero.",
+      "noRole": "Elige al menos un rol.",
+      "noReason": "Elige un motivo.",
+      "unavailable": "No se pudo guardar. Inténtalo de nuevo."
     }
   }
 }

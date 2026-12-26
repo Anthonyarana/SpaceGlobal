@@ -110,6 +110,27 @@ Contratos: [identity-api-r2b.yaml](./contracts/identity-api-r2b.yaml). Los dos s
 
   El enlace usa la primera dirección de `ALLOWED_ORIGINS` y se escribe solo en esa consola.
 
+## Cuentas internas (fase 3)
+
+- **Último administrador (FR-010)**: cada cambio toma el candado consultivo y, ya dentro, comprueba que quien lo hace
+  sigue siendo un administrador general activo con una contraseña que sirve. Como nadie puede cambiarse a sí mismo, ese
+  administrador queda siempre. Uno que no ha abierto su enlace no cuenta. Si dos actúan entre sí, el segundo recibe 404.
+- **Enlace nuevo**: en el mismo momento se marca `credencial.invalidada_en` (la contraseña anterior responde como una
+  equivocada) y se cierran las sesiones. Al usar el enlace se guarda la nueva, se quita el bloqueo por intentos y se
+  vuelven a cerrar las sesiones.
+- **Acceso y desactivación a la vez**: antes de abrir la sesión se toma la fila de la cuenta (`FOR SHARE`) y se vuelve a
+  comprobar estado y contraseña.
+- **Quitar un rol**: la base pone `vigente_hasta`. Un rol vigente es el que no tiene fecha de fin, para que no dependa de
+  que el reloj del servicio y el de la base coincidan. No hay roles con fecha de fin futura.
+- **Límites**: nadie genera su propio enlace (tiene "Cambiar la contraseña"); una cuenta necesita al menos un rol; una
+  cuenta desactivada no recibe enlaces y desactivarla anula el que tenga.
+- **Registro**: la lista guarda quién la consultó y cuántas cuentas vio; cada cambio guarda responsable y código.
+- **Recuperación** del único administrador, desde el servidor:
+
+  ```
+  docker compose exec svc-identity node dist/commands/create-first-admin.js --recuperar --correo trabajo@ejemplo.com
+  ```
+
 ## Pantallas
 
 | Ruta | Quién | Contenido |

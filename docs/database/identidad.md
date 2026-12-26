@@ -49,6 +49,7 @@ erDiagram
         varchar algoritmo
         smallint intentos_fallidos "0 a 5"
         timestamptz bloqueado_hasta
+        timestamptz invalidada_en
         timestamptz actualizado_en
     }
     sesion {
@@ -202,7 +203,7 @@ No tienen clave foránea: el catálogo es de `svc-organizations` y el servicio v
 | `DOCUMENTOS_REVISAR` | | Sí | |
 | `NEGOCIOS_DECIDIR` | | | Sí |
 
-Los permisos de una persona son la suma de los de sus roles vigentes (`vigente_hasta` vacío o futuro) y se calculan en
+Los permisos de una persona son la suma de los de sus roles vigentes (`vigente_hasta` vacío) y se calculan en
 cada petición. Quitar un rol pone la fecha de fin; no borra nada.
 
 ## Cambios de R2B (fase 2)
@@ -212,6 +213,14 @@ cada petición. Quitar un rol pone la fecha de fin; no borra nada.
   vencer) y solo puede cambiar `usada_en` y `anulada_en`.
 - `limite_origen` admite la acción `ACTIVACION`.
 - `registro_actividad` usa `CUENTA_INTERNA_CREADA`, `ENLACE_DE_ACTIVACION_GENERADO` y `CUENTA_ACTIVADA`.
+
+## Cambios de R2B (fase 3)
+
+- `credencial.invalidada_en`: con fecha, esa contraseña no sirve hasta elegir otra con un enlace de activación.
+- `usuario_rol.vigente_hasta`: la pone la base al quitar un rol; vigente es la fila sin fecha de fin. Nada se borra.
+- `usuario.estado = 'SUSPENDIDO'`: cuenta interna desactivada.
+- `registro_actividad` usa `ROL_ASIGNADO`, `ROL_RETIRADO`, `CUENTA_DESACTIVADA`, `CUENTA_REACTIVADA` y
+  `DATOS_PERSONALES_CONSULTADOS` (lista de cuentas, con la cantidad en `detalle`).
 
 ## Migraciones aplicadas
 
@@ -230,6 +239,7 @@ cada petición. Quitar un rol pone la fecha de fin; no borra nada.
 | `20261226000100_actividad_detalle` | Columna `detalle` en `registro_actividad` |
 | `20261227000100_roles_y_permisos` | Permisos, roles internos, cuenta `INTERNO` y sesión de 8 horas (R2B) |
 | `20261228000100_activacion_cuenta` | Enlaces de activación y su límite por origen (R2B) |
+| `20261229000100_cuentas_internas` | Contraseña invalidada por un enlace nuevo (R2B) |
 
 Una migración aplicada no se edita: cada cambio va en una migración nueva.
 

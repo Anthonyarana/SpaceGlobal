@@ -4,6 +4,7 @@
 import type { Permission } from '@spaceglobal/contracts';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import { NotFoundPage } from '@/components/layout/not-found-page';
 import { Button } from '@/components/ui/button';
 import { PrivatePageSkeleton } from '@/components/ui/skeleton';
@@ -13,11 +14,11 @@ import { ChangePasswordForm } from '@/features/account/security-page';
 import { usePanel } from './api';
 
 const SECTIONS = [
-  { key: 'accounts', permission: 'CUENTAS_ADMINISTRAR' },
+  { key: 'accounts', permission: 'CUENTAS_ADMINISTRAR', to: '/interno/cuentas' },
   { key: 'customers', permission: 'CLIENTES_BLOQUEAR' },
   { key: 'history', permission: 'HISTORIAL_VER' },
   { key: 'businesses', permission: 'NEGOCIOS_VER' },
-] as const satisfies readonly { key: string; permission: Permission }[];
+] as const satisfies readonly { key: string; permission: Permission; to?: string }[];
 const ROLES = ['ADMIN_GENERAL', 'AGENTE_PROVEEDOR', 'GERENTE_PROVEEDOR'] as const;
 
 function Title() {
@@ -73,11 +74,17 @@ export function PanelPage() {
 
       {sections.length > 0 ? (
         <ul aria-label={t('panel.sections')} className="grid gap-3 sm:grid-cols-2">
-          {sections.map(({ key }) => (
-            <li key={key} className="grid content-start gap-2 rounded-xl border bg-background p-5">
-              <h2 className="text-lg font-semibold">{t(`panel.section.${key}.title`)}</h2>
-              <p className="text-sm text-muted-foreground">{t(`panel.section.${key}.text`)}</p>
-              <p className="justify-self-start rounded-md bg-soft px-2 py-1 text-sm font-medium">{t('panel.soon')}</p>
+          {sections.map((section) => (
+            <li key={section.key} className="grid content-start gap-2 rounded-xl border bg-background p-5">
+              <h2 className="text-lg font-semibold">{t(`panel.section.${section.key}.title`)}</h2>
+              <p className="text-sm text-muted-foreground">{t(`panel.section.${section.key}.text`)}</p>
+              {'to' in section ? (
+                <Button asChild variant="outline" size="sm" className="justify-self-start">
+                  <Link to={section.to}>{t('panel.open')}</Link>
+                </Button>
+              ) : (
+                <p className="justify-self-start rounded-md bg-soft px-2 py-1 text-sm font-medium">{t('panel.soon')}</p>
+              )}
             </li>
           ))}
         </ul>

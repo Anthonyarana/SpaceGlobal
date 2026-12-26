@@ -1,4 +1,4 @@
-# Cambios de R2B, fases 1 y 2, en la API de Identidad (versión 1.2.0). Solo lo que cambia; el resto sigue en
+# Cambios de R2B, fases 1 a 3, en la API de Identidad (versión 1.2.0). Solo lo que cambia; el resto sigue en
 # specs/001-user-accounts/contracts/identity-api.yaml y specs/002-organizations-locations/contracts/identity-api-r2.yaml.
 # Las respuestas solo agregan campos. Identidad y los servicios que la consultan se despliegan juntos.
 openapi: 3.1.0
@@ -86,6 +86,127 @@ paths:
                   roles: {type: array, items: {type: string}}
                   permissions: {type: array, items: {type: string}}
         '404': {description: 'Sin sesión o cuenta de cliente, igual que una ruta inexistente'}
+  /staff:
+    get:
+      operationId: listStaff
+      summary: Cuentas internas; la consulta queda registrada
+      x-requisitos: [FR-014]
+      security:
+      - sesion: []
+      responses:
+        '200':
+          description: Lista
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accounts]
+                properties:
+                  accounts:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, fullName, email, status, roles, lastAccessAt, self]
+                      properties:
+                        id: {type: string, format: uuid}
+                        fullName: {type: string}
+                        email: {type: string, format: email}
+                        status: {enum: [ACTIVE, PENDING, DEACTIVATED]}
+                        roles: {type: array, items: {type: string}}
+                        lastAccessAt: {type: [string, 'null'], format: date-time}
+                        self: {type: boolean}
+        '404': {description: 'Sin permiso, sin sesión, Origin ajeno o cuenta inexistente'}
+    post:
+      operationId: createStaff
+      summary: Crear una cuenta interna y su enlace (se entrega una sola vez)
+      x-requisitos: [FR-008, FR-009]
+      security:
+      - sesion: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, additionalProperties: false, required: [fullName, email, roles], properties: {fullName: {type: string}, email: {type: string, format: email}, roles: {type: array, minItems: 1, uniqueItems: true, items: {enum: [ADMIN_GENERAL, AGENTE_PROVEEDOR, GERENTE_PROVEEDOR]}}}}
+      responses:
+        '201':
+          description: Cuenta creada; incluye id y enlace
+          content:
+            application/json:
+              schema: {type: object, required: [link, expiresAt], properties: {link: {type: string}, expiresAt: {type: string, format: date-time}}}
+        '400': {description: Datos no válidos}
+        '409': {description: EMAIL_ALREADY_REGISTERED}
+        '404': {description: 'Sin permiso, sin sesión, Origin ajeno o cuenta inexistente'}
+  /staff/{id}/roles:
+    parameters:
+    - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    put:
+      operationId: setStaffRoles
+      summary: Dejar exactamente estos roles
+      x-requisitos: [FR-004, FR-010, FR-011]
+      security:
+      - sesion: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, additionalProperties: false, required: [roles], properties: {roles: {type: array, minItems: 1, uniqueItems: true, items: {enum: [ADMIN_GENERAL, AGENTE_PROVEEDOR, GERENTE_PROVEEDOR]}}}}
+      responses:
+        '204':
+          description: Hecho
+        '400': {description: Datos no válidos}
+        '409': {description: 'OWN_ACCOUNT o ACCOUNT_DEACTIVATED'}
+        '404': {description: 'Sin permiso, sin sesión, Origin ajeno o cuenta inexistente'}
+  /staff/{id}/activation-link:
+    parameters:
+    - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: createStaffLink
+      summary: Enlace nuevo; anula contraseña, sesiones y enlace anterior
+      x-requisitos: [FR-009]
+      security:
+      - sesion: []
+      responses:
+        '201':
+          description: Enlace
+          content:
+            application/json:
+              schema: {type: object, required: [link, expiresAt], properties: {link: {type: string}, expiresAt: {type: string, format: date-time}}}
+        '409': {description: 'OWN_ACCOUNT o ACCOUNT_DEACTIVATED'}
+        '404': {description: 'Sin permiso, sin sesión, Origin ajeno o cuenta inexistente'}
+  /staff/{id}/deactivate:
+    parameters:
+    - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: deactivateStaff
+      summary: Desactivar con un motivo de la lista
+      x-requisitos: [FR-004, FR-010, FR-031]
+      security:
+      - sesion: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, additionalProperties: false, required: [reason], properties: {reason: {enum: [YA_NO_TRABAJA_AQUI, CAMBIO_DE_FUNCIONES, SOSPECHA_DE_USO_INDEBIDO, CUENTA_CREADA_POR_ERROR]}}}
+      responses:
+        '204':
+          description: Hecho
+        '400': {description: Datos no válidos}
+        '409': {description: 'OWN_ACCOUNT o ACCOUNT_DEACTIVATED'}
+        '404': {description: 'Sin permiso, sin sesión, Origin ajeno o cuenta inexistente'}
+  /staff/{id}/reactivate:
+    parameters:
+    - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: reactivateStaff
+      summary: Vuelve con su contraseña y sus roles
+      x-requisitos: [FR-004]
+      security:
+      - sesion: []
+      responses:
+        '204':
+          description: Hecho
+        '409': {description: OWN_ACCOUNT}
+        '404': {description: 'Sin permiso, sin sesión, Origin ajeno o cuenta inexistente'}
   /me:
     get:
       operationId: getMe

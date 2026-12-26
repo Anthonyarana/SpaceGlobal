@@ -1,0 +1,102 @@
+// R2B T320: /interno/cuentas (FR-008, FR-009, FR-011, FR-014).
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import '@/i18n';
+import { routes } from '@/app';
+
+const LINK = `https://localhost/activar#t=${'e'.repeat(43)}`;
+const json = (status: number, body: object) =>
+  new Response(status === 204 ? null : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+const account = (id: string, fullName: string, self: boolean) => ({
+  id,
+  fullName,
+  email: `${id}@ejemplo.com`,
+  status: 'ACTIVE',
+  roles: [self ? 'ADMIN_GENERAL' : 'AGENTE_PROVEEDOR'],
+  lastAccessAt: null,
+  self,
+});
+
+function server(allowed = true) {
+  const sent: { url: string; method: string; body: unknown }[] = [];
+  vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = input as string;
+    const method = init?.method ?? 'GET';
+    if (method !== 'GET') sent.push({ url, method, body: init?.body ? JSON.parse(init.body as string) : null });
+    if (url.endsWith('/staff') && allowed) {
+      return Promise.resolve(
+        method === 'GET'
+          ? json(200, { accounts: [account('yo', 'Yo Misma', true), account('otra', 'Otra Persona', false)] })
+          : json(201, { id: 'nueva', link: LINK, expiresAt: '2026-12-28T00:00:00.000Z' }),
+      );
+    }
+    if (url.endsWith('/deactivate')) return Promise.resolve(json(204, {}));
+    return Promise.resolve(
+      json(404, { type: 'about:blank', title: 'x', status: 404, code: 'NOT_FOUND', correlationId: 'c' }),
+    );
+  });
+  return sent;
+}
+
+function show() {
+  const router = createMemoryRouter(routes, { initialEntries: ['/interno/cuentas'] });
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+}
+
+describe('cuentas internas', () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it('sin permiso, la página no existe', async () => {
+    server(false);
+    show();
+    await screen.findByRole('heading', { name: 'Página no encontrada' });
+  });
+
+  it('en la cuenta propia no hay acciones', async () => {
+    server();
+    show();
+    const mine = await screen.findByRole('listitem', { name: 'Yo Misma' });
+    expect(within(mine).queryByRole('button')).toBeNull();
+  });
+
+  it('crear muestra el enlace una sola vez y no lo guarda en el navegador', async () => {
+    const sent = server();
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Crear cuenta' }));
+    fireEvent.change(screen.getByLabelText(/^Nombre completo/), { target: { value: 'Persona Nueva' } });
+    fireEvent.change(screen.getByLabelText(/^Correo de trabajo/), { target: { value: 'nueva@ejemplo.com' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Crear y generar enlace' }));
+    expect(await screen.findByText('Elige al menos un rol.')).toBeTruthy();
+    expect(sent).toHaveLength(0);
+
+    fireEvent.click(screen.getByLabelText('Agente de incorporación'));
+    fireEvent.click(screen.getByRole('button', { name: 'Crear y generar enlace' }));
+    expect((await screen.findByLabelText<HTMLInputElement>('Enlace')).value).toBe(LINK);
+    expect(sent[0]?.body).toEqual({ fullName: 'Persona Nueva', email: 'nueva@ejemplo.com', roles: ['AGENTE_PROVEEDOR'] });
+    expect(JSON.stringify([{ ...window.localStorage }, { ...window.sessionStorage }])).not.toContain('e'.repeat(43));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ya lo entregué' }));
+    expect(screen.queryByDisplayValue(LINK)).toBeNull();
+  });
+
+  it('desactivar pide un motivo de la lista', async () => {
+    const sent = server();
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Desactivar: Otra Persona' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Desactivar cuenta' }));
+    expect(await screen.findByText('Elige un motivo.')).toBeTruthy();
+    expect(sent).toHaveLength(0);
+    fireEvent.change(screen.getByLabelText('Motivo'), { target: { value: 'CAMBIO_DE_FUNCIONES' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Desactivar cuenta' }));
+    await waitFor(() => expect(sent[0]?.body).toEqual({ reason: 'CAMBIO_DE_FUNCIONES' }));
+  });
+});

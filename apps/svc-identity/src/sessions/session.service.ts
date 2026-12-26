@@ -41,9 +41,12 @@ export function hashToken(token: string): Uint8Array<ArrayBuffer> {
 
 export const accountTypeOf = (userType: string): AccountType => (userType === 'INTERNO' ? 'INTERNAL' : 'CUSTOMER');
 
-/** Los roles vigentes en `now`, con sus permisos. Se leen en cada petición: quitar uno rige de inmediato. */
+/**
+ * Los roles vigentes: los que ya empezaron y no tienen fecha de fin. Esa fecha la pone la base al quitar un rol, así
+ * que no se compara con el reloj del servicio: quitar uno rige de inmediato aunque los dos relojes difieran.
+ */
 export const currentRoles = (now: Date) => ({
-  where: { validFrom: { lte: now }, OR: [{ validUntil: null }, { validUntil: { gt: now } }] },
+  where: { validFrom: { lte: now }, validUntil: null },
   select: { role: { select: { code: true, permissions: { select: { permission: { select: { code: true } } } } } } },
 });
 

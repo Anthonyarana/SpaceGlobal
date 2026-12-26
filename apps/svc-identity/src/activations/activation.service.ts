@@ -25,6 +25,14 @@ export type FirstAdminResult =
   | { outcome: 'pendingOtherEmail' }
   | { outcome: 'emailTaken' };
 
+/**
+ * Candado de los cambios sobre cuentas internas (FR-010): se hacen de uno en uno, así cada uno ve el resultado del
+ * anterior. Dura hasta que termina la transacción.
+ */
+export async function lockAdministrators(tx: PrismaTx): Promise<void> {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('identidad.ultimo_administrador'))`;
+}
+
 @Injectable()
 export class ActivationService {
   constructor(
@@ -39,24 +47,20 @@ export class ActivationService {
   /** `fullName` y `email` ya validados. El candado hace que dos ejecuciones a la vez no creen dos. */
   createFirstAdmin(input: { fullName: string; email: string }): Promise<FirstAdminResult> {
     return this.prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('identidad.ultimo_administrador'))`;
+      await lockAdministrators(tx);
       const now = this.clock.now();
       const admins = await tx.user.findMany({
         where: {
           userType: 'INTERNO',
           status: 'ACTIVO',
           roles: {
-            some: {
-              role: { code: ADMIN },
-              validFrom: { lte: now },
-              OR: [{ validUntil: null }, { validUntil: { gt: now } }],
-            },
+            some: { role: { code: ADMIN }, validFrom: { lte: now }, validUntil: null },
           },
         },
-        select: { id: true, emailIndex: true, credential: { select: { userId: true } } },
+        select: { id: true, emailIndex: true, credential: { select: { invalidatedAt: true } } },
       });
-      // Sin contraseña todavía no está activo (nunca abrió su enlace).
-      if (admins.some((a) => a.credential)) return { outcome: 'activeExists' };
+      // Sin contraseña que sirva todavía no está activo (no ha abierto su enlace).
+      if (admins.some((a) => a.credential && !a.credential.invalidatedAt)) return { outcome: 'activeExists' };
 
       const emailIndex = toBytes(this.fingerprinter.email(input.email));
       if (admins.length > 0) {
@@ -85,19 +89,70 @@ export class ActivationService {
     });
   }
 
-  /** Anula el enlace anterior y genera otro. */
-  private async issue(tx: PrismaTx, userId: string, createdBy: string | null) {
+  /**
+   * Recuperación desde el servidor: el único administrador general olvidó su contraseña y nadie puede generarle un
+   * enlace desde el panel. Solo para un administrador general que ya existe y no está desactivado.
+   */
+  recoverAdmin(input: { email: string }): Promise<{ token: string; expiresAt: Date } | null> {
+    return this.prisma.$transaction(async (tx) => {
+      await lockAdministrators(tx);
+      const admin = await tx.user.findFirst({
+        where: {
+          emailIndex: toBytes(this.fingerprinter.email(input.email)),
+          userType: 'INTERNO',
+          status: 'ACTIVO',
+          roles: { some: { role: { code: ADMIN }, validFrom: { lte: this.clock.now() }, validUntil: null } },
+        },
+        select: { id: true },
+      });
+      return admin ? this.reset(tx, admin.id, null, 'RECUPERACION_DESDE_EL_SERVIDOR') : null;
+    });
+  }
+
+  /**
+   * Para quien ya tenía contraseña o ya tenía un enlace (FR-009): la contraseña anterior deja de servir, se cierran
+   * sus sesiones y se genera un enlace nuevo. Siempre dentro de una transacción con `lockAdministrators`.
+   */
+  async reset(tx: PrismaTx, userId: string, createdBy: string | null, reason: string | null = null) {
     const now = this.clock.now();
+    await tx.credential.updateMany({ where: { userId, invalidatedAt: null }, data: { invalidatedAt: now } });
+    await this.closeSessions(tx, userId, createdBy, 'ENLACE_NUEVO');
+    return this.issue(tx, userId, createdBy, reason);
+  }
+
+  /** Deja sin valor cualquier enlace sin usar de esa cuenta. */
+  async annul(tx: PrismaTx, userId: string): Promise<void> {
     await tx.accountActivation.updateMany({
       where: { userId, usedAt: null, annulledAt: null },
-      data: { annulledAt: now },
+      data: { annulledAt: this.clock.now() },
     });
+  }
+
+  /** Cierra todas las sesiones abiertas de esa cuenta y lo registra. */
+  async closeSessions(tx: PrismaTx, userId: string, actorId: string | null, reason: string): Promise<void> {
+    const now = this.clock.now();
+    const { count } = await tx.session.updateMany({
+      where: { userId, revokedAt: null, expiresAt: { gt: now } },
+      data: { revokedAt: now },
+    });
+    if (count > 0) {
+      await this.activity.record({ action: ActivityAction.SESSIONS_REVOKED, userId, actorId, reason }, tx);
+    }
+  }
+
+  /** Anula el enlace anterior y genera otro. */
+  async issue(tx: PrismaTx, userId: string, createdBy: string | null, reason: string | null = null) {
+    const now = this.clock.now();
+    await this.annul(tx, userId);
     const token = randomBytes(32).toString('base64url');
     const expiresAt = new Date(now.getTime() + ACTIVATION_TTL_MS);
     await tx.accountActivation.create({
       data: { userId, tokenHash: hashOf(token), createdBy, createdAt: now, expiresAt },
     });
-    await this.activity.record({ action: ActivityAction.ACTIVATION_LINK_CREATED, userId, actorId: createdBy }, tx);
+    await this.activity.record(
+      { action: ActivityAction.ACTIVATION_LINK_CREATED, userId, actorId: createdBy, reason },
+      tx,
+    );
     return { token, expiresAt };
   }
 
@@ -142,7 +197,10 @@ export class ActivationService {
         data: { usedAt: now },
       });
       if (count === 0) throw Problems.notFound();
-      await tx.credential.create({ data: { userId, passwordHash } });
+      // Con una contraseña anterior (enlace nuevo) se reemplaza y desaparece el bloqueo por intentos.
+      const credential = { passwordHash, failedAttempts: 0, lockedUntil: null, invalidatedAt: null, updatedAt: now };
+      await tx.credential.upsert({ where: { userId }, create: { userId, ...credential }, update: credential });
+      await this.closeSessions(tx, userId, userId, 'ACTIVACION');
       await this.activity.record({ action: ActivityAction.ACCOUNT_ACTIVATED, userId, actorId: userId }, tx);
     });
   }

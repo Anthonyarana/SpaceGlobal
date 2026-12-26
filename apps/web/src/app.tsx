@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Outlet, createBrowserRouter } from 'react-router';
 import { AccountLayout } from '@/components/layout/account-layout';
@@ -69,13 +69,11 @@ function Layout() {
 // R2B (plan.md, "Panel"): el panel interno se descarga solo al entrar en /interno.
 const PanelPage = lazy(() => import('@/features/staff/panel-page').then((m) => ({ default: m.PanelPage })));
 
-function Panel() {
+const AccountsPage = lazy(() => import('@/features/staff/accounts-page').then((m) => ({ default: m.AccountsPage })));
+
+function Panel({ children }: { children: ReactNode }) {
   const { t } = useTranslation('staff');
-  return (
-    <Suspense fallback={<PrivatePageSkeleton label={t('panel.loading')} rows={5} />}>
-      <PanelPage />
-    </Suspense>
-  );
+  return <Suspense fallback={<PrivatePageSkeleton label={t('panel.loading')} rows={5} />}>{children}</Suspense>;
 }
 
 export const routes = [
@@ -136,7 +134,22 @@ export const routes = [
       // R2B: la activación se abre con el enlace. El panel no usa RequireSession: a quien no es personal le debe
       // parecer que no existe, sin mandarlo a entrar (FR-005).
       { path: 'activar', element: <ActivationPage /> },
-      { path: 'interno', element: <Panel /> },
+      {
+        path: 'interno',
+        element: (
+          <Panel>
+            <PanelPage />
+          </Panel>
+        ),
+      },
+      {
+        path: 'interno/cuentas',
+        element: (
+          <Panel>
+            <AccountsPage />
+          </Panel>
+        ),
+      },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

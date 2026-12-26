@@ -55,13 +55,18 @@ Si el único administrador general olvida su contraseña no hay forma de recuper
 
 **Goal**: crear cuentas, dar y quitar roles, y desactivar.
 
-- [ ] T315 [P] Probar con concurrencia que siempre queda un administrador general, también si dos se desactivan entre sí (FR-010, SC-004)
-- [ ] T316 [P] Probar que quitar un rol o desactivar rige en la siguiente petición, en los dos servicios (FR-004, SC-005)
-- [ ] T317 Programar listar, crear y generar otro enlace (FR-008, FR-009, FR-014)
-- [ ] T318 Programar roles, desactivar y reactivar, con motivo de la lista y sin poder cambiarse a uno mismo (FR-010, FR-011, FR-031)
-- [ ] T319 Registrar cada acción con su responsable (FR-026)
-- [ ] T320 Crear `/interno/cuentas` (FR-008, FR-014)
-- [ ] T321 [P] Escribir el recorrido de la historia 2, con axe y a 320 px (US2, FR-028)
+- [X] T315 [P] Probar con concurrencia que siempre queda un administrador general, también si dos se desactivan entre sí (FR-010, SC-004)
+- [X] T316 [P] Probar que quitar un rol o desactivar rige en la siguiente petición, en los dos servicios (FR-004, SC-005)
+- [X] T317 Programar listar, crear y generar otro enlace (FR-008, FR-009, FR-014)
+- [X] T318 Programar roles, desactivar y reactivar, con motivo de la lista y sin poder cambiarse a uno mismo (FR-010, FR-011, FR-031)
+- [X] T319 Registrar cada acción con su responsable (FR-026)
+- [X] T320 Crear `/interno/cuentas` (FR-008, FR-014)
+- [X] T321 [P] Escribir el recorrido de la historia 2, con axe y a 320 px (US2, FR-028)
+
+**Nota (2026-12-26)**: programada. Además de lo listado: el comando `--recuperar` para el único administrador, la columna
+`credencial.invalidada_en` y que un acceso simultáneo a una desactivación no deje una sesión viva. El recorrido T321
+simula las cuentas internas para no crearlas en la base local; el servidor se prueba en `staff-accounts.int-spec.ts`.
+Falta comprobarlo en el PC.
 
 ## Phase 3B: Roles y permisos desde el panel (US7)
 

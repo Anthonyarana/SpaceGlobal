@@ -66,6 +66,8 @@ model Credential {
   /// Entre 0 y 5
   failedAttempts Int       @default(0) @map("intentos_fallidos") @db.SmallInt
   lockedUntil    DateTime? @map("bloqueado_hasta") @db.Timestamptz(6)
+  /// R2B: con fecha, la contraseña ya no sirve hasta elegir otra con un enlace.
+  invalidatedAt  DateTime? @map("invalidada_en") @db.Timestamptz(6)
   updatedAt      DateTime  @default(now()) @updatedAt @map("actualizado_en") @db.Timestamptz(6)
 
   user User @relation(fields: [userId], references: [id])

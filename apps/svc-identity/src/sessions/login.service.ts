@@ -34,6 +34,7 @@ export const LoginFailure = {
   WRONG_PASSWORD: 'CONTRASENA_INCORRECTA',
   INACTIVE_ACCOUNT: 'CUENTA_NO_ACTIVA',
   ACCOUNT_LOCKED: 'CUENTA_BLOQUEADA',
+  INVALIDATED_PASSWORD: 'CONTRASENA_INVALIDADA',
 } as const;
 
 /** La única respuesta de un acceso fallido, idéntica en todos los casos. */
@@ -78,12 +79,18 @@ export class LoginService {
   private async attempt(input: Login, client: ClientInfo, slot: LimitSlot): Promise<LoginResult> {
     const user = await this.prisma.user.findUnique({
       where: { emailIndex: toBytes(this.fingerprinter.email(input.email)) },
-      select: { id: true, status: true, userType: true, credential: { select: { passwordHash: true } } },
+      select: { id: true, status: true, userType: true, credential: { select: { passwordHash: true, invalidatedAt: true } } },
     });
 
     if (!user?.credential) {
       await this.hasher.verifyAgainstDummy(input.password);
       return this.fail(null, LoginFailure.UNKNOWN_EMAIL);
+    }
+
+    // Se generó un enlace nuevo: la contraseña anterior ya no sirve. Misma respuesta y mismo tiempo de cálculo.
+    if (user.credential.invalidatedAt) {
+      await this.hasher.verifyAgainstDummy(input.password);
+      return this.fail(user.id, LoginFailure.INVALIDATED_PASSWORD);
     }
 
     const reservation = await this.attempts.reserve(user.id, this.clock.now());
@@ -107,6 +114,12 @@ export class LoginService {
     await this.originLimit.settle(slot, { refund: true });
 
     const session = await this.prisma.$transaction(async (tx) => {
+      // Mientras se verificaba, la cuenta pudo desactivarse o recibir un enlace nuevo. La fila de la cuenta queda
+      // tomada hasta abrir la sesión: esos cambios esperan y después la cierran (principio IV).
+      const current = await tx.$queryRaw<Array<{ ok: boolean }>>`
+        SELECT u."estado" = 'ACTIVO' AS ok FROM "identidad"."usuario" u WHERE u."id" = ${user.id}::uuid FOR SHARE`;
+      const credential = await tx.credential.findUnique({ where: { userId: user.id }, select: { invalidatedAt: true } });
+      if (!current[0]?.ok || !credential || credential.invalidatedAt) return null;
       await this.attempts.reset(tx, user.id, this.clock.now());
       const created = await this.sessions.create(user.id, client, tx, accountTypeOf(user.userType));
       await this.activity.record(
@@ -116,6 +129,7 @@ export class LoginService {
       return created;
     });
 
+    if (!session) return this.fail(user.id, LoginFailure.INACTIVE_ACCOUNT);
     const me = await this.accounts.findMe(user.id);
     if (!me) throw invalidCredentials();
     return { me, session };

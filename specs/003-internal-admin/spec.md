@@ -45,6 +45,16 @@ RF-T-014, HU-T-014 · RN-010, RN-014, RN-021 · RNF-001, 002, 004, 008, 010, 011
 - Q: ¿Qué muestra el panel mientras no existan sus pantallas? → A: Las secciones que permite el rol, marcadas
   "Disponible pronto", además de cambiar la contraseña y salir.
 
+### Session 2026-12-26 (fase 3)
+
+- Q: ¿Qué motivos hay para desactivar una cuenta interna? → A: Ya no trabaja aquí, cambio de funciones, sospecha de uso
+  indebido y cuenta creada por error.
+- Q: Al generar un enlace nuevo, ¿la contraseña anterior sigue sirviendo hasta usarlo? → A: No, deja de servir en ese
+  momento.
+- Q: ¿Y si el único administrador general olvida su contraseña? → A: El comando del servidor, con la opción de recuperar,
+  le genera un enlace.
+- Q: ¿Cómo vuelve a entrar una cuenta reactivada? → A: Con su misma contraseña y sus roles.
+
 ## User Scenarios & Testing *(mandatory)*
 
 Todos los datos de los ejemplos son ficticios.

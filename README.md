@@ -50,7 +50,12 @@ docker compose exec svc-identity node dist/commands/create-first-admin.js --nomb
 ```
 
 El enlace de activación aparece solo en esa consola, sirve una vez y vence a las 48 horas. Si se pierde antes de
-usarlo, repite el comando con el mismo correo: genera otro y anula el anterior.
+usarlo, repite el comando con el mismo correo: genera otro y anula el anterior. Las demás cuentas internas se crean en
+`/interno/cuentas`. Si el único administrador general olvida su contraseña:
+
+```powershell
+docker compose exec svc-identity node dist/commands/create-first-admin.js --recuperar --correo trabajo@ejemplo.com
+```
 
 ## Verificación
 

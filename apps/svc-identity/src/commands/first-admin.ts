@@ -4,8 +4,10 @@ import { parseArgs } from 'node:util';
 import { emailSchema, fullNameSchema } from '@spaceglobal/contracts';
 import type { ActivationService } from '../activations/activation.service.js';
 
-export const USAGE =
-  'Uso: node dist/commands/create-first-admin.js --nombre "Nombre Apellido" --correo persona@ejemplo.com';
+export const USAGE = [
+  'Uso: node dist/commands/create-first-admin.js --nombre "Nombre Apellido" --correo persona@ejemplo.com',
+  '     node dist/commands/create-first-admin.js --recuperar --correo persona@ejemplo.com',
+].join('\n');
 
 export interface Console {
   out: (line: string) => void;
@@ -15,18 +17,44 @@ export interface Console {
 /** Devuelve el código de salida: 0 si entregó un enlace. `webUrl` es la dirección pública de la web. */
 export async function firstAdmin(
   args: string[],
-  activations: Pick<ActivationService, 'createFirstAdmin'>,
+  activations: Pick<ActivationService, 'createFirstAdmin' | 'recoverAdmin'>,
   webUrl: string,
   console: Console,
 ): Promise<number> {
-  let values: { nombre?: string; correo?: string };
+  let values: { nombre?: string; correo?: string; recuperar?: boolean };
   try {
-    ({ values } = parseArgs({ args, options: { nombre: { type: 'string' }, correo: { type: 'string' } } }));
+    ({ values } = parseArgs({
+      args,
+      options: { nombre: { type: 'string' }, correo: { type: 'string' }, recuperar: { type: 'boolean' } },
+    }));
   } catch {
     values = {};
   }
-  const fullName = fullNameSchema.safeParse(values.nombre);
   const email = emailSchema.safeParse(values.correo);
+  const link = (token: string, expiresAt: Date) => {
+    console.out('');
+    console.out(`${webUrl}/activar#t=${token}`);
+    console.out('');
+    console.out(`Vence el ${expiresAt.toISOString()} (48 horas). Sirve una sola vez y no se vuelve a mostrar.`);
+  };
+
+  if (values.recuperar) {
+    if (!email.success) {
+      console.error('Falta el correo o no es válido.');
+      console.error(USAGE);
+      return 1;
+    }
+    const recovered = await activations.recoverAdmin({ email: email.data });
+    if (!recovered) {
+      console.error('No hay un administrador general sin desactivar con ese correo.');
+      return 1;
+    }
+    console.out('La contraseña anterior ya no sirve. Abre este enlace para elegir otra:');
+    link(recovered.token, recovered.expiresAt);
+    return 0;
+  }
+
+  const fullName = fullNameSchema.safeParse(values.nombre);
   if (!fullName.success || !email.success) {
     console.error(!fullName.success ? 'Falta el nombre o no es válido.' : 'Falta el correo o no es válido.');
     console.error(USAGE);
@@ -50,10 +78,7 @@ export async function firstAdmin(
           ? 'Cuenta creada. Abre este enlace para elegir la contraseña:'
           : 'Enlace nuevo. El anterior ya no sirve. Abre este enlace para elegir la contraseña:',
       );
-      console.out('');
-      console.out(`${webUrl}/activar#t=${result.token}`);
-      console.out('');
-      console.out(`Vence el ${result.expiresAt.toISOString()} (48 horas). Sirve una sola vez y no se vuelve a mostrar.`);
+      link(result.token, result.expiresAt);
       return 0;
   }
 }

@@ -24,6 +24,10 @@ export const ActivityAction = {
   STAFF_CREATED: 'CUENTA_INTERNA_CREADA',
   ACTIVATION_LINK_CREATED: 'ENLACE_DE_ACTIVACION_GENERADO',
   ACCOUNT_ACTIVATED: 'CUENTA_ACTIVADA',
+  ROLE_ASSIGNED: 'ROL_ASIGNADO',
+  ROLE_REMOVED: 'ROL_RETIRADO',
+  ACCOUNT_DEACTIVATED: 'CUENTA_DESACTIVADA',
+  ACCOUNT_REACTIVATED: 'CUENTA_REACTIVADA',
 } as const;
 export type ActivityAction = (typeof ActivityAction)[keyof typeof ActivityAction];
 
@@ -53,8 +57,8 @@ export interface ActivityEntry {
   /** Código del motivo, p. ej. CONTRASENA_INCORRECTA. Nunca texto libre. */
   reason?: string | null;
   fields?: readonly TrackedField[];
-  /** Solo en consultas entre servicios: quién preguntó y cuántas personas. Sin datos personales. */
-  detail?: { servicio: 'svc-organizations'; cantidad: number };
+  /** Solo en consultas de datos personales: cuántas personas y, entre servicios, quién preguntó. Sin datos personales. */
+  detail?: { servicio?: 'svc-organizations'; cantidad: number };
 }
 
 @Injectable()
