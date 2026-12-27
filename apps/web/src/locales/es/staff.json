@@ -49,6 +49,11 @@
         "title": "Roles",
         "text": "Crear roles y elegir qué permite cada uno.",
         "open": "Abrir roles"
+      },
+      "legal": {
+        "title": "Textos legales",
+        "text": "Términos y aviso de privacidad.",
+        "open": "Abrir textos legales"
       }
     },
     "activeAccounts_one": "{{count}} cuenta activa",
@@ -167,9 +172,10 @@
       "CLIENTES_BLOQUEAR": "Buscar, bloquear y desbloquear cuentas de clientes",
       "NEGOCIOS_VER": "Ver datos y documentos de negocios en revisión",
       "DOCUMENTOS_REVISAR": "Aceptar u observar documentos",
-      "NEGOCIOS_DECIDIR": "Aprobar, rechazar, suspender y reactivar negocios"
+      "NEGOCIOS_DECIDIR": "Aprobar, rechazar, suspender y reactivar negocios",
+      "TEXTOS_LEGALES_ADMINISTRAR": "Escribir y publicar los textos legales"
     },
-    "reserved": "Administrar cuentas y roles es solo del administrador general.",
+    "reserved": "Administrar cuentas, roles y textos legales es solo del administrador general.",
     "affects_one": "Este cambio afecta a {{count}} persona, desde su siguiente acción.",
     "affects_other": "Este cambio afecta a {{count}} personas, desde su siguiente acción.",
     "status": {
@@ -206,6 +212,59 @@
       "nameTaken": "Ya hay un rol con ese nombre.",
       "changed": "Otra persona cambió ese rol. La lista muestra cómo quedó; revisa y vuelve a intentarlo.",
       "protected": "Ese rol no se cambia ni se desactiva."
+    }
+  },
+  "legal": {
+    "title": "Textos legales",
+    "intro": "Lo que las personas aceptan al registrarse. Un borrador solo se ve aquí; publicar no se puede deshacer.",
+    "loading": "Cargando los textos…",
+    "unavailable": "No se pudieron cargar los textos.",
+    "type": {
+      "TERMS": "Términos y condiciones",
+      "PRIVACY": "Aviso de privacidad"
+    },
+    "current": "Versión vigente: {{version}}",
+    "hasDraft": "Hay un borrador sin publicar.",
+    "edit": {
+      "TERMS": "Editar los términos",
+      "PRIVACY": "Editar el aviso"
+    },
+    "close": "Cerrar editor",
+    "field": {
+      "TERMS": "Texto de los términos",
+      "PRIVACY": "Texto del aviso"
+    },
+    "help": "Usa los botones para dar formato. La versión la pone el sistema: será la {{version}}. Si el texto menciona un número de versión, cámbialo o bórralo.",
+    "toolbar": "Formato del texto",
+    "heading": "Título",
+    "list": "Lista",
+    "bold": "Negrita",
+    "boldSample": "texto en negrita",
+    "save": "Guardar borrador",
+    "saving": "Guardando…",
+    "saved": "Borrador guardado. Nadie más lo ve todavía.",
+    "unsaved": "Guarda el borrador para poder publicarlo.",
+    "preview": "Cómo quedará",
+    "publish": "Publicar",
+    "confirmTitle": "¿Publicar la versión {{version}}?",
+    "confirmTERMS": "Todas las personas con cuenta tendrán que aceptarla para seguir. No se puede cambiar ni borrar.",
+    "confirmPRIVACY": "Todas las personas con cuenta la verán antes de seguir. No se puede cambiar ni borrar.",
+    "confirm": "Sí, publicar",
+    "publishing": "Publicando…",
+    "cancel": "Cancelar",
+    "published": "Se publicó la versión {{version}}.",
+    "history": "Versiones publicadas",
+    "version": "Versión",
+    "since": "Vigente desde",
+    "people": {
+      "TERMS": "La aceptaron",
+      "PRIVACY": "La vieron"
+    },
+    "errors": {
+      "changed": "El borrador cambió desde que lo abriste. Lo que escribiste sigue aquí: si guardas, reemplaza al otro.",
+      "unchanged": "El texto es igual al vigente: no hay nada que publicar.",
+      "invalid": "Escribe el texto, con 20 000 letras como máximo.",
+      "unavailable": "No se pudo guardar. Inténtalo de nuevo."
     }
   }
 }

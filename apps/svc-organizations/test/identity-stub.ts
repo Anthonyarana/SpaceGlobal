@@ -9,6 +9,7 @@ export interface StubSession {
   accountType?: 'CUSTOMER' | 'INTERNAL';
   permissions?: string[];
   countryRequired?: boolean;
+  legalPending?: boolean;
   expiresAt?: string;
 }
 
@@ -61,6 +62,7 @@ export async function startIdentityStub(token = 'token-de-servicio-solo-para-pru
         return send(200, {
           userId: session.userId,
           countryRequired: session.countryRequired ?? false,
+          legalPending: session.legalPending ?? false,
           accountType: session.accountType ?? 'CUSTOMER',
           permissions: session.permissions ?? [],
           expiresAt: session.expiresAt ?? new Date(Date.now() + 3600_000).toISOString(),

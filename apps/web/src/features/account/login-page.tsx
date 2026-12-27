@@ -164,13 +164,13 @@ export function LoginPage() {
  * página privada: si se marcara antes, la página privada llevaría a /entrar con el aviso equivocado. /entrar no
  * redirige a /cuenta mientras muestra el aviso de sesión cerrada (RedirectIfSession).
  */
-export function LogoutButton() {
-  const { t } = useTranslation('account');
+/** Cerrar sesión y llegar a /entrar. */
+export function useSignOut() {
   const navigate = useNavigate();
   const logout = useLogout();
   const [failed, setFailed] = useState(false);
 
-  const onClick = async () => {
+  const signOut = async () => {
     setFailed(false);
     try {
       await logout.mutateAsync();
@@ -183,17 +183,24 @@ export function LogoutButton() {
     await navigate(LOGIN_PATH, { replace: true, state });
   };
 
+  return { signOut, failed, pending: logout.isPending };
+}
+
+export function LogoutButton() {
+  const { t } = useTranslation('account');
+  const { signOut, failed, pending } = useSignOut();
+
   return (
     <div className="grid gap-2">
       <Button
         type="button"
         variant="outline"
         className="justify-self-start"
-        disabled={logout.isPending}
-        aria-disabled={logout.isPending}
-        onClick={() => void onClick()}
+        disabled={pending}
+        aria-disabled={pending}
+        onClick={() => void signOut()}
       >
-        {logout.isPending ? t('login.loggingOut') : t('login.logout')}
+        {pending ? t('login.loggingOut') : t('login.logout')}
       </Button>
       {failed ? (
         <p role="alert" className="text-sm font-medium text-destructive">

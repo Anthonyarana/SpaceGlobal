@@ -1,4 +1,4 @@
-// Términos y condiciones en una sola ventana, con el aviso de privacidad al final (FR-005, FR-006). "Acepto" se activa
+// Términos y condiciones en una sola ventana, con el aviso de privacidad al final (FR-005, FR-006). El botón se activa
 // al llegar al final del texto: la constancia es que se mostró entero, no que se haya leído.
 import type { LegalDocument } from '@spaceglobal/contracts';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -6,37 +6,42 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { LegalText } from './legal-text';
 
-/** Los dos textos seguidos. `headingOffset` los encaja debajo del título que los presenta. */
+/** Los textos seguidos: los dos, o solo el que haya cambiado. `headingOffset` los encaja debajo del título que los presenta. */
 export function LegalBody({
   terms,
   privacy,
   headingOffset,
 }: {
-  terms: LegalDocument;
-  privacy: LegalDocument;
+  terms?: LegalDocument | undefined;
+  privacy?: LegalDocument | undefined;
   headingOffset: number;
 }) {
   return (
     <div className="grid gap-8">
-      <LegalText source={terms.content} headingOffset={headingOffset} />
-      <div className="border-t pt-8">
-        <LegalText source={privacy.content} headingOffset={headingOffset} />
-      </div>
+      {terms ? <LegalText source={terms.content} headingOffset={headingOffset} /> : null}
+      {privacy ? (
+        <div className={terms ? 'border-t pt-8' : undefined}>
+          <LegalText source={privacy.content} headingOffset={headingOffset} />
+        </div>
+      ) : null}
     </div>
   );
 }
 
-/** Se monta abierta. `onClose` llega también con Escape; `onAccept`, solo con "Acepto" al final del texto. */
+/** Se monta abierta. `onClose` llega también con Escape; `onAccept`, solo con el botón al final del texto. */
 export function TermsDialog({
   terms,
   privacy,
   onAccept,
   onClose,
+  secondary,
 }: {
-  terms: LegalDocument;
-  privacy: LegalDocument;
+  terms?: LegalDocument | undefined;
+  privacy?: LegalDocument | undefined;
   onAccept: () => void;
   onClose: () => void;
+  /** En lugar de "Cerrar": al entrar, salir sin aceptar. */
+  secondary?: { label: string; onClick: () => void };
 }) {
   const { t } = useTranslation('account');
   const titleId = useId();
@@ -44,6 +49,7 @@ export function TermsDialog({
   const dialog = useRef<HTMLDialogElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const [reachedEnd, setReachedEnd] = useState(false);
+  const title = t(terms ? 'terms.title' : 'terms.privacyTitle');
 
   const checkEnd = () => {
     const box = body.current;
@@ -76,7 +82,7 @@ export function TermsDialog({
       className="m-auto hidden max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-2xl flex-col rounded-xl border bg-background p-0 text-foreground shadow-lg backdrop:bg-foreground/60 open:flex"
     >
       <h2 id={titleId} className="border-b px-5 py-4 text-xl font-semibold sm:px-6">
-        {t('terms.title')}
+        {title}
       </h2>
       {/* Región desplazable alcanzable con el teclado (WCAG 2.1.1). */}
       <div
@@ -103,8 +109,8 @@ export function TermsDialog({
           >
             {t('terms.accept')}
           </Button>
-          <Button type="button" variant="outline" onClick={() => dialog.current?.close()}>
-            {t('terms.close')}
+          <Button type="button" variant="outline" onClick={secondary ? secondary.onClick : () => dialog.current?.close()}>
+            {secondary?.label ?? t('terms.close')}
           </Button>
         </div>
       </div>

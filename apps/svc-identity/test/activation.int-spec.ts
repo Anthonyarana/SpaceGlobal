@@ -227,7 +227,7 @@ describe('entrada al panel (T313, FR-005)', () => {
     const admin = await signInStaff(t, ['ADMIN_GENERAL']);
     expect((await panel(admin.cookie).expect(200)).body).toEqual({
       roles: [{ code: 'ADMIN_GENERAL', name: 'Administrador general' }],
-      permissions: ['CLIENTES_BLOQUEAR', 'CUENTAS_ADMINISTRAR', 'HISTORIAL_VER', 'ROLES_ADMINISTRAR'],
+      permissions: ['CLIENTES_BLOQUEAR', 'CUENTAS_ADMINISTRAR', 'HISTORIAL_VER', 'ROLES_ADMINISTRAR', 'TEXTOS_LEGALES_ADMINISTRAR'],
       activeAccounts: expect.any(Number) as number,
     });
     const none = await signInStaff(t, []);

@@ -32,6 +32,7 @@ export const ActivityAction = {
   ROLE_CHANGED: 'ROL_CAMBIADO',
   ROLE_DEACTIVATED: 'ROL_DESACTIVADO',
   ROLE_REACTIVATED: 'ROL_REACTIVADO',
+  LEGAL_TEXT_PUBLISHED: 'TEXTO_LEGAL_PUBLICADO',
 } as const;
 export type ActivityAction = (typeof ActivityAction)[keyof typeof ActivityAction];
 

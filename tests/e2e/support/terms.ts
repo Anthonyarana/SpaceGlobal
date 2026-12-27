@@ -11,7 +11,7 @@ export async function acceptTerms(page: Page) {
   const dialog = termsDialog(page);
   await dialog.getByRole('group', { name: 'Términos y condiciones' }).evaluate((box) => box.scrollTo(0, box.scrollHeight));
   await expect(dialog.getByRole('status')).toContainText('Ya puedes aceptar');
-  await dialog.getByRole('button', { name: 'Acepto' }).click();
+  await dialog.getByRole('button', { name: 'He leído y estoy de acuerdo' }).click();
   await expect(dialog).toHaveCount(0);
   await expect(termsBox(page)).toBeChecked();
 }

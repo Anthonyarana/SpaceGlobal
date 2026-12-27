@@ -38,6 +38,8 @@ panel interno en la web. **No hay microservicios nuevos.** Este documento reúne
 | `sesion` | La duración puede ser de 168 horas o de 8 |
 | `activacion_cuenta` | Nueva: `usuario_id`, `token_hash` (SHA-256), `creada_por`, `vence_en`, `usada_en`, `anulada_en` |
 | `documento_legal` | Aviso de privacidad 0.3, que agrega los documentos del negocio y quién los ve |
+| `documento_legal` (fase 6B) | Columnas `publicado_por` y `publicado_en`; el servicio puede insertar. Nada se cambia ni se borra |
+| `borrador_legal` | Nueva (fase 6B): un borrador por tipo e idioma, con `version` |
 
 Fase 1 (migración `20261227000100_roles_y_permisos`): PostgreSQL además impide que un cliente reciba un rol interno,
 que una cuenta interna reciba `CLIENTE`, que una cuenta cambie de tipo y que una sesión dure lo que no corresponde.
@@ -82,6 +84,8 @@ El contrato OpenAPI de cada fase se escribe antes de su código, en `contracts/`
 | identity | `POST /staff/{id}/activation-link` · `/deactivate` · `/reactivate` | `CUENTAS_ADMINISTRAR` |
 | identity | `POST /customers/search` · `POST /customers/{id}/block` · `/unblock` | `CLIENTES_BLOQUEAR` |
 | identity | `GET /staff-activity` | `HISTORIAL_VER` |
+| identity | `GET /legal-texts` · `PUT /legal-texts/{type}/draft` · `POST /legal-texts/{type}/publish` | `TEXTOS_LEGALES_ADMINISTRAR` |
+| identity | `POST /me/legal-acceptance` | Sesión de cliente |
 | organizations | `GET /companies/{id}/documents` · `PUT` y `GET /companies/{id}/documents/{type}` | Administrar ese negocio |
 | organizations | `POST /companies/{id}/verification/submit` | Administrar ese negocio |
 | organizations | `GET /reviews` · `GET /reviews/{companyId}` · `GET /reviews/{companyId}/documents/{id}` | `NEGOCIOS_VER` |
@@ -158,6 +162,28 @@ Contratos: [identity-api-r2b.yaml](./contracts/identity-api-r2b.yaml). Los dos s
   cuentas sin desactivar; quien tiene un rol desactivado lo conserva, con sus permisos, y puede recibir otros; el código
   de un rol nuevo lo genera el servidor; nombre de 3 a 60 caracteres y descripción opcional de hasta 200.
 
+## Textos legales desde el panel (fase 6B)
+
+- **Migración** `20270101000100_textos_legales_panel`. El borrador vive en `borrador_legal`, así que el registro,
+  `/terminos` y la API pública, que leen `documento_legal`, no pueden mostrarlo.
+- **Inmutable**: disparadores rechazan `UPDATE`, `DELETE` y `TRUNCATE` en `documento_legal` y `consentimiento`, también al
+  superusuario. El servicio solo inserta `TERMINOS` y `PRIVACIDAD`, con autor y fecha. `MAYORIA_EDAD` no se edita.
+- **Publicar**: publica el borrador guardado, con el número de versión que se vio; si cambió, `LEGAL_DRAFT_CHANGED`. Usa
+  el candado de administración, así que dos publicaciones a la vez dejan una sola. Queda `TEXTO_LEGAL_PUBLICADO`.
+- **Obligación**: `GET /me` devuelve `pendingLegal` y `verify` devuelve `legalPending`. Con algo pendiente, identidad y
+  organizaciones responden 403 `LEGAL_ACCEPTANCE_REQUIRED` a todo salvo ver la cuenta, aceptar y salir. Se calcula en
+  cada petición, así que también alcanza a las sesiones abiertas.
+- **Decidido al programar** (para revisar):
+  - La versión nueva es la más alta más una décima (0.3 → 0.4) y rige al publicarse.
+  - Toda versión publicada queda con `es_borrador` en verdadero: sigue pendiente del abogado.
+  - No se publica un texto igual al vigente. No hay botón para descartar un borrador.
+  - La ventana muestra solo lo pendiente, con el botón "He leído y estoy de acuerdo" también cuando es solo el aviso; la
+    constancia del aviso sigue siendo "informado".
+  - Quien no haya visto el aviso vigente (por ejemplo el 0.3, que entró por migración) lo verá al entrar.
+  - El panel escribe solo en español; el texto admite 20 000 caracteres.
+- **Pruebas**: las que publican usan una base aparte (`sg_identity_textos`), para no cambiar la versión vigente de las
+  demás. Los recorridos no publican nada: simulan el panel y usan textos inventados.
+
 ## Pantallas
 
 | Ruta | Quién | Contenido |
@@ -170,6 +196,7 @@ Contratos: [identity-api-r2b.yaml](./contracts/identity-api-r2b.yaml). Los dos s
 | `/interno/historial` | Administrador general | Pestañas "Cuentas" y "Negocios", con filtros |
 | `/interno/negocios` | Agente y gerente | Negocios por revisar o por decidir |
 | `/interno/negocios/:id` | Agente y gerente | Datos, documentos, observaciones y decisión |
+| `/interno/textos-legales` | Administrador general | Versiones, editor con botones, vista previa, guardar y publicar |
 | `/negocios/:id/verificacion` | Propietario | Documentos, estado e historial |
 
 Usan el diseño actual (R2, plan.md, "Pantallas").

@@ -53,6 +53,7 @@ beforeEach(() => {
   stub.calls.length = 0;
   stub.sessions.set('vigente', { userId });
   stub.sessions.set('sin-pais', { userId, countryRequired: true });
+  stub.sessions.set('sin-aceptar', { userId, legalPending: true });
 });
 
 const get = (token?: string) => {
@@ -70,6 +71,11 @@ describe('sesión en svc-organizations', () => {
     await get().expect(401);
     await get('cerrada').expect(401);
     await get('x'.repeat(65)).expect(401);
+  });
+
+  it('con textos sin aceptar recibe 403 LEGAL_ACCEPTANCE_REQUIRED (spec 003, FR-041)', async () => {
+    const res = await get('sin-aceptar').expect(403);
+    expect(res.body).toMatchObject({ code: 'LEGAL_ACCEPTANCE_REQUIRED' });
   });
 
   it('una cuenta sin país recibe 403 COUNTRY_REQUIRED', async () => {

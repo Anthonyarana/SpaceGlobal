@@ -1,6 +1,6 @@
 import { lazy, Suspense, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, Outlet, createBrowserRouter } from 'react-router';
+import { Link, Outlet, createBrowserRouter, useLocation } from 'react-router';
 import { AccountLayout } from '@/components/layout/account-layout';
 import { AuthLayout } from '@/components/layout/auth-layout';
 import { NotFoundPage } from '@/components/layout/not-found-page';
@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/button';
 import { PrivatePageSkeleton } from '@/components/ui/skeleton';
 import { ActivationPage } from '@/features/staff/activation-page';
 import { AccountPage } from '@/features/account/account-page';
+import { useMe } from '@/features/account/api';
+import { LegalGate } from '@/features/account/legal-gate';
 import { LocationPage } from '@/features/account/location-page';
 import { LoginPage } from '@/features/account/login-page';
 import { RegisterPage } from '@/features/account/register-page';
@@ -25,9 +27,16 @@ import { TeamPage } from '@/features/companies/team-page';
 import { VerificationPage } from '@/features/companies/verification-page';
 import { InvitationPage } from '@/features/invitations/invitation-page';
 
+/** Con textos pendientes, en vez de la página se piden. /terminos se puede leer y /entrar recibe a quien sale. */
+const WITHOUT_GATE = ['/terminos', '/entrar'];
+
 function Layout() {
   const { t } = useTranslation();
   const links = useAccountLinks();
+  const me = useMe();
+  const { pathname } = useLocation();
+  const pending = me.data?.pendingLegal ?? [];
+  const gate = pending.length > 0 && !WITHOUT_GATE.includes(pathname);
   return (
     <div className="flex min-h-dvh flex-col">
       <a
@@ -62,7 +71,7 @@ function Layout() {
         </div>
       </header>
       <main id="main" className="flex flex-1 flex-col">
-        <Outlet />
+        {gate ? <LegalGate pending={pending} /> : <Outlet />}
       </main>
       <footer className="border-t bg-background">
         <div className="mx-auto max-w-7xl px-4 py-5 text-sm sm:px-6">
@@ -80,6 +89,10 @@ const PanelPage = lazy(() => import('@/features/staff/panel-page').then((m) => (
 
 const AccountsPage = lazy(() => import('@/features/staff/accounts-page').then((m) => ({ default: m.AccountsPage })));
 const RolesPage = lazy(() => import('@/features/staff/roles-page').then((m) => ({ default: m.RolesPage })));
+
+const LegalTextsPage = lazy(() =>
+  import('@/features/staff/legal-texts-page').then((m) => ({ default: m.LegalTextsPage })),
+);
 
 function Panel({ children }: { children: ReactNode }) {
   const { t } = useTranslation('staff');
@@ -167,6 +180,14 @@ export const routes = [
         element: (
           <Panel>
             <RolesPage />
+          </Panel>
+        ),
+      },
+      {
+        path: 'interno/textos-legales',
+        element: (
+          <Panel>
+            <LegalTextsPage />
           </Panel>
         ),
       },

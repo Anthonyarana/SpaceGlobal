@@ -9,6 +9,8 @@ export type VerifySession = z.infer<typeof verifySessionSchema>;
 export const verifiedSessionSchema = z.strictObject({
   userId: z.uuid(),
   countryRequired: z.boolean(),
+  /** Falta aceptar los términos o ver el aviso vigentes (spec 003, FR-041): solo puede leerlos, aceptarlos o salir. */
+  legalPending: z.boolean(),
   expiresAt: z.iso.datetime({ offset: true }),
   ...accessFields,
 });

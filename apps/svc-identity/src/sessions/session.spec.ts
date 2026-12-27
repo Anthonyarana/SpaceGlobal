@@ -1,6 +1,7 @@
 // Pruebas unitarias de T028. Las de integración con PostgreSQL real (SC-006) llegan con T050.
 import { Reflector } from '@nestjs/core';
 import { describe, expect, it, vi } from 'vitest';
+import type { LegalDocumentsService } from '../consents/legal-documents.service.js';
 import { FixedClock } from '../infrastructure/clock.js';
 import { ProblemException } from '../infrastructure/http/problem.js';
 import type { PrismaService } from '../infrastructure/persistence/prisma.service.js';
@@ -19,7 +20,8 @@ function setup() {
     },
   };
   const clock = new FixedClock(NOW);
-  return { prisma, clock, service: new SessionService(prisma as unknown as PrismaService, clock) };
+  const legal = { pendingFor: vi.fn().mockResolvedValue([]) } as unknown as LegalDocumentsService;
+  return { prisma, clock, service: new SessionService(prisma as unknown as PrismaService, clock, legal) };
 }
 
 describe('SessionService', () => {

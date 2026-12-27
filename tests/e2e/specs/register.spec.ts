@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
 import { expect, test } from '../support/axe.js';
 import { expectNoSideScroll } from '../support/team.js';
+import { TERMS_TEXT, useInventedTexts } from '../support/legal.js';
 import { acceptTerms, termsBox, termsDialog } from '../support/terms.js';
 import { startRenting } from '../support/welcome.js';
 
@@ -26,6 +27,7 @@ test.describe('Crear una cuenta', () => {
     page,
     expectAccessible,
   }) => {
+    await useInventedTexts(page);
     await page.goto('/registro');
     await expect(page.getByRole('heading', { level: 1, name: 'Crear una cuenta' })).toBeVisible();
     await expectAccessible();
@@ -35,14 +37,13 @@ test.describe('Crear una cuenta', () => {
     await page.keyboard.press('Space');
     const dialog = termsDialog(page);
     await expect(dialog).toBeVisible();
-    await expect(dialog).toContainText('Términos del servicio de SpaceGlobal 360');
-    await expect(dialog).toContainText('Aviso de privacidad de SpaceGlobal 360');
-    await expect(dialog).toContainText('Borrador');
-    const accept = dialog.getByRole('button', { name: 'Acepto' });
+    await expect(dialog).toContainText('Términos inventados');
+    await expect(dialog).toContainText('Aviso inventado');
+    const accept = dialog.getByRole('button', { name: 'He leído y estoy de acuerdo' });
     await expect(accept).toHaveAttribute('aria-disabled', 'true');
     await expectAccessible();
 
-    // Pulsar "Acepto" antes de tiempo solo avanza el texto; Escape cierra sin aceptar y devuelve el foco.
+    // Pulsar el botón antes de tiempo solo avanza el texto; Escape cierra sin aceptar y devuelve el foco.
     const text = dialog.getByRole('group', { name: 'Términos y condiciones' });
     await accept.press('Enter');
     await expect.poll(() => text.evaluate((box) => box.scrollTop)).toBeGreaterThan(0);
@@ -68,11 +69,12 @@ test.describe('Crear una cuenta', () => {
   });
 
   test('los textos vigentes se pueden leer en su propia página', async ({ page, expectAccessible }) => {
+    await useInventedTexts(page);
     await page.goto('/');
     await page.getByRole('contentinfo').getByRole('link', { name: 'Términos y condiciones' }).click();
     await expect(page).toHaveURL(/\/terminos$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Términos y condiciones' })).toBeVisible();
-    await expect(page.getByRole('heading', { level: 2, name: 'Aviso de privacidad de SpaceGlobal 360' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Aviso inventado' })).toBeVisible();
     await page.setViewportSize({ width: 320, height: 640 });
     await expectNoSideScroll(page);
     await expectAccessible();
@@ -170,13 +172,16 @@ test.describe('Crear una cuenta', () => {
     expectAccessible,
   }) => {
     // La primera carga recibe una versión de los términos que ya no rige (como si la página se hubiera abierto
-    // antes de publicar la 0.2). El servidor real responde 409 al enviarla; las cargas siguientes pasan sin cambios.
+    // antes de publicar una versión nueva). El servidor real responde 409 al enviarla; las cargas siguientes pasan sin cambios.
     let legalLoads = 0;
     await page.route('**/api/identity/legal-documents', async (route) => {
       legalLoads += 1;
       const response = await route.fetch();
-      if (legalLoads > 1) return route.fulfill({ response });
       const docs = (await response.json()) as Array<{ type: string; id: string; version: string; content: string }>;
+      if (legalLoads > 1) {
+        const current = docs.map((d) => (d.type === 'TERMS' ? { ...d, content: TERMS_TEXT } : d));
+        return route.fulfill({ response, json: current });
+      }
       const stale = docs.map((d) =>
         d.type === 'TERMS'
           ? { ...d, id: randomUUID(), version: '0.1', content: '# Términos\n\nVersión anterior de los términos.' }
@@ -205,7 +210,7 @@ test.describe('Crear una cuenta', () => {
     await page.getByLabel('Contraseña', { exact: true }).fill(PASSWORD);
     // Al marcarla otra vez se muestra la versión vigente.
     await termsBox(page).click();
-    await expect(termsDialog(page)).toContainText('horarios ociosos');
+    await expect(termsDialog(page)).toContainText('Términos inventados');
     await expect(termsDialog(page)).not.toContainText('Versión anterior de los términos.');
     await termsDialog(page).getByRole('button', { name: 'Cerrar' }).click();
     await acceptTerms(page);

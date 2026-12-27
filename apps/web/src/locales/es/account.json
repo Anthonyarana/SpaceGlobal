@@ -33,8 +33,9 @@
     "title": "Términos y condiciones",
     "scroll": "Baja hasta el final del texto para poder aceptar.",
     "ready": "Llegaste al final. Ya puedes aceptar.",
-    "accept": "Acepto",
-    "close": "Cerrar"
+    "accept": "He leído y estoy de acuerdo",
+    "close": "Cerrar",
+    "privacyTitle": "Aviso de privacidad"
   },
   "login": {
     "title": "Iniciar sesión",
@@ -180,5 +181,15 @@
     "role": {
       "CLIENTE": "Cliente"
     }
+  },
+  "legalGate": {
+    "termsTitle": "Los términos cambiaron",
+    "privacyTitle": "El aviso de privacidad cambió",
+    "termsText": "Para seguir usando tu cuenta, léelos y acéptalos. Si no quieres, puedes cerrar sesión.",
+    "privacyText": "Léelo antes de seguir usando tu cuenta. Si no quieres, puedes cerrar sesión.",
+    "read": "Leer",
+    "saving": "Guardando…",
+    "changed": "El texto volvió a cambiar. Léelo otra vez.",
+    "failed": "No se pudo guardar. Inténtalo de nuevo."
   }
 }

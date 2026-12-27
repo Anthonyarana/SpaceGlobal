@@ -4,6 +4,7 @@
 //   incluso ante registros simultáneos (principio IV). Una violación se traduce en EmailAlreadyRegisteredError.
 import { Inject, Injectable } from '@nestjs/common';
 import type { Me } from '@spaceglobal/contracts';
+import { LegalDocumentsService } from '../consents/legal-documents.service.js';
 import { type Clock, CLOCK } from '../infrastructure/clock.js';
 import { Fingerprinter, PersonalDataCipher } from '../infrastructure/crypto/personal-data-cipher.js';
 import { PASSWORD_ALGORITHM } from '../infrastructure/crypto/password-hasher.js';
@@ -46,6 +47,7 @@ export class AccountsRepository {
     private readonly cipher: PersonalDataCipher,
     private readonly fingerprinter: Fingerprinter,
     @Inject(CLOCK) private readonly clock: Clock,
+    private readonly legal: LegalDocumentsService,
   ) {}
 
   /**
@@ -102,6 +104,7 @@ export class AccountsRepository {
         ? { country: user.countryCode, division: user.divisionCode, city: user.cityCode }
         : null,
       countryRequired: accountType === 'CUSTOMER' && !user.countryCode,
+      pendingLegal: accountType === 'CUSTOMER' ? await this.legal.pendingFor(user.id) : [],
       accountType,
       permissions: permissionsOf(accountType, user.roles),
     };

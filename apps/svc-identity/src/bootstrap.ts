@@ -14,6 +14,11 @@ import { LOGGER, NestPinoLogger } from './infrastructure/logging/logger.js';
 export function configureApp(app: NestExpressApplication, config: AppConfig): NestExpressApplication {
   app.useLogger(new NestPinoLogger(app.get(LOGGER)));
   // Las peticiones de esta API son JSON pequeños.
+  // Salvo el borrador de un texto legal (spec 003, US8): hasta 20 000 letras. Va primero; lo ya leído no se vuelve a leer.
+  app.useBodyParser('json', {
+    limit: '64kb',
+    type: (req) => (req.url ?? '').startsWith('/legal-texts/') && /^application\/json\b/i.test(req.headers['content-type'] ?? ''),
+  });
   app.useBodyParser('json', { limit: '16kb' });
   // Solo el gateway está delante: X-Forwarded-For se acepta de ese único salto (research.md §8).
   app.set('trust proxy', config.trustProxyHops);

@@ -8,7 +8,7 @@ import { clientInfo } from '../infrastructure/http/client-info.js';
 import { ZodValidationPipe } from '../infrastructure/http/zod-validation.pipe.js';
 import { LoginService } from './login.service.js';
 import { clearedSessionCookie, sessionCookie } from './session-cookie.js';
-import { CurrentSession, SessionGuard } from './session.guard.js';
+import { AllowWithPendingLegal, CurrentSession, SessionGuard } from './session.guard.js';
 import type { ActiveSession } from './session.service.js';
 
 @Controller('sessions')
@@ -32,6 +32,7 @@ export class SessionsController {
   /** operationId: deleteCurrentSession (FR-012, FR-013). Solo cierra la sesión que hace la petición. */
   @Delete('current')
   @AnyAccount()
+  @AllowWithPendingLegal()
   @HttpCode(204)
   @UseGuards(SessionGuard)
   @Header('Cache-Control', 'no-store')

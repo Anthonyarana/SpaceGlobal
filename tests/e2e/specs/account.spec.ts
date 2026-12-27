@@ -3,6 +3,7 @@
 // Cuentas creadas por la API con datos inventados (principio IX, regla 8).
 import { randomUUID } from 'node:crypto';
 import type { APIRequestContext, Browser, Page } from '@playwright/test';
+import { currentVersions } from '../support/legal.js';
 import { expect, test } from '../support/axe.js';
 
 const PASSWORD = 'caballo correcto batería grapa';
@@ -53,13 +54,14 @@ test.describe('Ver y corregir mis datos', () => {
     expectAccessible,
   }) => {
     const address = await createAccount(request);
+    const versions = await currentVersions(request);
     await signIn(page, address);
 
     await expect(page.getByText(address)).toBeVisible();
     await expect(page.getByText('+593991234567')).toBeVisible();
     const consents = page.getByRole('table', { name: 'Mis consentimientos' });
     await expect(consents).toBeVisible();
-    await expect(consents.getByRole('row', { name: /Términos y condiciones.*0\.2.*Aceptado/ })).toBeVisible();
+    await expect(consents.getByRole('row', { name: new RegExp(`Términos y condiciones.*${versions.terms}.*Aceptado`) })).toBeVisible();
     await expect(consents.getByRole('row', { name: /Aviso de privacidad.*Informado/ })).toBeVisible();
     await expect(consents.getByRole('row', { name: /mayoría de edad.*Aceptado/ })).toBeVisible();
     await expectAccessible();

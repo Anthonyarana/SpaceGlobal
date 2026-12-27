@@ -4,7 +4,7 @@
 // Uso:  @UseGuards(SessionGuard)  y  @CurrentSession() session: VerifiedSession
 import { type CanActivate, createParamDecorator, type ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { LocationProblemCode, type VerifiedSession } from '@spaceglobal/contracts';
+import { LegalProblemCode, LocationProblemCode, type VerifiedSession } from '@spaceglobal/contracts';
 import {
   ACCESS_RULE,
   type AccessRule,
@@ -43,6 +43,14 @@ export class SessionGuard implements CanActivate {
         status: 403,
         code: LocationProblemCode.COUNTRY_REQUIRED,
         title: 'Elige tu país para continuar',
+      });
+    }
+    // Con términos o aviso pendientes no se usa nada de este servicio (FR-041).
+    if (session.accountType === 'CUSTOMER' && session.legalPending) {
+      throw new ProblemException({
+        status: 403,
+        code: LegalProblemCode.LEGAL_ACCEPTANCE_REQUIRED,
+        title: 'Acepta los textos vigentes para continuar',
       });
     }
     req.verifiedSession = session;

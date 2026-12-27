@@ -5,6 +5,7 @@ import {
   AccountProblemCode,
   type LegalDocument,
   type LegalDocumentType,
+  type LegalTextType,
   LocationProblemCode,
 } from '@spaceglobal/contracts';
 import { type Clock, CLOCK } from '../infrastructure/clock.js';
@@ -65,6 +66,36 @@ export class LegalDocumentsService {
       if (!latest.has(key)) latest.set(key, doc);
     }
     return [...latest.values()].sort((a, b) => a.type.localeCompare(b.type) || a.language.localeCompare(b.language));
+  }
+
+  /**
+   * Lo que una persona todavía debe aceptar (términos) o ver (aviso), sin mirar el idioma (spec 003, FR-041). No lee
+   * el contenido: se consulta en cada petición de un cliente.
+   */
+  async pendingFor(userId: string): Promise<LegalTextType[]> {
+    const docs = await this.prisma.legalDocument.findMany({
+      where: { effectiveFrom: { lte: this.clock.now() }, type: { in: ['TERMINOS', 'PRIVACIDAD'] } },
+      orderBy: [{ effectiveFrom: 'desc' }, { id: 'asc' }],
+      select: { id: true, type: true, language: true },
+    });
+    const current = new Map<string, { id: string; type: string }>();
+    for (const doc of docs) {
+      const key = `${doc.type}|${doc.language}`;
+      if (!current.has(key)) current.set(key, doc);
+    }
+    const vigentes = [...current.values()];
+    const found = await this.prisma.consent.findMany({
+      where: { userId, documentId: { in: vigentes.map((d) => d.id) } },
+      select: { documentId: true, action: true },
+    });
+    const pending: LegalTextType[] = [];
+    for (const type of ['TERMINOS', 'PRIVACIDAD'] as const) {
+      const ids = vigentes.filter((d) => d.type === type).map((d) => d.id);
+      // Los términos hay que aceptarlos; del aviso basta que conste.
+      const done = found.some((c) => ids.includes(c.documentId) && (type === 'PRIVACIDAD' || c.action === 'ACEPTADO'));
+      if (ids.length > 0 && !done) pending.push(type === 'TERMINOS' ? 'TERMS' : 'PRIVACY');
+    }
+    return pending;
   }
 
   /** R2 FR-045: el aviso que se mostró debe ser el vigente. */

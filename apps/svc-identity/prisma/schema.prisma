@@ -50,6 +50,8 @@ model User {
   roles      UserRole[]
   activations AccountActivation[]
   consents   Consent[]
+  publishedLegal LegalDocument[] @relation("publicados")
+  legalDrafts    LegalDraft[]    @relation("borradores")
   activities ActivityLog[]
   limits     AccountLimit[]
 
@@ -179,11 +181,31 @@ model LegalDocument {
   /// Verdadero hasta la revisión legal (principio IX, regla 12).
   isDraft       Boolean  @default(true) @map("es_borrador")
   effectiveFrom DateTime @map("vigente_desde") @db.Timestamptz(6)
+  /// Quién la publicó desde el panel; nulo si entró por migración.
+  publishedById String?   @map("publicado_por") @db.Uuid
+  publishedAt   DateTime? @map("publicado_en") @db.Timestamptz(6)
 
-  consents Consent[]
+  consents    Consent[]
+  publishedBy User?     @relation("publicados", fields: [publishedById], references: [id], onDelete: Restrict)
 
   @@unique([type, version, language], map: "documento_legal_tipo_version_idioma_key")
   @@map("documento_legal")
+  @@schema("identidad")
+}
+
+// R2B fase 6B: texto sin publicar. Ninguna consulta pública lo lee.
+model LegalDraft {
+  type        String   @map("tipo") @db.VarChar(20)
+  language    String   @map("idioma") @db.VarChar(35)
+  content     String   @map("contenido")
+  version     Int      @default(1)
+  updatedById String   @map("actualizado_por") @db.Uuid
+  updatedAt   DateTime @map("actualizado_en") @db.Timestamptz(6)
+
+  updatedBy User @relation("borradores", fields: [updatedById], references: [id])
+
+  @@id([type, language], map: "borrador_legal_pkey")
+  @@map("borrador_legal")
   @@schema("identidad")
 }
 

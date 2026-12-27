@@ -20,6 +20,7 @@ export class InternalSessionsController {
     return {
       userId: session.userId,
       countryRequired: session.countryRequired,
+      legalPending: session.legalPending,
       expiresAt: session.expiresAt.toISOString(),
       accountType: session.accountType,
       permissions: session.permissions,

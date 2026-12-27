@@ -22,6 +22,8 @@ erDiagram
     rol ||--o{ usuario_rol : "se asigna en"
     usuario ||--o{ consentimiento : "registra"
     documento_legal ||--o{ consentimiento : "respalda"
+    usuario ||--o{ borrador_legal : "escribe"
+    usuario |o--o{ documento_legal : "publica"
     usuario |o--o{ registro_actividad : "afecta"
     usuario ||--o{ limite_cuenta : "limita"
 
@@ -110,6 +112,16 @@ erDiagram
         text contenido
         boolean es_borrador
         timestamptz vigente_desde
+        uuid publicado_por FK "nulo si entró por migración"
+        timestamptz publicado_en
+    }
+    borrador_legal {
+        varchar tipo PK "TERMINOS o PRIVACIDAD"
+        varchar idioma PK
+        text contenido
+        integer version
+        uuid actualizado_por FK
+        timestamptz actualizado_en
     }
     consentimiento {
         uuid id PK
@@ -145,7 +157,7 @@ erDiagram
 `limite_origen` no tiene relación con otras tablas a propósito: guarda una huella de la dirección de red, no una
 persona.
 
-## Las 13 tablas
+## Las 14 tablas
 
 | Tabla | Para qué | Requisitos | Quién escribe |
 |---|---|---|---|
@@ -155,8 +167,9 @@ persona.
 | `activacion_cuenta` | Enlaces de activación de cuentas internas; solo su huella | 003 FR-009 | Comando del primer administrador, activación, limpieza |
 | `rol` | `CLIENTE` y los roles internos, con su nivel | FR-008; 003 FR-001, FR-033 | Migraciones y, los internos, el panel |
 | `usuario_rol` | Roles asignados, con vigencia | FR-008 | Registro |
-| `documento_legal` | Cada versión de los textos legales, una sola vez | FR-005, FR-006, FR-026 | Migraciones |
-| `consentimiento` | Qué versión aceptó o conoció cada persona, y cuándo | FR-005, FR-006, FR-026 | Registro |
+| `documento_legal` | Cada versión de los textos legales, una sola vez | FR-005, FR-006, FR-026; 003 FR-040 | Migraciones y el panel |
+| `borrador_legal` | Texto sin publicar de los términos o del aviso | 003 FR-039 | El panel |
+| `consentimiento` | Qué versión aceptó o conoció cada persona, y cuándo | FR-005, FR-006, FR-026; 003 FR-041 | Registro y aceptación al entrar |
 | `registro_actividad` | Hechos importantes de la cuenta, sin datos legibles | FR-027 | Todas las operaciones |
 | `limite_origen` | Contadores por dirección de red y ventana fija | FR-017 | Registro y acceso; limpieza diaria |
 | `limite_cuenta` | Contadores por cuenta y ventana fija | FR-031 | Cambio de correo; limpieza diaria |
@@ -167,7 +180,8 @@ persona.
 - Sesión de 168 horas exactas para un cliente y de 8 para una cuenta interna y valor de cookie de 32 bytes.
 - `intentos_fallidos` entre 0 y 5; hash con formato Argon2id.
 - `consentimiento` y `registro_actividad`: el servicio solo puede insertar y leer (no modificar ni borrar).
-- `documento_legal`: el servicio solo puede leer; los textos se publican con migraciones.
+- `documento_legal`: el servicio lee e inserta (términos y aviso, con autor y fecha). Nadie cambia ni borra una versión,
+  ni una constancia de `consentimiento`: lo impiden disparadores, también al superusuario.
 - `cantidad > 0` en los dos límites; las acciones permitidas están fijadas con `CHECK`.
 
 ## Cambios de R2
@@ -237,6 +251,18 @@ Disparadores (valen también para el superusuario): `rol_protegido` (`ADMIN_GENE
 se borra ni cambia de código), `rol_nombre_unico`, `rol_permiso_protegido` y `usuario_rol_activo`. `registro_actividad`
 usa `ROL_CREADO`, `ROL_CAMBIADO`, `ROL_DESACTIVADO` y `ROL_REACTIVADO`, con el código del rol como motivo.
 
+## Cambios de R2B (fase 6B)
+
+| Tabla | Cambio |
+|---|---|
+| `borrador_legal` | Nueva: un borrador por tipo e idioma. Solo términos y aviso, de 1 a 20 000 caracteres |
+| `documento_legal` | `publicado_por` y `publicado_en`; el servicio puede insertar |
+| `permiso` | Nuevo `TEXTOS_LEGALES_ADMINISTRAR`, reservado al administrador general |
+
+Disparadores: `documento_legal_inmutable`, `consentimiento_inmutable` (y sus `_sin_vaciar`) y
+`documento_legal_publicacion`. `es_borrador` significa "pendiente de revisión de un abogado", no "sin publicar".
+`registro_actividad` usa `TEXTO_LEGAL_PUBLICADO`, con el tipo y la versión como motivo.
+
 ## Migraciones aplicadas
 
 | Migración | Contenido |
@@ -257,6 +283,7 @@ usa `ROL_CREADO`, `ROL_CAMBIADO`, `ROL_DESACTIVADO` y `ROL_REACTIVADO`, con el c
 | `20261229000100_cuentas_internas` | Contraseña invalidada por un enlace nuevo (R2B) |
 | `20261230000100_roles_desde_el_panel` | Roles creados y cambiados desde el panel (R2B) |
 | `20261231000100_privacidad_0_3` | Aviso de privacidad 0.3: documentos del negocio (R2B fase 4) |
+| `20270101000100_textos_legales_panel` | Borradores, quién publicó, permiso reservado y versiones inmutables (R2B fase 6B) |
 
 Una migración aplicada no se edita: cada cambio va en una migración nueva.
 

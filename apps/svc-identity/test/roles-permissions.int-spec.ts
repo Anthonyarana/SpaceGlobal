@@ -32,6 +32,7 @@ const TABLE = [
   ['Crear, activar y desactivar cuentas internas', 'CUENTAS_ADMINISTRAR', [true, false, false]],
   ['Dar y quitar roles', 'CUENTAS_ADMINISTRAR', [true, false, false]],
   ['Crear, cambiar y desactivar roles', 'ROLES_ADMINISTRAR', [true, false, false]],
+  ['Publicar textos legales', 'TEXTOS_LEGALES_ADMINISTRAR', [true, false, false]],
   ['Ver el historial interno', 'HISTORIAL_VER', [true, false, false]],
   ['Buscar por correo, bloquear y desbloquear cuentas de clientes', 'CLIENTES_BLOQUEAR', [true, false, false]],
   ['Ver datos y documentos de negocios en revisión', 'NEGOCIOS_VER', [false, true, true]],
@@ -47,6 +48,7 @@ const permissionsOfRole = (role: RoleCode) =>
 class ProbeController {
   @Get('CUENTAS_ADMINISTRAR') @RequirePermission('CUENTAS_ADMINISTRAR') a() { return {}; }
   @Get('ROLES_ADMINISTRAR') @RequirePermission('ROLES_ADMINISTRAR') g() { return {}; }
+  @Get('TEXTOS_LEGALES_ADMINISTRAR') @RequirePermission('TEXTOS_LEGALES_ADMINISTRAR') h() { return {}; }
   @Get('HISTORIAL_VER') @RequirePermission('HISTORIAL_VER') b() { return {}; }
   @Get('CLIENTES_BLOQUEAR') @RequirePermission('CLIENTES_BLOQUEAR') c() { return {}; }
   @Get('NEGOCIOS_VER') @RequirePermission('NEGOCIOS_VER') d() { return {}; }

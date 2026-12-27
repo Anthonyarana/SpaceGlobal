@@ -69,6 +69,7 @@ describe('POST /internal/sessions/verify', () => {
       expiresAt: expect.any(String) as string,
       accountType: 'CUSTOMER',
       permissions: [],
+      legalPending: false,
     });
     expect(res.headers['cache-control']).toBe('no-store');
 
@@ -164,6 +165,8 @@ describe('constancia del aviso de privacidad (spec 003, FR-019)', () => {
     const current = await notice('0.3');
     const client = new pg.Client({ connectionString: inject('db').superuserUrl });
     await client.connect();
+    // Una constancia no se puede borrar; solo así, como superusuario y sin disparadores, se imita una cuenta antigua.
+    await client.query('SET session_replication_role = replica');
     await client.query('DELETE FROM identidad.consentimiento WHERE usuario_id = $1 AND documento_id = $2', [olderId, current]);
     await client.end();
     expect(await shown(olderId)).toEqual({ shown: false });

@@ -7,6 +7,7 @@ import {
   type ChangeEmail,
   type ChangePassword,
   type Consent,
+  type LegalAcceptance,
   consentsSchema,
   type LegalDocument,
   type Login,
@@ -83,7 +84,21 @@ export const identityApi = {
   changePassword: (body: ChangePassword) =>
     request('/me/password', () => undefined, { method: 'PUT', body: JSON.stringify(body) }),
   consents: () => request('/me/consents', (d) => consentsSchema.parse(d)),
+  acceptLegal: (body: LegalAcceptance) =>
+    request('/me/legal-acceptance', () => undefined, { method: 'POST', body: JSON.stringify(body) }),
 };
+
+/** Deja constancia de los textos leídos (spec 003, FR-041) y vuelve a preguntar qué falta. */
+export function useAcceptLegal() {
+  const queryClient = useQueryClient();
+  return useMutation<void, ApiError, LegalAcceptance>({
+    mutationFn: identityApi.acceptLegal,
+    onSuccess: async () => {
+      queryClient.removeQueries({ queryKey: consentsQueryKey });
+      await queryClient.invalidateQueries({ queryKey: meQueryKey });
+    },
+  });
+}
 
 export const consentsQueryKey = ['identity', 'me', 'consents'] as const;
 

@@ -6,6 +6,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import type { AccountType, Permission } from '@spaceglobal/contracts';
+import { LegalDocumentsService } from '../consents/legal-documents.service.js';
 import { type Clock, CLOCK } from '../infrastructure/clock.js';
 import type { ClientInfo } from '../infrastructure/http/client-info.js';
 import { PrismaService, type PrismaTx } from '../infrastructure/persistence/prisma.service.js';
@@ -32,6 +33,8 @@ export interface ActiveSession {
   /** Permisos vigentes ahora; vacío para un cliente (FR-004, FR-006). */
   permissions: Permission[];
   countryRequired: boolean;
+  /** Falta aceptar los términos o ver el aviso vigentes (spec 003, FR-041). */
+  legalPending: boolean;
 }
 
 /** SHA-256 del valor de la cookie, listo para la columna bytea. */
@@ -65,6 +68,7 @@ export class SessionService {
   constructor(
     private readonly prisma: PrismaService,
     @Inject(CLOCK) private readonly clock: Clock,
+    private readonly legal: LegalDocumentsService,
   ) {}
 
   /** Abre una sesión. Con `tx` queda dentro de la transacción del registro o del acceso. */
@@ -123,6 +127,8 @@ export class SessionService {
       permissions: permissionsOf(accountType, user.roles),
       // Una cuenta interna no necesita país (T304).
       countryRequired: accountType === 'CUSTOMER' && !user.countryCode,
+      // Al personal no se le piden.
+      legalPending: accountType === 'CUSTOMER' && (await this.legal.pendingFor(session.userId)).length > 0,
     };
   }
 

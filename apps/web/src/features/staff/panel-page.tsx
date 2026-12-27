@@ -16,6 +16,7 @@ import { usePanel } from './api';
 const SECTIONS = [
   { key: 'accounts', permission: 'CUENTAS_ADMINISTRAR', to: '/interno/cuentas' },
   { key: 'roles', permission: 'ROLES_ADMINISTRAR', to: '/interno/roles' },
+  { key: 'legal', permission: 'TEXTOS_LEGALES_ADMINISTRAR', to: '/interno/textos-legales' },
   { key: 'customers', permission: 'CLIENTES_BLOQUEAR' },
   { key: 'history', permission: 'HISTORIAL_VER' },
   { key: 'businesses', permission: 'NEGOCIOS_VER' },

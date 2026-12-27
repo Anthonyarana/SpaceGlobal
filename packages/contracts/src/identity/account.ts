@@ -116,6 +116,8 @@ export const meSchema = z.strictObject({
   /** R2: nulo en las cuentas anteriores que todavía no eligieron país. */
   location: personLocationSchema.nullable(),
   countryRequired: z.boolean(),
+  /** Textos vigentes que todavía debe aceptar (términos) o ver (aviso); vacío para el personal (FR-041). */
+  pendingLegal: z.array(z.enum(['TERMS', 'PRIVACY'])).default([]),
   /** R2B: cliente o personal de SpaceGlobal, y sus permisos vigentes. */
   ...accessFields,
 });

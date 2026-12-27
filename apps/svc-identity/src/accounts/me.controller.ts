@@ -7,6 +7,8 @@ import {
   type AcknowledgePrivacy,
   acknowledgePrivacySchema,
   type ChangeEmail,
+  type LegalAcceptance,
+  legalAcceptanceSchema,
   changeEmailSchema,
   type ChangePassword,
   changePasswordSchema,
@@ -20,7 +22,7 @@ import {
 import { AnyAccount } from '@spaceglobal/service-kit';
 import { ConsentsService } from '../consents/consents.service.js';
 import { ZodValidationPipe } from '../infrastructure/http/zod-validation.pipe.js';
-import { CurrentSession, SessionGuard } from '../sessions/session.guard.js';
+import { AllowWithPendingLegal, CurrentSession, SessionGuard } from '../sessions/session.guard.js';
 import type { ActiveSession } from '../sessions/session.service.js';
 import { AllowWithoutCountry, CountryRequiredGuard } from './country-required.guard.js';
 import { CredentialsService } from './credentials.service.js';
@@ -78,8 +80,22 @@ export class MeController {
     return this.credentials.changePassword(session, body);
   }
 
+  /** operationId: acceptLegalTexts (spec 003, FR-041): la persona leyó los textos vigentes. */
+  @Post('legal-acceptance')
+  @AllowWithPendingLegal()
+  @AllowWithoutCountry()
+  @HttpCode(204)
+  @Header('Cache-Control', 'no-store')
+  acceptLegal(
+    @CurrentSession() session: ActiveSession,
+    @Body(new ZodValidationPipe(legalAcceptanceSchema)) body: LegalAcceptance,
+  ): Promise<void> {
+    return this.consents.accept(session.userId, body);
+  }
+
   /** operationId: acknowledgePrivacyNotice (spec 003, FR-019): se le mostró el aviso vigente. */
   @Post('privacy-notice')
+  @AllowWithPendingLegal()
   @HttpCode(204)
   @Header('Cache-Control', 'no-store')
   acknowledgePrivacy(

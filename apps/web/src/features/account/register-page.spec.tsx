@@ -157,7 +157,7 @@ describe('/registro', () => {
     expect(screen.getByRole('dialog').textContent).toContain('Texto de la versión 0.1');
     expect(screen.getByRole('dialog').textContent).toContain('Texto del aviso.');
 
-    const accept = screen.getByRole('button', { name: 'Acepto' });
+    const accept = screen.getByRole('button', { name: 'He leído y estoy de acuerdo' });
     expect(accept.getAttribute('aria-disabled')).toBe('true');
     fireEvent.click(accept);
     expect(screen.getByRole('dialog')).toBeDefined();
@@ -169,7 +169,7 @@ describe('/registro', () => {
     const text = screen.getByRole('group', { name: 'Términos y condiciones' });
     text.scrollTop = 690;
     fireEvent.scroll(text);
-    fireEvent.click(screen.getByRole('button', { name: 'Acepto' }));
+    fireEvent.click(screen.getByRole('button', { name: 'He leído y estoy de acuerdo' }));
     await waitFor(() => expect(field(TERMS).checked).toBe(true));
     height.mockRestore();
     visible.mockRestore();
@@ -190,7 +190,7 @@ describe('/registro', () => {
     fireEvent.click(field('Declaro que tengo 18 años o más'));
     fireEvent.click(field(TERMS));
     expect(screen.getByText(/versión 0\.1/)).toBeDefined();
-    fireEvent.click(screen.getByRole('button', { name: 'Acepto' }));
+    fireEvent.click(screen.getByRole('button', { name: 'He leído y estoy de acuerdo' }));
     await waitFor(() => expect(field(TERMS).checked).toBe(true));
 
     // Se publica la versión 0.2 mientras la persona llenaba el formulario.
@@ -214,7 +214,7 @@ describe('/registro', () => {
     // Muestra la versión nueva, no la que había aceptado.
     await screen.findByText(/versión 0\.2/);
     expect(screen.queryByText(/versión 0\.1/)).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Acepto' }));
+    fireEvent.click(screen.getByRole('button', { name: 'He leído y estoy de acuerdo' }));
     fireEvent.click(screen.getByRole('button', { name: 'Crear cuenta' }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/bienvenida'));

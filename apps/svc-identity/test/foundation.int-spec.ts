@@ -53,12 +53,13 @@ describe('base de datos sg_identity', () => {
     await client.end();
   });
 
-  it('crea las 13 tablas del esquema identidad (limite_cuenta: FR-031; R2B T301 y T308)', async () => {
+  it('crea las 14 tablas del esquema identidad (limite_cuenta: FR-031; R2B T301, T308 y T356)', async () => {
     const { rows } = await client.query<{ table_name: string }>(
       `SELECT table_name FROM information_schema.tables WHERE table_schema = 'identidad' ORDER BY table_name`,
     );
     expect(rows.map((r) => r.table_name)).toEqual([
       'activacion_cuenta',
+      'borrador_legal',
       'consentimiento',
       'credencial',
       'documento_legal',
@@ -154,13 +155,14 @@ describe('base de datos sg_identity', () => {
       }
     });
 
-    it('no puede publicar ni cambiar textos legales, ni borrar roles', async () => {
+    it('no puede publicar sin autor ni cambiar textos legales, ni borrar roles', async () => {
+      // Desde R2B 6B publica, pero solo con autor (legal-texts.int-spec.ts).
       expect(
         await sqlError(
           client,
           `INSERT INTO identidad.documento_legal (tipo, version, idioma, contenido, vigente_desde) VALUES ('TERMINOS', '9', 'es', 'x', now())`,
         ),
-      ).toBe(INSUFFICIENT_PRIVILEGE);
+      ).toBe(CHECK_VIOLATION);
       expect(await sqlError(client, `UPDATE identidad.documento_legal SET contenido = 'x'`)).toBe(INSUFFICIENT_PRIVILEGE);
       // Desde R2B 3B el servicio crea roles; borrarlos, nunca (FR-034).
       expect(await sqlError(client, `DELETE FROM identidad.rol`)).toBe(INSUFFICIENT_PRIVILEGE);

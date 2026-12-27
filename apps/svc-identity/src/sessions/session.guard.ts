@@ -6,11 +6,13 @@ import {
   createParamDecorator,
   type ExecutionContext,
   Injectable,
+  SetMetadata,
 } from '@nestjs/common';
+import { LegalProblemCode } from '@spaceglobal/contracts';
 import { Reflector } from '@nestjs/core';
 import { ACCESS_RULE, type AccessRule, assertAccess, isStaffRule } from '@spaceglobal/service-kit';
 import type { Request } from 'express';
-import { Problems } from '../infrastructure/http/problem.js';
+import { ProblemException, Problems } from '../infrastructure/http/problem.js';
 import { readCookie, SESSION_COOKIE } from './session-cookie.js';
 import { type ActiveSession, SessionService } from './session.service.js';
 
@@ -22,6 +24,9 @@ declare global {
     }
   }
 }
+
+const ALLOWED_PENDING = 'allowWithPendingLegal';
+export const AllowWithPendingLegal = () => SetMetadata(ALLOWED_PENDING, true);
 
 @Injectable()
 export class SessionGuard implements CanActivate {
@@ -42,6 +47,14 @@ export class SessionGuard implements CanActivate {
       throw isStaffRule(rule) ? Problems.notFound() : Problems.unauthenticated();
     }
     assertAccess(rule, session);
+    // Con textos pendientes solo se puede leerlos, aceptarlos o salir (FR-041). Niega por defecto.
+    if (session.legalPending && !this.reflector.get<boolean>(ALLOWED_PENDING, context.getHandler())) {
+      throw new ProblemException({
+        status: 403,
+        code: LegalProblemCode.LEGAL_ACCEPTANCE_REQUIRED,
+        title: 'Acepta los textos vigentes para continuar',
+      });
+    }
     req.session = session;
     return true;
   }

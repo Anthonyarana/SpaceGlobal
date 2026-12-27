@@ -2,6 +2,7 @@
 // La cuenta sin país de R1 no se puede crear por la API: ese recorrido se simula interceptando GET /me.
 import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
+import { useInventedTexts } from '../support/legal.js';
 import { expect, test } from '../support/axe.js';
 import { acceptTerms } from '../support/terms.js';
 import { startRenting } from '../support/welcome.js';
@@ -66,7 +67,8 @@ test.describe('Ubicación', () => {
     await expect(page.getByLabel('Contraseña', { exact: true })).toHaveValue('');
   });
 
-  test('una cuenta sin país va a completar su ubicación y ve el aviso 0.3', async ({ page, expectAccessible }) => {
+  test('una cuenta sin país va a completar su ubicación y ve el aviso vigente', async ({ page, expectAccessible }) => {
+    await useInventedTexts(page);
     await fillAccount(page);
     await pick(page, /^País/, 'Ecuador');
     await page.getByRole('button', { name: 'Crear cuenta' }).click();
@@ -79,7 +81,7 @@ test.describe('Ubicación', () => {
     });
     await page.goto('/cuenta');
     await expect(page).toHaveURL(/\/cuenta\/ubicacion$/);
-    await expect(page.getByRole('region', { name: 'Aviso de privacidad' })).toContainText('0.3');
+    await expect(page.getByRole('region', { name: 'Aviso de privacidad' })).toContainText('Aviso inventado');
     await expectAccessible();
   });
 });

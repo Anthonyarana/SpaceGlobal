@@ -8,6 +8,7 @@ import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
+import pg from 'pg';
 import type { TestProject } from 'vitest/node';
 
 export const POSTGRES_IMAGE = 'postgres:17.12-trixie';
@@ -83,6 +84,15 @@ export async function setup(project: TestProject): Promise<void> {
     const out = (error as { stdout?: string }).stdout ?? '';
     throw new Error(`Las migraciones no coinciden con schema.prisma:\n${out}`, { cause: error });
   }
+
+  // Una copia recién migrada para las pruebas que publican textos (R2B fase 6B): así lo publicado no cambia el texto
+  // vigente que usan los demás archivos, en cualquier orden.
+  const admin = new pg.Client({ connectionString: url(container.getUsername(), container.getPassword(), 'postgres') });
+  await admin.connect();
+  await admin.query('CREATE DATABASE sg_identity_textos TEMPLATE sg_identity OWNER sg_identity_migrator');
+  await admin.query('REVOKE ALL ON DATABASE sg_identity_textos FROM PUBLIC');
+  await admin.query('GRANT CONNECT ON DATABASE sg_identity_textos TO sg_identity_app');
+  await admin.end();
 
   project.provide('db', {
     host,

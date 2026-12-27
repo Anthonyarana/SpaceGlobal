@@ -1,13 +1,23 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router';
 import { createRouter } from './app';
-import { ApiError } from './features/account/api';
+import { ApiError, meQueryKey } from './features/account/api';
 import './i18n';
 import './index.css';
 
-const queryClient = new QueryClient({
+// Si publican textos nuevos con la página abierta, el servidor lo dice en la siguiente petición: se vuelve a preguntar
+// qué falta y aparece la ventana (spec 003, FR-041).
+const onError = (error: unknown) => {
+  if (error instanceof ApiError && error.code === 'LEGAL_ACCEPTANCE_REQUIRED') {
+    void queryClient.invalidateQueries({ queryKey: meQueryKey });
+  }
+};
+
+const queryClient: QueryClient = new QueryClient({
+  queryCache: new QueryCache({ onError }),
+  mutationCache: new MutationCache({ onError }),
   // Los errores 4xx (sin sesión, datos inválidos) no se reintentan.
   defaultOptions: {
     queries: {

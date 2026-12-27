@@ -7,7 +7,7 @@ import { LegalDocumentsService, toApi } from '../consents/legal-documents.servic
 import { clientInfo } from '../infrastructure/http/client-info.js';
 import { ZodValidationPipe } from '../infrastructure/http/zod-validation.pipe.js';
 import { sessionCookie } from '../sessions/session-cookie.js';
-import { CurrentSession, SessionGuard } from '../sessions/session.guard.js';
+import { AllowWithPendingLegal, CurrentSession, SessionGuard } from '../sessions/session.guard.js';
 import type { ActiveSession } from '../sessions/session.service.js';
 import { AccountsService } from './accounts.service.js';
 
@@ -42,6 +42,7 @@ export class AccountsController {
   /** operationId: getMe (FR-018, FR-023). Solo los datos de quien tiene la sesión. */
   @Get('me')
   @AnyAccount()
+  @AllowWithPendingLegal()
   @UseGuards(SessionGuard)
   @Header('Cache-Control', 'no-store')
   getMe(@CurrentSession() session: ActiveSession): Promise<Me> {
