@@ -106,9 +106,10 @@ export function useResourceActions(companyId: string) {
     },
     changePhoto: (resourceId: string, id: string, change: PhotoUpdate) =>
       call(photoPath(companyId, resourceId, id), (d) => resourcePhotosSchema.parse(d), send('PATCH', change)),
+    /** Si ya no está (se quitó en otra ventana o se perdió la respuesta), es lo que se pedía. */
     removePhoto: (resourceId: string, id: string) =>
-      call(photoPath(companyId, resourceId, id), () => undefined, {
-        method: 'DELETE',
+      call(photoPath(companyId, resourceId, id), () => undefined, { method: 'DELETE' }).catch((error: ApiError) => {
+        if (error.status !== 404) throw error;
       }),
     /** Vuelve a leer el recurso y la lista. */
     refresh,

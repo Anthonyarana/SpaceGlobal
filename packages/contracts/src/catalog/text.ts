@@ -12,7 +12,10 @@ export interface PublicTextOptions {
   max: number;
   /** El código de error, si no es el general. */
   error?: string;
-  /** Admite saltos de línea (descripciones). */
+  /**
+   * Admite saltos de línea (descripciones). Lo que no se ve se quita en lugar de rechazarse: es común al pegar un texto
+   * largo de otro programa, y nadie puede encontrarlo para corregirlo.
+   */
   multiline?: boolean;
   /** Admite que no tenga ninguna letra ni número, como el piso "-" o un texto alternativo vacío. */
   symbolsOnly?: boolean;
@@ -25,12 +28,20 @@ export function publicText({ min, max, error = TEXT_CHARACTERS, multiline, symbo
     .max(max)
     .refine((v) => symbolsOnly === true || LETTER_OR_NUMBER.test(v), { error });
   const tidy = multiline
-    ? (v: string) => v.normalize('NFC').replace(/\r\n?/g, '\n').trim()
+    ? (v: string) =>
+        v
+          .normalize('NFC')
+          .replace(/\r\n?/g, '\n')
+          .replace(/\t/g, ' ')
+          .split('\n')
+          .map((line) => line.replace(new RegExp(INVISIBLE, 'gu'), ''))
+          .join('\n')
+          .trim()
     : (v: string) => v.normalize('NFC').trim().replace(/\s+/g, ' ');
   return z
     .string()
     .max(max * 2 + 40)
-    .refine((v) => !INVISIBLE.test(multiline ? v.replace(/\r?\n/g, ' ') : v), { error })
+    .refine((v) => multiline === true || !INVISIBLE.test(v), { error })
     .transform(tidy)
     .pipe(clean);
 }

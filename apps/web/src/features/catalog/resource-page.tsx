@@ -27,7 +27,7 @@ const NEW = 'nuevo';
 const TITLE = 'text-[32px] leading-[1.1] font-bold tracking-tight break-words sm:text-[40px]';
 const CARD = 'grid gap-4 rounded-xl border bg-background p-4 sm:p-6';
 
-type Done = 'created' | 'saved' | 'uploaded' | 'textSaved' | 'removed' | 'moved';
+type Done = 'created' | 'createdWithoutPhotos' | 'saved' | 'uploaded' | 'textSaved' | 'removed' | 'moved';
 
 /** Los datos tal como están guardados, para quien mira y para comparar tras un choque. */
 function Details({ resource, category }: { resource: Resource; category: string }) {
@@ -78,6 +78,8 @@ export function ResourcePage() {
   const actions = useResourceActions(companyId);
   const queue = usePhotoQueue();
   const resource = isNew ? undefined : query.data;
+  /** El id del espacio nuevo: reintentar el registro no crea otro. */
+  const [newId] = useState(() => crypto.randomUUID());
 
   /** Lo que se escribe, y lo que había (con su versión) cuando se abrió. */
   const [form, setForm] = useState<{
@@ -104,21 +106,23 @@ export function ResourcePage() {
   // Se ajusta al pintar, no en un efecto: así no se ve un instante el formulario vacío.
   if (resource && !(form?.id === resource.id && form.version === resource.version)) {
     const current = toValues(resource);
-    const values = { ...current };
-    if (form?.id === resource.id) {
-      for (const key of changedFields(form.values, form.opened)) Object.assign(values, { [key]: form.values[key] });
+    const written = form?.id === resource.id ? changedFields(form.values, form.opened) : [];
+    // Si otra persona cambió justo lo que se está escribiendo, se sigue sobre la versión que se abrió: al guardar habrá
+    // un aviso de choque. Solo después de verlo se pasa a la nueva.
+    const theirs = form ? changedFields(current, form.opened) : [];
+    if (conflict || !written.some((key) => theirs.includes(key))) {
+      const values = { ...current };
+      for (const key of written) Object.assign(values, { [key]: form?.values[key] });
+      setForm({ values, opened: current, version: resource.version, id: resource.id });
     }
-    setForm({
-      values,
-      opened: current,
-      version: resource.version,
-      id: resource.id,
-    });
   }
 
   useEffect(() => {
     if (notice > 0) messageRef.current?.focus();
   }, [notice]);
+  useEffect(() => {
+    if (errors[0]) document.getElementById(errors[0])?.focus();
+  }, [errors]);
   useEffect(() => {
     if (archiving) questionRef.current?.focus();
   }, [archiving]);
@@ -188,6 +192,7 @@ export function ResourcePage() {
       replace: true,
     });
     if (await upload(created.id)) succeed('created');
+    else setDone('createdWithoutPhotos');
   };
 
   const submit = async (event: React.FormEvent) => {
@@ -195,10 +200,9 @@ export function ResourcePage() {
     if (!form && !isNew) return;
     const values = form?.values ?? EMPTY_SPACE;
     clear();
-    const { input, errors: found } = parseSpace(values);
+    const { input, errors: found } = parseSpace(resource?.id ?? newId, values);
     if (!input) {
       setErrors(found);
-      document.getElementById(found[0] ?? '')?.focus();
       return;
     }
     if (isNew) {
@@ -355,7 +359,7 @@ export function ResourcePage() {
       <div ref={messageRef} tabIndex={-1} className="grid gap-2 outline-none empty:hidden">
         {done ? (
           <p role="status" className="rounded-md bg-soft p-3 text-sm font-medium">
-            {done === 'created' || done === 'saved'
+            {done === 'created' || done === 'createdWithoutPhotos' || done === 'saved'
               ? t(done)
               : done === 'moved'
                 ? t('photos.moved', { n: position })

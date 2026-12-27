@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 // R3 T414: mide el pico de memoria de svc-catalog (384 MB) con muchas fotos subidas y vistas a la vez (plan.md,
-// "Memoria"). Falla si pasa del 85 % de su límite, si se reinicia o si hay respuestas inesperadas. Todo pasa por el
+// "Memoria"): logos y, desde la fase 3, fotos de espacios, que se guardan en 1600 px y pesan más. Falla si pasa del 85 % de su límite, si se reinicia o si hay respuestas inesperadas. Todo pasa por el
 // gateway.
 //
 // Uso, con los contenedores recién creados (memory.peak cuenta desde que arrancan):
 //   docker compose up -d --build --force-recreate --wait
 //   node scripts/measure-r3.mjs [--subidas 10] [--vistas 30]
 // Crea en la base local 3 negocios inventados y los marca como verificados directamente en PostgreSQL (solo los que
-// acaba de crear y solo en esta PC): pasarlos por la revisión pediría dos cuentas internas. Deja sus logos en el volumen
-// de fotos. No usa secretos del proyecto. El certificado local no se verifica.
+// acaba de crear y solo en esta PC): pasarlos por la revisión pediría dos cuentas internas. Deja sus logos y sus espacios,
+// con hasta 3 fotos cada uno, en el volumen de fotos. No usa secretos del proyecto. El certificado local no se verifica.
 // Con --sin-docker no mide la memoria ni verifica los negocios (hay que pasar MEDICION_PSQL).
 import { execFile } from 'node:child_process';
 import { randomInt, randomUUID } from 'node:crypto';
@@ -117,7 +117,37 @@ async function createBusiness() {
       address: 'Calle Inventada 123',
     },
   });
-  return { cookie, id: company.body.id, version: 0, logo: null };
+  const place = await call('organizations', `/companies/${company.body.id}/establishments`, {
+    method: 'POST',
+    expect: 201,
+    cookie,
+    body: {
+      name: 'Local de Medición',
+      location: { country: 'EC', division: '17', city: '1701' },
+      address: 'Calle Inventada 123',
+      timeZone: 'America/Guayaquil',
+    },
+  });
+  return { cookie, id: company.body.id, place: place.body.id, version: 0, logo: null, space: '', photos: [] };
+}
+
+/** Un espacio en borrador, para sus fotos. El negocio ya tiene que estar verificado. */
+async function createSpace(business) {
+  const space = await call('catalog', `/companies/${business.id}/resources`, {
+    method: 'POST',
+    expect: 201,
+    cookie: business.cookie,
+    body: {
+      id: randomUUID(),
+      kind: 'SPACE',
+      categoryCode: 'ROOM',
+      establishmentId: business.place,
+      name: 'Espacio de Medición',
+      description: 'Datos inventados para medir la memoria.',
+      space: { capacity: 10 },
+    },
+  });
+  business.space = space.body.id;
 }
 
 async function verify(businesses) {
@@ -140,16 +170,28 @@ async function upload(business, image) {
   business.logo = res.body.logoId;
 }
 
+/** Sube una foto del espacio y quita la más antigua, para no pasar de 3. */
+async function uploadPhoto(business, image) {
+  const base = `/companies/${business.id}/resources/${business.space}/photos`;
+  const id = randomUUID();
+  await call('catalog', `${base}/${id}`, { method: 'PUT', expect: 201, cookie: business.cookie, image, time: 'subida' });
+  business.photos.push(id);
+  if (business.photos.length <= 3) return;
+  await call('catalog', `${base}/${business.photos.shift()}`, { method: 'DELETE', expect: 204, cookie: business.cookie });
+}
+
 async function view(business) {
   const size = Math.random() < 0.5 ? 'list' : 'page';
+  const photo = Math.random() < 0.7 ? business.photos.at(-1) : undefined;
+  const path = photo ? `resources/${business.space}/photos/${photo}` : 'logo';
   const t0 = performance.now();
-  const res = await fetch(`${BASE}/api/catalog/companies/${business.id}/logo/${size}`, {
+  const res = await fetch(`${BASE}/api/catalog/companies/${business.id}/${path}/${size}`, {
     headers: { Cookie: business.cookie },
   });
   const data = await res.arrayBuffer();
   durations.vista.push(performance.now() - t0);
-  // 404: justo se cambió el logo.
-  if (res.status !== 200 && res.status !== 404) note(`GET logo → ${res.status}`);
+  // 404: justo se cambió.
+  if (res.status !== 200 && res.status !== 404) note(`GET foto → ${res.status}`);
   if (res.status === 200 && data.byteLength !== Number(res.headers.get('content-length'))) note('una foto llegó incompleta');
 }
 
@@ -200,14 +242,21 @@ async function main() {
   const businesses = [];
   for (let i = 0; i < LANES; i += 1) businesses.push(await createBusiness());
   await verify(businesses);
-  for (const business of businesses) await upload(business, files[0]);
+  for (const business of businesses) {
+    await upload(business, files[0]);
+    await createSpace(business);
+  }
 
   console.error('Subiendo y viendo a la vez…');
   const started = performance.now();
   let uploading = true;
   const uploads = Promise.all(
     businesses.map(async (business, lane) => {
-      for (let i = 0; i < UPLOADS; i += 1) await upload(business, files[(i + lane) % files.length]).catch(() => undefined);
+      // Dos fotos de espacio por cada logo.
+      for (let i = 0; i < UPLOADS; i += 1) {
+        const send = i % 3 === 2 ? upload : uploadPhoto;
+        await send(business, files[(i + lane) % files.length]).catch(() => undefined);
+      }
     }),
   ).finally(() => (uploading = false));
   const viewers = Array.from({ length: VIEWERS }, async (_, i) => {

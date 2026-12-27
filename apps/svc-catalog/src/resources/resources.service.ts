@@ -109,20 +109,31 @@ export class ResourcesService {
     };
   }
 
+  /** Con un id que ya se registró, no crea otro: si algo se corrigió antes de reintentar, lo guarda en el mismo. */
   async create(companyId: string, access: CatalogAccess, input: ResourceInput): Promise<Resource> {
+    const { id, kind: _, ...data } = input;
+    if (!(await this.prisma.resource.count({ where: { id } }))) {
+      try {
+        await this.insert(companyId, access, input);
+        return await this.get(companyId, id, access);
+      } catch (error) {
+        // Dos iguales a la vez: gana uno.
+        if ((error as { code?: unknown }).code !== 'P2002') throw error;
+      }
+    }
+    // El id de otro negocio no existe.
+    return this.update(companyId, id, access, { ...data, version: 1 });
+  }
+
+  private async insert(companyId: string, access: CatalogAccess, input: ResourceInput): Promise<void> {
     const place = usableEstablishment(access, input.establishmentId);
     await this.checkCategory(input.categoryCode, input.kind);
     const { space, ...data } = input;
-    const id = await this.prisma.$transaction(async (tx) => {
-      const row = await tx.resource.create({
-        data: { ...data, companyId, country: place.country, timeZone: place.timeZone },
-        select: { id: true },
-      });
-      await tx.spaceDetail.create({ data: { resourceId: row.id, ...spaceData(space) } });
-      await tx.resourceFeature.createMany({ data: featureRows(row.id, space) });
-      return row.id;
+    await this.prisma.$transaction(async (tx) => {
+      await tx.resource.create({ data: { ...data, companyId, country: place.country, timeZone: place.timeZone } });
+      await tx.spaceDetail.create({ data: { resourceId: input.id, ...spaceData(space) } });
+      await tx.resourceFeature.createMany({ data: featureRows(input.id, space) });
     });
-    return this.get(companyId, id, access);
   }
 
   async update(companyId: string, resourceId: string, access: CatalogAccess, input: ResourceUpdate): Promise<Resource> {

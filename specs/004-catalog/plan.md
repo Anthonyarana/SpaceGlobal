@@ -204,7 +204,14 @@ nombres en blanco o que imiten a otro), y que repetir el nombre ya guardado no s
 - Límites técnicos: aforo hasta 100 000 y área hasta 1 000 000 m².
 - La pantalla pide al menos una foto para registrar; el servidor la exigirá al publicar (fase 7), igual que no dejar
   quitar la única foto de una oferta publicada.
-- Pendiente: medir en tu PC la memoria con fotos de 1600 px; el límite de 384 MB no cambia.
+- El navegador también crea el id del recurso: si se pierde la respuesta, reintentar no registra otro, y lo que se corrigió
+  antes de reintentar se guarda en el mismo.
+- Si otra persona cambió el mismo dato que se está escribiendo, la pantalla sigue sobre la versión que se abrió aunque
+  lleguen datos nuevos (por ejemplo, al mover una foto): al guardar avisa del choque. Solo después se pasa a la nueva.
+- El aforo se escribe sin puntos ni comas y el área con 2 decimales como máximo: "1.000" no se adivina.
+- En las descripciones, los caracteres que no se ven se quitan en lugar de rechazarse; en los textos cortos se rechazan.
+- `measure-r3.mjs` sube también fotos de espacios. Fuera de Docker, con un límite real de 384 MB: 297, 319 y 321 MB (84 %)
+  en tres pasadas seguidas, sin cierres. Falta medirlo en la PC; el límite no cambia por ahora.
 
 ## Cambios en lo que ya existe
 

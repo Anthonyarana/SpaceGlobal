@@ -131,8 +131,9 @@ components:
     ResourceInput:
       type: object
       additionalProperties: false
-      required: [kind, categoryCode, establishmentId, name, description]
+      required: [id, kind, categoryCode, establishmentId, name, description]
       properties:
+        id: { type: string, format: uuid, description: "Lo crea el navegador; repetir el registro no crea otro y guarda lo corregido" }
         kind: { $ref: "#/components/schemas/Kind" }
         categoryCode: { type: string, description: En un espacio, es su tipo }
         establishmentId: { type: string, format: uuid }

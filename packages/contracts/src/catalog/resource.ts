@@ -50,6 +50,8 @@ export type Space = z.infer<typeof spaceSchema>;
 const categoryCode = z.string().min(1).max(40);
 
 export const resourceInputSchema = z.strictObject({
+  /** Lo crea el navegador: repetir el registro, si se perdió la respuesta, no crea otro. */
+  id: z.uuid(),
   kind: z.literal('SPACE'),
   categoryCode,
   establishmentId: z.uuid(),

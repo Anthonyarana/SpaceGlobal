@@ -44,12 +44,15 @@ export const toValues = (r: Resource): SpaceValues => ({
   })),
 });
 
-const number = (text: string) => (/^\s*\d+([.,]\d+)?\s*$/.test(text) ? Number(text.replace(',', '.')) : Number.NaN);
+// Sin adivinar: "1.000" puede ser mil o uno, así que se pide escribirlo de otra forma.
+const whole = (text: string) => (/^\s*\d+\s*$/.test(text) ? Number(text) : Number.NaN);
+const decimal = (text: string) =>
+  /^\s*\d+([.,]\d{1,2})?\s*$/.test(text) ? Number(text.replace(',', '.')) : Number.NaN;
 
 /** Los datos del espacio como los espera el servidor; lo opcional vacío no se envía. */
 const space = (v: SpaceValues) => ({
-  capacity: number(v.capacity),
-  ...(v.area.trim() ? { areaM2: number(v.area) } : {}),
+  capacity: whole(v.capacity),
+  ...(v.area.trim() ? { areaM2: decimal(v.area) } : {}),
   ...(v.floor.trim() ? { floor: v.floor } : {}),
   features: v.features
     .filter((f) => f.name.trim() || f.value.trim())
@@ -65,8 +68,9 @@ const FIELD_OF: Record<string, SpaceField> = {
 };
 
 /** Los mismos esquemas que usa el servidor. */
-export function parseSpace(values: SpaceValues) {
+export function parseSpace(id: string, values: SpaceValues) {
   const parsed = resourceInputSchema.safeParse({
+    id,
     kind: 'SPACE',
     categoryCode: values.categoryCode,
     establishmentId: values.establishmentId,
@@ -267,7 +271,9 @@ export function SpaceFields({ values, errors, categories, establishments, onChan
           </div>
         ))}
         {errors.includes('feature') ? (
-          <p className="text-sm font-medium text-destructive">{t('errors.feature')}</p>
+          <p id="feature" tabIndex={-1} className="text-sm font-medium text-destructive">
+            {t('errors.feature')}
+          </p>
         ) : null}
         {values.features.length < 20 ? (
           <Button

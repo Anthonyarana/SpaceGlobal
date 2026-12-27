@@ -44,6 +44,14 @@ describe('preparar una foto', () => {
     expect(decode).toHaveBeenCalledWith(input, { imageOrientation: 'from-image' });
   });
 
+  it('para la vista previa no guarda en memoria la foto entera: hasta 10 pueden esperar', async () => {
+    const { decode } = browser(2000, 1000);
+    const { preview } = await loadPhoto(file(1000));
+    expect([preview.width, preview.height]).toEqual([640, 320]);
+    const bitmap = await (decode.mock.results[0]?.value as Promise<{ close: () => void }>);
+    expect(bitmap.close).toHaveBeenCalled();
+  });
+
   it('reduce la que mide más de 2560 px y conserva PNG para la transparencia', async () => {
     const { drawn, filled } = browser(4000, 3000);
     const { upload } = await loadPhoto(file(1000, 'image/png'));

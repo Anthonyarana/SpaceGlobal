@@ -37,6 +37,7 @@ const list = (res: { body: unknown }) =>
   (res.body as { items: Array<{ id: string; name: string; photo: { id: string } | null; photoCount: number }> }).items;
 
 const room = (establishmentId: string, extra: object = {}) => ({
+  id: randomUUID(),
   kind: 'SPACE',
   categoryCode: 'ROOM',
   establishmentId,
@@ -128,7 +129,7 @@ describe('registrar un espacio', () => {
       { space: { capacity: 2.5 } },
       { name: 'Sala\u200bVIP' },
       { name: '   ' },
-      { description: 'Amplia\u202Eavitca' },
+      { description: '\u2800\u200b\n\u3164' },
       { space: { capacity: 5, floor: '1\u2800' } },
       { space: { capacity: 5, features: [{ name: 'Wifi\u0000' }] } },
       { space: { capacity: 5, features: Array.from({ length: 21 }, (_, i) => ({ name: `Cosa ${i}` })) } },
@@ -140,6 +141,27 @@ describe('registrar un espacio', () => {
     expect(problem(await send({ categoryCode: 'CHAIR' }).expect(422)).code).toBe('CATEGORY_INVALID');
     expect(problem(await send({ categoryCode: 'NADA' }).expect(422)).code).toBe('CATEGORY_INVALID');
     expect(list(await admin.get(root).expect(200))).toEqual([]);
+  });
+
+  it('repetir el registro porque se perdió la respuesta no crea otro', async () => {
+    const { admin, root, place } = business();
+    const input = room(place.establishmentId);
+    const both = await Promise.all([admin.send('post', root, input), admin.send('post', root, input)]);
+    expect(both.map((r) => r.status)).toEqual([201, 201]);
+    const again = resource(await admin.send('post', root, { ...input, name: 'Corregido antes de reintentar' }).expect(201));
+    expect(again).toMatchObject({ id: input.id, name: 'Corregido antes de reintentar', version: 2 });
+    expect(list(await admin.get(root).expect(200))).toHaveLength(1);
+    // Con ese id, otro negocio no lee ni cambia nada.
+    const other = business();
+    await other.admin.send('post', other.root, room(other.place.establishmentId, { id: input.id })).expect(404);
+    expect(resource(await admin.get(`${root}/${input.id}`).expect(200)).version).toBe(2);
+  });
+
+  it('en la descripción, lo pegado de otro programa se limpia en lugar de rechazarse', async () => {
+    const { admin, root, place } = business();
+    const description = 'Sala\u00ad amplia\u200b.\r\n\tCon mesa\u202E larga.\n\n';
+    const res = await admin.send('post', root, room(place.establishmentId, { description })).expect(201);
+    expect(res.body).toMatchObject({ description: 'Sala amplia.\n Con mesa larga.' });
   });
 
   it('se cambia y se mueve sobre la versión que se abrió', async () => {

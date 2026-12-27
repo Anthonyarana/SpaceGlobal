@@ -140,6 +140,11 @@ export function PhotosSection(props: PhotosSectionProps) {
     follow.current = { id: photo.id, way, position };
     if (!(await changes.move(photo.id, position))) follow.current = null;
   };
+  /** Guardada, se muestra lo que quedó en el servidor, que pudo quitar espacios de más. */
+  const describe = async (photoId: string, text: string) => {
+    if (!(await changes.describe(photoId, text))) return;
+    setTexts(({ [photoId]: _, ...others }) => others);
+  };
   const remove = async (photoId: string) => {
     if (!(await changes.remove(photoId))) return;
     setRemoving(null);
@@ -155,7 +160,9 @@ export function PhotosSection(props: PhotosSectionProps) {
       <h2 id="photos-title" ref={titleRef} tabIndex={-1} className="text-lg font-semibold outline-none">
         {t('title')}
       </h2>
-      <p className="text-sm text-muted-foreground">{t('intro')}</p>
+      <p className="text-sm text-muted-foreground">
+        {t('intro')} {t('describeHint')}
+      </p>
       {saved.length > 0 ? (
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {saved.map((photo, i) => {
@@ -181,7 +188,7 @@ export function PhotosSection(props: PhotosSectionProps) {
                     type="button"
                     variant="outline"
                     disabled={busy}
-                    onClick={() => void changes.describe(photo.id, text)}
+                    onClick={() => void describe(photo.id, text)}
                   >
                     {t('saveText', { n })}
                   </Button>

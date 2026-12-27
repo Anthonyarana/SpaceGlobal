@@ -278,6 +278,7 @@ describe('mis recursos', () => {
     expect(await screen.findByText('Se guardó el espacio en borrador.')).toBeTruthy();
     expect(state.sent.map((s) => s.method)).toEqual(['POST', 'PUT', 'PATCH', 'PUT']);
     expect(state.sent[0]?.body).toEqual({
+      id: expect.any(String) as string,
       kind: 'SPACE',
       categoryCode: 'ROOM',
       establishmentId: PLACE,
@@ -304,13 +305,18 @@ describe('mis recursos', () => {
     state.fail.set('PUT /resources', () => problem(503, 'PHOTO_BUSY'));
     press('Registrar espacio');
     await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('muchas fotos'));
+    // El espacio sí quedó registrado, y se dice.
+    expect(screen.getByRole('status').textContent).toContain('El espacio quedó registrado en borrador');
     expect(screen.getAllByRole('img', { name: /Foto nueva/ })).toHaveLength(2);
     const first = state.sent.filter((s) => s.method === 'PUT').map((s) => s.path);
     press('Subir fotos');
     await waitFor(() => expect(screen.queryAllByRole('img', { name: /Foto nueva/ })).toHaveLength(0));
     // Se repite la misma subida (mismo id), y el espacio no se vuelve a registrar.
     expect(state.sent.filter((s) => s.method === 'PUT')[1]?.path).toBe(first[0]);
-    expect(state.sent.filter((s) => s.method === 'POST')).toHaveLength(2);
+    const posts = state.sent.filter((s) => s.method === 'POST').map((s) => (s.body as { id: string }).id);
+    expect(posts).toHaveLength(2);
+    // Con el mismo id: si solo se perdió la respuesta, el servidor no crea otro.
+    expect(posts[1]).toBe(posts[0]);
   });
 
   it('no deja elegir más de 10 fotos', async () => {
@@ -348,6 +354,83 @@ describe('mis recursos', () => {
     press('Guardar cambios');
     expect(await screen.findByText('Se guardaron los cambios.')).toBeTruthy();
     expect(state.sent[1]?.body).toEqual({ version: 2, name: 'Sala Guayacán' });
+  });
+
+  it('si otra persona cambió lo mismo y llegan los datos nuevos al subir u ordenar fotos, no se pisa sin avisar', async () => {
+    const state = server({ resource: saved({ photos: [photo(1), photo(2)] }) });
+    show(`/${ID}`);
+    await screen.findByRole('option', { name: 'Sede Centro' });
+    await waitFor(() => expect(field(/^Nombre/).value).toBe('Sala Los Ceibos'));
+    write(/^Nombre/, 'Sala Guayacán');
+    state.resource = { ...state.resource, name: 'Sala cambiada por otra persona', version: 2 };
+    press('Mover la foto 2 antes');
+    await screen.findByText('La foto ahora es la número 1.');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sala cambiada por otra persona' })).toBeTruthy();
+    expect(field(/^Nombre/).value).toBe('Sala Guayacán');
+    state.fail.set(`PATCH /resources/${ID}`, () => problem(409, 'VERSION_CONFLICT', { current: state.resource }));
+    press('Guardar cambios');
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('otra ventana'));
+    expect(state.sent.at(-1)?.body).toEqual({ version: 1, name: 'Sala Guayacán' });
+    expect(screen.getByRole('heading', { name: 'Así está guardado ahora' })).toBeTruthy();
+    press('Guardar cambios');
+    expect(await screen.findByText('Se guardaron los cambios.')).toBeTruthy();
+    expect(state.sent.at(-1)?.body).toEqual({ version: 2, name: 'Sala Guayacán' });
+  });
+
+  it('un aforo con punto de miles no se guarda como otro número, y un área tampoco', async () => {
+    const state = server({ resource: saved() });
+    show(`/${ID}`);
+    await screen.findByRole('option', { name: 'Sede Centro' });
+    await waitFor(() => expect(field(/Aforo/).value).toBe('20'));
+    write(/Aforo/, '1.000');
+    press('Guardar cambios');
+    await focused(() => field(/Aforo/));
+    expect(screen.getByText(/sin puntos ni comas/)).toBeTruthy();
+    write(/Aforo/, '1000');
+    write(/^Área/, '1.200');
+    press('Guardar cambios');
+    await focused(() => field(/^Área/));
+    expect(state.sent).toEqual([]);
+    write(/^Área/, '35,5');
+    press('Guardar cambios');
+    expect(await screen.findByText('Se guardaron los cambios.')).toBeTruthy();
+    expect(state.sent[0]?.body).toEqual({ version: 1, space: { capacity: 1000, areaM2: 35.5, features: [] } });
+  });
+
+  it('una característica sin nombre lleva el foco al aviso', async () => {
+    server({ resource: saved() });
+    show(`/${ID}`);
+    fireEvent.click(await screen.findByRole('button', { name: 'Agregar característica' }));
+    write('Detalle 1 (opcional)', 'Incluido');
+    press('Guardar cambios');
+    await focused(() => screen.getByText(/Cada característica necesita un nombre/));
+  });
+
+  it('guardar la descripción de una foto con espacios de más no la deja pendiente', async () => {
+    const state = server({ resource: saved({ photos: [photo(1)] }) });
+    show(`/${ID}`);
+    await screen.findByRole('button', { name: 'Quitar la foto 1' });
+    write('Descripción de la foto 1', 'La mesa ');
+    state.fail.set('PATCH', () => {
+      state.resource.photos = [photo(1, 'La mesa')];
+      return json(200, { photos: state.resource.photos });
+    });
+    press('Guardar la descripción 1');
+    expect(await screen.findByText('Se guardó la descripción.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Guardar la descripción 1' })).toBeNull();
+  });
+
+  it('quitar una foto que ya se quitó no es un error', async () => {
+    const state = server({ resource: saved({ photos: [photo(1), photo(2)] }) });
+    show(`/${ID}`);
+    fireEvent.click(await screen.findByRole('button', { name: 'Quitar la foto 2' }));
+    state.fail.set('DELETE', () => {
+      state.resource.photos = [photo(1)];
+      return problem(404, 'NOT_FOUND');
+    });
+    press('Sí, quitarla');
+    expect(await screen.findByText('Se quitó la foto.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Quitar la foto 2' })).toBeNull();
   });
 
   it('las fotos se ordenan con botones y el foco sigue a la foto', async () => {
