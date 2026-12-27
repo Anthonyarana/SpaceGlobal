@@ -79,6 +79,7 @@ model Resource {
   space    SpaceDetail?
   features ResourceFeature[]
   photos   ResourcePhoto[]
+  units    InventoryUnit[]
 
   @@index([companyId, createdAt], map: "recurso_empresa_id_idx")
   @@map("recurso")
@@ -126,5 +127,25 @@ model ResourcePhoto {
 
   @@index([resourceId, order], map: "foto_recurso_recurso_id_idx")
   @@map("foto_recurso")
+  @@schema("catalogo")
+}
+
+/// Un objeto físico de un equipo o mobiliario. No se borra
+model InventoryUnit {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resourceId      String   @map("recurso_id") @db.Uuid
+  companyId       String   @map("empresa_id") @db.Uuid
+  establishmentId String   @map("establecimiento_id") @db.Uuid
+  code            String   @map("codigo") @db.VarChar(40)
+  /// El código en minúsculas
+  codeKey         String   @map("codigo_clave") @db.VarChar(80)
+  number          Int      @map("numero")
+  createdAt       DateTime @default(now()) @map("creado_en") @db.Timestamptz(6)
+
+  resource Resource @relation(fields: [resourceId], references: [id])
+
+  @@unique([companyId, codeKey], map: "unidad_inventario_empresa_id_codigo_clave_key")
+  @@unique([resourceId, number], map: "unidad_inventario_recurso_id_numero_key")
+  @@map("unidad_inventario")
   @@schema("catalogo")
 }

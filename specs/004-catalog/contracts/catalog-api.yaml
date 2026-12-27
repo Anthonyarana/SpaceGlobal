@@ -71,11 +71,11 @@ paths:
     post:
       summary: Registrar un recurso en borrador; en equipo y mobiliario crea sus unidades
       requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ResourceInput" } } } }
-      responses: { "201": { description: Creado }, "403": { $ref: "#/components/responses/Forbidden" }, "404": { description: El establecimiento no es del negocio }, "422": { description: "Datos inválidos, CATEGORY_INVALID, más de 1000 unidades o ESTABLISHMENT_INACTIVE" } }
+      responses: { "201": { description: Creado }, "409": { description: "Ese id ya se registró con otra clase o cantidad de unidades (ALREADY_REGISTERED; `current` trae lo que quedó), o cambió desde entonces (VERSION_CONFLICT)" }, "403": { $ref: "#/components/responses/Forbidden" }, "404": { description: El establecimiento no es del negocio }, "422": { description: "Datos inválidos, CATEGORY_INVALID, más de 1000 unidades o ESTABLISHMENT_INACTIVE" } }
   /companies/{companyId}/resources/{resourceId}:
     parameters: [{ $ref: "#/components/parameters/companyId" }, { $ref: "#/components/parameters/resourceId" }]
     get: { summary: "Detalle con fotos, oferta y existencias", responses: { "200": { description: Recurso } } }
-    patch: { summary: "Cambiar datos o mover de establecimiento (con version)", requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ResourceUpdate" } } } }, responses: { "200": { description: Guardado }, "404": { description: El recurso o el establecimiento no son del negocio }, "409": { $ref: "#/components/responses/Conflict" }, "422": { description: "Datos inválidos, CATEGORY_INVALID o ESTABLISHMENT_INACTIVE (solo al mover)" } } }
+    patch: { summary: "Cambiar datos o mover de establecimiento (con version)", requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ResourceUpdate" } } } }, responses: { "200": { description: Guardado }, "404": { description: El recurso o el establecimiento no son del negocio }, "409": { $ref: "#/components/responses/Conflict" }, "422": { description: "CATEGORY_INVALID, ESTABLISHMENT_INACTIVE (solo al mover), QUANTITY_NOT_EDITABLE (equipo y mobiliario) o FIELD_NOT_ALLOWED" } } }
     delete: { summary: "Archivar; repetirlo no es un error", responses: { "204": { description: Archivado } } }
   /companies/{companyId}/resources/{resourceId}/photos/{photoId}:
     parameters: [{ $ref: "#/components/parameters/companyId" }, { $ref: "#/components/parameters/resourceId" }, { $ref: "#/components/parameters/photoId" }]
@@ -87,10 +87,10 @@ paths:
     get: { summary: Foto para el negocio, responses: { "200": { description: Imagen, content: { image/webp: {} } } } }
   /companies/{companyId}/resources/{resourceId}/units:
     parameters: [{ $ref: "#/components/parameters/companyId" }, { $ref: "#/components/parameters/resourceId" }]
-    get: { summary: Unidades con código y establecimiento, responses: { "200": { description: Lista por páginas } } }
+    get: { summary: Unidades con código y establecimiento, parameters: [{ name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }], responses: { "200": { description: "{ items, total, page, pageSize: 50 }" } } }
   /companies/{companyId}/units/{unitId}:
     parameters: [{ $ref: "#/components/parameters/companyId" }, { name: unitId, in: path, required: true, schema: { type: string, format: uuid } }]
-    patch: { summary: Cambiar el código, requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [code], properties: { code: { type: string, minLength: 1, maxLength: 40 } } } } } }, responses: { "200": { description: Guardado }, "409": { description: Código repetido } } }
+    patch: { summary: Cambiar el código, requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [code, previousCode], properties: { code: { type: string, minLength: 1, maxLength: 40, description: "Único en el negocio sin distinguir mayúsculas; con letra o número y sin caracteres que no se ven" }, previousCode: { type: string, maxLength: 40, description: El que se veía al empezar a cambiarlo } } } } } }, responses: { "200": { description: Guardado }, "404": { description: La unidad no es del negocio }, "409": { description: "CODE_TAKEN, o VERSION_CONFLICT si otra persona lo cambió" } } }
   /companies/{companyId}/resources/{resourceId}/movements:
     parameters: [{ $ref: "#/components/parameters/companyId" }, { $ref: "#/components/parameters/resourceId" }]
     get: { summary: "Historial con nombre de quien lo hizo (solo quien administra)", responses: { "200": { description: Lista por páginas } } }
@@ -140,7 +140,7 @@ components:
         name: { type: string, minLength: 2, maxLength: 120 }
         description: { type: string, minLength: 2, maxLength: 2000 }
         space: { $ref: "#/components/schemas/Space" }
-        quantity: { type: integer, minimum: 1, maximum: 1000, description: "Unidades (equipo, mobiliario) o atención simultánea (servicio, personal)" }
+        quantity: { type: integer, minimum: 1, maximum: 1000, description: "Obligatoria salvo en SPACE, que lleva space. Unidades (equipo, mobiliario) o atención simultánea (servicio, personal)" }
     ResourceUpdate:
       type: object
       additionalProperties: false

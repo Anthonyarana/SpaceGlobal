@@ -1,12 +1,14 @@
 // R3 T418: registrar, ver, cambiar, mover y archivar recursos (FR-001, FR-002, FR-006). Todo se busca por negocio y
 // recurso a la vez: un id de otro negocio no existe. Se guarda sobre la versión que la persona abrió; las fotos no la
-// cambian.
+// cambian. Las unidades de equipos y mobiliario se crean con el recurso, todas o ninguna (FR-004).
 import { Injectable } from '@nestjs/common';
 import {
   type CatalogAccess,
   type CatalogEstablishment,
   CatalogProblemCode,
   type Category,
+  hasUnits,
+  isService,
   type Resource,
   type ResourceInput,
   type ResourceKind,
@@ -17,13 +19,25 @@ import {
 } from '@spaceglobal/contracts';
 import { ProblemException, Problems } from '@spaceglobal/service-kit';
 import { PrismaService, type PrismaTx } from '../infrastructure/persistence/prisma.service.js';
+import { createUnits, lockCodes, LONG_TRANSACTION } from './unit-codes.js';
 
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const ASC = 'asc' as const;
 /** El orden de las fotos; el id desempata. */
 export const photoOrder = () => [{ order: ASC }, { id: ASC }];
-const INCLUDE = { space: true, features: { orderBy: { order: ASC } }, photos: { orderBy: photoOrder() } };
+const INCLUDE = {
+  space: true,
+  features: { orderBy: { order: ASC } },
+  photos: { orderBy: photoOrder() },
+  _count: { select: { units: true } },
+};
+
+/** Unidades (equipo y mobiliario) o atención simultánea (servicio y personal). Un espacio no tiene. */
+const quantityOf = (row: { kind: string; quantity: number | null; _count: { units: number } }) => {
+  if (hasUnits(row.kind as ResourceKind)) return { quantity: row._count.units };
+  return row.quantity === null ? {} : { quantity: row.quantity };
+};
 
 export const toPhoto = (p: { id: string; altText: string; width: number; height: number }): ResourcePhoto => ({
   id: p.id,
@@ -38,7 +52,8 @@ const unprocessable = (code: string, title: string) => new ProblemException({ st
 function usableEstablishment(access: CatalogAccess, establishmentId: string): CatalogEstablishment {
   const found = access.establishments.find((e) => e.establishmentId === establishmentId);
   if (!found) throw Problems.notFound();
-  if (!found.active) throw unprocessable(CatalogProblemCode.ESTABLISHMENT_INACTIVE, 'El establecimiento está desactivado');
+  if (!found.active)
+    throw unprocessable(CatalogProblemCode.ESTABLISHMENT_INACTIVE, 'El establecimiento está desactivado');
   return found;
 }
 
@@ -59,7 +74,7 @@ export class ResourcesService {
     const rows = await this.prisma.resource.findMany({
       where: { companyId, archivedAt: null },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      include: { photos: { orderBy: photoOrder() } },
+      include: { photos: { orderBy: photoOrder() }, _count: { select: { units: true } } },
     });
     return rows.map((r) => {
       const place = access.establishments.find((e) => e.establishmentId === r.establishmentId);
@@ -73,6 +88,7 @@ export class ResourcesService {
         establishmentActive: place?.active ?? false,
         photo: first ? toPhoto(first) : null,
         photoCount: r.photos.length,
+        ...quantityOf(r),
       };
     });
   }
@@ -88,12 +104,17 @@ export class ResourcesService {
       name: row.name,
       description: row.description,
       version: row.version,
-      space: {
-        capacity: space?.capacity ?? 1,
-        ...(space?.areaM2 != null ? { areaM2: Number(space.areaM2) } : {}),
-        ...(space?.floor != null ? { floor: space.floor } : {}),
-        features: row.features.map((f) => ({ name: f.name, ...(f.value != null ? { value: f.value } : {}) })),
-      },
+      ...(space
+        ? {
+            space: {
+              capacity: space.capacity,
+              ...(space.areaM2 != null ? { areaM2: Number(space.areaM2) } : {}),
+              ...(space.floor != null ? { floor: space.floor } : {}),
+              features: row.features.map((f) => ({ name: f.name, ...(f.value != null ? { value: f.value } : {}) })),
+            },
+          }
+        : {}),
+      ...quantityOf(row),
       establishment: place
         ? {
             id: place.establishmentId,
@@ -109,44 +130,93 @@ export class ResourcesService {
     };
   }
 
-  /** Con un id que ya se registró, no crea otro: si algo se corrigió antes de reintentar, lo guarda en el mismo. */
+  /**
+   * Con un id que ya se registró, no crea otro: si algo se corrigió antes de reintentar, lo guarda en el mismo. La clase
+   * y las unidades no se corrigen así: se avisa, para que no quede una cantidad distinta sin que nadie lo sepa.
+   */
   async create(companyId: string, access: CatalogAccess, input: ResourceInput): Promise<Resource> {
-    const { id, kind: _, ...data } = input;
-    if (!(await this.prisma.resource.count({ where: { id } }))) {
+    const exists = async () => (await this.prisma.resource.count({ where: { id: input.id } })) > 0;
+    if (!(await exists())) {
       try {
         await this.insert(companyId, access, input);
-        return await this.get(companyId, id, access);
+        return await this.get(companyId, input.id, access);
       } catch (error) {
         // Dos iguales a la vez: gana uno.
-        if ((error as { code?: unknown }).code !== 'P2002') throw error;
+        if ((error as { code?: unknown }).code !== 'P2002' || !(await exists())) throw error;
       }
     }
     // El id de otro negocio no existe.
-    return this.update(companyId, id, access, { ...data, version: 1 });
+    const current = await this.get(companyId, input.id, access);
+    const units = hasUnits(input.kind);
+    if (current.kind !== input.kind || (input.kind !== 'SPACE' && units && current.quantity !== input.quantity)) {
+      throw new ProblemException({
+        status: 409,
+        code: CatalogProblemCode.ALREADY_REGISTERED,
+        title: 'Ya estaba registrado',
+        current,
+      });
+    }
+    const { categoryCode, establishmentId, name, description } = input;
+    const extra = input.kind === 'SPACE' ? { space: input.space } : units ? {} : { quantity: input.quantity };
+    return this.update(companyId, input.id, access, {
+      version: 1,
+      categoryCode,
+      establishmentId,
+      name,
+      description,
+      ...extra,
+    });
   }
 
   private async insert(companyId: string, access: CatalogAccess, input: ResourceInput): Promise<void> {
     const place = usableEstablishment(access, input.establishmentId);
     await this.checkCategory(input.categoryCode, input.kind);
-    const { space, ...data } = input;
+    const { id, kind, categoryCode, establishmentId, name, description } = input;
+    const data = {
+      id,
+      kind,
+      categoryCode,
+      establishmentId,
+      name,
+      description,
+      companyId,
+      country: place.country,
+      timeZone: place.timeZone,
+    };
     await this.prisma.$transaction(async (tx) => {
-      await tx.resource.create({ data: { ...data, companyId, country: place.country, timeZone: place.timeZone } });
-      await tx.spaceDetail.create({ data: { resourceId: input.id, ...spaceData(space) } });
-      await tx.resourceFeature.createMany({ data: featureRows(input.id, space) });
-    });
+      if (input.kind === 'SPACE') {
+        await tx.resource.create({ data });
+        await tx.spaceDetail.create({ data: { resourceId: id, ...spaceData(input.space) } });
+        await tx.resourceFeature.createMany({ data: featureRows(id, input.space) });
+      } else if (isService(input.kind)) {
+        await tx.resource.create({ data: { ...data, quantity: input.quantity } });
+      } else {
+        await lockCodes(tx, companyId);
+        await tx.resource.create({ data });
+        await createUnits(tx, { resourceId: id, companyId, establishmentId, categoryCode }, input.quantity);
+      }
+    }, LONG_TRANSACTION);
   }
 
   async update(companyId: string, resourceId: string, access: CatalogAccess, input: ResourceUpdate): Promise<Resource> {
     const current = await this.get(companyId, resourceId, access);
     const row = await this.find(companyId, resourceId);
     const { version, space, establishmentId, ...fields } = input;
+    const kind = row.kind as ResourceKind;
+    if (fields.quantity !== undefined && hasUnits(kind)) {
+      throw unprocessable(CatalogProblemCode.QUANTITY_NOT_EDITABLE, 'La cantidad cambia con movimientos de inventario');
+    }
+    if ((space !== undefined && kind !== 'SPACE') || (fields.quantity !== undefined && kind === 'SPACE')) {
+      throw unprocessable(CatalogProblemCode.FIELD_NOT_ALLOWED, 'Ese dato no corresponde a este recurso');
+    }
     const moves = establishmentId !== undefined && establishmentId !== row.establishmentId;
     const changes =
       moves ||
       (fields.name !== undefined && fields.name !== row.name) ||
       (fields.description !== undefined && fields.description !== row.description) ||
       (fields.categoryCode !== undefined && fields.categoryCode !== row.categoryCode) ||
-      (space !== undefined && !sameSpace(current.space, space));
+      (fields.quantity !== undefined && fields.quantity !== row.quantity) ||
+      (space !== undefined && (current.space === undefined || !sameSpace(current.space, space)));
     // Ya está así: también cuando se repite porque se perdió la respuesta.
     if (!changes) return current;
     if (version !== row.version) throw await this.conflict(companyId, resourceId, access);
@@ -156,6 +226,7 @@ export class ResourcesService {
       ...(fields.name !== undefined ? { name: fields.name } : {}),
       ...(fields.description !== undefined ? { description: fields.description } : {}),
       ...(fields.categoryCode !== undefined ? { categoryCode: fields.categoryCode } : {}),
+      ...(fields.quantity !== undefined ? { quantity: fields.quantity } : {}),
       ...(place ? { establishmentId: place.establishmentId, country: place.country, timeZone: place.timeZone } : {}),
       version: { increment: 1 },
     };
@@ -166,6 +237,10 @@ export class ResourcesService {
       });
       if (count === 0) return false;
       if (space) await this.replaceSpace(tx, resourceId, space);
+      // Mover el recurso entero mueve sus unidades.
+      if (place) {
+        await tx.inventoryUnit.updateMany({ where: { resourceId }, data: { establishmentId: place.establishmentId } });
+      }
       return true;
     });
     if (!saved) throw await this.conflict(companyId, resourceId, access);
@@ -188,7 +263,10 @@ export class ResourcesService {
 
   private async find(companyId: string, resourceId: string) {
     const row = UUID.test(resourceId)
-      ? await this.prisma.resource.findFirst({ where: { id: resourceId, companyId, archivedAt: null }, include: INCLUDE })
+      ? await this.prisma.resource.findFirst({
+          where: { id: resourceId, companyId, archivedAt: null },
+          include: INCLUDE,
+        })
       : null;
     if (!row) throw Problems.notFound();
     return row;
@@ -215,7 +293,7 @@ export class ResourcesService {
   }
 }
 
-function sameSpace(a: Resource['space'], b: Space): boolean {
+function sameSpace(a: NonNullable<Resource['space']>, b: Space): boolean {
   return (
     a.capacity === b.capacity &&
     a.areaM2 === b.areaM2 &&

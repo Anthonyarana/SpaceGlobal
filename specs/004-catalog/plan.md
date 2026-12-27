@@ -213,6 +213,25 @@ nombres en blanco o que imiten a otro), y que repetir el nombre ya guardado no s
 - `measure-r3.mjs` sube también fotos de espacios. Fuera de Docker, con un límite real de 384 MB: 297, 319 y 321 MB (84 %)
   en tres pasadas seguidas, sin cierres. En la PC, 65,5 % (ADR 0011): el límite no cambia.
 
+### Decidido al programar la fase 4 (equipos, mobiliario, servicios y personal)
+
+- Servicios y personal guardan en `recurso.cantidad` cuántos atienden a la vez (de 1 a 1000), y se cambia al editar. En
+  equipos y mobiliario la cantidad son sus unidades: al editar no se acepta (`QUANTITY_NOT_EDITABLE`); la cambiarán los
+  movimientos de la fase 5.
+- Repetir el registro con el mismo id no crea más unidades. Si la clase o la cantidad de unidades llegan distintas, no
+  se guarda nada y se responde 409 `ALREADY_REGISTERED` con lo que quedó; la pantalla lo dice y conserva lo demás.
+- Los códigos son `SIL-0001`, con un comienzo por categoría (PRO, PAR, PAN, MIC, SIL, MES, CAR, TAR), y saltan los que el
+  negocio ya usa. Cambiar de categoría no cambia los códigos ya creados.
+- Todo lo que escribe códigos toma antes el turno del negocio en la base: dos registros a la vez no eligen el mismo. La
+  unicidad sin distinguir mayúsculas la garantiza un índice sobre `codigo_clave`.
+- Cambiar un código envía también el que se veía (`previousCode`): si otra persona lo cambió, 409 `VERSION_CONFLICT`
+  con el actual. Un código repetido responde 409 `CODE_TAKEN`.
+- Las unidades se ven de 50 en 50. Mover el recurso entero mueve sus unidades.
+- La pantalla pide al menos una foto para un equipo o mobiliario, como en un espacio; en servicios y personal es
+  opcional. Sin foto se muestra un dibujo propio de la categoría.
+- Los dos registros se abren desde "Mis recursos": "Registrar un espacio" y "Registrar equipo, mobiliario, servicio o
+  personal". La clase no se cambia después.
+
 ## Cambios en lo que ya existe
 
 - `svc-identity`: dos tokens internos nuevos con rutas limitadas, y el aviso de privacidad nuevo (la versión que siga a la

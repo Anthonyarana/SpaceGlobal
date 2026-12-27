@@ -4,6 +4,7 @@ import { type Resource, type ResourcePhoto, PHOTOS_MAX } from '@spaceglobal/cont
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
+import { CategoryDrawing } from './category-drawing';
 import { loadPhoto, type PreparedPhoto } from './photo';
 import { photoUrl } from './resources-api';
 
@@ -100,12 +101,16 @@ export interface PhotosSectionProps {
   busy: boolean;
   changes: PhotoChanges;
   inputRef: React.Ref<HTMLInputElement>;
+  /** Servicios y personal: la foto no es obligatoria. */
+  optional: boolean;
+  /** Para lo que no es un espacio: el dibujo de su categoría mientras no hay foto. */
+  drawing: string | null;
   onChoose: (files: File[]) => void;
   onUpload: () => void;
 }
 
 export function PhotosSection(props: PhotosSectionProps) {
-  const { companyId, resource, name, queue, busy, changes, inputRef, onChoose, onUpload } = props;
+  const { companyId, resource, name, queue, busy, changes, inputRef, onChoose, onUpload, optional, drawing } = props;
   const { t } = useTranslation('companies', { keyPrefix: 'resources.photos' });
   const { t: tr } = useTranslation('companies', { keyPrefix: 'resources' });
   const saved = resource?.photos ?? NONE;
@@ -161,7 +166,7 @@ export function PhotosSection(props: PhotosSectionProps) {
         {t('title')}
       </h2>
       <p className="text-sm text-muted-foreground">
-        {t('intro')} {t('describeHint')}
+        {t(optional ? 'introOptional' : 'intro')} {t('describeHint')}
       </p>
       {saved.length > 0 ? (
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -249,6 +254,11 @@ export function PhotosSection(props: PhotosSectionProps) {
             );
           })}
         </ul>
+      ) : drawing && queue.items.length === 0 ? (
+        <div className="grid justify-items-start gap-2">
+          <CategoryDrawing code={drawing} className="w-full max-w-64" />
+          <p className="text-sm">{t('drawing')}</p>
+        </div>
       ) : resource ? (
         <p className="text-sm">{t('none')}</p>
       ) : null}

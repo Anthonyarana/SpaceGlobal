@@ -16,4 +16,10 @@ export function resourceProblem(failure: ApiError) {
   if (failure.code === CatalogProblemCode.PHOTO_BUSY) return 'busy';
   return 'other';
 }
-export type ResourceProblem = ReturnType<typeof resourceProblem> | 'unreadable' | 'altText' | 'needPhoto';
+export type ResourceProblem =
+  | ReturnType<typeof resourceProblem>
+  | 'unreadable'
+  | 'altText'
+  | 'needPhoto'
+  | 'alreadyRegistered'
+  | 'otherKind';

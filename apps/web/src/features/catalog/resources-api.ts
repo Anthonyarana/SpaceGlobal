@@ -1,7 +1,8 @@
 // R3 T420: cliente de recursos y fotos del catálogo. Mismos errores (ApiError) y misma cookie que el resto.
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   categoriesSchema,
+  CatalogProblemCode,
   type Category,
   type PhotoSize,
   type PhotoUpdate,
@@ -13,6 +14,10 @@ import {
   type ResourceUpdate,
   resourcePhotoSchema,
   resourcePhotosSchema,
+  unitListSchema,
+  unitSchema,
+  type UnitList,
+  type UnitUpdate,
 } from '@spaceglobal/contracts';
 import { type ApiError, request, useMe } from '@/features/account/api';
 import { CATALOG_API, retry } from './api';
@@ -65,6 +70,34 @@ export function useResource(companyId: string, id: string | null) {
   });
 }
 
+export function useUnits(companyId: string, resourceId: string, page: number) {
+  const userId = useMe().data?.id ?? '';
+  return useQuery<UnitList, ApiError>({
+    queryKey: [...oneKey(userId, companyId, resourceId), 'units', page],
+    queryFn: () => call(`${one(companyId, resourceId)}/units?page=${page}`, (d) => unitListSchema.parse(d)),
+    enabled: userId !== '',
+    placeholderData: keepPreviousData,
+    retry,
+  });
+}
+
+/** Cambia el código de una unidad y vuelve a leer las unidades del recurso, salga bien o no. */
+export function useRenameUnit(companyId: string, resourceId: string) {
+  const queryClient = useQueryClient();
+  const userId = useMe().data?.id ?? '';
+  return async (unitId: string, body: UnitUpdate) => {
+    try {
+      return await call(
+        `/companies/${encodeURIComponent(companyId)}/units/${encodeURIComponent(unitId)}`,
+        (d) => unitSchema.parse(d),
+        send('PATCH', body),
+      );
+    } finally {
+      await queryClient.invalidateQueries({ queryKey: [...oneKey(userId, companyId, resourceId), 'units'] });
+    }
+  };
+}
+
 export function useResourceActions(companyId: string) {
   const queryClient = useQueryClient();
   const userId = useMe().data?.id ?? '';
@@ -74,6 +107,12 @@ export function useResourceActions(companyId: string) {
   const create = useMutation<Resource, ApiError, ResourceInput>({
     mutationFn: (body) => call(base(companyId), (d) => resourceSchema.parse(d), send('POST', body)),
     onSuccess: keep,
+    onError: (error) => {
+      // Ya se había registrado: llega como quedó.
+      if (error.code !== CatalogProblemCode.ALREADY_REGISTERED) return;
+      const current = resourceSchema.safeParse(error.problem?.current);
+      if (current.success) keep(current.data);
+    },
   });
   const update = useMutation<Resource, ApiError, { id: string; body: ResourceUpdate }>({
     mutationFn: ({ id, body }) => call(one(companyId, id), (d) => resourceSchema.parse(d), send('PATCH', body)),

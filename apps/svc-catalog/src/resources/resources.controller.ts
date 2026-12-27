@@ -1,5 +1,5 @@
 // R3 T418: /categories y /companies/{companyId}/resources (catalog-api.yaml).
-import { Body, Controller, Delete, Get, Header, HttpCode, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Header, HttpCode, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import {
   type CatalogAccess,
   type Category,
@@ -9,11 +9,17 @@ import {
   type ResourceSummary,
   type ResourceUpdate,
   resourceUpdateSchema,
+  type UnitList,
+  unitPageQuerySchema,
+  type InventoryUnit,
+  type UnitUpdate,
+  unitUpdateSchema,
 } from '@spaceglobal/contracts';
 import { ZodValidationPipe } from '@spaceglobal/service-kit';
 import { Access, ChangesCatalog, CompanyAccessGuard } from '../access/company-access.guard.js';
 import { SessionGuard } from '../identity-client/session.guard.js';
 import { ResourcesService } from './resources.service.js';
+import { UnitsService } from './units.service.js';
 
 @Controller('categories')
 @UseGuards(SessionGuard)
@@ -76,5 +82,35 @@ export class ResourcesController {
   @HttpCode(204)
   archive(@Param('companyId') companyId: string, @Param('resourceId') resourceId: string): Promise<void> {
     return this.resources.archive(companyId, resourceId);
+  }
+}
+
+/** R3 T423: las unidades de equipos y mobiliario, y su código. */
+@Controller('companies/:companyId')
+@UseGuards(SessionGuard, CompanyAccessGuard)
+export class UnitsController {
+  constructor(private readonly units: UnitsService) {}
+
+  @Get('resources/:resourceId/units')
+  @Header('Cache-Control', 'no-store')
+  list(
+    @Param('companyId') companyId: string,
+    @Param('resourceId') resourceId: string,
+    @Access() access: CatalogAccess,
+    @Query(new ZodValidationPipe(unitPageQuerySchema)) query: { page: number },
+  ): Promise<UnitList> {
+    return this.units.list(companyId, resourceId, access, query.page);
+  }
+
+  @Patch('units/:unitId')
+  @ChangesCatalog()
+  @Header('Cache-Control', 'no-store')
+  rename(
+    @Param('companyId') companyId: string,
+    @Param('unitId') unitId: string,
+    @Access() access: CatalogAccess,
+    @Body(new ZodValidationPipe(unitUpdateSchema)) body: UnitUpdate,
+  ): Promise<InventoryUnit> {
+    return this.units.rename(companyId, unitId, access, body);
   }
 }

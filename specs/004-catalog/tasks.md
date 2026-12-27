@@ -75,13 +75,13 @@ de progreso.
 
 ## Fase 4: equipos, mobiliario, servicios y personal (CU-O-006)
 
-- [ ] T422 Pruebas: 50 sillas crean 50 códigos únicos por negocio; 1001 se rechaza; 1000 se guardan todas o ninguna y en
+- [x] T422 Pruebas: 50 sillas crean 50 códigos únicos por negocio; 1001 se rechaza; 1000 se guardan todas o ninguna y en
   menos de 2 minutos; dos tipos de silla son dos recursos; servicio y personal sin unidades, sin foto y sin datos de
   personas (FR-004, FR-024, SC-002)
-- [ ] T423 `unidad_inventario`, creación en una sola transacción y cambio de código en `svc-catalog` (FR-004)
-- [ ] T424 `apps/web`: formulario según la clase, lista de unidades, dibujo de la categoría cuando no hay foto y el aviso
+- [x] T423 `unidad_inventario`, creación en una sola transacción y cambio de código en `svc-catalog` (FR-004)
+- [x] T424 `apps/web`: formulario según la clase, lista de unidades, dibujo de la categoría cuando no hay foto y el aviso
   sobre fotos y textos (FR-004, FR-024, FR-033, FR-040)
-- [ ] T425 Cierre de la fase 4
+- [x] T425 Cierre de la fase 4
 
 **Vas a ver**: 50 sillas con sus códigos y un sonidista sin foto, con el dibujo de su categoría.
 

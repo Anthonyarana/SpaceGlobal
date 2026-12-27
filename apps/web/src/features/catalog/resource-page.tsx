@@ -1,59 +1,79 @@
 // R3 T420: /negocios/:id/recursos/:recurso ("nuevo" para registrar). Lo cambia quien administra un negocio verificado;
 // los demás miembros solo miran. Se guarda sobre la versión que se abrió. Si algo falla o vence la sesión, lo escrito y
 // las fotos elegidas siguen ahí.
-import { altTextSchema, type Resource, type ResourceInput } from '@spaceglobal/contracts';
+import {
+  altTextSchema,
+  CatalogProblemCode,
+  hasUnits,
+  isService,
+  type Resource,
+  type ResourceInput,
+  resourceSchema,
+} from '@spaceglobal/contracts';
 import { cityLabel, geo } from '@spaceglobal/geo';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { LoadingBlock, SkeletonRows, SkeletonTitle } from '@/components/ui/skeleton';
 import type { ApiError } from '@/features/account/api';
 import { useCompany, useEstablishments } from '@/features/companies/api';
+import { CategoryDrawing } from './category-drawing';
 import { PhotosSection, usePhotoQueue } from './photos-section';
+import { UnitsSection } from './units-section';
 import { type ResourceProblem, resourceProblem } from './resource-problem';
 import { photoUrl, useCategories, useResource, useResourceActions } from './resources-api';
 import {
   changedFields,
-  EMPTY_SPACE,
-  parseSpace,
-  type SpaceField,
-  SpaceFields,
-  type SpaceValues,
+  EMPTY_RESOURCE,
+  parseResource,
+  type ResourceField,
+  ResourceFields,
+  type ResourceValues,
   toValues,
-} from './space-fields';
+} from './resource-fields';
 
 const NEW = 'nuevo';
 const TITLE = 'text-[32px] leading-[1.1] font-bold tracking-tight break-words sm:text-[40px]';
 const CARD = 'grid gap-4 rounded-xl border bg-background p-4 sm:p-6';
 
-type Done = 'created' | 'createdWithoutPhotos' | 'saved' | 'uploaded' | 'textSaved' | 'removed' | 'moved';
+type Done =
+  | 'created'
+  | 'createdWithoutPhotos'
+  | 'createdItem'
+  | 'createdItemWithoutPhotos'
+  | 'saved'
+  | 'uploaded' | 'textSaved' | 'removed' | 'moved';
 
 /** Los datos tal como están guardados, para quien mira y para comparar tras un choque. */
 function Details({ resource, category }: { resource: Resource; category: string }) {
   const { t } = useTranslation('companies', { keyPrefix: 'resources' });
   const { space, establishment } = resource;
   const town = establishment ? geo.city(establishment.country, establishment.division, establishment.city) : undefined;
+  const isSpace = resource.kind === 'SPACE';
   const rows: Array<[string, string]> = [
-    [t('category'), category],
+    ...(isSpace ? [] : [[t('kind'), t(`kinds.${resource.kind}`)] as [string, string]]),
+    [t(isSpace ? 'category' : 'type'), category],
     [
       t('establishment'),
-      establishment ? [establishment.name, town ? cityLabel(town).primary : undefined].filter(Boolean).join(', ') : '—',
+      establishment
+        ? [establishment.name, town ? cityLabel(town).primary : undefined].filter(Boolean).join(', ')
+        : '—',
     ],
     [t('name'), resource.name],
     [t('description'), resource.description],
-    [t('capacity'), String(space.capacity)],
-    ...(space.areaM2 === undefined ? [] : [[t('area'), String(space.areaM2)] as [string, string]]),
-    ...(space.floor === undefined ? [] : [[t('floor'), space.floor] as [string, string]]),
-    ...(space.features.length === 0
-      ? []
-      : [
-          [t('features'), space.features.map((f) => [f.name, f.value].filter(Boolean).join(': ')).join('\n')] as [
-            string,
-            string,
-          ],
-        ]),
   ];
+  if (resource.quantity !== undefined) {
+    rows.push([t(isService(resource.kind) ? 'simultaneous' : 'quantity'), String(resource.quantity)]);
+  }
+  if (space) {
+    rows.push([t('capacity'), String(space.capacity)]);
+    if (space.areaM2 !== undefined) rows.push([t('area'), String(space.areaM2)]);
+    if (space.floor !== undefined) rows.push([t('floor'), space.floor]);
+    if (space.features.length > 0) {
+      rows.push([t('features'), space.features.map((f) => [f.name, f.value].filter(Boolean).join(': ')).join('\n')]);
+    }
+  }
   return (
     <dl className="rounded-xl border bg-background px-5 py-2 sm:px-6">
       {rows.map(([label, value]) => (
@@ -80,18 +100,21 @@ export function ResourcePage() {
   const query = useResource(companyId, isNew ? null : resourceId);
   const actions = useResourceActions(companyId);
   const queue = usePhotoQueue();
+  /** Al registrar algo que no es un espacio, la clase se elige en el formulario. */
+  const other = useSearchParams()[0].get('clase') === 'otro';
+  const empty: ResourceValues = other ? { ...EMPTY_RESOURCE, kind: '' } : EMPTY_RESOURCE;
   const resource = isNew ? undefined : query.data;
   /** El id del espacio nuevo: reintentar el registro no crea otro. */
   const [newId] = useState(() => crypto.randomUUID());
 
   /** Lo que se escribe, y lo que había (con su versión) cuando se abrió. */
   const [form, setForm] = useState<{
-    values: SpaceValues;
-    opened: SpaceValues;
+    values: ResourceValues;
+    opened: ResourceValues;
     version: number;
     id: string;
   } | null>(null);
-  const [errors, setErrors] = useState<SpaceField[]>([]);
+  const [errors, setErrors] = useState<ResourceField[]>([]);
   const [problem, setProblem] = useState<ResourceProblem | null>(null);
   const [done, setDone] = useState<Done | null>(null);
   const [position, setPosition] = useState(0);
@@ -130,7 +153,7 @@ export function ResourcePage() {
     if (archiving) questionRef.current?.focus();
   }, [archiving]);
 
-  const title = isNew ? t('newTitle') : (resource?.name ?? t('title'));
+  const title = isNew ? t(other ? 'newItemTitle' : 'newTitle') : (resource?.name ?? t('title'));
   useEffect(() => {
     document.title = `${title} · SpaceGlobal 360`;
   }, [title]);
@@ -179,43 +202,71 @@ export function ResourcePage() {
     return ok;
   };
 
-  const register = async (input: ResourceInput) => {
+  /** Ya existe: se sigue con él, y la dirección pasa a la suya. */
+  const openCreated = (id: string) => {
+    setCreatedId(id);
+    void navigate(`/negocios/${companyId}/recursos/${id}`, { replace: true });
+  };
+
+  const register = async (input: ResourceInput, values: ResourceValues) => {
     let created: Resource;
     setBusy(true);
     try {
       created = await actions.create.mutateAsync(input);
     } catch (error) {
-      fail(resourceProblem(error as ApiError));
+      const apiError = error as ApiError;
+      const current = resourceSchema.safeParse(apiError.problem?.current);
+      if (apiError.code !== CatalogProblemCode.ALREADY_REGISTERED || !current.success) {
+        fail(resourceProblem(apiError));
+        return;
+      }
+      // Se perdió la respuesta de un intento anterior y después se corrigió la clase o la cantidad: eso no se
+      // cambia así. Lo demás que se escribió sigue ahí, para guardarlo.
+      const found = current.data;
+      const opened = toValues(found);
+      const sameKind = found.kind === input.kind;
+      setForm({
+        values: {
+          ...values,
+          kind: opened.kind,
+          quantity: opened.quantity,
+          ...(sameKind ? {} : { categoryCode: opened.categoryCode }),
+        },
+        opened,
+        version: found.version,
+        id: found.id,
+      });
+      openCreated(found.id);
+      fail(sameKind ? 'alreadyRegistered' : 'otherKind');
       return;
     } finally {
       setBusy(false);
     }
-    // Ya existe: reintentar las fotos no lo registra otra vez, y la dirección pasa a la suya.
-    setCreatedId(created.id);
-    void navigate(`/negocios/${companyId}/recursos/${created.id}`, {
-      replace: true,
-    });
-    if (await upload(created.id)) succeed('created');
-    else setDone('createdWithoutPhotos');
+    openCreated(created.id);
+    const space = created.kind === 'SPACE';
+    if (await upload(created.id)) succeed(space ? 'created' : 'createdItem');
+    else setDone(space ? 'createdWithoutPhotos' : 'createdItemWithoutPhotos');
   };
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!form && !isNew) return;
-    const values = form?.values ?? EMPTY_SPACE;
+    const values = form?.values ?? empty;
     clear();
-    const { input, errors: found } = parseSpace(resource?.id ?? newId, values);
+    // En un equipo o mobiliario ya registrado la cantidad no se envía: con bajas podría ser 0.
+    const fixed = resource && hasUnits(resource.kind);
+    const { input, errors: found } = parseResource(resource?.id ?? newId, fixed ? { ...values, quantity: '1' } : values);
     if (!input) {
       setErrors(found);
       return;
     }
     if (isNew) {
-      if (queue.items.length === 0) {
+      if (queue.items.length === 0 && !isService(input.kind)) {
         setProblem('needPhoto');
         photosRef.current?.focus();
         return;
       }
-      await register(input);
+      await register(input, values);
       return;
     }
     if (!resource || !form) return;
@@ -224,7 +275,7 @@ export function ResourcePage() {
       succeed('saved');
       return;
     }
-    const has = (...keys: Array<keyof SpaceValues>) => keys.some((key) => changed.includes(key));
+    const has = (...keys: Array<keyof ResourceValues>) => keys.some((key) => changed.includes(key));
     setBusy(true);
     try {
       const saved = await actions.update.mutateAsync({
@@ -235,7 +286,8 @@ export function ResourcePage() {
           ...(has('establishmentId') ? { establishmentId: input.establishmentId } : {}),
           ...(has('name') ? { name: input.name } : {}),
           ...(has('description') ? { description: input.description } : {}),
-          ...(has('capacity', 'area', 'floor', 'features') ? { space: input.space } : {}),
+          ...(input.kind === 'SPACE' && has('capacity', 'area', 'floor', 'features') ? { space: input.space } : {}),
+          ...(input.kind !== 'SPACE' && !fixed && has('quantity') ? { quantity: input.quantity } : {}),
         },
       });
       const current = toValues(saved);
@@ -293,7 +345,10 @@ export function ResourcePage() {
   const verified = company.data.verificationStatus === 'VERIFIED';
   const canEdit = admin && verified;
   const category = categories.data.find((c) => c.code === resource?.categoryCode)?.name ?? '';
-  const values = form?.values ?? EMPTY_SPACE;
+  const values = form?.values ?? empty;
+  const kind = resource?.kind ?? values.kind;
+  const optionalPhoto = kind !== '' && isService(kind);
+  const drawing = resource && resource.kind !== 'SPACE' ? resource.categoryCode : null;
   const places = establishments.data
     .filter((e) => e.active || e.id === resource?.establishment?.id)
     .map((e) => ({
@@ -326,6 +381,9 @@ export function ResourcePage() {
         {resource ? (
           <>
             <Details resource={resource} category={category} />
+            {drawing && resource.photos.length === 0 ? (
+              <CategoryDrawing code={drawing} className="w-full max-w-64" />
+            ) : null}
             <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {resource.photos.map((photo, i) => (
                 <li key={photo.id}>
@@ -339,6 +397,9 @@ export function ResourcePage() {
                 </li>
               ))}
             </ul>
+            {hasUnits(resource.kind) ? (
+              <UnitsSection companyId={companyId} resource={resource} canEdit={false} />
+            ) : null}
           </>
         ) : null}
       </div>
@@ -363,7 +424,11 @@ export function ResourcePage() {
       <div ref={messageRef} tabIndex={-1} className="grid gap-2 outline-none empty:hidden">
         {done ? (
           <p role="status" className="rounded-md bg-soft p-3 text-sm font-medium">
-            {done === 'created' || done === 'createdWithoutPhotos' || done === 'saved'
+            {done === 'created' ||
+            done === 'createdWithoutPhotos' ||
+            done === 'createdItem' ||
+            done === 'createdItemWithoutPhotos' ||
+            done === 'saved'
               ? t(done)
               : done === 'moved'
                 ? t('photos.moved', { n: position })
@@ -372,7 +437,10 @@ export function ResourcePage() {
         ) : null}
         {problem ? (
           <div role="alert" className="rounded-md border border-destructive bg-destructive-soft p-3 text-sm">
-            {t(`problems.${problem}`)}
+            {t(`problems.${problem}`, {
+              quantity: resource?.quantity,
+              kind: resource ? t(`kinds.${resource.kind}`) : '',
+            })}
           </div>
         ) : null}
       </div>
@@ -384,19 +452,22 @@ export function ResourcePage() {
           <Details resource={resource} category={category} />
         </section>
       ) : null}
-      <form id="space-form" noValidate aria-label={title} onSubmit={(e) => void submit(e)} className={CARD}>
+      <form id="resource-form" noValidate aria-label={title} onSubmit={(e) => void submit(e)} className={CARD}>
         <p id="content-warning" className="rounded-md bg-soft p-3 text-sm">
           {t('warning')}
+          {optionalPhoto ? ` ${t('warningService')}` : ''}
         </p>
-        <SpaceFields
+        <ResourceFields
           values={values}
           errors={errors}
-          categories={categories.data.filter((c) => c.kind === 'SPACE').map((c) => ({ value: c.code, label: c.name }))}
+          categories={categories.data.filter((c) => c.kind === kind).map((c) => ({ value: c.code, label: c.name }))}
+          chooseKind={isNew && other}
+          registered={resource !== undefined}
           establishments={places}
           onChange={(change) =>
             setForm((current) => ({
-              values: { ...(current?.values ?? EMPTY_SPACE), ...change },
-              opened: current?.opened ?? EMPTY_SPACE,
+              values: { ...(current?.values ?? empty), ...change },
+              opened: current?.opened ?? empty,
               version: current?.version ?? 0,
               id: current?.id ?? '',
             }))
@@ -415,6 +486,8 @@ export function ResourcePage() {
         queue={queue}
         busy={busy}
         inputRef={photosRef}
+        optional={optionalPhoto}
+        drawing={drawing ?? (isNew && other && values.categoryCode ? values.categoryCode : null)}
         onChoose={(files) => {
           clear();
           void queue.add(files, resource?.photos.length ?? 0).then((failure) => {
@@ -462,6 +535,9 @@ export function ResourcePage() {
           },
         }}
       />
+      {resource && hasUnits(resource.kind) ? (
+        <UnitsSection companyId={companyId} resource={resource} canEdit />
+      ) : null}
       {resource ? (
         archiving ? (
           <div
@@ -508,8 +584,8 @@ export function ResourcePage() {
         )
       ) : (
         // Al final, después de las fotos: registrar envía el formulario de arriba.
-        <Button type="submit" form="space-form" className="justify-self-start" disabled={busy || queue.preparing}>
-          {busy ? t('saving') : t('submit')}
+        <Button type="submit" form="resource-form" className="justify-self-start" disabled={busy || queue.preparing}>
+          {busy ? t('saving') : t(other ? 'submitItem' : 'submit')}
         </Button>
       )}
     </div>

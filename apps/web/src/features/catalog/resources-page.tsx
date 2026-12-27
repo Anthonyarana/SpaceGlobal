@@ -1,6 +1,6 @@
 // R3 T420: /negocios/:id/recursos, "Mis recursos". Los ve todo el equipo del negocio; registra quien administra un
 // negocio verificado.
-import type { ResourceSummary } from '@spaceglobal/contracts';
+import { isService, type ResourceSummary } from '@spaceglobal/contracts';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useParams } from 'react-router';
@@ -9,6 +9,7 @@ import type { SceneKind } from '@/components/illustration/scene';
 import { Button } from '@/components/ui/button';
 import { LoadingBlock, Skeleton } from '@/components/ui/skeleton';
 import { useCompany } from '@/features/companies/api';
+import { CategoryDrawing } from './category-drawing';
 import { photoUrl, useCategories, useResources } from './resources-api';
 
 /** El dibujo de un recurso sin foto. */
@@ -29,8 +30,10 @@ function Card({ companyId, item, category }: { companyId: string; item: Resource
           height={item.photo.height}
           className="aspect-[4/3] h-auto w-full rounded-lg object-cover"
         />
-      ) : (
+      ) : item.kind === 'SPACE' ? (
         <Illustration kind={SCENES[item.categoryCode] ?? 'meetingRoom'} className="aspect-[4/3]" />
+      ) : (
+        <CategoryDrawing code={item.categoryCode} />
       )}
       <h2 className="text-lg font-semibold [overflow-wrap:anywhere]">
         {/* El enlace cubre la tarjeta entera. */}
@@ -43,6 +46,13 @@ function Card({ companyId, item, category }: { companyId: string; item: Resource
       </p>
       <p className="flex flex-wrap items-center gap-2 text-sm">
         <span className="rounded-full bg-soft px-2 py-0.5 text-xs font-medium">{t('draft')}</span>
+        {item.quantity === undefined ? null : (
+          <span>
+            {isService(item.kind)
+              ? t('serves', { quantity: item.quantity })
+              : t('unitCount', { count: item.quantity })}
+          </span>
+        )}
         <span className="text-muted-foreground">{t('photoCount', { count: item.photoCount })}</span>
       </p>
       {item.establishmentActive ? null : <p className="text-sm text-muted-foreground">{t('inactivePlace')}</p>}
@@ -92,9 +102,14 @@ export function ResourcesPage() {
     body = (
       <>
         {!admin ? null : verified ? (
-          <Button asChild className="justify-self-start">
-            <Link to={`/negocios/${companyId}/recursos/nuevo`}>{t('register')}</Link>
-          </Button>
+          <div className="flex flex-wrap gap-3">
+            <Button asChild>
+              <Link to={`/negocios/${companyId}/recursos/nuevo`}>{t('register')}</Link>
+            </Button>
+            <Button asChild variant="outline" className="h-auto min-h-10 whitespace-normal py-2">
+              <Link to={`/negocios/${companyId}/recursos/nuevo?clase=otro`}>{t('registerItem')}</Link>
+            </Button>
+          </div>
         ) : (
           <p className="rounded-xl border bg-background p-5">{t('unverified')}</p>
         )}
