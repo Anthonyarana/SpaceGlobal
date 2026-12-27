@@ -65,6 +65,7 @@ describe('nombre público', () => {
     save();
     expect(await screen.findByText('Se guardó el nombre público.')).toBeTruthy();
     expect(screen.getByText('Salones del Puerto')).toBeTruthy();
+    expect(document.activeElement?.textContent).toBe('Se guardó el nombre público.');
     expect(state.sent).toEqual([{ publicName: 'Salones del Puerto', version: 1 }]);
   });
 
@@ -99,13 +100,23 @@ describe('nombre público', () => {
     expect(field().value).toBe('Nombre que no se pierde');
   });
 
-  it('un nombre demasiado corto se avisa sin enviarlo', async () => {
+  it.each(['', ' a '])('un nombre demasiado corto se avisa sin enviarlo (%#)', async (name) => {
     const state = server();
     show();
     await open();
-    write(' a ');
+    write(name);
     save();
     expect(await screen.findByText('Escribe un nombre de 2 a 80 caracteres.')).toBeTruthy();
+    expect(state.sent).toEqual([]);
+  });
+
+  it.each(['Salones\u200B de Olga', '\u2800\u2800\u2800', '.-'])('si no tiene letras o trae caracteres que no se ven, lo dice (%#)', async (name) => {
+    const state = server();
+    show();
+    await open();
+    write(name);
+    save();
+    expect(await screen.findByText(/caracteres que no se ven/)).toBeTruthy();
     expect(state.sent).toEqual([]);
   });
 
@@ -114,6 +125,13 @@ describe('nombre público', () => {
     show({ canManage: false });
     expect(await screen.findByText('Salones del Río')).toBeTruthy();
     expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('suspendido, el nombre se conserva y dice cuándo podrá cambiarlo', async () => {
+    server();
+    show({ verified: false });
+    expect(await screen.findByText('Salones del Río')).toBeTruthy();
+    expect(screen.getByText('Podrás cambiarlo cuando el negocio esté verificado.')).toBeTruthy();
   });
 
   it('sin verificar, quien administra todavía no puede elegirlo', async () => {

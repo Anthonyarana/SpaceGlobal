@@ -18,8 +18,9 @@ export class ProfileService {
 
   async rename(userId: string, companyId: string, { publicName, version }: ProfileUpdate): Promise<Profile> {
     const current = await this.get(companyId);
-    if (current.version !== version) throw await this.conflict(companyId);
+    // Ya se llama así: no hay nada que guardar. También cuando se repite porque se perdió la respuesta.
     if (current.publicName === publicName) return current;
+    if (current.version !== version) throw await this.conflict(companyId);
     try {
       const saved = await this.prisma.$transaction(async (tx) => {
         if (version === 0) {

@@ -183,6 +183,8 @@ Cada una termina con commit, pruebas y algo que Anthony ve en `https://localhost
 **Fase 1 (programada el 2026-12-27)**: el puerto interno y los tokens pasaron a `packages/service-kit`, para que los
 tres servicios usen lo mismo. El puerto interno de `svc-organizations` publica por ahora solo `access`; `visibility`
 llega con el catálogo público. Con un token que no vale, la respuesta sigue siendo 403, como desde R1.
+En la revisión se decidió que el nombre público lleve al menos una letra o un número y ningún carácter que no se vea (evita
+nombres en blanco o que imiten a otro), y que repetir el nombre ya guardado no sea un choque de versión.
 
 ## Cambios en lo que ya existe
 

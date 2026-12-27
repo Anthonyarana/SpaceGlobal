@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# R3 T403: crea la base sg_catalog y sus dos roles, como init-catalog.sh.
+# R3 T403: crea la base sg_catalog y sus dos roles, como init-organizations.sh.
 # - sg_catalog_migrator: dueño de la base; crea y modifica tablas. Solo se usa al desplegar.
-# - sg_catalog_app: lo usa el servicio. Sus permisos por tabla los concede la migración (Fase 5).
+# - sg_catalog_app: lo usa el servicio. Sus permisos por tabla los concede la migración.
 #
 # Se puede repetir sin daño, igual que init-identity.sh: los roles y la base se crean solo si no existen, las
 # contraseñas se vuelven a fijar y los permisos se conceden de nuevo. No toca las otras bases ni sus roles.

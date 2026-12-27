@@ -39,7 +39,7 @@ paths:
     get: { summary: Nombre público y logo, responses: { "200": { description: Perfil, content: { application/json: { schema: { $ref: "#/components/schemas/Profile" } } } } } }
     put:
       summary: Cambiar el nombre público
-      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [publicName, version], properties: { publicName: { type: string, minLength: 2, maxLength: 80 }, version: { type: integer, minimum: 0 } } } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [publicName, version], properties: { publicName: { type: string, minLength: 2, maxLength: 80, description: "Con al menos una letra o un número, y sin caracteres que no se ven" }, version: { type: integer, minimum: 0 } } } } } }
       responses: { "200": { description: Guardado }, "409": { $ref: "#/components/responses/Conflict" } }
   /companies/{companyId}/logo:
     parameters: [{ $ref: "#/components/parameters/companyId" }]

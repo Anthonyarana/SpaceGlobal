@@ -5,15 +5,25 @@ import { z } from 'zod';
 export const PUBLIC_NAME_MIN = 2;
 export const PUBLIC_NAME_MAX = 80;
 
-// Sin saltos de línea ni caracteres invisibles (incluidos los que invierten el texto): sirven para hacerse pasar por otro.
-const INVISIBLE = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
+// Sin saltos de línea ni caracteres que no se ven (incluidos los que invierten el texto, y los "blancos" de braille y
+// coreano, que no cuentan como espacio): sirven para dejar el nombre vacío o hacerse pasar por otro.
+const INVISIBLE = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\u034F\u115F\u1160\u2800\u3164\uFFA0]/u;
+const LETTER_OR_NUMBER = /[\p{L}\p{N}]/u;
+/** El nombre tiene caracteres que no se ven, o ninguna letra ni número. El largo da el error propio de Zod. */
+export const PUBLIC_NAME_CHARACTERS = 'PUBLIC_NAME_CHARACTERS';
 
 export const publicNameSchema = z
   .string()
   .max(200)
-  .refine((v) => !INVISIBLE.test(v), { error: 'PUBLIC_NAME_INVALID' })
+  .refine((v) => !INVISIBLE.test(v), { error: PUBLIC_NAME_CHARACTERS })
   .transform((v) => v.normalize('NFC').trim().replace(/\s+/g, ' '))
-  .pipe(z.string().min(PUBLIC_NAME_MIN).max(PUBLIC_NAME_MAX));
+  .pipe(
+    z
+      .string()
+      .min(PUBLIC_NAME_MIN)
+      .max(PUBLIC_NAME_MAX)
+      .refine((v) => LETTER_OR_NUMBER.test(v), { error: PUBLIC_NAME_CHARACTERS }),
+  );
 
 export const profileUpdateSchema = z.strictObject({
   publicName: publicNameSchema,

@@ -1,5 +1,5 @@
-// R3 T404 (como en svc-organizations): protege las rutas privadas preguntando a identidad en cada petición, así una sesión cerrada deja de
-// servir de inmediato (FR-010 de R1). Una cuenta sin país no puede usar lo privado.
+// R3 T404 (como en svc-organizations): protege las rutas privadas preguntando a identidad en cada petición, así una
+// sesión cerrada deja de servir de inmediato (FR-010 de R1). Una cuenta sin país no puede usar lo privado.
 // R2B T306: el tipo de cuenta y los permisos llegan de identidad en cada petición; sin marca, solo clientes.
 // Uso:  @UseGuards(SessionGuard)  y  @CurrentSession() session: VerifiedSession
 import { type CanActivate, createParamDecorator, type ExecutionContext, Injectable } from '@nestjs/common';

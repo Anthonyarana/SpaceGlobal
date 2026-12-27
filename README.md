@@ -4,7 +4,8 @@ Marketplace de espacios. Monorepo Nx + pnpm con TypeScript estricto.
 
 - Reglas del proyecto: [`.specify/memory/constitution.md`](.specify/memory/constitution.md)
 - Hoja de ruta: [`ROADMAP.md`](ROADMAP.md)
-- Módulos: [R1, identidad](specs/001-user-accounts/spec.md) y [R2, negocios y ubicación](specs/002-organizations-locations/spec.md)
+- Módulos: [R1, identidad](specs/001-user-accounts/spec.md), [R2, negocios y ubicación](specs/002-organizations-locations/spec.md)
+  y [R3, catálogo](specs/004-catalog/spec.md), en curso
 
 ## Estructura
 
@@ -12,6 +13,7 @@ Marketplace de espacios. Monorepo Nx + pnpm con TypeScript estricto.
 apps/gateway/          Nginx: TLS, cabeceras de seguridad, web estática y rutas /api/
 apps/svc-identity/     Servicio de identidad (NestJS + Prisma, esquema `identidad`)
 apps/svc-organizations/ Servicio de negocios (NestJS + Prisma, esquemas `organizacion` y `proveedores`)
+apps/svc-catalog/      Servicio de catálogo (NestJS + Prisma, esquema `catalogo`)
 apps/web/              Aplicación React (Vite, Tailwind, shadcn/ui)
 packages/contracts/    Esquemas Zod compartidos entre servicios y web
 packages/geo/          Países, provincias y cantones
@@ -40,6 +42,9 @@ El certificado es local, así que el navegador mostrará un aviso la primera vez
 
 > **Claves de cifrado**: `.secrets/identity-pii-keys.json` cifra los datos personales. Si se pierde, esos
 > datos no se pueden recuperar. `pnpm secrets:dev` nunca sobrescribe claves existentes.
+
+Si la base local ya tenía datos de una versión anterior, PostgreSQL no crea solo las bases nuevas. Se crean sin borrar nada,
+y se puede repetir: `pnpm db:init:organizations` y `pnpm db:init:catalog`. `comprobar.ps1` avisa si falta alguna.
 
 ## Primer administrador general (panel interno)
 
@@ -71,6 +76,7 @@ O paso por paso:
 pnpm nx run-many -t lint typecheck test build
 pnpm nx run svc-identity:integration   # PostgreSQL real con Testcontainers (requiere Docker)
 pnpm nx run svc-organizations:integration
+pnpm nx run svc-catalog:integration
 pnpm nx run e2e:e2e                    # requiere el entorno levantado
 ```
 

@@ -1,7 +1,7 @@
 // R3 T407: nombre público en la página del negocio (FR-030). Lo elige quien administra un negocio verificado; los
 // demás solo lo ven. Se guarda sobre la versión que se abrió: si otra persona lo cambió, se avisa y no se pisa.
-import { CatalogProblemCode, profileSchema, publicNameSchema } from '@spaceglobal/contracts';
-import { useState } from 'react';
+import { CatalogProblemCode, profileSchema, PUBLIC_NAME_CHARACTERS, publicNameSchema } from '@spaceglobal/contracts';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TextField } from '@/components/forms/text-field';
 import { Button } from '@/components/ui/button';
@@ -20,9 +20,14 @@ export function PublicNameCard({ companyId, canManage, verified }: { companyId: 
   const profile = useProfile(companyId);
   const rename = useRename(companyId);
   const [draft, setDraft] = useState<Draft | null>(null);
-  const [invalid, setInvalid] = useState(false);
+  const [invalid, setInvalid] = useState<'invalid' | 'invalidCharacters' | null>(null);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const messageRef = useRef<HTMLDivElement>(null);
+  // Al guardar o fallar, el foco pasa al aviso: el formulario pudo desaparecer con el botón que lo tenía.
+  useEffect(() => {
+    if (saved || error) messageRef.current?.focus();
+  }, [saved, error]);
 
   const problemText = (failure: ApiError) => {
     if (failure.status === 401) return t('publicName.problems.session');
@@ -39,8 +44,12 @@ export function PublicNameCard({ companyId, canManage, verified }: { companyId: 
     if (!draft) return;
     setError(null);
     const name = publicNameSchema.safeParse(draft.text);
-    setInvalid(!name.success);
-    if (!name.success) return;
+    if (!name.success) {
+      const characters = name.error.issues.every((i) => i.message === PUBLIC_NAME_CHARACTERS);
+      setInvalid(characters ? 'invalidCharacters' : 'invalid');
+      return;
+    }
+    setInvalid(null);
     try {
       await rename.mutateAsync({ publicName: name.data, version: draft.version });
       setDraft(null);
@@ -54,6 +63,11 @@ export function PublicNameCard({ companyId, canManage, verified }: { companyId: 
     }
   };
 
+  const cancel = () => {
+    setDraft(null);
+    setError(null);
+  };
+
   const data = profile.data;
   return (
     <section aria-labelledby="public-name-title" className="grid gap-3 rounded-xl border bg-background px-5 py-4 sm:px-6">
@@ -61,18 +75,20 @@ export function PublicNameCard({ companyId, canManage, verified }: { companyId: 
         {t('publicName.title')}
       </h2>
       <p className="text-sm text-muted-foreground">{t('publicName.intro')}</p>
-      {saved ? (
-        <p role="status" className="rounded-md bg-soft p-3 text-sm font-medium">
-          {t('publicName.saved')}
-        </p>
-      ) : null}
+      <div ref={messageRef} tabIndex={-1} className="outline-none empty:hidden">
+        {saved ? (
+          <p role="status" className="rounded-md bg-soft p-3 text-sm font-medium">
+            {t('publicName.saved')}
+          </p>
+        ) : null}
+        {error ? (
+          <div role="alert" className="rounded-md border border-destructive bg-destructive-soft p-3 text-sm break-words">
+            {error}
+          </div>
+        ) : null}
+      </div>
       {draft ? (
         <form noValidate onSubmit={(event) => void submit(event)} className="grid gap-3">
-          {error ? (
-            <div role="alert" className="rounded-md border border-destructive bg-destructive-soft p-3 text-sm break-words">
-              {error}
-            </div>
-          ) : null}
           <TextField
             id="publicName"
             label={t('publicName.label')}
@@ -82,14 +98,14 @@ export function PublicNameCard({ companyId, canManage, verified }: { companyId: 
             autoComplete="off"
             maxLength={200}
             value={draft.text}
-            error={invalid ? t('publicName.invalid') : undefined}
+            error={invalid ? t(`publicName.${invalid}`) : undefined}
             onChange={(event) => setDraft({ ...draft, text: event.target.value })}
           />
           <div className="flex flex-wrap gap-3">
             <Button type="submit" disabled={rename.isPending}>
               {t('publicName.save')}
             </Button>
-            <Button type="button" variant="outline" onClick={() => setDraft(null)}>
+            <Button type="button" variant="outline" onClick={cancel}>
               {t('publicName.cancel')}
             </Button>
           </div>
@@ -104,7 +120,7 @@ export function PublicNameCard({ companyId, canManage, verified }: { companyId: 
         <>
           <p className="font-medium break-words">{data.publicName ?? t('publicName.none')}</p>
           {!canManage ? null : !verified ? (
-            <p className="text-sm text-muted-foreground">{t('publicName.unverified')}</p>
+            <p className="text-sm text-muted-foreground">{t(data.publicName === null ? 'publicName.unverified' : 'publicName.unverifiedChange')}</p>
           ) : (
             <Button
               type="button"
@@ -113,7 +129,7 @@ export function PublicNameCard({ companyId, canManage, verified }: { companyId: 
               onClick={() => {
                 setSaved(false);
                 setError(null);
-                setInvalid(false);
+                setInvalid(null);
                 setDraft({ text: data.publicName ?? '', version: data.version });
               }}
             >

@@ -42,6 +42,13 @@ describe('perfil público del negocio', () => {
     expect((res.body as { history: unknown[] }).history).toHaveLength(1);
   });
 
+  it('repetir el mismo nombre porque se perdió la respuesta no es un choque', async () => {
+    const { admin, companyId } = t.business();
+    await admin.rename(companyId, { publicName: 'Respuesta Perdida', version: 0 }).expect(200);
+    const again = await admin.rename(companyId, { publicName: 'Respuesta Perdida', version: 0 }).expect(200);
+    expect(again.body).toEqual({ publicName: 'Respuesta Perdida', logoId: null, version: 1 });
+  });
+
   it('una versión vieja da 409 y no pisa lo guardado, tampoco dos a la vez', async () => {
     const { admin, companyId } = t.business();
     await admin.rename(companyId, { publicName: 'Primero', version: 0 }).expect(200);
@@ -61,9 +68,9 @@ describe('perfil público del negocio', () => {
     expect(firsts.map((r) => r.status).sort()).toEqual([200, 409]);
   });
 
-  it('rechaza nombres cortos, largos o con saltos de línea', async () => {
+  it('rechaza nombres cortos, largos, con caracteres que no se ven o sin letras ni números', async () => {
     const { admin, companyId } = t.business();
-    for (const publicName of ['', ' a ', 'x'.repeat(81), 'Dos\nlíneas']) {
+    for (const publicName of ['', ' a ', 'x'.repeat(81), 'Dos\nlíneas', '\u2800\u2800\u2800', '\u3164\u3164', 'Salones\u200B', '\u202Eselonas', '.-']) {
       await admin.rename(companyId, { publicName, version: 0 }).expect(400);
     }
   });

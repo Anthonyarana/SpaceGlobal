@@ -1,4 +1,5 @@
-// R3 T404: conexión a sg_catalog con el rol sg_catalog_app (permisos mínimos), como en los otros servicios. Prisma 7 usa el adaptador de `pg`; el pool es pequeño porque la VM 1 tiene poca memoria.
+// R3 T404: conexión a sg_catalog con el rol sg_catalog_app (permisos mínimos), como en los otros servicios.
+// Prisma 7 usa el adaptador de `pg`; el pool es pequeño porque la VM 1 tiene poca memoria.
 import { Inject, Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { APP_CONFIG, type AppConfig } from '../../config/config.js';
