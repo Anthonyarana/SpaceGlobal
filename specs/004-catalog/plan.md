@@ -38,8 +38,9 @@ El catálogo **no guarda** si un negocio está verificado: lo pregunta en cada c
 1. Trae las siguientes 40 ofertas publicadas, de la más reciente a la más antigua, desde donde quedó la persona.
 2. Envía sus pares negocio y establecimiento a `svc-organizations` (máximo 100 por llamada).
 3. Recibe cuáles se pueden mostrar, con su país, división, ciudad y zona horaria actuales.
-4. Repite hasta juntar 20 visibles o revisar 200, y entrega un cursor con la última oferta **revisada**. La web muestra
-   "Ver más" mientras haya cursor, aunque la parte traiga menos de 20.
+4. Repite hasta juntar 20 visibles o revisar 200, y entrega un cursor. Al juntar 20, apunta a la última que se mostró; al
+   llegar a 200, a la última revisada: así no se salta ni se repite ninguna. La web muestra "Ver más" mientras haya cursor,
+   aunque la parte traiga menos de 20.
 
 El costo es el mismo con mil ofertas o con un millón: nunca se revisa todo lo publicado. Por eso no hay total ni número de
 páginas. El orden y el cursor usan fecha de publicación e id, con un índice solo de lo publicado.
