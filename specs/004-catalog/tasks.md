@@ -119,7 +119,7 @@ de progreso.
 ## Fase 7: publicar y catálogo público (CU-O-009)
 
 - [ ] T438 Pruebas de la oferta: falta cada requisito por separado y no publica; estados; pausar; precio y mínimo de horas;
-  en una oferta **ya publicada**, un mínimo que no cabe en el horario se rechaza; queda registrado quién y cuándo; sin
+  en una oferta **ya publicada**, un mínimo que no cabe en el horario se rechaza; queda registrado quién y cuándo (también el logo); sin
   unidades se pausa sola (FR-020, FR-021, FR-022, FR-024, FR-042)
 - [ ] T439 Prueba **de lo que nunca sale**: con dirección, razón social, RUC, establecimiento, ids de personas y de
   negocios reconocibles, ninguna respuesta pública (lista, oferta, relacionadas, fotos, errores y cabeceras) los contiene;
@@ -129,7 +129,8 @@ de progreso.
   organizaciones, 503 (FR-001, SC-005)
 - [ ] T441 Prueba de **"Ver más"**: ofertas visibles y ocultas intercaladas, más de 200 ocultas seguidas, misma fecha de
   publicación y publicaciones nuevas entre partes: ninguna se salta ni se repite (FR-031)
-- [ ] T442 `oferta_recurso`, `registro_cambio` y rutas de guardar, publicar y pausar; pausa automática en los movimientos
+- [ ] T442 `oferta_recurso`, `registro_cambio` y rutas de guardar, publicar y pausar; pausa automática en los movimientos.
+  También se registra quién pone o quita el logo: el aviso de privacidad ya lo dice y desde aquí lo ve el público
   (FR-020, FR-021, FR-022, FR-023, FR-025, FR-042)
 - [ ] T443 `/internal/catalog/visibility` en `svc-organizations`, y lista con cursor, oferta y fotos públicas en
   `svc-catalog`, campo por campo (FR-031, FR-032, SC-004, SC-005)

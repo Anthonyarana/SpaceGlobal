@@ -85,11 +85,41 @@ describe('logo del negocio', () => {
     expect(document.activeElement?.textContent).toBe('Se guardó el logo.');
   });
 
-  it('si otra persona cambió algo, avisa, conserva la foto y guarda sobre la versión nueva al insistir', async () => {
+  it('si mientras tanto solo cambió el nombre, guarda sin molestar', async () => {
     const state = server();
     show();
     await choose();
-    state.profile = { ...state.profile, version: 5 };
+    state.profile = { ...state.profile, publicName: 'Otro nombre', version: 5 };
+    save();
+    expect(await screen.findByText('Se guardó el logo.')).toBeTruthy();
+    expect(state.sent).toEqual(['PUT /logo?version=1', 'PUT /logo?version=5']);
+  });
+
+  it('el foco pasa a lo que se pregunta, y al cancelar vuelve al título', async () => {
+    server(LOGO);
+    show();
+    await choose();
+    expect(document.activeElement?.contains(screen.getByRole('button', { name: 'Guardar logo' }))).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(document.activeElement?.textContent).toBe('Logo');
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar el logo' }));
+    expect(document.activeElement?.textContent).toContain('¿Quitar el logo?');
+  });
+
+  it('si el catálogo no responde, no dice que hay muchas fotos', async () => {
+    const state = server();
+    show();
+    await choose();
+    state.failWith = () => problem(503, 'SERVICE_UNAVAILABLE');
+    save();
+    expect((await screen.findByRole('alert')).textContent).toMatch(/Lo elegido sigue aquí/);
+  });
+
+  it('si otra persona cambió el logo, avisa, conserva la foto y guarda sobre la versión nueva al insistir', async () => {
+    const state = server();
+    show();
+    await choose();
+    state.profile = { ...state.profile, logoId: LOGO, version: 5 };
     save();
     expect((await screen.findByRole('alert')).textContent).toMatch(/Tu foto sigue elegida/);
     expect(screen.getByRole('img', { name: 'Vista previa del logo' })).toBeTruthy();

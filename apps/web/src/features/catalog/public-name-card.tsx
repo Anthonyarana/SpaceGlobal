@@ -13,6 +13,8 @@ interface Draft {
   text: string;
   /** La versión que se abrió; después de un aviso de cambio, la que se mostró en el aviso. */
   version: number;
+  /** El nombre que había en esa versión. */
+  opened: string | null;
 }
 
 export function PublicNameCard({ companyId, canManage, verified }: { companyId: string; canManage: boolean; verified: boolean }) {
@@ -24,6 +26,7 @@ export function PublicNameCard({ companyId, canManage, verified }: { companyId: 
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const messageRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   // Al guardar o fallar, el foco pasa al aviso: el formulario pudo desaparecer con el botón que lo tenía.
   useEffect(() => {
     if (saved || error) messageRef.current?.focus();
@@ -51,14 +54,14 @@ export function PublicNameCard({ companyId, canManage, verified }: { companyId: 
     }
     setInvalid(null);
     try {
-      await rename.mutateAsync({ publicName: name.data, version: draft.version });
+      await rename.mutateAsync({ publicName: name.data, version: draft.version, opened: draft.opened });
       setDraft(null);
       setSaved(true);
     } catch (failure) {
       const apiError = failure as ApiError;
       const current = profileSchema.safeParse(apiError.problem?.current);
       // Lo escrito se conserva; guardar otra vez es sobre lo que ahora se muestra.
-      if (current.success) setDraft((d) => (d ? { ...d, version: current.data.version } : d));
+      if (current.success) setDraft((d) => (d ? { ...d, version: current.data.version, opened: current.data.publicName } : d));
       setError(problemText(apiError));
     }
   };
@@ -66,12 +69,13 @@ export function PublicNameCard({ companyId, canManage, verified }: { companyId: 
   const cancel = () => {
     setDraft(null);
     setError(null);
+    titleRef.current?.focus();
   };
 
   const data = profile.data;
   return (
     <section aria-labelledby="public-name-title" className="grid gap-3 rounded-xl border bg-background px-5 py-4 sm:px-6">
-      <h2 id="public-name-title" className="text-lg font-semibold">
+      <h2 id="public-name-title" ref={titleRef} tabIndex={-1} className="text-lg font-semibold outline-none">
         {t('publicName.title')}
       </h2>
       <p className="text-sm text-muted-foreground">{t('publicName.intro')}</p>
@@ -130,7 +134,7 @@ export function PublicNameCard({ companyId, canManage, verified }: { companyId: 
                 setSaved(false);
                 setError(null);
                 setInvalid(null);
-                setDraft({ text: data.publicName ?? '', version: data.version });
+                setDraft({ text: data.publicName ?? '', version: data.version, opened: data.publicName });
               }}
             >
               {t(data.publicName === null ? 'publicName.choose' : 'publicName.change')}

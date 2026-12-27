@@ -24,12 +24,17 @@ export function fitWithin(width: number, height: number, side: number): [number,
   return [Math.round(width * scale), Math.round(height * scale)];
 }
 
-function draw(source: CanvasImageSource, width: number, height: number): HTMLCanvasElement {
+function draw(source: CanvasImageSource, width: number, height: number, type: string): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
   const context = canvas.getContext('2d');
   if (!context) throw new PhotoFileError('unreadable');
+  // JPG no tiene transparencia: sin esto, el fondo de un logo saldría negro.
+  if (type === 'image/jpeg') {
+    context.fillStyle = '#fff';
+    context.fillRect(0, 0, width, height);
+  }
   context.drawImage(source, 0, 0, width, height);
   return canvas;
 }
@@ -50,7 +55,7 @@ export async function loadPhoto(file: File): Promise<PreparedPhoto> {
   // PNG conserva la transparencia; si ni reducida cabe, pasa a JPG.
   let type = file.type;
   for (let side = MAX_SIDE; side >= 320; side = Math.round(side * 0.75)) {
-    const canvas = draw(bitmap, ...fitWithin(bitmap.width, bitmap.height, side));
+    const canvas = draw(bitmap, ...fitWithin(bitmap.width, bitmap.height, side), type);
     const upload = await encode(canvas, type);
     if (upload.size <= PHOTO_MAX_BYTES) {
       bitmap.close();

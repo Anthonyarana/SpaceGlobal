@@ -86,6 +86,17 @@ describe('nombre público', () => {
     expect(state.sent[1]?.version).toBe(2);
   });
 
+  it('si mientras tanto solo cambió el logo, guarda sin decir que cambió el nombre', async () => {
+    const state = server();
+    show();
+    await open();
+    write('Salones del Puerto');
+    state.profile = { ...state.profile, version: 4 };
+    save();
+    expect(await screen.findByText('Se guardó el nombre público.')).toBeTruthy();
+    expect(state.sent.map((s) => s.version)).toEqual([1, 4]);
+  });
+
   it.each([
     [() => problem(401, 'UNAUTHENTICATED'), 'Tu sesión terminó'],
     [() => problem(503, 'SERVICE_UNAVAILABLE'), 'No se pudo guardar'],

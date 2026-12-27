@@ -32,6 +32,9 @@ medición:
 | Más `MALLOC_MMAP_THRESHOLD_` | unos 370 MB |
 | Más `--max-semi-space-size=8` | unos 263 MB |
 
+En la revisión se repitió dos veces seguidas con un límite real de 384 MB y sin reiniciar: 262 y 265 MB (69 %), sin cierres
+ni respuestas inesperadas.
+
 ## Resultado
 
 | Qué | Resultado | Límite |

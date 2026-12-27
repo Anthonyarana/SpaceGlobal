@@ -290,8 +290,8 @@
     "problems": {
       "type": "Elige una imagen JPG o PNG.",
       "unreadable": "No se pudo abrir esa imagen. Prueba con otra.",
-      "conflict": "Los datos del negocio cambiaron en otra ventana. Tu foto sigue elegida; si la quieres, vuelve a guardar.",
-      "removeConflict": "Los datos del negocio cambiaron en otra ventana. Revisa el logo y, si aún quieres quitarlo, inténtalo de nuevo.",
+      "conflict": "El logo guardado cambió y arriba ves el actual. Tu foto sigue elegida; si la quieres, vuelve a guardar.",
+      "removeConflict": "El logo guardado cambió y arriba ves el actual. Si aún quieres quitarlo, inténtalo de nuevo.",
       "session": "Tu sesión terminó. Entra de nuevo en otra pestaña y vuelve a intentarlo aquí: no se pierde lo elegido.",
       "tooLarge": "La foto pesa más de 5 MB. Elige otra más liviana.",
       "damaged": "La foto está dañada o es demasiado grande. Elige otra.",

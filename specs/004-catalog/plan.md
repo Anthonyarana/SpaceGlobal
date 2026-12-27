@@ -66,6 +66,8 @@ Cuando existan eventos (Redis), se podrá guardar una copia; hoy no hace falta.
   **vuelve a crear** la imagen en WebP, sin ningún dato oculto. El original no se guarda.
 - Poner o quitar el logo lleva la versión que se abrió (`?version=`). Quien no es del negocio, también el personal interno,
   recibe 404. Las iniciales se saltan "de", "del", "la" y similares.
+- El nombre y el logo comparten la versión del perfil. Si al guardar uno solo cambió el otro, la web lo repite sobre la
+  versión actual: no es un choque.
 - **Dos tamaños**: lista (480 px) y página (1600 px). El logo: 96 y 256 px.
 - Se escribe en un temporal y se renombra; una limpieza diaria borra archivos sin registro.
 - Se entregan **por trozos** desde el disco (ADR 0010), con `ETag` y `Cache-Control: private, max-age=300`. La oferta se
@@ -136,7 +138,7 @@ Cuando existan eventos (Redis), se podrá guardar una copia; hoy no hace falta.
 | `nota_movimiento` | **Nueva**: nota opcional, aparte para poder quitarla si trae datos de una persona |
 | `perfil_publico` | **Nueva**: nombre público y logo de cada negocio |
 | `nombre_publico_historial` | **Nueva**, solo inserción (FR-035) |
-| `registro_cambio` | **Nueva**, solo inserción: publicar, pausar y precios (FR-042) |
+| `registro_cambio` | **Nueva**, solo inserción: publicar, pausar, precios y cambios de logo (FR-042) |
 
 El perfil público va en el catálogo, no en `svc-organizations`: así las fotos se procesan en un solo servicio.
 

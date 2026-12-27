@@ -9,8 +9,8 @@ import type { ApiError } from '@/features/account/api';
 import { logoUrl, useLogo, useProfile } from './api';
 import { loadPhoto, PhotoFileError, type PreparedPhoto } from './photo';
 
-/** Lo elegido y la versión que había al elegirlo. */
-type Draft = { kind: 'photo'; photo: PreparedPhoto; version: number } | { kind: 'remove'; version: number };
+/** Lo elegido, y la versión y el logo que había al elegirlo. */
+type Draft = { version: number; opened: string | null } & ({ kind: 'photo'; photo: PreparedPhoto } | { kind: 'remove' });
 
 const PREVIEW_SIDE = 192;
 
@@ -51,6 +51,13 @@ export function LogoCard({
   useEffect(() => {
     if (done || error) messageRef.current?.focus();
   }, [done, error]);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const asking = draft?.kind;
+  // Lo mismo al elegir una foto o pedir quitarla: el control que tenía el foco se reemplaza por las preguntas.
+  useEffect(() => {
+    if (asking) panelRef.current?.focus();
+  }, [asking]);
 
   const problemKey = (failure: ApiError, kind: Draft['kind']) => {
     if (failure.status === 401) return 'session';
@@ -59,7 +66,7 @@ export function LogoCard({
     if (failure.status === 413) return 'tooLarge';
     if (failure.status === 415) return 'type';
     if (failure.status === 422) return 'damaged';
-    if (failure.status === 503) return 'busy';
+    if (failure.status === 503 && failure.code !== 'SERVICE_UNAVAILABLE') return 'busy';
     return 'other';
   };
 
@@ -68,16 +75,22 @@ export function LogoCard({
     setError(null);
   };
 
+  const cancel = () => {
+    setDraft(null);
+    setError(null);
+    titleRef.current?.focus();
+  };
+
   const choose = async (input: HTMLInputElement) => {
     const file = input.files?.[0];
     // Se vacía para que elegir otra vez el mismo archivo también avise.
     input.value = '';
-    const version = profile.data?.version;
-    if (!file || version === undefined) return;
+    const opened = profile.data;
+    if (!file || !opened) return;
     clear();
     setPreparing(true);
     try {
-      setDraft({ kind: 'photo', photo: await loadPhoto(file), version });
+      setDraft({ kind: 'photo', photo: await loadPhoto(file), version: opened.version, opened: opened.logoId });
     } catch (failure) {
       setError(t(`problems.${failure instanceof PhotoFileError ? failure.problem : 'unreadable'}`));
     } finally {
@@ -88,7 +101,11 @@ export function LogoCard({
   const confirm = async (chosen: Draft) => {
     clear();
     try {
-      await logo.mutateAsync({ photo: chosen.kind === 'photo' ? chosen.photo.upload : null, version: chosen.version });
+      await logo.mutateAsync({
+        photo: chosen.kind === 'photo' ? chosen.photo.upload : null,
+        version: chosen.version,
+        opened: chosen.opened,
+      });
       setDraft(null);
       setDone(chosen.kind === 'photo' ? 'saved' : 'removed');
     } catch (failure) {
@@ -96,8 +113,8 @@ export function LogoCard({
       setError(t(`problems.${problemKey(apiError, chosen.kind)}`));
       if (apiError.status === 409) {
         // La foto sigue elegida; guardar otra vez usa la versión nueva. Quitar se vuelve a pedir.
-        const latest = (await profile.refetch()).data?.version;
-        setDraft(chosen.kind === 'photo' && latest !== undefined ? { ...chosen, version: latest } : null);
+        const latest = (await profile.refetch()).data;
+        setDraft(chosen.kind === 'photo' && latest ? { ...chosen, version: latest.version, opened: latest.logoId } : null);
       }
     }
   };
@@ -106,7 +123,7 @@ export function LogoCard({
   const label = t('alt', { name: data?.publicName ?? name });
   return (
     <section aria-labelledby="logo-title" className="grid gap-3 rounded-xl border bg-background px-5 py-4 sm:px-6">
-      <h2 id="logo-title" className="text-lg font-semibold">
+      <h2 id="logo-title" ref={titleRef} tabIndex={-1} className="text-lg font-semibold outline-none">
         {t('title')}
       </h2>
       <p className="text-sm text-muted-foreground">{t('intro')}</p>
@@ -138,7 +155,7 @@ export function LogoCard({
           {!canManage ? null : !verified ? (
             <p className="text-sm text-muted-foreground">{t('unverified')}</p>
           ) : draft?.kind === 'photo' ? (
-            <>
+            <div ref={panelRef} tabIndex={-1} role="group" aria-label={t('preview')} className="grid gap-3 outline-none">
               <Preview source={draft.photo.preview} label={t('preview')} />
               <div className="flex flex-wrap gap-3">
                 <Button type="button" disabled={logo.isPending} onClick={() => void confirm(draft)}>
@@ -148,27 +165,26 @@ export function LogoCard({
                   type="button"
                   variant="outline"
                   disabled={logo.isPending}
-                  onClick={() => {
-                    setDraft(null);
-                    setError(null);
-                  }}
+                  onClick={cancel}
                 >
                   {t('cancel')}
                 </Button>
               </div>
-            </>
+            </div>
           ) : draft?.kind === 'remove' ? (
-            <>
-              <p className="text-sm font-medium">{t('removeQuestion')}</p>
+            <div ref={panelRef} tabIndex={-1} role="group" aria-labelledby="logo-remove" className="grid gap-3 outline-none">
+              <p id="logo-remove" className="text-sm font-medium">
+                {t('removeQuestion')}
+              </p>
               <div className="flex flex-wrap gap-3">
                 <Button type="button" disabled={logo.isPending} onClick={() => void confirm(draft)}>
                   {t('removeConfirm')}
                 </Button>
-                <Button type="button" variant="outline" disabled={logo.isPending} onClick={() => setDraft(null)}>
+                <Button type="button" variant="outline" disabled={logo.isPending} onClick={cancel}>
                   {t('cancel')}
                 </Button>
               </div>
-            </>
+            </div>
           ) : (
             <>
               <div className="grid gap-2">
@@ -196,7 +212,7 @@ export function LogoCard({
                   className="justify-self-start"
                   onClick={() => {
                     clear();
-                    setDraft({ kind: 'remove', version: data.version });
+                    setDraft({ kind: 'remove', version: data.version, opened: data.logoId });
                   }}
                 >
                   {t('remove')}

@@ -25,14 +25,35 @@ export function useProfile(companyId: string) {
   });
 }
 
-/** Guarda el nombre y deja en memoria lo que respondió el servidor. */
+/**
+ * El nombre y el logo comparten la versión. Si al guardar uno solo cambió el otro, no es un choque: se repite sobre la
+ * versión actual. `same` dice si lo que se está cambiando sigue como se abrió.
+ */
+async function onOpened<T>(version: number, same: (current: Profile) => boolean, send: (version: number) => Promise<T>) {
+  try {
+    return await send(version);
+  } catch (error) {
+    const current = profileSchema.safeParse((error as ApiError).problem?.current);
+    if (!current.success || !same(current.data)) throw error;
+    return send(current.data.version);
+  }
+}
+
+/** Guarda el nombre y deja en memoria lo que respondió el servidor. `opened` es el nombre que había al empezar. */
 export function useRename(companyId: string) {
   const queryClient = useQueryClient();
   const userId = useMe().data?.id ?? '';
   const keep = (profile: Profile) => queryClient.setQueryData(profileKey(userId, companyId), profile);
-  const mutation = useMutation<Profile, ApiError, ProfileUpdate>({
-    mutationFn: (body) =>
-      request(profilePath(companyId), (d) => profileSchema.parse(d), { method: 'PUT', body: JSON.stringify(body) }, CATALOG_API),
+  const mutation = useMutation<Profile, ApiError, ProfileUpdate & { opened: string | null }>({
+    mutationFn: ({ publicName, version, opened }) =>
+      onOpened(
+        version,
+        (current) => current.publicName === opened,
+        (v) => {
+          const init = { method: 'PUT', body: JSON.stringify({ publicName, version: v }) };
+          return request(profilePath(companyId), (d) => profileSchema.parse(d), init, CATALOG_API);
+        },
+      ),
     onSuccess: keep,
     onError: (error) => {
       // Con un 409 llegan los datos actuales.
@@ -47,22 +68,27 @@ export function useRename(companyId: string) {
 export const logoUrl = (companyId: string, logoId: string) =>
   `${CATALOG_API}/companies/${encodeURIComponent(companyId)}/logo/page?v=${logoId}`;
 
-/** Pone (`photo`) o quita (`null`) el logo, sobre la versión que se abrió. */
+/** Pone (`photo`) o quita (`null`) el logo, sobre la versión que se abrió. `opened` es el logo que había entonces. */
 export function useLogo(companyId: string) {
   const queryClient = useQueryClient();
   const userId = useMe().data?.id ?? '';
   const key = profileKey(userId, companyId);
   const path = `/companies/${encodeURIComponent(companyId)}/logo`;
-  return useMutation<void, ApiError, { photo: Blob | null; version: number }>({
-    mutationFn: async ({ photo, version }) => {
-      const url = `${path}?version=${version}`;
+  return useMutation<void, ApiError, { photo: Blob | null; version: number; opened: string | null }>({
+    mutationFn: async ({ photo, version, opened }) => {
+      const same = (current: Profile) => current.logoId === opened;
       if (!photo) {
-        await request(url, () => undefined, { method: 'DELETE' }, CATALOG_API);
+        await onOpened(version, same, (v) =>
+          request(`${path}?version=${v}`, () => undefined, { method: 'DELETE' }, CATALOG_API),
+        );
         await queryClient.invalidateQueries({ queryKey: key });
         return;
       }
       const init = { method: 'PUT', body: photo, headers: { 'Content-Type': photo.type } };
-      queryClient.setQueryData(key, await request(url, (d) => profileSchema.parse(d), init, CATALOG_API));
+      const saved = await onOpened(version, same, (v) =>
+        request(`${path}?version=${v}`, (d) => profileSchema.parse(d), init, CATALOG_API),
+      );
+      queryClient.setQueryData(key, saved);
     },
     onError: (error) => {
       const current = profileSchema.safeParse(error.problem?.current);
