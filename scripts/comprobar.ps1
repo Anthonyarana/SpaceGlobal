@@ -44,6 +44,16 @@ function Omitir($nombre, $motivo) {
 
 $hayDocker = Paso 'docker' 'docker info'
 $dependencias = Paso 'dependencias' 'pnpm install --frozen-lockfile'
+# Una clave que falta haría fallar el arranque después de 20 minutos; se avisa ahora. No crea ni muestra ninguna.
+if (-not (Paso 'claves' 'node scripts/secrets-dev.mjs --check')) {
+    Get-Content "$carpeta/claves.log" -Encoding UTF8
+    $resumen.Add('')
+    $resumen.Add('RESULTADO: FALLA (claves). Ejecuta "pnpm secrets:dev" y repite.')
+    Guardar
+    Write-Host ''
+    Get-Content "$carpeta/resumen.txt" -Encoding UTF8
+    exit 1
+}
 $null = Paso 'prisma' 'pnpm nx run-many -t generate'
 $null = Paso 'calidad' 'pnpm nx run-many -t lint typecheck test build'
 

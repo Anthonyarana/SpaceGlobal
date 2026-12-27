@@ -3,6 +3,7 @@
 import { Body, Controller, Get, Header, HttpCode, Param, Post, Put, Req, Res, UseGuards } from '@nestjs/common';
 import {
   type CompanyDocuments,
+  DOCUMENT_MAX_BYTES,
   type DocumentType,
   documentTypeSchema,
   type SubmitVerification,
@@ -14,6 +15,7 @@ import type { Request, Response } from 'express';
 import { CurrentSession, SessionGuard } from '../identity-client/session.guard.js';
 import { AdministratorOnly, MembershipGuard } from '../team/membership.guard.js';
 import { DocumentsService } from './documents.service.js';
+import { discardBody } from './request-body.js';
 
 const MIME = { PDF: 'application/pdf', JPG: 'image/jpeg', PNG: 'image/png' } as const;
 
@@ -63,9 +65,10 @@ export class DocumentsController {
   ): Promise<CompanyDocuments> {
     try {
       return await this.documents.upload(session.userId, companyId, documentType(type), req);
-    } finally {
-      // Si se rechazó antes de leer el cuerpo, se descarta para que la respuesta llegue.
-      if (!req.readableEnded) req.resume();
+    } catch (error) {
+      // Nginx no deja pasar más de 5 MB; el doble es solo un tope por si algo llegara sin ese límite.
+      await discardBody(req, 2 * DOCUMENT_MAX_BYTES);
+      throw error;
     }
   }
 

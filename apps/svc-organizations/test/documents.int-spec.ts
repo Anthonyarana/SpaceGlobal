@@ -175,6 +175,38 @@ describe('documentos de un negocio', () => {
     expect(await stored()).toEqual(files);
   });
 
+  it('si se rechaza antes de leer el archivo, espera a recibirlo: la respuesta llega siempre', async () => {
+    const b = await business();
+    const total = 5 * 1024 * 1024 + 1;
+    const outcome = await new Promise<string>((resolve) => {
+      const req = http.request(`${base()}/companies/${b.id}/documents/RUC`, {
+        method: 'PUT',
+        headers: {
+          Cookie: b.cookie(),
+          Origin: ORIGIN,
+          'Content-Type': 'application/octet-stream',
+          'Content-Length': total,
+          Connection: 'close',
+        },
+      });
+      let status: number | undefined;
+      let sent = false;
+      req.on('response', (res) => {
+        status = res.statusCode;
+        res.resume();
+        res.on('end', () => resolve(`${status ?? ''} ${sent ? 'con el archivo completo' : 'antes de tiempo'}`));
+      });
+      req.on('error', (error: NodeJS.ErrnoException) => resolve(error.code ?? 'error'));
+      // Una conexión lenta: la primera mitad, una pausa y el resto.
+      req.write(Buffer.alloc(total - 1024));
+      setTimeout(() => {
+        sent = true;
+        req.end(Buffer.alloc(1024));
+      }, 700);
+    });
+    expect(outcome).toBe('413 con el archivo completo');
+  });
+
   it('una subida cortada no deja nada y conserva el documento anterior', async () => {
     const b = await business();
     await b.upload('RUC', samplePng());

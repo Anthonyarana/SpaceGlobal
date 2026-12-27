@@ -65,7 +65,8 @@ desactivado, aunque el servicio tuviera un error.
   Se escribe en un temporal y se renombra. Los sin fila se borran pasada una hora.
 - La constancia del aviso vive en `identidad` (`consentimiento`). La web la pide con `POST /me/privacy-notice` y
   `svc-organizations` la comprueba antes de cada carga en `POST /internal/users/privacy-notice`.
-- El enlace de Nginx de documentos admite 5 MB y guarda el cuerpo completo antes de pasarlo.
+- La ruta de documentos en Nginx admite 5 MB y guarda el cuerpo completo antes de pasarlo. Máximo 6 cargas a la vez y 3 por
+  dirección, porque ese espacio cuenta dentro de sus 64 MB.
 
 ## Operaciones
 

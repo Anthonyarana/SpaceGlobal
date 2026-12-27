@@ -3,12 +3,13 @@
 // Constitución, principio V: los secretos nunca entran en Git, en las imágenes ni en instrucciones a agentes.
 //
 // Uso:  pnpm secrets:dev            crea solo lo que falta
+//       pnpm secrets:dev --check       no crea nada: dice qué falta y termina con error si falta algo
 //       pnpm secrets:dev --rotate-tls  regenera el certificado local (las claves de datos NUNCA se regeneran)
 //
 // IMPORTANTE: identity-pii-keys.json cifra los datos personales. Si se pierde o se reemplaza, los datos cifrados
 // con esa clave no se pueden recuperar (research.md §6). Por eso este script nunca sobrescribe claves existentes.
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, rmdirSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { generate } from 'selfsigned';
@@ -52,7 +53,20 @@ const secrets = [
   },
 ];
 
+/** Un archivo. Si Docker arrancó cuando faltaba, dejó en su lugar una carpeta vacía: eso no es una clave. */
+const present = (file) => existsSync(file) && statSync(file).isFile();
+
+if (process.argv.includes('--check')) {
+  const files = [...secrets.map((s) => s.name), 'tls/localhost.crt', 'tls/localhost.key'];
+  const missing = files.filter((name) => !present(path.join(dir, name)));
+  if (missing.length) console.error(`Falta en .secrets/: ${missing.join(', ')}. Ejecuta: pnpm secrets:dev`);
+  else console.log('No falta ninguna clave.');
+  process.exit(missing.length ? 1 : 0);
+}
+
 function write(file, content) {
+  // rmdir solo quita carpetas vacías: si tuviera algo dentro, fallaría sin borrar nada.
+  if (existsSync(file) && statSync(file).isDirectory()) rmdirSync(file);
   writeFileSync(file, content, { encoding: 'utf8', mode: 0o600 });
 }
 
@@ -62,7 +76,7 @@ mkdirSync(path.join(dir, 'tls'), { recursive: true, mode: 0o700 });
 let created = 0;
 for (const secret of secrets) {
   const file = path.join(dir, secret.name);
-  if (existsSync(file)) {
+  if (present(file)) {
     console.log(`= ${secret.name} ya existe; se conserva`);
     continue;
   }
@@ -73,7 +87,7 @@ for (const secret of secrets) {
 
 const certFile = path.join(dir, 'tls', 'localhost.crt');
 const keyFile = path.join(dir, 'tls', 'localhost.key');
-if (rotateTls || !existsSync(certFile) || !existsSync(keyFile)) {
+if (rotateTls || !present(certFile) || !present(keyFile)) {
   const now = new Date();
   const pems = await generate([{ name: 'commonName', value: 'localhost' }], {
     keyType: 'ec',

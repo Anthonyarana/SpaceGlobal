@@ -113,6 +113,18 @@ Fase 4 programada y probada en la nube. Sin revisar ni probar en el PC: faltan D
 volumen con usuario sin root y la comprobación de que la migración coincide con `schema.prisma`. Antes de
 `comprobar.ps1` hay que ejecutar `pnpm secrets:dev`.
 
+**Revisión (2026-12-26)**, cuatro arreglos. La comprobación en el PC de `25ce361` falló por los dos primeros:
+
+- Sin `organizations-files-key`, Docker crea en su lugar una carpeta vacía. `pnpm secrets:dev` la reconoce y crea la clave;
+  `comprobar.ps1` empieza por `secrets-dev.mjs --check` y avisa al inicio.
+- Una carga rechazada antes de leerse recibe primero el archivo completo y después responde; si no, la conexión se
+  cortaba y no llegaba el motivo.
+- Nginx guarda cada documento en `/tmp` (parte de sus 64 MB) antes de comprobar la sesión: ahora admite 6 cargas a la vez
+  y 3 por dirección, y las descargas pasan sin guardarse.
+- La web pide esperar si Nginx rechaza por ese límite.
+
+Probado en la nube con Nginx 1.24 y la misma configuración: 138 recorridos.
+
 ## Phase 5: Revisión y decisión (US4)
 
 **Goal**: el agente revisa, el gerente decide y el propietario ve el resultado.

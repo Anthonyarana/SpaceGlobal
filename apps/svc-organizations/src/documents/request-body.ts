@@ -41,3 +41,27 @@ export function readBody(req: Request, maxBytes: number): Promise<Buffer> {
     });
   });
 }
+
+/**
+ * Recibe y descarta lo que falte de una carga rechazada. Si se respondiera antes, la conexión podría cerrarse mientras
+ * el archivo sigue llegando y quien lo envía vería un corte en lugar del motivo.
+ */
+export function discardBody(req: Request, maxBytes: number): Promise<void> {
+  return new Promise((resolve) => {
+    if (req.readableEnded || req.destroyed) return resolve();
+    let size = 0;
+    const done = () => {
+      clearTimeout(timer);
+      resolve();
+    };
+    const timer = setTimeout(done, TIMEOUT_MS);
+    req.on('data', (chunk: Buffer) => {
+      size += chunk.length;
+      if (size > maxBytes) done();
+    });
+    req.on('end', done);
+    req.on('error', done);
+    req.on('close', done);
+    req.resume();
+  });
+}

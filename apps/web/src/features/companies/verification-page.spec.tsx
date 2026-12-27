@@ -27,6 +27,7 @@ interface Server {
   documents?: CompanyDocuments;
   noticeSeen?: boolean;
   submit?: () => Response;
+  upload?: () => Response;
 }
 
 const json = (body: unknown, status = 200) =>
@@ -88,7 +89,7 @@ function serve(server: Server) {
     if (url.endsWith('/verification')) return json({ status: current.status, explanation: 'x' });
     if (url.endsWith('/verification/submit')) return server.submit?.() ?? json(current);
     if (url.endsWith('/documents')) return json(current);
-    if (method === 'PUT') return problem(400, 'DOCUMENT_DAMAGED');
+    if (method === 'PUT') return server.upload?.() ?? problem(400, 'DOCUMENT_DAMAGED');
     return problem(404, 'NOT_FOUND');
   };
   vi.stubGlobal('fetch', (url: string, init?: RequestInit) => Promise.resolve(answer(url, init)));
@@ -131,6 +132,12 @@ describe('pantalla de verificación', () => {
     expect(put?.url).toBe(`/api/organizations/companies/${COMPANY}/documents/NATIONAL_ID`);
     expect(put?.init?.headers).toMatchObject({ 'Content-Type': 'application/octet-stream' });
     expect(put?.init?.body).toBeInstanceOf(File);
+  });
+
+  it('si Nginx ya atiende demasiadas subidas, pide esperar', async () => {
+    serve({ upload: () => new Response('<html>503</html>', { status: 503 }) });
+    fireEvent.change(await screen.findByLabelText('Archivo para Cédula'), { target: { files: [file()] } });
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Espera unos segundos'));
   });
 
   it('no envía un archivo de más de 5 MB', async () => {

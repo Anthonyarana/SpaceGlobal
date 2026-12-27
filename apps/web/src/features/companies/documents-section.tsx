@@ -35,11 +35,12 @@ const KNOWN_ERRORS = new Set<string>([
   CompanyProblemCode.FORBIDDEN_ROLE,
 ]);
 
-/** Texto para lo que respondió el servidor (o Nginx, que corta lo que pasa de 5 MB sin explicar nada). */
+/** Texto para lo que respondió el servidor, o Nginx: corta lo que pasa de 5 MB o de sus subidas a la vez sin explicar nada. */
 function useProblemText() {
   const { t } = useTranslation('companies');
   return (error: ApiError): string => {
     if (error.status === 413) return t('documents.errors.DOCUMENT_TOO_LARGE');
+    if (error.status === 503 && !error.problem) return t('documents.errors.UPLOADS_BUSY');
     if (error.status === 429) {
       return t('documents.errors.limit', { count: Math.max(1, Math.ceil((error.retryAfterSeconds ?? 3600) / 3600)) });
     }
