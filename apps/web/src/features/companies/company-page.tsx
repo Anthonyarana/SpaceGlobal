@@ -154,6 +154,9 @@ export function CompanyPage() {
             <Button asChild variant="outline">
               <Link to={`/negocios/${companyId}/equipo`}>{t('team.title')}</Link>
             </Button>
+            <Button asChild variant="outline">
+              <Link to={`/negocios/${companyId}/recursos`}>{t('resources.title')}</Link>
+            </Button>
           </div>
           <PublicNameCard
             companyId={companyId}

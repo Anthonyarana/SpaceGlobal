@@ -1,0 +1,116 @@
+// R3 T420: cliente de recursos y fotos del catálogo. Mismos errores (ApiError) y misma cookie que el resto.
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  categoriesSchema,
+  type Category,
+  type PhotoSize,
+  type PhotoUpdate,
+  type Resource,
+  type ResourceInput,
+  resourceListSchema,
+  resourceSchema,
+  type ResourceSummary,
+  type ResourceUpdate,
+  resourcePhotoSchema,
+  resourcePhotosSchema,
+} from '@spaceglobal/contracts';
+import { type ApiError, request, useMe } from '@/features/account/api';
+import { CATALOG_API, retry } from './api';
+
+const base = (companyId: string) => `/companies/${encodeURIComponent(companyId)}/resources`;
+const one = (companyId: string, id: string) => `${base(companyId)}/${encodeURIComponent(id)}`;
+const photoPath = (companyId: string, id: string, photoId: string) =>
+  `${one(companyId, id)}/photos/${encodeURIComponent(photoId)}`;
+
+export const photoUrl = (companyId: string, resourceId: string, photoId: string, size: PhotoSize = 'list') =>
+  `${CATALOG_API}${photoPath(companyId, resourceId, photoId)}/${size}`;
+
+const call = <T>(path: string, parse: (data: unknown) => T, init?: RequestInit) =>
+  request(path, parse, init, CATALOG_API);
+const send = (method: string, body: unknown): RequestInit => ({
+  method,
+  body: JSON.stringify(body),
+});
+
+const listKey = (userId: string, companyId: string) => ['catalog', userId, companyId, 'resources'] as const;
+const oneKey = (userId: string, companyId: string, id: string) => [...listKey(userId, companyId), id] as const;
+
+export function useCategories() {
+  return useQuery<Category[], ApiError>({
+    queryKey: ['catalog', 'categories'],
+    queryFn: () => call('/categories', (d) => categoriesSchema.parse(d).items),
+    staleTime: Infinity,
+    retry,
+  });
+}
+
+export function useResources(companyId: string) {
+  const userId = useMe().data?.id ?? '';
+  return useQuery<ResourceSummary[], ApiError>({
+    queryKey: listKey(userId, companyId),
+    queryFn: () => call(base(companyId), (d) => resourceListSchema.parse(d).items),
+    enabled: userId !== '',
+    retry,
+  });
+}
+
+/** Con `id` null (un recurso nuevo) no consulta nada. */
+export function useResource(companyId: string, id: string | null) {
+  const userId = useMe().data?.id ?? '';
+  return useQuery<Resource, ApiError>({
+    queryKey: oneKey(userId, companyId, id ?? ''),
+    queryFn: () => call(one(companyId, id ?? ''), (d) => resourceSchema.parse(d)),
+    enabled: userId !== '' && id !== null,
+    retry,
+  });
+}
+
+export function useResourceActions(companyId: string) {
+  const queryClient = useQueryClient();
+  const userId = useMe().data?.id ?? '';
+  const keep = (resource: Resource) => queryClient.setQueryData(oneKey(userId, companyId, resource.id), resource);
+  const refresh = () => queryClient.invalidateQueries({ queryKey: listKey(userId, companyId) });
+
+  const create = useMutation<Resource, ApiError, ResourceInput>({
+    mutationFn: (body) => call(base(companyId), (d) => resourceSchema.parse(d), send('POST', body)),
+    onSuccess: keep,
+  });
+  const update = useMutation<Resource, ApiError, { id: string; body: ResourceUpdate }>({
+    mutationFn: ({ id, body }) => call(one(companyId, id), (d) => resourceSchema.parse(d), send('PATCH', body)),
+    onSuccess: keep,
+    onError: (error) => {
+      // Con un 409 llegan los datos actuales.
+      const current = resourceSchema.safeParse(error.problem?.current);
+      if (current.success) keep(current.data);
+    },
+  });
+  const archive = useMutation<void, ApiError, string>({
+    mutationFn: (id) => call(one(companyId, id), () => undefined, { method: 'DELETE' }),
+    // Fuera la lista y el detalle: no se vuelve a pedir lo archivado.
+    onSuccess: () => queryClient.removeQueries({ queryKey: listKey(userId, companyId) }),
+  });
+
+  return {
+    create,
+    update,
+    archive,
+    /** `id` es el de la foto, elegido en el navegador: repetir la subida no la duplica. */
+    async uploadPhoto(resourceId: string, id: string, photo: Blob, altText: string) {
+      const path = photoPath(companyId, resourceId, id);
+      await call(path, (d) => resourcePhotoSchema.parse(d), {
+        method: 'PUT',
+        body: photo,
+        headers: { 'Content-Type': photo.type },
+      });
+      if (altText) await call(path, (d) => resourcePhotosSchema.parse(d), send('PATCH', { altText }));
+    },
+    changePhoto: (resourceId: string, id: string, change: PhotoUpdate) =>
+      call(photoPath(companyId, resourceId, id), (d) => resourcePhotosSchema.parse(d), send('PATCH', change)),
+    removePhoto: (resourceId: string, id: string) =>
+      call(photoPath(companyId, resourceId, id), () => undefined, {
+        method: 'DELETE',
+      }),
+    /** Vuelve a leer el recurso y la lista. */
+    refresh,
+  };
+}

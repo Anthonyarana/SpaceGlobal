@@ -20,6 +20,8 @@ import { RedirectIfSession, RequireSession, WELCOME_PATH } from '@/features/acco
 import { TermsPage } from '@/features/account/terms-page';
 import { SecurityPage } from '@/features/account/security-page';
 import { WelcomePage } from '@/features/account/welcome-page';
+import { ResourcePage } from '@/features/catalog/resource-page';
+import { ResourcesPage } from '@/features/catalog/resources-page';
 import { CompaniesPage } from '@/features/companies/companies-page';
 import { CompanyFormPage } from '@/features/companies/company-form-page';
 import { CompanyPage } from '@/features/companies/company-page';
@@ -160,6 +162,8 @@ export const routes = [
           { path: 'negocios/:companyId', element: <CompanyPage /> },
           { path: 'negocios/:companyId/establecimientos', element: <EstablishmentsPage /> },
           { path: 'negocios/:companyId/equipo', element: <TeamPage /> },
+          { path: 'negocios/:companyId/recursos', element: <ResourcesPage /> },
+          { path: 'negocios/:companyId/recursos/:resourceId', element: <ResourcePage /> },
           { path: 'negocios/:companyId/verificacion', element: <VerificationPage /> },
         ],
       },

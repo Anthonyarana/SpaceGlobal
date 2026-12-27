@@ -2,7 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
-import type { Permission } from '@spaceglobal/contracts';
+import type { CatalogEstablishment, Permission } from '@spaceglobal/contracts';
 import request from 'supertest';
 import { inject } from 'vitest';
 import { AppModule } from '../src/app.module.js';
@@ -53,6 +53,11 @@ export async function startCatalogApp(overrides: Partial<AppConfig> = {}) {
       removeLogo: (companyId: string, version: number) =>
         request(base).delete(`/companies/${companyId}/logo?version=${version}`).set('Cookie', cookie).set('Origin', ORIGIN),
       logo: (companyId: string, size = 'page') => get(`/companies/${companyId}/logo/${size}`),
+      get,
+      send: (method: 'post' | 'patch' | 'delete', path: string, body?: object) =>
+        request(base)[method](path).set('Cookie', cookie).set('Origin', ORIGIN).send(body),
+      putImage: (path: string, image: Buffer) =>
+        request(base).put(path).set('Cookie', cookie).set('Origin', ORIGIN).set('Content-Type', 'image/jpeg').send(image),
     };
   };
 
@@ -72,7 +77,22 @@ export async function startCatalogApp(overrides: Partial<AppConfig> = {}) {
       const member = person();
       organizations.add(companyId, admin.userId, 'ADMINISTRATOR', verified);
       organizations.add(companyId, member.userId, 'MEMBER', verified);
-      return { companyId, admin, member, adminWith: (s: Partial<StubSession>) => person(s, admin.userId) };
+      const place = (extra: Partial<CatalogEstablishment> = {}): CatalogEstablishment => {
+        const item = {
+          companyId,
+          establishmentId: randomUUID(),
+          name: 'Sede Centro',
+          active: true,
+          country: 'EC',
+          division: '12',
+          city: '1205',
+          timeZone: 'America/Guayaquil',
+          ...extra,
+        };
+        organizations.establishments(companyId).push(item);
+        return item;
+      };
+      return { companyId, admin, member, place, adminWith: (s: Partial<StubSession>) => person(s, admin.userId) };
     },
     close: async () => {
       await app.close();

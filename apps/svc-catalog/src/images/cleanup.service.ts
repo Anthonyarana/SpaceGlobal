@@ -58,11 +58,15 @@ export class CleanupService implements OnApplicationBootstrap, OnModuleDestroy {
   }
 
   runOnce(): Promise<number> {
-    const logos = async (ids: string[]) => {
-      const rows = await this.prisma.publicProfile.findMany({ where: { logoId: { in: ids } }, select: { logoId: true } });
-      return new Set(rows.map((r) => String(r.logoId)));
+    // Con registro: los logos y las fotos de recursos, también las de los archivados.
+    const known = async (ids: string[]) => {
+      const [logos, photos] = await Promise.all([
+        this.prisma.publicProfile.findMany({ where: { logoId: { in: ids } }, select: { logoId: true } }),
+        this.prisma.resourcePhoto.findMany({ where: { fileId: { in: ids } }, select: { fileId: true } }),
+      ]);
+      return new Set([...logos.map((r) => String(r.logoId)), ...photos.map((r) => r.fileId)]);
     };
-    return removeOrphans(this.store, logos, Date.now());
+    return removeOrphans(this.store, known, Date.now());
   }
 
   private async safeRun(): Promise<void> {

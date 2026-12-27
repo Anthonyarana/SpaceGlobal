@@ -191,6 +191,21 @@ llega con el catálogo público. Con un token que no vale, la respuesta sigue si
 En la revisión se decidió que el nombre público lleve al menos una letra o un número y ningún carácter que no se vea (evita
 nombres en blanco o que imiten a otro), y que repetir el nombre ya guardado no sea un choque de versión.
 
+### Decidido al programar la fase 3 (registrar espacios)
+
+- En esta fase solo existe la clase `SPACE`. El tipo de espacio es su `categoryCode`; `espacio_detalle` no lo repite.
+- La lista de categorías es la de la especificación y la carga la migración. No hay «otro».
+- El navegador crea el id de cada foto, así repetir una subida no la duplica. El archivo del volumen tiene otro id, que
+  crea el servidor (`archivo_id`). La limpieza diaria cuenta los logos y las fotos de recursos.
+- Las filas de fotos de un recurso se cambian con el recurso bloqueado: dos subidas a la vez no pasan de 10. Subir,
+  ordenar o quitar fotos no cambia la `version` del recurso, así no hay choques falsos con los datos del espacio.
+- Logos y fotos comparten el mismo turno: una foto a la vez en todo el servicio.
+- País y zona horaria se copian del establecimiento al registrar y al mover; provincia y ciudad se leen de él.
+- Límites técnicos: aforo hasta 100 000 y área hasta 1 000 000 m².
+- La pantalla pide al menos una foto para registrar; el servidor la exigirá al publicar (fase 7), igual que no dejar
+  quitar la única foto de una oferta publicada.
+- Pendiente: medir en tu PC la memoria con fotos de 1600 px; el límite de 384 MB no cambia.
+
 ## Cambios en lo que ya existe
 
 - `svc-identity`: dos tokens internos nuevos con rutas limitadas, y el aviso de privacidad nuevo (la versión que siga a la

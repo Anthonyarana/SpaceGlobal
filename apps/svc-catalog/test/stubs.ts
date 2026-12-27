@@ -2,7 +2,7 @@
 // su token como los reales, que se prueban en sus propios servicios.
 import { createServer, type IncomingMessage } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import type { CompanyRole } from '@spaceglobal/contracts';
+import type { CatalogEstablishment, CompanyRole } from '@spaceglobal/contracts';
 
 export interface StubSession {
   userId: string;
@@ -76,16 +76,23 @@ export async function startIdentityStub() {
 export async function startOrganizationsStub() {
   const token = 'token-del-catalogo-ante-organizaciones-01234';
   const members = new Map<string, { role: CompanyRole; verified: boolean }>();
+  const places = new Map<string, CatalogEstablishment[]>();
   const server = await serve(token, (path, body) => {
     if (path !== '/internal/catalog/access') return { status: 404 };
     const { userId, companyId } = body as { userId: string; companyId: string };
     const found = members.get(`${companyId}:${userId}`);
-    return found ? { status: 200, body: { ...found, establishments: [] } } : { status: 404 };
+    return found ? { status: 200, body: { ...found, establishments: places.get(companyId) ?? [] } } : { status: 404 };
   });
   return {
     token,
     url: server.url,
     close: server.close,
+    /** Devuelve la lista viva: cambiarla simula que el negocio desactivó o corrigió un establecimiento. */
+    establishments(companyId: string) {
+      const list = places.get(companyId) ?? [];
+      places.set(companyId, list);
+      return list;
+    },
     add(companyId: string, userId: string, role: CompanyRole, verified: boolean) {
       members.set(`${companyId}:${userId}`, { role, verified });
     },

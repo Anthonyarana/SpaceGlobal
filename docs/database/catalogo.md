@@ -14,13 +14,21 @@ editan. Modelo previsto para todo R3: [plan.md](../../specs/004-catalog/plan.md)
 |---|---|---|
 | `catalogo.perfil_publico` | Nombre público (puede faltar) y `logo_id` del negocio, con `version` | Leer, insertar, actualizar |
 | `catalogo.nombre_publico_historial` | Cada nombre que tuvo, desde cuándo y quién lo puso | Leer, insertar |
+| `catalogo.categoria_recurso` | Lista fija de categorías por clase | Leer |
+| `catalogo.recurso` | Lo que registra un negocio, con `version`; archivar no borra | Leer, insertar, actualizar |
+| `catalogo.espacio_detalle` | Aforo, área y piso de un espacio | Leer, insertar, actualizar |
+| `catalogo.caracteristica_recurso` | Características que escribe el negocio | Leer, insertar, actualizar, borrar |
+| `catalogo.foto_recurso` | Fotos, con su orden y texto alternativo | Leer, insertar, actualizar, borrar |
+
+El establecimiento se guarda como id (`establecimiento_id`), con copia de su país y zona horaria.
 
 El negocio y la persona se guardan solo como ids (`empresa_id`, `usuario_id`): el negocio está en `sg_organizations` y
 la cuenta en `sg_identity`. El nombre público lo ve cualquiera cuando haya catálogo; la razón social nunca se copia aquí.
 
 ## Fotos
 
-Los archivos están en el volumen `fotos` (`/data/photos`), no en la base: `<logo_id>-list.webp` y `<logo_id>-page.webp`.
+Los archivos están en el volumen `fotos` (`/data/photos`), no en la base: `<id>-list.webp` y `<id>-page.webp`, donde el id
+es el `logo_id` o el `archivo_id` de una foto de recurso.
 No se cifran (son para publicar) y el original no se guarda. Se respaldan junto a `documentos`. Una limpieza diaria borra
 los que ya no tienen registro, con más de una hora. **Nunca** borrar el volumen ni usar `docker compose down -v`.
 

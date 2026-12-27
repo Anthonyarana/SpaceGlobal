@@ -9,9 +9,9 @@ import {
 } from '@spaceglobal/contracts';
 import { type ApiError, request, useMe } from '@/features/account/api';
 
-const CATALOG_API = '/api/catalog';
+export const CATALOG_API = '/api/catalog';
 const profilePath = (companyId: string) => `/companies/${encodeURIComponent(companyId)}/profile`;
-const retry = (count: number, error: ApiError) => error.status >= 500 && count < 2;
+export const retry = (count: number, error: ApiError) => error.status >= 500 && count < 2;
 
 const profileKey = (userId: string, companyId: string) => ['catalog', userId, companyId, 'profile'] as const;
 

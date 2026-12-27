@@ -60,16 +60,16 @@ de progreso.
 
 ## Fase 3: registrar espacios (CU-O-005)
 
-- [ ] T416 Pruebas: solo negocio verificado y establecimiento activo; tipo y aforo obligatorios; hasta 10 fotos; repetir
+- [x] T416 Pruebas: solo negocio verificado y establecimiento activo; tipo y aforo obligatorios; hasta 10 fotos; repetir
   una subida no duplica; otro negocio recibe 404; archivar oculta sin borrar; `version` vieja 409 (FR-001, FR-002,
   FR-003, FR-006, FR-024)
-- [ ] T417 Migraciones `categoria_recurso` (con su lista), `recurso`, `espacio_detalle`, `caracteristica_recurso` y
+- [x] T417 Migraciones `categoria_recurso` (con su lista), `recurso`, `espacio_detalle`, `caracteristica_recurso` y
   `foto_recurso` (FR-002, FR-003)
-- [ ] T418 Rutas de recursos: registrar, ver, cambiar, mover de establecimiento y archivar (FR-001, FR-002, FR-006)
-- [ ] T419 Rutas de fotos del recurso: subir, ordenar, texto alternativo y quitar (FR-024, FR-032, FR-040)
-- [ ] T420 `apps/web`: "Mis recursos" y formulario de espacio con fotos, el aviso de qué no deben mostrar fotos y textos, y
+- [x] T418 Rutas de recursos: registrar, ver, cambiar, mover de establecimiento y archivar (FR-001, FR-002, FR-006)
+- [x] T419 Rutas de fotos del recurso: subir, ordenar, texto alternativo y quitar (FR-024, FR-032, FR-040)
+- [x] T420 `apps/web`: "Mis recursos" y formulario de espacio con fotos, el aviso de qué no deben mostrar fotos y textos, y
   solo lectura para miembros (FR-003, FR-033, FR-040)
-- [ ] T421 Cierre de la fase 3
+- [x] T421 Cierre de la fase 3
 
 **Vas a ver**: "Mis recursos" con una sala y sus 3 fotos, en borrador.
 

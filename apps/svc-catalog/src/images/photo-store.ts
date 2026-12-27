@@ -41,7 +41,7 @@ export class PhotoStore {
     return this.#held.has(id);
   }
 
-  async save(id: string, images: readonly PhotoImage[]): Promise<void> {
+  async save(id: string, images: ReadonlyArray<Pick<PhotoImage, 'size' | 'data'>>): Promise<void> {
     try {
       for (const { size, data } of images) {
         const target = this.#path(id, size);

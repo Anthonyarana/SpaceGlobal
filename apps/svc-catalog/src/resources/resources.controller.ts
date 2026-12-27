@@ -1,0 +1,80 @@
+// R3 T418: /categories y /companies/{companyId}/resources (catalog-api.yaml).
+import { Body, Controller, Delete, Get, Header, HttpCode, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import {
+  type CatalogAccess,
+  type Category,
+  type Resource,
+  type ResourceInput,
+  resourceInputSchema,
+  type ResourceSummary,
+  type ResourceUpdate,
+  resourceUpdateSchema,
+} from '@spaceglobal/contracts';
+import { ZodValidationPipe } from '@spaceglobal/service-kit';
+import { Access, ChangesCatalog, CompanyAccessGuard } from '../access/company-access.guard.js';
+import { SessionGuard } from '../identity-client/session.guard.js';
+import { ResourcesService } from './resources.service.js';
+
+@Controller('categories')
+@UseGuards(SessionGuard)
+export class CategoriesController {
+  constructor(private readonly resources: ResourcesService) {}
+
+  @Get()
+  @Header('Cache-Control', 'no-store')
+  async list(): Promise<{ items: Category[] }> {
+    return { items: await this.resources.categories() };
+  }
+}
+
+@Controller('companies/:companyId/resources')
+@UseGuards(SessionGuard, CompanyAccessGuard)
+export class ResourcesController {
+  constructor(private readonly resources: ResourcesService) {}
+
+  @Get()
+  @Header('Cache-Control', 'no-store')
+  async list(@Param('companyId') companyId: string, @Access() access: CatalogAccess): Promise<{ items: ResourceSummary[] }> {
+    return { items: await this.resources.list(companyId, access) };
+  }
+
+  @Post()
+  @ChangesCatalog()
+  @Header('Cache-Control', 'no-store')
+  create(
+    @Param('companyId') companyId: string,
+    @Access() access: CatalogAccess,
+    @Body(new ZodValidationPipe(resourceInputSchema)) body: ResourceInput,
+  ): Promise<Resource> {
+    return this.resources.create(companyId, access, body);
+  }
+
+  @Get(':resourceId')
+  @Header('Cache-Control', 'no-store')
+  get(
+    @Param('companyId') companyId: string,
+    @Param('resourceId') resourceId: string,
+    @Access() access: CatalogAccess,
+  ): Promise<Resource> {
+    return this.resources.get(companyId, resourceId, access);
+  }
+
+  @Patch(':resourceId')
+  @ChangesCatalog()
+  @Header('Cache-Control', 'no-store')
+  update(
+    @Param('companyId') companyId: string,
+    @Param('resourceId') resourceId: string,
+    @Access() access: CatalogAccess,
+    @Body(new ZodValidationPipe(resourceUpdateSchema)) body: ResourceUpdate,
+  ): Promise<Resource> {
+    return this.resources.update(companyId, resourceId, access, body);
+  }
+
+  @Delete(':resourceId')
+  @ChangesCatalog()
+  @HttpCode(204)
+  archive(@Param('companyId') companyId: string, @Param('resourceId') resourceId: string): Promise<void> {
+    return this.resources.archive(companyId, resourceId);
+  }
+}

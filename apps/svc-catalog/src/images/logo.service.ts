@@ -2,62 +2,34 @@
 // rechazada no cambian nada: el logo anterior sigue.
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
-import { CatalogProblemCode, PHOTO_MAX_BYTES, type PhotoSize, type Profile } from '@spaceglobal/contracts';
-import { BodyError, ProblemException, Problems } from '@spaceglobal/service-kit';
+import { PHOTO_MAX_BYTES, type PhotoSize, type Profile } from '@spaceglobal/contracts';
+import { Problems } from '@spaceglobal/service-kit';
 import type { Request } from 'express';
 import { PrismaService } from '../infrastructure/persistence/prisma.service.js';
 import { ProfileService } from '../profile/profile.service.js';
-import { LOGO_SIZES, PhotoError, processImage } from './image.js';
+import { LOGO_SIZES, processImage } from './image.js';
+import { asPhotoProblem, photoProblem } from './photo-problems.js';
 import { PHOTO_STORE, type PhotoStore } from './photo-store.js';
 import { receivePhoto } from './receive.js';
-import { PhotoBusy, Turnstile } from './turn.js';
-
-const RETRY_AFTER_SECONDS = 5;
-
-const PROBLEMS = {
-  TOO_LARGE: [413, CatalogProblemCode.PHOTO_TOO_LARGE, 'La foto pesa más de 5 MB'],
-  INCOMPLETE: [400, CatalogProblemCode.PHOTO_INCOMPLETE, 'La carga se cortó'],
-  TYPE: [415, CatalogProblemCode.PHOTO_TYPE, 'La foto debe ser JPG o PNG'],
-  DAMAGED: [422, CatalogProblemCode.PHOTO_DAMAGED, 'La foto está dañada o incompleta'],
-  PIXELS: [422, CatalogProblemCode.PHOTO_PIXELS, 'La foto tiene demasiados píxeles'],
-} as const;
-
-const problem = (key: keyof typeof PROBLEMS) => {
-  const [status, code, title] = PROBLEMS[key];
-  return new ProblemException({ status, code, title });
-};
-
-function asProblem(error: unknown): unknown {
-  if (error instanceof BodyError) return problem(error.problem);
-  if (error instanceof PhotoError) return problem(error.problem);
-  if (error instanceof PhotoBusy) {
-    return new ProblemException({
-      status: 503,
-      code: CatalogProblemCode.PHOTO_BUSY,
-      title: 'Hay muchas fotos en proceso',
-      headers: { 'Retry-After': String(RETRY_AFTER_SECONDS) },
-    });
-  }
-  return error;
-}
+import { Turnstile } from './turn.js';
 
 @Injectable()
 export class LogoService {
-  private readonly turns = new Turnstile();
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly profiles: ProfileService,
     @Inject(PHOTO_STORE) private readonly store: PhotoStore,
+    /** El mismo que usan las fotos de recursos: una foto a la vez en todo el servicio. */
+    private readonly turns: Turnstile,
   ) {}
 
   /** `signal` se cancela si quien envía la foto se va. */
   async put(companyId: string, version: number, req: Request, signal: AbortSignal): Promise<Profile> {
-    if (Number(req.headers['content-length'] ?? 0) > PHOTO_MAX_BYTES) throw problem('TOO_LARGE');
+    if (Number(req.headers['content-length'] ?? 0) > PHOTO_MAX_BYTES) throw photoProblem('TOO_LARGE');
     try {
       return await receivePhoto(this.turns, req, signal, (body) => this.replace(companyId, version, body));
     } catch (error) {
-      throw asProblem(error);
+      throw asPhotoProblem(error);
     }
   }
 

@@ -43,3 +43,88 @@ model PublicNameHistory {
   @@map("nombre_publico_historial")
   @@schema("catalogo")
 }
+
+/// Lista fija, cargada por migración.
+model Category {
+  code  String @id @map("codigo") @db.VarChar(40)
+  kind  String @map("clase") @db.VarChar(20)
+  name  String @map("nombre") @db.VarChar(60)
+  order Int    @map("orden")
+
+  resources Resource[]
+
+  @@map("categoria_recurso")
+  @@schema("catalogo")
+}
+
+/// No se borra: se archiva (FR-006).
+model Resource {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// Sin clave foránea: el negocio y el establecimiento están en svc-organizations
+  companyId       String    @map("empresa_id") @db.Uuid
+  establishmentId String    @map("establecimiento_id") @db.Uuid
+  kind            String    @map("clase") @db.VarChar(20)
+  categoryCode    String    @map("categoria_codigo") @db.VarChar(40)
+  name            String    @map("nombre") @db.VarChar(120)
+  description     String    @map("descripcion") @db.VarChar(2000)
+  quantity        Int?      @map("cantidad")
+  country         String    @map("pais") @db.Char(2)
+  timeZone        String    @map("zona_horaria") @db.VarChar(64)
+  version         Int       @default(1)
+  archivedAt      DateTime? @map("archivado_en") @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @map("creado_en") @db.Timestamptz(6)
+  updatedAt       DateTime  @default(now()) @updatedAt @map("actualizado_en") @db.Timestamptz(6)
+
+  category Category         @relation(fields: [categoryCode], references: [code])
+  space    SpaceDetail?
+  features ResourceFeature[]
+  photos   ResourcePhoto[]
+
+  @@index([companyId, createdAt], map: "recurso_empresa_id_idx")
+  @@map("recurso")
+  @@schema("catalogo")
+}
+
+model SpaceDetail {
+  resourceId String   @id @map("recurso_id") @db.Uuid
+  capacity   Int      @map("aforo")
+  areaM2     Decimal? @map("area_m2") @db.Decimal(10, 2)
+  floor      String?  @map("piso") @db.VarChar(20)
+
+  resource Resource @relation(fields: [resourceId], references: [id])
+
+  @@map("espacio_detalle")
+  @@schema("catalogo")
+}
+
+model ResourceFeature {
+  resourceId String  @map("recurso_id") @db.Uuid
+  order      Int     @map("orden")
+  name       String  @map("clave") @db.VarChar(60)
+  value      String? @map("valor") @db.VarChar(120)
+
+  resource Resource @relation(fields: [resourceId], references: [id])
+
+  @@id([resourceId, order])
+  @@map("caracteristica_recurso")
+  @@schema("catalogo")
+}
+
+model ResourcePhoto {
+  /// Lo crea el navegador
+  id         String   @id @db.Uuid
+  resourceId String   @map("recurso_id") @db.Uuid
+  /// Lo crea el servicio: nombre de los archivos en el volumen
+  fileId     String   @unique(map: "foto_recurso_archivo_id_key") @map("archivo_id") @db.Uuid
+  order      Int      @map("orden")
+  altText    String   @default("") @map("texto_alternativo") @db.VarChar(160)
+  width      Int      @map("ancho")
+  height     Int      @map("alto")
+  createdAt  DateTime @default(now()) @map("creado_en") @db.Timestamptz(6)
+
+  resource Resource @relation(fields: [resourceId], references: [id])
+
+  @@index([resourceId, order], map: "foto_recurso_recurso_id_idx")
+  @@map("foto_recurso")
+  @@schema("catalogo")
+}

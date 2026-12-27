@@ -13,9 +13,17 @@ export const LOGO_SIZES = [
   { size: 'page', side: 256 },
 ] as const satisfies ReadonlyArray<{ size: PhotoSize; side: number }>;
 
+/** Fotos de un recurso: la de las listas y la de la página (plan.md, "Fotos"). */
+export const RESOURCE_SIZES = [
+  { size: 'list', side: 480 },
+  { size: 'page', side: 1600 },
+] as const satisfies ReadonlyArray<{ size: PhotoSize; side: number }>;
+
 export interface PhotoImage {
   size: PhotoSize;
   data: Buffer;
+  width: number;
+  height: number;
 }
 
 export type PhotoProblem = 'TYPE' | 'DAMAGED' | 'PIXELS';
@@ -66,13 +74,13 @@ export async function processImage(
     const made: PhotoImage[] = [];
     // Una detrás de otra: nunca dos imágenes abiertas.
     for (const { size, side } of sizes) {
-      const data = await sharp(input, { limitInputPixels: PHOTO_MAX_PIXELS, failOn: 'truncated' })
+      const { data, info } = await sharp(input, { limitInputPixels: PHOTO_MAX_PIXELS, failOn: 'truncated' })
         .autoOrient()
         .resize({ width: side, height: side, fit: 'inside', withoutEnlargement: true })
         .toColourspace('srgb')
         .webp({ quality: 82 })
-        .toBuffer();
-      made.push({ size, data });
+        .toBuffer({ resolveWithObject: true });
+      made.push({ size, data, width: info.width, height: info.height });
     }
     return made;
   } catch (error) {
