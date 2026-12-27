@@ -95,7 +95,7 @@ describe('/interno/clientes', () => {
     fireEvent.change(screen.getByLabelText('Motivo'), { target: { value: 'SOSPECHA_DE_FRAUDE' } });
     fireEvent.click(screen.getByRole('button', { name: 'Sí, bloquear' }));
     await screen.findByText('Se bloqueó la cuenta de Cliente Inventado.');
-    expect(document.activeElement?.textContent).toBe('Desbloquear cuenta');
+    await waitFor(() => expect(document.activeElement?.textContent).toBe('Desbloquear cuenta'));
     expect(JSON.parse(calls.find((c) => c.url.endsWith('/block'))!.body)).toEqual({ reason: 'SOSPECHA_DE_FRAUDE', version: 1 });
 
     fireEvent.click(screen.getByRole('button', { name: 'Desbloquear cuenta' }));
@@ -115,7 +115,7 @@ describe('/interno/clientes', () => {
     expect(screen.getByRole('alert').textContent).toContain('Otra persona cambió esta cuenta');
     // Ya no hay nada que confirmar: un segundo clic en el mismo sitio no puede desbloquearla.
     expect(screen.queryByRole('button', { name: /^Sí,/ })).toBeNull();
-    expect(document.activeElement?.textContent).toBe('Desbloquear cuenta');
+    await waitFor(() => expect(document.activeElement?.textContent).toBe('Desbloquear cuenta'));
     expect(calls.filter((c) => c.url.endsWith('/unblock'))).toEqual([]);
   });
 

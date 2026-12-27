@@ -122,8 +122,11 @@ describe('cuentas internas', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Cambiar roles: Otra Persona' }));
     fireEvent.click(screen.getByRole('button', { name: 'Guardar roles' }));
-    await waitFor(() => expect(document.activeElement?.textContent).toContain('Otra Persona'));
-    expect(document.activeElement?.getAttribute('role')).toBe('status');
+    // Las dos a la vez: sin foco, el elemento activo es la página entera, que también contiene ese nombre.
+    await waitFor(() => {
+      expect(document.activeElement?.getAttribute('role')).toBe('status');
+      expect(document.activeElement?.textContent).toContain('Otra Persona');
+    });
     expect(screen.getByDisplayValue(LINK)).toBeTruthy();
   });
 

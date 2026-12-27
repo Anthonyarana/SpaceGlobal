@@ -65,7 +65,7 @@ describe('nombre público', () => {
     save();
     expect(await screen.findByText('Se guardó el nombre público.')).toBeTruthy();
     expect(screen.getByText('Salones del Puerto')).toBeTruthy();
-    expect(document.activeElement?.textContent).toBe('Se guardó el nombre público.');
+    await waitFor(() => expect(document.activeElement?.textContent).toBe('Se guardó el nombre público.'));
     expect(state.sent).toEqual([{ publicName: 'Salones del Puerto', version: 1 }]);
   });
 

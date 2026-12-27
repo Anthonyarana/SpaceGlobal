@@ -1,7 +1,7 @@
 // R3 T413: logo del negocio (FR-034). Se pone o se quita sobre la versión que se abrió; si algo falla o vence la sesión,
 // la foto elegida sigue ahí.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '@/i18n';
 import { LogoCard } from './logo-card';
@@ -82,7 +82,7 @@ describe('logo del negocio', () => {
     expect(screen.getByRole('img', { name: 'Logo de Salones del Río' }).getAttribute('src')).toBe(
       `/api/catalog/companies/${ID}/logo/page?v=${NEXT}`,
     );
-    expect(document.activeElement?.textContent).toBe('Se guardó el logo.');
+    await waitFor(() => expect(document.activeElement?.textContent).toBe('Se guardó el logo.'));
   });
 
   it('si mientras tanto solo cambió el nombre, guarda sin molestar', async () => {
@@ -99,7 +99,7 @@ describe('logo del negocio', () => {
     server(LOGO);
     show();
     await choose();
-    expect(document.activeElement?.contains(screen.getByRole('button', { name: 'Guardar logo' }))).toBe(true);
+    await waitFor(() => expect(document.activeElement?.getAttribute('aria-label')).toBe('Vista previa del logo'));
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
     expect(document.activeElement?.textContent).toBe('Logo');
     fireEvent.click(screen.getByRole('button', { name: 'Quitar el logo' }));

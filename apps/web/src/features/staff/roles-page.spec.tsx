@@ -136,7 +136,10 @@ describe('roles', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Desactivar: Supervisor' }));
     expect(screen.getByText('2 personas lo conservan hasta que se lo quites.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Desactivar rol' }));
-    await waitFor(() => expect(document.activeElement?.textContent).toContain('Otra persona cambió ese rol'));
+    await waitFor(() => {
+      expect(document.activeElement?.getAttribute('role')).toBe('status');
+      expect(document.activeElement?.textContent).toContain('Otra persona cambió ese rol');
+    });
     expect(screen.queryByRole('button', { name: 'Desactivar rol' })).toBeNull();
   });
 });
