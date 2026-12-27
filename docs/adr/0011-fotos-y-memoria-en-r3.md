@@ -47,6 +47,15 @@ y 7356 vistas.
 | Subir un logo (p95) | 4,4 s (mitad: 1,5 s), con las imágenes más pesadas y de una en una | |
 | Ver un logo (p95) | 0,12 s (máximo 0,6 s) | 2 s (SC-003) |
 
+**Con fotos de espacios** (fase 3, 1600 px; mismo equipo y fecha, commit `fc0ad3b`): 33 subidas y 12 966 vistas.
+
+| Qué | Resultado | Límite |
+|---|---|---|
+| Pico de `svc-catalog` | **65,5 %**: proceso 251 MiB (contenedor 271 MiB) | 85 % de 384 MB |
+| Reinicios | 0 | 0 |
+| Subir una foto (p95) | 8,4 s (mitad: 2,4 s), con las imágenes más pesadas y de una en una | |
+| Ver una foto (p95) | 0,12 s (máximo 0,6 s) | 2 s (SC-003) |
+
 ## Alternativas descartadas
 
 Subir el límite de memoria (una imagen más grande volvería a agotarlo); rechazar todas las progresivas (muchas fotos

@@ -211,7 +211,7 @@ nombres en blanco o que imiten a otro), y que repetir el nombre ya guardado no s
 - El aforo se escribe sin puntos ni comas y el área con 2 decimales como máximo: "1.000" no se adivina.
 - En las descripciones, los caracteres que no se ven se quitan en lugar de rechazarse; en los textos cortos se rechazan.
 - `measure-r3.mjs` sube también fotos de espacios. Fuera de Docker, con un límite real de 384 MB: 297, 319 y 321 MB (84 %)
-  en tres pasadas seguidas, sin cierres. Falta medirlo en la PC; el límite no cambia por ahora.
+  en tres pasadas seguidas, sin cierres. En la PC, 65,5 % (ADR 0011): el límite no cambia.
 
 ## Cambios en lo que ya existe
 

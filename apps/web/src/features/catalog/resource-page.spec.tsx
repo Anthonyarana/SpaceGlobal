@@ -195,7 +195,8 @@ function server({ role = 'ADMINISTRATOR', verified = true, resource }: Options =
   return state;
 }
 
-function show(path: string) {
+/** `loader` retrasa la llegada a un recurso, como cuando el equipo va cargado. */
+function show(path: string, loader?: () => Promise<null>) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -205,6 +206,7 @@ function show(path: string) {
       { path: '/negocios/:companyId/recursos', element: <ResourcesPage /> },
       {
         path: '/negocios/:companyId/recursos/:resourceId',
+        ...(loader ? { loader } : {}),
         element: <ResourcePage />,
       },
     ],
@@ -317,6 +319,26 @@ describe('mis recursos', () => {
     expect(posts).toHaveLength(2);
     // Con el mismo id: si solo se perdió la respuesta, el servidor no crea otro.
     expect(posts[1]).toBe(posts[0]);
+  });
+
+  it('ya registrado, se pueden reintentar las fotos aunque la dirección tarde en cambiar', async () => {
+    const state = server();
+    let opening = true;
+    const router = show('/nuevo', () => {
+      const wait = opening ? Promise.resolve(null) : new Promise<null>(() => undefined);
+      opening = false;
+      return wait;
+    });
+    await fill();
+    await choose(1);
+    state.fail.set('PUT /resources', () => problem(503, 'PHOTO_BUSY'));
+    press('Registrar espacio');
+    await screen.findByText(/El espacio quedó registrado en borrador/);
+    expect(router.state.navigation.state).toBe('loading');
+    expect(screen.queryByRole('button', { name: 'Registrar espacio' })).toBeNull();
+    press('Subir fotos');
+    expect(await screen.findByText('Se subieron las fotos.')).toBeTruthy();
+    expect(state.sent.filter((s) => s.method === 'POST')).toHaveLength(1);
   });
 
   it('no deja elegir más de 10 fotos', async () => {

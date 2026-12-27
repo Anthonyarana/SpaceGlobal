@@ -68,7 +68,10 @@ function Details({ resource, category }: { resource: Resource; category: string 
 
 export function ResourcePage() {
   const { t } = useTranslation('companies', { keyPrefix: 'resources' });
-  const { companyId = '', resourceId = '' } = useParams();
+  const { companyId = '', resourceId: opened = '' } = useParams();
+  /** Recién registrado: se sigue con él sin esperar a que cambie la dirección, que puede tardar un momento. */
+  const [createdId, setCreatedId] = useState<string | null>(null);
+  const resourceId = opened === NEW && createdId ? createdId : opened;
   const navigate = useNavigate();
   const isNew = resourceId === NEW;
   const company = useCompany(companyId);
@@ -187,7 +190,8 @@ export function ResourcePage() {
     } finally {
       setBusy(false);
     }
-    // Ya existe: la dirección cambia, y reintentar las fotos no lo registra otra vez.
+    // Ya existe: reintentar las fotos no lo registra otra vez, y la dirección pasa a la suya.
+    setCreatedId(created.id);
     void navigate(`/negocios/${companyId}/recursos/${created.id}`, {
       replace: true,
     });
