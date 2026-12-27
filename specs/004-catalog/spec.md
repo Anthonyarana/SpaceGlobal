@@ -2,7 +2,7 @@
 
 **Feature Branch**: `004-catalog`
 **Created**: 2026-12-27
-**Status**: Borrador. Falta la aprobación de Anthony.
+**Status**: Aprobada por Anthony Arana el 2026-12-27, con las correcciones de la revisión.
 **Input**: publicar espacios y recursos con foto, precio y horario, llevar su inventario, y el logo del negocio.
 
 **Trazabilidad**: CU-O-005 a CU-O-009, RF-O-005 a RF-O-009, HU-O-005 a HU-O-009 · RN-001, RN-002, RN-003, RN-010, RN-011,
@@ -16,6 +16,9 @@ RN-013, RN-014 · RNF-001, 002, 004, 008, 009, 010, 011, 014, 016, 019 y 020.
 - Q: ¿SpaceGlobal publicará espacios propios? → A: Si los tiene, se registra como un negocio más, con las mismas reglas.
 - Q: ¿Cómo se publican, por ejemplo, 50 sillas? → A: Una oferta por tipo de silla (de oficina, decorada…), con su
   cantidad y un precio por silla y por hora. Quien alquila pide cuántas necesita. Sin paquetes fijos.
+- Q: ¿Un horario puede pasar de la medianoche? → A: Sí. Por ejemplo, sábado de 18:00 a 02:00 del domingo.
+- Q: ¿Cuál es el alquiler mínimo? → A: Lo elige cada negocio en cada oferta, desde 1 hora.
+- Q: ¿El precio incluye impuestos? → A: Sí. Siempre se muestra el precio final.
 - Q: ¿Qué devuelve cada tipo de cancelación? → A: La tabla de FR-023. Si incumple el negocio, se devuelve todo.
 - Q: ¿Quién ve el catálogo? → A: Cualquiera, sin cuenta. Al querer reservar sin sesión, se le pide entrar.
 
@@ -62,7 +65,9 @@ Como quien administra un negocio verificado, quiero registrar mis salas y locale
    características y de 1 a 10 fotos, **Then** queda guardado como borrador, sin verse fuera del negocio.
 2. **Given** un negocio sin verificar, o un miembro, **When** intenta registrar, **Then** no puede y se le explica por qué
    (negocio) o no ve la opción (miembro).
-3. **Given** una foto que no es una imagen admitida o pesa demasiado, **When** la sube, **Then** se rechaza con el motivo.
+3. **Given** una foto grande de un celular, **When** la elige, **Then** la página la reduce antes de subirla.
+4. **Given** un archivo que no es una imagen admitida o que no se puede reducir, **When** lo sube, **Then** se rechaza con
+   el motivo.
 
 ### User Story 2 - Registrar equipos, mobiliario, servicios y personal (Priority: P1) · CU-O-006
 
@@ -72,12 +77,13 @@ Como quien administra un negocio verificado, quiero registrar mis salas y locale
    con código propio, sin escribirlas una por una.
 2. **Given** dos tipos de silla, **When** los registra, **Then** son dos recursos, cada uno con su cantidad y su precio.
 3. **Given** un servicio o personal técnico, **When** lo registra, **Then** no se piden nombres ni fotos de personas, solo
-   qué hace y cuántos puede atender a la vez.
+   qué hace y cuántos puede atender a la vez. Sin foto, se muestra el dibujo de su categoría.
+4. **Given** un equipo o mobiliario, **When** pide más de 1000 unidades, **Then** se rechaza y se le dice el máximo.
 
 ### User Story 3 - Publicar y mantener una oferta (Priority: P1) · CU-O-009
 
-1. **Given** un recurso con al menos una foto y un horario, **When** pone precio por hora y tipo de cancelación y publica,
-   **Then** aparece en el catálogo.
+1. **Given** un recurso con un horario y, si es espacio, equipo o mobiliario, al menos una foto, **When** pone precio por
+   hora con impuestos, mínimo de horas y tipo de cancelación y publica, **Then** aparece en el catálogo.
 2. **Given** una oferta publicada, **When** la pausa, **Then** deja de verse de inmediato y no se pierde nada.
 3. **Given** una oferta publicada, **When** cambia precio, condiciones o fotos, **Then** se ve el cambio y queda quién y
    cuándo lo hizo.
@@ -89,10 +95,12 @@ Como quien administra un negocio verificado, quiero registrar mis salas y locale
 ### User Story 4 - Definir horarios y bloqueos (Priority: P1) · CU-O-007
 
 1. **Given** un recurso, **When** define los días y horas en que se alquila, **Then** se guardan en la hora del lugar.
-2. **Given** un horario, **When** bloquea un periodo por mantenimiento, uso interno u otro, para el recurso o para algunas
+2. **Given** un salón de fiestas, **When** pone sábado de 18:00 a 02:00, **Then** se guarda y se muestra que termina el
+   domingo.
+3. **Given** un horario, **When** bloquea un periodo por mantenimiento, uso interno u otro, para el recurso o para algunas
    unidades, **Then** ese periodo no cuenta como disponible.
-3. **Given** un periodo que termina antes de empezar o que se repite, **When** lo guarda, **Then** se rechaza o se une, sin
-   dejar horarios contradictorios.
+4. **Given** un bloqueo que termina antes de empezar, **When** lo guarda, **Then** se rechaza. Dos horarios que se cruzan,
+   también después de la medianoche, se unen en uno.
 
 ### User Story 5 - Llevar el inventario (Priority: P2) · CU-O-008
 
@@ -104,7 +112,7 @@ Como quien administra un negocio verificado, quiero registrar mis salas y locale
 ### User Story 6 - Ver el catálogo (Priority: P2)
 
 1. **Given** una persona sin sesión, **When** abre el catálogo, **Then** ve las ofertas publicadas con foto, nombre, ciudad,
-   precio por hora y negocio; y en cada una, sus datos, fotos, horario, condiciones y cancelación.
+   precio final por hora y negocio; y en cada una, sus datos, fotos, horario, mínimo de horas, condiciones y cancelación.
 2. **Given** una persona sin sesión, **When** elige "Reservar", **Then** se le pide entrar y, al hacerlo, vuelve a esa oferta.
 3. **Given** una persona con sesión, **When** elige "Reservar", **Then** se le avisa que las reservas todavía no están.
 4. **Given** cualquiera, **Then** nunca ve la dirección exacta, la razón social, el RUC ni datos del equipo del negocio.
@@ -133,7 +141,7 @@ Como quien administra un negocio verificado, quiero registrar mis salas y locale
   horaria (Galápagos tiene la suya), y tener clase, categoría, nombre y descripción.
 - **FR-003**: Un espacio MUST tener tipo y aforo; el área, el piso y las características son opcionales.
 - **FR-004**: Cada unidad física de equipo y mobiliario MUST tener un código único dentro del negocio, generado por el
-  sistema y que se puede cambiar.
+  sistema y que se puede cambiar. Un recurso MUST tener como máximo 1000 unidades.
 - **FR-005**: El inventario MUST registrar entradas, salidas, ajustes, traslados y bajas, con cantidad o unidades, motivo,
   persona y fecha. El historial es de solo inserción (RN-013, RN-014) y las existencias nunca son negativas (RN-002).
 - **FR-006**: Nada del catálogo se borra: se archiva, y deja de verse.
@@ -143,13 +151,16 @@ Como quien administra un negocio verificado, quiero registrar mis salas y locale
 - **FR-010**: Cada recurso MUST poder tener horarios semanales y bloqueos con fecha y tipo (mantenimiento, uso interno,
   otro), para todo el recurso o algunas unidades.
 - **FR-011**: Las horas MUST guardarse y mostrarse en la zona horaria del lugar, en intervalos de 30 minutos.
+- **FR-012**: Un horario semanal MUST poder terminar al día siguiente, hasta 24 horas después de empezar, y se puede
+  atender las 24 horas todos los días. La página dice qué día termina. El mínimo de horas de la oferta (FR-020) MUST caber
+  en el horario para poder publicar.
 
 ### Ofertas
 
 - **FR-020**: Una oferta MUST tener título, precio base por hora y por unidad en dólares (mayor que cero, con su moneda),
-  condiciones opcionales, tipo de cancelación y de 1 a 10 fotos JPG o PNG de hasta 5 MB cada una.
+  mínimo de horas (de 1 a 24; 1 si no se cambia), condiciones opcionales, tipo de cancelación y hasta 10 fotos JPG o PNG.
 - **FR-021**: Sus estados MUST ser borrador, publicada, pausada y archivada. Cada recurso tiene una sola oferta.
-- **FR-022**: Publicar MUST exigir negocio verificado, establecimiento activo, foto, horario, precio, cancelación,
+- **FR-022**: Publicar MUST exigir negocio verificado, establecimiento activo, foto (FR-024), horario, precio, cancelación,
   existencias y el nombre público del negocio (FR-030).
 - **FR-023**: La cancelación por parte del cliente MUST ser una de estas. En R3 se guarda y se muestra; se aplica en R4B.
 
@@ -161,15 +172,26 @@ Como quien administra un negocio verificado, quiero registrar mis salas y locale
 
   Si quien incumple es el negocio, el cliente recupera todo.
 
+- **FR-024**: Un espacio, un equipo o un mobiliario MUST tener al menos una foto. En un servicio o personal técnico la foto
+  es opcional; sin ella se muestra el dibujo de su categoría.
+- **FR-025**: El precio MUST ser el final, con impuestos, y la pantalla lo dice a quien lo pone y a quien lo ve. El desglose
+  llega con las facturas (R7C).
+- **FR-026**: Una foto que pese más de 5 MB MUST reducirse en el navegador antes de subirla. El servidor no acepta más de
+  5 MB y comprueba cada imagen por su cuenta.
+
 ### Catálogo público y negocio
 
 - **FR-030**: Antes de publicar, quien administra MUST elegir un **nombre público** del negocio. La razón social, el RUC y
   las direcciones siguen sin verse (R2): en una persona natural, la razón social es su nombre.
 - **FR-031**: El catálogo público MUST mostrar solo lo publicado, en una lista por páginas y una página por oferta, sin
-  buscador ni filtros. La página de un espacio muestra además las otras ofertas del mismo negocio en esa ciudad.
+  buscador ni filtros y de la más reciente a la más antigua. La página de un espacio muestra además las otras ofertas del
+  mismo negocio en esa ciudad.
 - **FR-032**: Las fotos y el logo MUST publicarse sin los datos ocultos de la cámara, en especial la ubicación.
-- **FR-033**: Quien sube fotos MUST ver que no deben mostrar rostros, documentos, placas ni datos de contacto.
+- **FR-033**: Quien publica MUST ver que las fotos no deben mostrar rostros, documentos ni placas, y que ni las fotos ni los
+  textos deben llevar teléfonos, correos, direcciones ni enlaces.
 - **FR-034**: Logo opcional, JPG o PNG de hasta 5 MB. Las cuentas muestran iniciales; las fotos de perfil no van en R3.
+- **FR-035**: El personal que ve un negocio en el panel (`NEGOCIOS_VER`) MUST ver también su nombre público y los nombres
+  anteriores, con fecha, para detectar a quien se haga pasar por otro.
 
 ### Calidad
 
@@ -200,19 +222,19 @@ El aviso de privacidad MUST actualizarse para decir que lo publicado lo ve cualq
 ## Success Criteria *(mandatory)*
 
 - **SC-001**: Una persona publica un espacio, con las fotos listas, en menos de 5 minutos.
-- **SC-002**: Registrar 50 sillas toma menos de 2 minutos.
+- **SC-002**: Registrar 50 sillas toma menos de 2 minutos; 1000 se guardan completas o no se guarda ninguna.
 - **SC-003**: El catálogo y cada oferta se ven en menos de 2 segundos en el 95 % de las veces (RNF-004).
 - **SC-004**: Ninguna prueba logra ver una dirección, razón social o RUC desde el catálogo, ni cambiar lo de otro negocio.
 - **SC-005**: Un negocio que pierde la verificación deja de verse en la siguiente consulta.
 
 ## Assumptions
 
-Propuestas que no se preguntaron; se aprueban o cambian con este documento:
+Propuestas que no se preguntaron, aprobadas con este documento:
 
 - El negocio muestra un **nombre público** nuevo, no su razón social (FR-030).
-- Cada recurso tiene una sola oferta, con 1 a 10 fotos también si no es un espacio.
+- Cada recurso tiene una sola oferta, con hasta 10 fotos también si no es un espacio.
 - Los miembros del negocio solo miran; no hay un papel aparte de encargado de inventario.
-- El mínimo de alquiler es 1 hora y el precio no varía según el día o la hora.
+- El precio no varía según el día o la hora.
 - "Ofrecerlos con un espacio" (HU-O-006) es mostrarlos junto a él; los paquetes llegan con eventos completos (R10).
 
 ## Fuera de alcance

@@ -10,7 +10,7 @@ y recibir la confirmación. Cada fila tendrá su propia especificación en `spec
 | R1 | Identidad | Registrarse, entrar, salir y corregir los datos propios | CU-O-001, consentimientos y la base técnica del proyecto | Cuentas internas (CU-O-002), permisos detallados, recuperación de contraseña, confirmación de correo, segundo factor | — | in-progress | [001-user-accounts](specs/001-user-accounts/spec.md) |
 | R2 | Organizaciones y ubicación | Indicar país, provincia y ciudad; registrar una empresa, invitar a su equipo y registrar sus establecimientos | CU-O-003 y verificación básica de CU-O-004; país, provincia y ciudad de la persona | Evaluación y suspensión de proveedores; reservar a nombre de la empresa (R4) | R1 | in-progress | [002-organizations-locations](specs/002-organizations-locations/spec.md) |
 | R2B | Administración interna | Crear cuentas internas con roles y permisos, y aprobar los negocios que quieren publicar | CU-O-002, documentos y verificación de CU-O-004, CU-T-014 | Evaluar proveedores (CU-T-013), comisiones (CU-T-015), roles de otros departamentos | R2 | in-progress | [003-internal-admin](specs/003-internal-admin/spec.md) |
-| R3 | Catálogo | Publicar espacios y recursos con foto, precio y horario, y llevar su inventario | CU-O-005 a CU-O-009 | Buscador completo (R4); planificación, utilización y capacidad ociosa (CU-T-008, CU-T-016 y CU-E-006), después de R4 | R2B | planned | — |
+| R3 | Catálogo | Publicar espacios y recursos con foto, precio y horario, y llevar su inventario | CU-O-005 a CU-O-009 | Buscador completo (R4); planificación, utilización y capacidad ociosa (CU-T-008, CU-T-016 y CU-E-006), después de R4 | R2B | in-progress | [004-catalog](specs/004-catalog/spec.md) |
 | R4 | Reservaciones | Buscar, cotizar y reservar sin reservas dobles | CU-O-010, CU-O-011, CU-O-012, CU-O-013, CU-O-015a, pago simulado | Cambios y cancelaciones | R3 | planned | — |
 | R5 | Notificaciones | Recibir la confirmación por correo | CU-O-036, solo correo; confirmación del correo de la cuenta, recuperación de contraseña y segundo factor por correo | SMS y push | R4 | planned | — |
 
@@ -60,6 +60,7 @@ Decidido el 2026-12-25. Tendrá su propia especificación.
 8. **Se alquila lo que la gente usa durante una reunión o un evento**: espacios, equipos, mobiliario, personal técnico y
    logística. Las herramientas de trabajo (taladros, escaleras) quedan fuera: el personal técnico lleva las suyas.
    Decidido el 2026-12-26. Se aparta del RF-O-006 del documento de arquitectura, que las incluye y debe corregirse.
+9. SpaceGlobal no publica por aparte: si tiene espacios, se registra como un negocio más. Decidido el 2026-12-27.
 
 ## Mapa completo de módulos
 
@@ -117,7 +118,6 @@ entonces quedan en espera T078 y T079 de R1 y T222 de R2 (`compose.vm.yaml`, TLS
 
 ## Decisiones pendientes
 
-- **R3**: decidir si SpaceGlobal también publicará espacios propios. Propuesta: registrarla como un negocio más.
 - **R3**: la geolocalización de los establecimientos que pide RF-O-003 queda pendiente. En R2, la ubicación es
   país, provincia, ciudad y dirección. Decidido el 2026-12-24.
 - **R3**: barra fina de progreso (3 px) arriba de la página, que avance al cambiar de pantalla y termine al cargar. Se
@@ -126,6 +126,7 @@ entonces quedan en espera T078 y T079 de R1 y T222 de R2 (`compose.vm.yaml`, TLS
 
 ## Antes de aceptar usuarios reales
 
+- Moderación de publicaciones (R3B): sin ella, quitar una sola foto indebida obliga a suspender al negocio entero.
 - Descargar y eliminar los datos de la cuenta.
 - Plazos de conservación y plan ante filtraciones.
 - Segundo factor opcional por correo, código de 6 dígitos (R5). OWASP ASVS 5.0.0, requisito 6.3.3, pide que sea
