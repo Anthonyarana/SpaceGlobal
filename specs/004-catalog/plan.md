@@ -225,7 +225,7 @@ nombres en blanco o que imiten a otro), y que repetir el nombre ya guardado no s
 - Todo lo que escribe códigos toma antes el turno del negocio en la base: dos registros a la vez no eligen el mismo. La
   unicidad sin distinguir mayúsculas la garantiza un índice sobre `codigo_clave`.
 - Cambiar un código envía también el que se veía (`previousCode`): si otra persona lo cambió, 409 `VERSION_CONFLICT`
-  con el actual. Un código repetido responde 409 `CODE_TAKEN`.
+  con el actual. Un código repetido responde 409 `CODE_TAKEN`; las unidades de recursos archivados conservan el suyo.
 - Las unidades se ven de 50 en 50. Mover el recurso entero mueve sus unidades.
 - La pantalla pide al menos una foto para un equipo o mobiliario, como en un espacio; en servicios y personal es
   opcional. Sin foto se muestra un dibujo propio de la categoría.

@@ -141,7 +141,6 @@ export function UnitsSection({
               id="unit-code"
               value={editing.code}
               autoComplete="off"
-              maxLength={40}
               aria-invalid={editing.error ? true : undefined}
               aria-describedby={editing.error ? 'unit-code-error' : undefined}
               onChange={(e) => setEditing({ ...editing, code: e.target.value })}

@@ -441,7 +441,7 @@
       "elsewhere": "En {{name}}",
       "errors": {
         "invalid": "Escribe un código de 1 a 40 caracteres, con letras o números y sin caracteres que no se ven.",
-        "taken": "Ya hay otra unidad de tu negocio con ese código. Usa otro.",
+        "taken": "Ya hay otra unidad de tu negocio con ese código. Usa otro: también cuentan las de recursos archivados.",
         "changed": "Ese código cambió en otra ventana: ahora es {{code}}. Si vuelves a guardar, lo reemplazas."
       }
     }

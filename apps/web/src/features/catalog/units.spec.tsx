@@ -335,6 +335,33 @@ describe('equipos, mobiliario, servicios y personal', () => {
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Siguiente' }).disabled).toBe(true);
   });
 
+  it('al mover el recurso, sus unidades no aparecen en el lugar anterior', async () => {
+    const state = server({ resource: saved() });
+    show(`/${ID}`);
+    expect(await screen.findByText('SIL-0001')).toBeTruthy();
+    await waitFor(() => expect(field(/^Nombre/).value).toBe('Silla de oficina'));
+    write(/^Nombre/, 'Silla movida');
+    state.fail.set('PATCH', () => {
+      const establishment = { ...state.resource.establishment, name: 'Sede Norte' };
+      state.resource = { ...state.resource, establishment, version: 2 };
+      for (const unit of state.units) unit.establishmentName = 'Sede Norte';
+      return json(200, state.resource);
+    });
+    press('Guardar cambios');
+    expect(await screen.findByText('Se guardaron los cambios.')).toBeTruthy();
+    expect(screen.queryByText('En Sede Centro')).toBeNull();
+  });
+
+  it('un código pegado demasiado largo se avisa, no se recorta', async () => {
+    server({ resource: saved() });
+    show(`/${ID}`);
+    fireEvent.click(await screen.findByRole('button', { name: 'Cambiar el código de SIL-0001' }));
+    expect(field('Código nuevo de SIL-0001').maxLength).toBe(-1);
+    write('Código nuevo de SIL-0001', 'x'.repeat(41));
+    press('Guardar código');
+    await alertText('de 1 a 40 caracteres');
+  });
+
   it('un código repetido se avisa sin perder lo escrito', async () => {
     const state = server({ resource: saved() });
     show(`/${ID}`);

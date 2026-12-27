@@ -39,6 +39,8 @@ const send = (method: string, body: unknown): RequestInit => ({
 
 const listKey = (userId: string, companyId: string) => ['catalog', userId, companyId, 'resources'] as const;
 const oneKey = (userId: string, companyId: string, id: string) => [...listKey(userId, companyId), id] as const;
+const unitsKey = (userId: string, companyId: string, id: string) =>
+  [...oneKey(userId, companyId, id), 'units'] as const;
 
 export function useCategories() {
   return useQuery<Category[], ApiError>({
@@ -73,7 +75,7 @@ export function useResource(companyId: string, id: string | null) {
 export function useUnits(companyId: string, resourceId: string, page: number) {
   const userId = useMe().data?.id ?? '';
   return useQuery<UnitList, ApiError>({
-    queryKey: [...oneKey(userId, companyId, resourceId), 'units', page],
+    queryKey: [...unitsKey(userId, companyId, resourceId), page],
     queryFn: () => call(`${one(companyId, resourceId)}/units?page=${page}`, (d) => unitListSchema.parse(d)),
     enabled: userId !== '',
     placeholderData: keepPreviousData,
@@ -93,7 +95,7 @@ export function useRenameUnit(companyId: string, resourceId: string) {
         send('PATCH', body),
       );
     } finally {
-      await queryClient.invalidateQueries({ queryKey: [...oneKey(userId, companyId, resourceId), 'units'] });
+      await queryClient.invalidateQueries({ queryKey: unitsKey(userId, companyId, resourceId) });
     }
   };
 }
@@ -116,7 +118,11 @@ export function useResourceActions(companyId: string) {
   });
   const update = useMutation<Resource, ApiError, { id: string; body: ResourceUpdate }>({
     mutationFn: ({ id, body }) => call(one(companyId, id), (d) => resourceSchema.parse(d), send('PATCH', body)),
-    onSuccess: keep,
+    // Si se movió, sus unidades también: se leen de nuevo antes de mostrar el lugar nuevo.
+    onSuccess: async (resource) => {
+      await queryClient.invalidateQueries({ queryKey: unitsKey(userId, companyId, resource.id) });
+      keep(resource);
+    },
     onError: (error) => {
       // Con un 409 llegan los datos actuales.
       const current = resourceSchema.safeParse(error.problem?.current);
