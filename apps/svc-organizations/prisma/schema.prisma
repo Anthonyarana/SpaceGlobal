@@ -277,6 +277,8 @@ model VerificationFile {
   status    String   @default("PENDIENTE") @map("estado") @db.VarChar(20)
   /// Cambia con cada documento o cambio de estado
   version   Int      @default(1)
+  /// RUC o tipo cambiados mientras estaba suspendido (FR-023)
+  changedWhileSuspended Boolean @default(false) @map("datos_cambiados")
   updatedAt DateTime @default(now()) @updatedAt @map("actualizado_en") @db.Timestamptz(6)
 
   verifications Verification[]
@@ -297,7 +299,11 @@ model Verification {
   reason            String   @map("motivo") @db.VarChar(60)
   occurredAt        DateTime @default(now()) @map("ocurrido_en") @db.Timestamptz(6)
 
-  file VerificationFile @relation(fields: [fileId], references: [id])
+  /// La decisión que lo produjo, si la hubo: ahí está el motivo
+  decisionId        String?  @map("decision_id") @db.Uuid
+
+  file     VerificationFile  @relation(fields: [fileId], references: [id])
+  decision ProviderDecision? @relation(fields: [decisionId], references: [id], onDelete: Restrict)
 
   @@index([fileId, occurredAt], map: "verificacion_expediente_ocurrido_idx")
   @@map("verificacion")
@@ -339,7 +345,8 @@ model ProviderDecision {
   decidedBy       String   @map("decidido_por") @db.Uuid
   decidedAt       DateTime @default(now()) @map("decidido_en") @db.Timestamptz(6)
 
-  file VerificationFile @relation(fields: [fileId], references: [id])
+  file          VerificationFile @relation(fields: [fileId], references: [id])
+  verifications Verification[]
 
   @@index([fileId, decidedAt], map: "decision_proveedor_expediente_idx")
   @@map("decision_proveedor")

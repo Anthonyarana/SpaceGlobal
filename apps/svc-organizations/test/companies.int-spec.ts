@@ -115,7 +115,9 @@ describe('corregir un negocio', () => {
 
   it('al corregir el RUC vuelve a pendiente y aplica las mismas reglas', async () => {
     const { ana, id } = await registered();
-    await db.query(`update proveedores.expediente set estado = 'VERIFICADA' where empresa_id = $1`, [id]);
+    for (const estado of ['EN_REVISION', 'POR_DECIDIR', 'VERIFICADA']) {
+      await db.query('update proveedores.expediente set estado = $2 where empresa_id = $1', [id, estado]);
+    }
     await ana.update(id, { version: 1, taxId: '123' }).expect(400);
     await ana.update(id, { version: 1, taxpayerType: 'NATURAL_PERSON' }).expect(400);
     const taken = await registered();

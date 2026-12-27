@@ -15,6 +15,13 @@ export const ORGANIZATIONS_SENSITIVE_KEYS: readonly string[] = [
   'link',
   'enlace',
   'tokenHash',
+  // Motivos que escribe el personal (spec 003, FR-021)
+  'note',
+  'observation',
+  'motivoCifrado',
+  'observacionCifrada',
+  'reasonEncrypted',
+  'observationEncrypted',
   // Español y columnas de la base (data-model.md §2)
   'razonSocial',
   'razonSocialCifrada',

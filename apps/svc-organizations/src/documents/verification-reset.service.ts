@@ -58,7 +58,12 @@ export class VerificationResetService {
     }
     await tx.verificationFile.update({
       where: { id: file.id },
-      data: { ...(resets ? { status: 'PENDIENTE' } : {}), version: { increment: 1 } },
+      data: {
+        ...(resets ? { status: 'PENDIENTE' } : {}),
+        // Sigue suspendido, pero al reactivarlo tendrá que enviar otra vez sus documentos.
+        ...(file.status === 'SUSPENDIDA' ? { changedWhileSuspended: true } : {}),
+        version: { increment: 1 },
+      },
     });
     return obsolete;
   }

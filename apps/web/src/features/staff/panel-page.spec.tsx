@@ -39,6 +39,7 @@ function server(accountType: 'CUSTOMER' | 'INTERNAL' | null) {
           activeAccounts: null,
         }),);
     }
+    if (url.endsWith('/reviews/summary')) return Promise.resolve(json(200, { toReview: 2, toDecide: 1 }));
     return Promise.resolve(json(404, problem(404, 'NOT_FOUND')));
   });
 }
@@ -60,12 +61,15 @@ describe('panel interno', () => {
     vi.unstubAllGlobals();
   });
 
-  it('muestra las secciones del rol como "disponible pronto", cambiar contraseña y salir', async () => {
+  it('muestra las secciones del rol, cuántos negocios esperan, cambiar contraseña y salir', async () => {
     server('INTERNAL');
     show('/interno');
     await screen.findByRole('heading', { name: 'Negocios' });
     expect(screen.queryByRole('heading', { name: 'Cuentas internas' })).toBeNull();
-    expect(screen.getByText('Disponible pronto')).toBeTruthy();
+    expect(screen.getByText('Revisar documentos.')).toBeTruthy();
+    expect(await screen.findByText('2 negocios por revisar')).toBeTruthy();
+    expect(screen.getByText('1 negocio por decidir')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Abrir negocios' })).toBeTruthy();
     expect(screen.getByText('Agente de incorporación')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeTruthy();
     expect(screen.getByLabelText(/^Contraseña actual/)).toBeTruthy();

@@ -50,8 +50,16 @@
       "RUC_CORREGIDO": "RUC corregido",
       "TIPO_CORREGIDO": "Tipo de contribuyente corregido",
       "DOCUMENTOS_ENVIADOS": "Documentos enviados a revisión",
+      "REVISION_CON_OBSERVACIONES": "Revisión terminada con observaciones",
+      "DOCUMENTOS_ACEPTADOS": "Documentos aceptados; falta la decisión",
+      "NEGOCIO_APROBADO": "Negocio aprobado",
+      "NEGOCIO_RECHAZADO": "Negocio rechazado",
+      "NEGOCIO_SUSPENDIDO": "Negocio suspendido",
+      "NEGOCIO_REACTIVADO": "Negocio reactivado",
+      "REACTIVADO_CON_CAMBIOS": "Negocio reactivado: como cambiaron sus datos, envía otra vez los documentos",
       "default": "Cambio de estado"
-    }
+    },
+    "note": "Motivo:"
   },
   "form": {
     "title": "Registrar mi negocio",

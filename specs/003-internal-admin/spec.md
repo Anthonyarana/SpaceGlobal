@@ -67,6 +67,11 @@ RF-T-014, HU-T-014 · RN-010, RN-014, RN-021 · RNF-001, 002, 004, 008, 010, 011
   Pendiente, porque los documentos exigidos pueden ser otros.
 - Q: ¿Cuántas cargas de documentos se permiten por cuenta en 24 horas? → A: 30, contando las rechazadas.
 
+### Session 2026-12-26 (fase 5)
+
+- Q: Si un negocio cambia su RUC o su tipo de contribuyente mientras está suspendido, ¿qué pasa? → A: Sigue suspendido;
+  al reactivarlo pasa a Pendiente y debe enviar otra vez sus documentos. Si no cambió nada, vuelve a Verificado.
+
 ## User Scenarios & Testing *(mandatory)*
 
 Todos los datos de los ejemplos son ficticios.
@@ -363,7 +368,8 @@ su aceptación anterior sigue guardada.
   | Por decidir | Verificado · Rechazado | Gerente |
   | Rechazado | En revisión | Propietario, al enviar documentos nuevos |
   | Verificado | Suspendido | Gerente |
-  | Suspendido | Verificado | Gerente |
+  | Suspendido | Verificado, si no cambió su RUC ni su tipo de contribuyente | Gerente |
+  | Suspendido | Pendiente, si cambió alguno mientras estaba suspendido | Gerente, al reactivarlo |
   | Cualquiera, salvo Suspendido | Pendiente | Sistema, al corregirse el RUC |
   | En revisión, Con observaciones, Por decidir, Verificado o Rechazado | Pendiente | Sistema, al cambiar el tipo de contribuyente |
 
@@ -373,7 +379,8 @@ su aceptación anterior sigue guardada.
 - **FR-021**: Observar, rechazar, suspender y reactivar MUST exigir un motivo de 10 a 500 caracteres, que ve quien
   administra el negocio.
 - **FR-022**: Solo un negocio verificado podrá publicar ofertas (RN-010). El catálogo (R3) aplica esta regla.
-- **FR-023**: Un negocio suspendido MUST NOT cambiar de estado al corregir su RUC.
+- **FR-023**: Un negocio suspendido MUST NOT cambiar de estado al corregir su RUC o su tipo de contribuyente. Si cambió
+  alguno, al reactivarlo MUST pasar a Pendiente y enviar otra vez sus documentos; si no, vuelve a Verificado.
 - **FR-024**: Una decisión MUST rechazarse si el negocio cambió desde que se abrió.
 - **FR-025**: Quien administra un negocio MUST ver su historial de estados con fecha y motivo, sin el nombre del personal:
   aparece "SpaceGlobal".

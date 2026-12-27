@@ -54,6 +54,8 @@ async function screens(page: Page, expectAccessible: () => Promise<void>) {
     }),
   );
 
+  await page.route('**/api/organizations/reviews/summary', (route) => route.fulfill({ json: { toReview: 2, toDecide: 1 } }));
+
   await page.goto(`/activar#t=${TOKEN}`);
   await expect(page.getByText(PERSON.email)).toBeVisible();
   await expectNotStored(page);
@@ -73,7 +75,10 @@ async function screens(page: Page, expectAccessible: () => Promise<void>) {
   await expect(page.getByRole('heading', { name: 'Panel interno' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Cuentas internas' })).toBeVisible();
   await expect(page.getByText('3 cuentas activas')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Negocios' })).toHaveCount(0);
+  // De los negocios, el administrador general ve solo la cantidad (FR-038).
+  await expect(page.getByRole('heading', { name: 'Negocios' })).toBeVisible();
+  await expect(page.getByText('2 negocios por revisar')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Abrir negocios' })).toHaveCount(0);
   await expectAccessible();
   await expectNoSideScroll(page);
 }
@@ -112,7 +117,9 @@ test.describe('Panel interno', () => {
   });
 
   test('un enlace que no sirve no muestra ningún dato (servidor real)', async ({ page, expectAccessible }) => {
-    await page.goto(`/activar#t=${TOKEN}`);
+    await page.route('**/api/organizations/reviews/summary', (route) => route.fulfill({ json: { toReview: 2, toDecide: 1 } }));
+
+  await page.goto(`/activar#t=${TOKEN}`);
     await expect(page.getByText('Este enlace ya no sirve')).toBeVisible();
     await expectNotStored(page);
     await expectAccessible();

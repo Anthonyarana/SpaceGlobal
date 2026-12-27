@@ -184,6 +184,26 @@ Contratos: [identity-api-r2b.yaml](./contracts/identity-api-r2b.yaml). Los dos s
 - **Pruebas**: las que publican usan una base aparte (`sg_identity_textos`), para no cambiar la versión vigente de las
   demás. Los recorridos no publican nada: simulan el panel y usan textos inventados.
 
+## Revisión y decisión (fase 5)
+
+- **Migración** `20270102000100_revision_y_decision`: `expediente.datos_cambiados`, `verificacion.decision_id` y un
+  disparador que solo deja pasar las transiciones de FR-020, también al superusuario.
+- **Una a la vez**: cada acción envía `version` (documentos) y `companyVersion` (datos) de lo que se abrió, toma las dos
+  filas y, si algo cambió, responde 409 `REVIEW_CHANGED`.
+- **Ver un documento**: primero se anota `DOCUMENTO_CONSULTADO`; si no se puede, no sale el archivo. La pantalla no pide
+  ninguno hasta que se pulsa "Ver" o "Descargar".
+- **Motivos**: cifrados en `decision_proveedor` y `documento_proveedor`; los registros del servicio los ocultan. El dueño
+  ve el motivo con "SpaceGlobal"; un miembro, solo el estado.
+- **Pantalla**: muestra lo que había al abrir; si cambió, avisa y la persona decide cuándo verlo. Lo escrito no se borra
+  si algo falla, vence la sesión o la acción deja de corresponder.
+- **Decidido al programar** (para revisar):
+  - Cualquier cambio de RUC o tipo durante la suspensión cuenta, aunque después se vuelva al valor anterior.
+  - Cada ruta exige solo el permiso de la tabla. Un rol con `DOCUMENTOS_REVISAR` o `NEGOCIOS_DECIDIR` pero sin
+    `NEGOCIOS_VER` no ve el negocio en el panel.
+  - Las observaciones se ven en cada documento, no en el historial.
+  - Cambiar el nombre o la dirección también invalida lo que se tenía abierto.
+- **Pruebas**: las del personal usan una base aparte. El recorrido simula las respuestas y no crea cuentas internas.
+
 ## Pantallas
 
 | Ruta | Quién | Contenido |

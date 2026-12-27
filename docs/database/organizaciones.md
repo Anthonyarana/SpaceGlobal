@@ -24,7 +24,11 @@ Dueño: `svc-organizations`. Detalle de columnas y reglas:
 | `proveedores.expediente` | Estado de verificación del negocio | Leer, insertar, actualizar |
 | `proveedores.verificacion` | Historial de ese estado | Leer, insertar |
 | `proveedores.documento_proveedor` | Documentos del negocio; uno enviado no se borra | Leer, insertar, actualizar, borrar |
-| `proveedores.decision_proveedor` | Decisiones del gerente (las escribirá la fase 5) | Leer, insertar |
+| `proveedores.decision_proveedor` | Decisiones del gerente con su motivo | Leer, insertar |
+
+Los estados del expediente solo cambian como dice FR-020 de la especificación 003: lo impone un disparador.
+`datos_cambiados` marca un negocio suspendido que cambió su RUC o tipo; al reactivarlo vuelve a Pendiente.
+`registro_actividad` guarda quién vio o revisó cada documento y quién decidió, sin el texto de los motivos.
 
 ## Datos protegidos
 

@@ -1,9 +1,9 @@
-# R2B, fase 4: documentos para verificar un negocio (versión 1.1.0). Solo lo que cambia; el resto sigue en
-# specs/002-organizations-locations/contracts/organizations-api.yaml. La revisión y la decisión son de la fase 5.
+# R2B, fases 4 y 5: documentos, revisión y decisión de un negocio (versión 1.2.0). Solo lo que cambia; el resto sigue en
+# specs/002-organizations-locations/contracts/organizations-api.yaml.
 openapi: 3.1.0
 info:
   title: SpaceGlobal 360 · API de Organizaciones (cambios de R2B)
-  version: 1.1.0
+  version: 1.2.0
   license:
     name: Uso académico
     identifier: LicenseRef-SpaceGlobal
@@ -97,7 +97,114 @@ paths:
         '403': {description: FORBIDDEN_ROLE}
         '404': {description: No pertenece al negocio}
         '409': {description: 'VERSION_CONFLICT, DOCUMENTS_MISSING o DOCUMENTS_LOCKED'}
+  /reviews:
+    get:
+      operationId: listReviews
+      summary: Negocios en un estado, del que más tiempo lleva al más reciente. NEGOCIOS_VER
+      x-requisitos: [FR-018]
+      parameters:
+      - {name: status, in: query, schema: {$ref: '#/components/schemas/VerificationStatus'}, description: IN_REVIEW si se omite}
+      - {name: page, in: query, schema: {type: integer, minimum: 1}}
+      responses:
+        '200': {description: '{items: [{companyId, legalName, taxpayerType, status, since}], total, page}, 20 por página'}
+        '404': {description: Sin el permiso, sin sesión o cuenta de cliente}
+  /reviews/summary:
+    get:
+      operationId: getReviewSummary
+      summary: Solo cantidades. NEGOCIOS_VER o CUENTAS_ADMINISTRAR
+      x-requisitos: [FR-038]
+      responses:
+        '200': {description: '{toReview, toDecide}'}
+        '404': {description: Sin permiso}
+  /reviews/{companyId}:
+    parameters:
+    - $ref: '#/components/parameters/CompanyId'
+    get:
+      operationId: getReview
+      summary: Datos, documentos enviados e historial. NEGOCIOS_VER
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ReviewDetail'}
+          description: Con las dos versiones que se envían en cada acción
+        '404': {description: No existe o sin permiso}
+  /reviews/{companyId}/documents/{documentId}:
+    parameters:
+    - $ref: '#/components/parameters/CompanyId'
+    - $ref: '#/components/parameters/DocumentId'
+    get:
+      operationId: getReviewDocument
+      summary: El archivo, después de registrar quién, cuál y cuándo. NEGOCIOS_VER
+      x-requisitos: [FR-018]
+      responses:
+        '200': {description: 'Imagen o PDF (descarga), con no-store, nosniff y CSP sandbox'}
+        '404': {description: No existe o sin permiso}
+        '500': {description: No se pudo registrar la consulta; no se entrega nada}
+  /reviews/{companyId}/documents/{documentId}/review:
+    parameters:
+    - $ref: '#/components/parameters/CompanyId'
+    - $ref: '#/components/parameters/DocumentId'
+    post:
+      operationId: reviewDocument
+      summary: Aceptar u observar un documento. DOCUMENTOS_REVISAR
+      x-requisitos: [FR-020, FR-021, FR-024]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+              - {$ref: '#/components/schemas/Seen', description: 'decision APPROVE'}
+              - {$ref: '#/components/schemas/SeenWithNote', description: 'decision OBSERVE'}
+      responses:
+        '200': {$ref: '#/components/responses/Review'}
+        '404': {description: No existe o sin permiso}
+        '409': {$ref: '#/components/responses/ReviewConflict'}
+  /reviews/{companyId}/finish:
+    parameters:
+    - $ref: '#/components/parameters/CompanyId'
+    post:
+      operationId: finishReview
+      summary: Terminar la revisión. A Con observaciones o a Por decidir. DOCUMENTOS_REVISAR
+      x-requisitos: [FR-020, FR-024]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Seen'}
+      responses:
+        '200': {$ref: '#/components/responses/Review'}
+        '404': {description: No existe o sin permiso}
+        '409': {$ref: '#/components/responses/ReviewConflict'}
+  /reviews/{companyId}/decisions:
+    parameters:
+    - $ref: '#/components/parameters/CompanyId'
+    post:
+      operationId: decideCompany
+      summary: APPROVE, o REJECT, SUSPEND y REACTIVATE con motivo. NEGOCIOS_DECIDIR
+      x-requisitos: [FR-020, FR-021, FR-023, FR-024]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+              - {$ref: '#/components/schemas/Seen', description: 'decision APPROVE'}
+              - {$ref: '#/components/schemas/SeenWithNote', description: 'decision REJECT, SUSPEND o REACTIVATE'}
+      responses:
+        '200': {$ref: '#/components/responses/Review'}
+        '404': {description: No existe o sin permiso}
+        '409': {$ref: '#/components/responses/ReviewConflict'}
 components:
+  responses:
+    Review:
+      description: Cómo quedó el negocio
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ReviewDetail'}
+    ReviewConflict:
+      description: 'REVIEW_CHANGED, REVIEW_NOT_ALLOWED o REVIEW_INCOMPLETE'
   securitySchemes:
     sessionCookie: {type: apiKey, in: cookie, name: __Host-sg_session}
   parameters:
@@ -106,7 +213,45 @@ components:
       in: path
       required: true
       schema: {type: string, format: uuid}
+    DocumentId:
+      name: documentId
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
   schemas:
+    Seen:
+      description: Las versiones que se tenían abiertas. decision no va al terminar la revisión
+      type: object
+      required: [version, companyVersion]
+      properties:
+        decision: {type: string}
+        version: {type: integer, minimum: 1}
+        companyVersion: {type: integer, minimum: 1}
+    SeenWithNote:
+      type: object
+      required: [decision, note, version, companyVersion]
+      properties:
+        decision: {type: string}
+        note: {type: string, minLength: 10, maxLength: 500}
+        version: {type: integer, minimum: 1}
+        companyVersion: {type: integer, minimum: 1}
+    ReviewDetail:
+      type: object
+      required: [companyId, legalName, taxpayerType, taxId, location, address, status, version, companyVersion, changedWhileSuspended, canFinish, documents, history]
+      properties:
+        companyId: {type: string, format: uuid}
+        legalName: {type: string}
+        taxpayerType: {type: string}
+        taxId: {type: string}
+        location: {type: object, description: 'country, division y city'}
+        address: {type: string}
+        status: {$ref: '#/components/schemas/VerificationStatus'}
+        version: {type: integer}
+        companyVersion: {type: integer}
+        changedWhileSuspended: {type: boolean}
+        canFinish: {type: boolean}
+        documents: {type: array, items: {type: object, description: 'id, type, format, size, uploadedAt, state y observation'}}
+        history: {type: array, items: {type: object, description: 'status, reason, responsible, occurredAt y note'}}
     VerificationStatus:
       type: string
       enum: [PENDING, IN_REVIEW, OBSERVED, AWAITING_DECISION, VERIFIED, REJECTED, SUSPENDED]
@@ -140,5 +285,5 @@ components:
     Verification:
       description: >-
         Como en la versión 1.0, con los estados nuevos. En el historial, responsible admite STAFF: personal de
-        SpaceGlobal, sin nombre (FR-025).
+        SpaceGlobal, sin nombre (FR-025). Desde 1.2.0 puede traer note, el motivo, solo para quien administra.
       type: object

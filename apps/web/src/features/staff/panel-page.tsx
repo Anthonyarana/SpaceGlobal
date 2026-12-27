@@ -12,6 +12,7 @@ import { useMe } from '@/features/account/api';
 import { LogoutButton } from '@/features/account/login-page';
 import { ChangePasswordForm } from '@/features/account/security-page';
 import { usePanel } from './api';
+import { useReviewSummary } from './reviews-api';
 
 const SECTIONS = [
   { key: 'accounts', permission: 'CUENTAS_ADMINISTRAR', to: '/interno/cuentas' },
@@ -19,8 +20,40 @@ const SECTIONS = [
   { key: 'legal', permission: 'TEXTOS_LEGALES_ADMINISTRAR', to: '/interno/textos-legales' },
   { key: 'customers', permission: 'CLIENTES_BLOQUEAR' },
   { key: 'history', permission: 'HISTORIAL_VER' },
-  { key: 'businesses', permission: 'NEGOCIOS_VER' },
 ] as const satisfies readonly { key: string; permission: Permission; to?: string }[];
+
+/** Qué dice la tarjeta "Negocios": solo lo que esa persona puede hacer. */
+function businessesText(permissions: readonly Permission[]) {
+  if (!permissions.includes('NEGOCIOS_VER')) return 'count';
+  const review = permissions.includes('DOCUMENTOS_REVISAR');
+  const decide = permissions.includes('NEGOCIOS_DECIDIR');
+  return review && decide ? 'reviewAndDecide' : review ? 'review' : decide ? 'decide' : 'view';
+}
+
+/** La tarjeta "Negocios": la cantidad que espera y, con permiso de ver, la entrada a la lista (FR-038). */
+function Businesses({ permissions }: { permissions: readonly Permission[] }) {
+  const { t } = useTranslation('staff');
+  const summary = useReviewSummary(true);
+  return (
+    <li className="grid content-start gap-2 rounded-xl border bg-background p-5">
+      <h2 className="text-lg font-semibold">{t('panel.section.businesses.title')}</h2>
+      <p className="text-sm text-muted-foreground">{t(`panel.section.businesses.${businessesText(permissions)}`)}</p>
+      {summary.data ? (
+        <ul className="text-sm font-medium">
+          <li>{t('panel.section.businesses.toReview', { count: summary.data.toReview })}</li>
+          <li>{t('panel.section.businesses.toDecide', { count: summary.data.toDecide })}</li>
+        </ul>
+      ) : summary.isError ? (
+        <p className="text-sm">{t('panel.section.businesses.countUnavailable')}</p>
+      ) : null}
+      {permissions.includes('NEGOCIOS_VER') ? (
+        <Button asChild variant="outline" size="sm" className="justify-self-start">
+          <Link to="/interno/negocios">{t('panel.section.businesses.open')}</Link>
+        </Button>
+      ) : null}
+    </li>
+  );
+}
 
 function Title() {
   const { t } = useTranslation('staff');
@@ -55,6 +88,8 @@ export function PanelPage() {
   const { roles, permissions, activeAccounts } = panel.data;
   const names = roles.map((r) => r.name);
   const sections = SECTIONS.filter((s) => permissions.includes(s.permission));
+  // El administrador general no ve los negocios, pero sí cuántos esperan (FR-038).
+  const businesses = permissions.includes('NEGOCIOS_VER') || permissions.includes('CUENTAS_ADMINISTRAR');
 
   return (
     <section aria-labelledby="panel-title" className="mx-auto grid w-full max-w-3xl content-start gap-8 px-4 py-10 sm:px-6 sm:py-14">
@@ -73,7 +108,7 @@ export function PanelPage() {
         )}
       </div>
 
-      {sections.length > 0 ? (
+      {sections.length > 0 || businesses ? (
         <ul aria-label={t('panel.sections')} className="grid gap-3 sm:grid-cols-2">
           {sections.map((section) => (
             <li key={section.key} className="grid content-start gap-2 rounded-xl border bg-background p-5">
@@ -91,6 +126,7 @@ export function PanelPage() {
               )}
             </li>
           ))}
+          {businesses ? <Businesses permissions={permissions} /> : null}
         </ul>
       ) : null}
 

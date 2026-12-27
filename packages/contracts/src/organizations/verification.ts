@@ -9,6 +9,8 @@ export const verificationEntrySchema = z.object({
   responsibleName: z.string().optional(),
   /** Código del motivo; la pantalla pone el texto. */
   reason: z.string(),
+  /** Lo que escribió el personal al rechazar, suspender o reactivar; solo para quien administra. */
+  note: z.string().optional(),
   occurredAt: z.iso.datetime({ offset: true }),
 });
 export type VerificationEntry = z.infer<typeof verificationEntrySchema>;

@@ -99,8 +99,17 @@ describe('documentos de un negocio', () => {
       await db.end();
     }
   };
-  const setStatus = (id: string, status: string) =>
-    sql('UPDATE proveedores.expediente SET estado = $2 WHERE empresa_id = $1', [id, status]);
+  /** Deja el expediente en un estado cualquiera, sin recorrer las transiciones (solo el superusuario puede). */
+  const setStatus = async (id: string, status: string) => {
+    const connection = await connectAs(inject('db').superuser, 'sg_organizations');
+    if (!connection.ok) throw new Error(connection.message);
+    try {
+      await connection.client.query('SET session_replication_role = replica');
+      await connection.client.query('UPDATE proveedores.expediente SET estado = $2 WHERE empresa_id = $1', [id, status]);
+    } finally {
+      await connection.client.end();
+    }
+  };
   const rows = (id: string) =>
     sql(
       `SELECT d.id, d.tipo, d.estado, d.archivo_id, d.enviado_en FROM proveedores.documento_proveedor d

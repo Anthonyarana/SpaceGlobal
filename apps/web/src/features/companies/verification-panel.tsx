@@ -34,6 +34,11 @@ function Entry({ entry, timeZone }: { entry: VerificationEntry; timeZone: string
       <p className="text-sm text-muted-foreground break-words">
         <time dateTime={entry.occurredAt}>{formatDate(entry.occurredAt, timeZone)}</time> · {who}
       </p>
+      {entry.note ? (
+        <p className="rounded-md bg-soft p-3 text-sm break-words whitespace-pre-line">
+          <strong>{t('verification.note')}</strong> {entry.note}
+        </p>
+      ) : null}
       <p className="text-sm text-muted-foreground">
         {t('verification.entryStatus', { status: t(`status.${entry.status}`) })}
       </p>

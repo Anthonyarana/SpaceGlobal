@@ -156,16 +156,21 @@ recorridos pasaron también con textos propios ya publicados en la base.
 
 **Goal**: el agente revisa, el gerente decide y el propietario ve el resultado.
 
-- [ ] T332 [P] Probar todas las transiciones de FR-020, permitidas y prohibidas, y cada fila de la tabla de permisos (FR-002, FR-020, SC-003)
-- [ ] T333 [P] Probar dos decisiones a la vez, y una decisión después de corregir el RUC (FR-024)
-- [ ] T334 Programar la lista y el detalle, registrando cada consulta de documentos antes de entregarlos (FR-018, SC-006)
-- [ ] T335 Programar aceptar, observar y terminar la revisión (FR-020, FR-021)
-- [ ] T336 Programar aprobar, rechazar, suspender y reactivar (FR-020 a FR-023)
-- [ ] T337 Ajustar la corrección del RUC: vuelve a pendiente salvo si está suspendido (FR-020, FR-023)
-- [ ] T338 Crear `/interno/negocios` y su detalle, y agregar al resumen de `/interno` los negocios por revisar y por decidir (FR-038)
-- [ ] T339 [P] Escribir el recorrido completo: enviar, observar, corregir, aceptar, aprobar y suspender (US4)
+- [x] T332 [P] Probar todas las transiciones de FR-020, permitidas y prohibidas, y cada fila de la tabla de permisos (FR-002, FR-020, SC-003)
+- [x] T333 [P] Probar dos decisiones a la vez, y una decisión después de corregir el RUC (FR-024)
+- [x] T334 Programar la lista y el detalle, registrando cada consulta de documentos antes de entregarlos (FR-018, SC-006)
+- [x] T335 Programar aceptar, observar y terminar la revisión (FR-020, FR-021)
+- [x] T336 Programar aprobar, rechazar, suspender y reactivar (FR-020 a FR-023)
+- [x] T337 Ajustar la corrección del RUC: vuelve a pendiente salvo si está suspendido (FR-020, FR-023)
+- [x] T338 Crear `/interno/negocios` y su detalle, y agregar al resumen de `/interno` los negocios por revisar y por decidir (FR-038)
+- [x] T339 [P] Escribir el recorrido completo: enviar, observar, corregir, aceptar, aprobar y suspender (US4)
 
 **Checkpoint**: un negocio llega a "Verificado" con tres personas distintas.
+
+Programada el 2026-12-26 y probada solo en la nube. Sin revisar ni probar en el PC: faltan Docker, Nginx y la
+comprobación de que la migración coincide con `schema.prisma`. Con FR-023 ampliado, T337 marca el negocio suspendido
+que cambia sus datos. El recorrido de T339 en navegador es del lado del personal, con respuestas simuladas; el envío del
+dueño está en `verification.spec.ts` y la cadena completa con las tres personas en `test/reviews.int-spec.ts`.
 
 ## Phase 6: Historial, bloqueo de clientes y cierre (US5, US6)
 

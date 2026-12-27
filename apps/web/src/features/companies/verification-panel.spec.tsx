@@ -60,6 +60,28 @@ describe('panel de verificación', () => {
     expect(entries[1]?.textContent).toContain('El sistema');
   });
 
+  it('muestra el motivo de una decisión como de SpaceGlobal', () => {
+    show({
+      isPending: false,
+      data: {
+        ...base,
+        status: 'SUSPENDED',
+        history: [
+          {
+            status: 'SUSPENDED',
+            responsible: 'STAFF',
+            reason: 'NEGOCIO_SUSPENDIDO',
+            occurredAt: '2027-01-02T15:00:00.000Z',
+            note: 'Dejó de cumplir las condiciones',
+          },
+        ],
+      },
+    });
+    const entry = screen.getByRole('listitem').textContent;
+    expect(entry).toContain('Motivo: Dejó de cumplir las condiciones');
+    expect(entry).toContain('SpaceGlobal');
+  });
+
   it('quien no administra ve el estado, sin historial', () => {
     show({ isPending: false, data: base });
     expect(screen.getByText('Pendiente de verificación')).toBeTruthy();
