@@ -18,6 +18,8 @@ export const problemSchema = z.strictObject({
   code: z.string(),
   correlationId: z.uuid(),
   errors: z.array(fieldErrorSchema).optional(),
+  /** R3: en un 409 del catálogo, los datos actuales. */
+  current: z.unknown().optional(),
 });
 export type Problem = z.infer<typeof problemSchema>;
 

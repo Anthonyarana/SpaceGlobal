@@ -1,5 +1,5 @@
 // R2 T138 y T139: cuentas anteriores sin país. Entran, deben completarlo antes de lo privado y, al hacerlo, queda
-// la constancia del aviso 0.3 (FR-007, FR-044, FR-045, SC-007, SC-016).
+// la constancia del aviso vigente (FR-007, FR-044, FR-045, SC-007, SC-016).
 import { consentsSchema, meSchema, problemSchema } from '@spaceglobal/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaService } from '../src/infrastructure/persistence/prisma.service.js';
@@ -66,7 +66,7 @@ describe('R2: cuentas sin país', () => {
     await logout(t, a.cookie).expect(204);
   });
 
-  it('al completar el país conserva datos y sesión y suma un consentimiento INFORMADO del aviso 0.3', async () => {
+  it('al completar el país conserva datos y sesión y suma un consentimiento INFORMADO del aviso vigente', async () => {
     const a = await oldAccount();
     const before = await consents(a.cookie);
     const { version, email } = meSchema.parse((await getMe(t, a.cookie).expect(200)).body);
@@ -79,7 +79,7 @@ describe('R2: cuentas sin país', () => {
     expect(res.body).toMatchObject({ email, countryRequired: false, location: { country: 'EC' } });
     const after = await consents(a.cookie);
     expect(after).toHaveLength(before.length + 1);
-    expect(after[0]).toMatchObject({ type: 'PRIVACY', action: 'INFORMED', documentVersion: '0.3' });
+    expect(after[0]).toMatchObject({ type: 'PRIVACY', action: 'INFORMED', documentVersion: '0.4' });
     expect(after.slice(1)).toEqual(before);
   });
 

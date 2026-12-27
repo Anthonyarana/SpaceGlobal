@@ -11,6 +11,7 @@ import {
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useBeforeUnload, useBlocker, useParams } from 'react-router';
+import { StaffPublicName } from '@/features/catalog/staff-public-name';
 import { NotFoundPage } from '@/components/layout/not-found-page';
 import { Button } from '@/components/ui/button';
 import { PrivatePageSkeleton } from '@/components/ui/skeleton';
@@ -410,6 +411,8 @@ export function ReviewPage() {
           <Row label={t('reviews.address')}>{shown.address}</Row>
         </dl>
       </section>
+
+      <StaffPublicName companyId={companyId} />
 
       <Documents detail={shown} canReview={canReview} actions={actions} />
       {canDecide ? <Decisions detail={shown} actions={actions} /> : null}

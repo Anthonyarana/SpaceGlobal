@@ -242,5 +242,27 @@
       "limit_other": "Llegaste al límite de 30 subidas en 24 horas. Podrás volver a intentar en {{count}} horas.",
       "default": "No se pudo completar. Inténtalo de nuevo en unos minutos."
     }
+  },
+  "publicName": {
+    "title": "Nombre público",
+    "intro": "Es el nombre que verá quien busque en el catálogo. Tu razón social, tu RUC y tus direcciones no se muestran.",
+    "loading": "Cargando el nombre público…",
+    "unavailable": "No se pudo cargar el nombre público.",
+    "none": "Todavía no tiene nombre público.",
+    "unverified": "Podrás elegirlo cuando el negocio esté verificado.",
+    "choose": "Elegir nombre público",
+    "change": "Cambiar el nombre público",
+    "label": "Nombre público",
+    "hint": "De 2 a 80 caracteres.",
+    "invalid": "Escribe un nombre de 2 a 80 caracteres.",
+    "save": "Guardar nombre",
+    "cancel": "Cancelar",
+    "saved": "Se guardó el nombre público.",
+    "problems": {
+      "conflict": "El nombre cambió en otra ventana y ahora es «{{name}}». Lo que escribiste sigue aquí; si quieres usarlo, vuelve a guardar.",
+      "session": "Tu sesión terminó. Entra otra vez en otra pestaña y vuelve a guardar: lo que escribiste sigue aquí.",
+      "forbidden": "Ahora no puedes cambiarlo: solo quien administra un negocio verificado.",
+      "unavailable": "No se pudo guardar. Inténtalo de nuevo en unos minutos."
+    }
   }
 }

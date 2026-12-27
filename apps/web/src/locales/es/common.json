@@ -1,7 +1,8 @@
 {
   "app": {
     "name": "SpaceGlobal 360",
-    "skipToContent": "Saltar al contenido"
+    "skipToContent": "Saltar al contenido",
+    "loadingScreen": "Cargando la pantalla"
   },
   "nav": {
     "label": "Cuenta",

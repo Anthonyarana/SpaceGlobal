@@ -21,3 +21,5 @@ export * from './organizations/review.js';
 export * from './organizations/establishment.js';
 export * from './organizations/team.js';
 export * from './organizations/invitation.js';
+export * from './catalog/internal.js';
+export * from './catalog/profile.js';

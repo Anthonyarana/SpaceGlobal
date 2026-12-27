@@ -1,0 +1,44 @@
+// Base `sg_catalog`, esquema `catalogo`. Dueño único: svc-catalog (constitución, principio III). Las tablas y columnas
+// van en español; el código usa inglés y Prisma traduce. Los CHECK y los permisos por tabla están en las migraciones.
+
+generator client {
+  provider               = "prisma-client"
+  output                 = "../src/generated/prisma"
+  moduleFormat           = "esm"
+  runtime                = "nodejs"
+  importFileExtension    = "js"
+  generatedFileExtension = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["catalogo"]
+}
+
+model PublicProfile {
+  companyId  String   @id @map("empresa_id") @db.Uuid
+  publicName String   @map("nombre_publico") @db.VarChar(80)
+  version    Int      @default(1)
+  updatedAt  DateTime @default(now()) @updatedAt @map("actualizado_en") @db.Timestamptz(6)
+
+  history PublicNameHistory[]
+
+  @@map("perfil_publico")
+  @@schema("catalogo")
+}
+
+/// Solo inserción (FR-035).
+model PublicNameHistory {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId  String   @map("empresa_id") @db.Uuid
+  publicName String   @map("nombre") @db.VarChar(80)
+  /// Sin clave foránea: la cuenta está en svc-identity
+  userId     String   @map("usuario_id") @db.Uuid
+  since      DateTime @default(now()) @map("desde") @db.Timestamptz(6)
+
+  profile PublicProfile @relation(fields: [companyId], references: [companyId])
+
+  @@index([companyId, since], map: "nombre_publico_historial_empresa_id_idx")
+  @@map("nombre_publico_historial")
+  @@schema("catalogo")
+}

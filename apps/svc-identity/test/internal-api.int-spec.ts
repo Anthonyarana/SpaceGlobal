@@ -10,6 +10,7 @@ import { createAccount, login, logout, sessionCookieFrom, startApp, type TestApp
 import { signInStaff } from './staff.js';
 
 const TOKEN = 'token-de-servicio-solo-para-pruebas-0123456789';
+const CATALOG_TOKEN = 'token-del-catalogo-solo-para-pruebas-987654321';
 const NAME = 'Valeria Internamente Única';
 const PHONE = '+593998877665';
 
@@ -17,7 +18,7 @@ let t: TestApp;
 let internalUrl: string;
 
 beforeAll(async () => {
-  t = await startApp({ organizationsToken: TOKEN });
+  t = await startApp({ organizationsToken: TOKEN, catalogToken: CATALOG_TOKEN });
   const port = await t.app.get(InternalListener).listen(t.app, 0, '127.0.0.1');
   internalUrl = `http://127.0.0.1:${port}`;
 });
@@ -172,11 +173,11 @@ describe('constancia del aviso de privacidad (spec 003, FR-019)', () => {
     const userId = await userOf(account.token);
     expect(await shown(userId)).toEqual({ shown: true });
 
-    // Una cuenta de antes de la versión 0.3 solo tiene la constancia de un aviso anterior.
+    // Una cuenta de antes de la versión vigente solo tiene la constancia de un aviso anterior.
     const prisma = t.app.get(PrismaService);
     const older = await signedIn();
     const olderId = await userOf(older.token);
-    const current = await notice('0.3');
+    const current = await notice('0.4');
     const client = new pg.Client({ connectionString: inject('db').superuserUrl });
     await client.connect();
     // Una constancia no se puede borrar; solo así, como superusuario y sin disparadores, se imita una cuenta antigua.
@@ -185,7 +186,7 @@ describe('constancia del aviso de privacidad (spec 003, FR-019)', () => {
     await client.end();
     expect(await shown(olderId)).toEqual({ shown: false });
     const before = await prisma.consent.count({ where: { userId: olderId } });
-    expect((await acknowledge(older.cookie, await notice('0.2'))).status).toBe(409);
+    expect((await acknowledge(older.cookie, await notice('0.3'))).status).toBe(409);
     await acknowledge(older.cookie, current).expect(204);
     await acknowledge(older.cookie, current).expect(204);
     expect(await prisma.consent.count({ where: { userId: olderId } })).toBe(before + 1);
@@ -194,8 +195,33 @@ describe('constancia del aviso de privacidad (spec 003, FR-019)', () => {
   });
 
   it('exige sesión y un origen permitido', async () => {
-    const id = await notice('0.3');
+    const id = await notice('0.4');
     await t.http().post('/me/privacy-notice').set('Origin', 'https://localhost').send({ privacyDocumentId: id }).expect(401);
     await t.http().post('/me/privacy-notice').send({ privacyDocumentId: id }).expect(403);
+  });
+});
+
+// R3 T401: el token del catálogo solo sirve para la sesión y para nombres sin correo (plan de R3, "Servicios").
+describe('token interno del catálogo', () => {
+  const names = (token: string, body: object) => internal('/internal/users/display', body, token);
+
+  it('verifica sesiones', async () => {
+    const user = await signedIn();
+    await internal('/internal/sessions/verify', { sessionToken: user.token }, CATALOG_TOKEN).expect(200);
+  });
+
+  it('pide nombres solo para el historial de inventario, sin correo', async () => {
+    const user = await signedIn();
+    const userId = user.userId;
+    const body = { requesterUserId: userId, purpose: 'INVENTORY_HISTORY', fields: ['name'], userIds: [userId] };
+    const res = await names(CATALOG_TOKEN, body).expect(200);
+    expect(res.body).toEqual([{ userId, name: NAME }]);
+    await names(CATALOG_TOKEN, { ...body, fields: ['name', 'email'] }).expect(403);
+    await names(CATALOG_TOKEN, { ...body, purpose: 'TEAM' }).expect(403);
+    await names(TOKEN, body).expect(403);
+  });
+
+  it.each(['/internal/users/privacy-notice', '/internal/users/staff-roles'])('%s no lo admite', async (path) => {
+    await internal(path, { userId: randomUUID() }, CATALOG_TOKEN).expect(403);
   });
 });

@@ -58,6 +58,7 @@ jobs:
       - run: pnpm nx run svc-identity:integration --outputStyle=static
       # R2 T228: servicio de organizaciones (permisos entre bases, arranque y, desde la Fase 5, sus migraciones).
       - run: pnpm nx run svc-organizations:integration --outputStyle=static
+      - run: pnpm nx run svc-catalog:integration --outputStyle=static
 
   e2e:
     name: Entorno completo, recorridos y accesibilidad

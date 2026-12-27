@@ -4,7 +4,7 @@ import { type VerifiedSession, type VerifySession, verifySessionSchema } from '@
 import { Problems } from '../infrastructure/http/problem.js';
 import { ZodValidationPipe } from '../infrastructure/http/zod-validation.pipe.js';
 import { SessionService } from '../sessions/session.service.js';
-import { ServiceTokenGuard } from './service-token.guard.js';
+import { AllowServices, ServiceTokenGuard } from './service-token.guard.js';
 
 @Controller('internal/sessions')
 @UseGuards(ServiceTokenGuard)
@@ -12,6 +12,7 @@ export class InternalSessionsController {
   constructor(private readonly sessions: SessionService) {}
 
   @Post('verify')
+  @AllowServices('organizations', 'catalog')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   async verify(@Body(new ZodValidationPipe(verifySessionSchema)) body: VerifySession): Promise<VerifiedSession> {

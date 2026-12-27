@@ -180,6 +180,10 @@ Cada una termina con commit, pruebas y algo que Anthony ve en `https://localhost
 
 `tasks.md` tendrá de 30 a 50 tareas para estas fases.
 
+**Fase 1 (programada el 2026-12-27)**: el puerto interno y los tokens pasaron a `packages/service-kit`, para que los
+tres servicios usen lo mismo. El puerto interno de `svc-organizations` publica por ahora solo `access`; `visibility`
+llega con el catálogo público. Con un token que no vale, la respuesta sigue siendo 403, como desde R1.
+
 ## Cambios en lo que ya existe
 
 - `svc-identity`: dos tokens internos nuevos con rutas limitadas, y el aviso de privacidad nuevo (la versión que siga a la

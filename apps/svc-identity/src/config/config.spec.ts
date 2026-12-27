@@ -9,6 +9,7 @@ const files: Record<string, string> = {
   '/s/email': k(),
   '/s/origin': k(),
   '/s/token': k(),
+  '/s/catalog-token': 'token-del-catalogo-solo-para-pruebas-987654321',
 };
 const read = (p: string) => {
   const v = files[p];
@@ -24,6 +25,7 @@ const env = {
   EMAIL_INDEX_KEY_FILE: '/s/email',
   ORIGIN_KEY_FILE: '/s/origin',
   ORGANIZATIONS_TOKEN_FILE: '/s/token',
+  CATALOG_TOKEN_FILE: '/s/catalog-token',
 };
 
 describe('loadConfig', () => {

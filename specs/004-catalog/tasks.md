@@ -16,28 +16,28 @@ crean con `pnpm secrets:dev` (solo agrega las que faltan) y las bases con `pnpm 
 
 ## Fase 1: `svc-catalog` y nombre público
 
-- [ ] T401 Pruebas en `apps/svc-identity` y `apps/svc-organizations`: cada token interno sirve solo para sus rutas;
+- [x] T401 Pruebas en `apps/svc-identity` y `apps/svc-organizations`: cada token interno sirve solo para sus rutas;
   `/internal/catalog/access` da rol, verificación y establecimientos, y 404 a quien no es del negocio (FR-001)
-- [ ] T402 Pruebas en `apps/svc-catalog`: administra un negocio verificado; miembro 403; ajeno 404; `version` vieja 409;
+- [x] T402 Pruebas en `apps/svc-catalog`: administra un negocio verificado; miembro 403; ajeno 404; `version` vieja 409;
   el historial de nombres solo admite insertar; el personal sin `NEGOCIOS_VER` recibe 404. Una sesión con términos
   pendientes, sin país o de una cuenta interna no pasa a las rutas del negocio, como en `svc-organizations`; lo mismo se
   prueba en `svc-reservations` en T432 (FR-001, FR-030, FR-035)
-- [ ] T403 Claves y base sin borrar nada: `scripts/secrets-dev.mjs`, `infrastructure/postgres/init-catalog.sh`,
+- [x] T403 Claves y base sin borrar nada: `scripts/secrets-dev.mjs`, `infrastructure/postgres/init-catalog.sh`,
   `db:init:catalog` y `scripts/check-databases.mjs`; `scripts/comprobar.ps1` avisa **al inicio** si falta una clave o una
   base, dice qué comando ejecutar y termina (FR-001)
-- [ ] T404 Crear `apps/svc-catalog` con su migración inicial, y sumarlo a Compose, Nginx (`/api/catalog`) y
+- [x] T404 Crear `apps/svc-catalog` con su migración inicial, y sumarlo a Compose, Nginx (`/api/catalog`) y
   `comprobar.ps1` (FR-001)
-- [ ] T405 Tokens nuevos en `svc-identity` y puerto interno 3001 con `/internal/catalog/access` en `svc-organizations`
+- [x] T405 Tokens nuevos en `svc-identity` y puerto interno 3001 con `/internal/catalog/access` en `svc-organizations`
   (FR-001)
-- [ ] T406 `perfil_publico`, `nombre_publico_historial` y sus rutas en `svc-catalog`, con contratos en
+- [x] T406 `perfil_publico`, `nombre_publico_historial` y sus rutas en `svc-catalog`, con contratos en
   `packages/contracts` (FR-030, FR-035)
-- [ ] T407 `apps/web`: "Nombre público" en el negocio, nombres anteriores en el panel, y barra de progreso al cambiar de
+- [x] T407 `apps/web`: "Nombre público" en el negocio, nombres anteriores en el panel, y barra de progreso al cambiar de
   pantalla (FR-030, FR-035, FR-040, FR-041)
-- [ ] T408 Migración del aviso de privacidad nuevo en `svc-identity`, con la versión que siga a la vigente: lo publicado lo
+- [x] T408 Migración del aviso de privacidad nuevo en `svc-identity`, con la versión que siga a la vigente: lo publicado lo
   ve cualquiera (FR-030, FR-034)
-- [ ] T409 Cierre de la fase 1
+- [x] T409 Cierre de la fase 1
 
-**Antes de probar**: `pnpm secrets:dev` y `pnpm db:init:catalog`.
+**Antes de probar**: `pnpm install`, `pnpm secrets:dev` y `pnpm db:init:catalog`.
 **Vas a ver**: el aviso nuevo para aceptar, "Nombre público" en tu negocio, los nombres anteriores en el panel y la barra
 de progreso.
 

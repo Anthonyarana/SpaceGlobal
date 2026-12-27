@@ -107,7 +107,7 @@ components:
     Image: { required: true, description: Cuerpo binario de hasta 5 MB, content: { image/jpeg: {}, image/png: {} } }
   responses:
     Forbidden: { description: Sin permiso o negocio sin verificar }
-    Conflict: { description: La version cambió; devuelve los datos actuales }
+    Conflict: { description: "La version cambió (VERSION_CONFLICT); `current` trae los datos actuales" }
     TooMany: { description: Demasiadas consultas desde esta dirección }
     Unavailable: { description: No disponible por un momento; trae Retry-After }
   schemas:

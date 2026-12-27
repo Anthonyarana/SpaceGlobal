@@ -17,7 +17,7 @@ import { PersonalDataCipher } from '../infrastructure/crypto/personal-data-ciphe
 import { ZodValidationPipe } from '../infrastructure/http/zod-validation.pipe.js';
 import { PrismaService } from '../infrastructure/persistence/prisma.service.js';
 import { StaffRolesService } from '../staff/staff-roles.service.js';
-import { ServiceTokenGuard } from './service-token.guard.js';
+import { AllowServices, forbiddenService, ServiceCaller, type ServiceName, ServiceTokenGuard } from './service-token.guard.js';
 
 const PURPOSE_CODE: Record<DisplayPurpose, string> = {
   TEAM: 'EQUIPO',
@@ -25,6 +25,7 @@ const PURPOSE_CODE: Record<DisplayPurpose, string> = {
   INVITATION_LIST: 'LISTA_INVITACIONES',
   VERIFICATION_HISTORY: 'HISTORIAL_VERIFICACION',
   STAFF_ACTIVITY: 'HISTORIAL_DE_NEGOCIOS',
+  INVENTORY_HISTORY: 'HISTORIAL_DE_INVENTARIO',
 };
 
 @Controller('internal/users')
@@ -57,9 +58,18 @@ export class InternalUsersController {
   }
 
   @Post('display')
+  @AllowServices('organizations', 'catalog')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
-  async display(@Body(new ZodValidationPipe(displayUsersSchema)) body: DisplayUsers): Promise<DisplayedUser[]> {
+  async display(
+    @Body(new ZodValidationPipe(displayUsersSchema)) body: DisplayUsers,
+    @ServiceCaller() caller: ServiceName,
+  ): Promise<DisplayedUser[]> {
+    // El catálogo pide solo nombres, para el historial de inventario; y esa finalidad es solo suya (FR-042).
+    const forInventory = body.purpose === 'INVENTORY_HISTORY';
+    if (forInventory !== (caller === 'catalog') || (caller === 'catalog' && body.fields.some((f) => f !== 'name'))) {
+      throw forbiddenService();
+    }
     const withName = body.fields.includes('name');
     const withEmail = body.fields.includes('email');
     const users = await this.prisma.user.findMany({
@@ -71,7 +81,7 @@ export class InternalUsersController {
       actorId: body.requesterUserId ?? null,
       reason: PURPOSE_CODE[body.purpose],
       fields: [...(withName ? (['nombre'] as const) : []), ...(withEmail ? (['correo'] as const) : [])],
-      detail: { servicio: 'svc-organizations', cantidad: users.length },
+      detail: { servicio: `svc-${caller}`, cantidad: users.length },
     });
     return users.map((u) => ({
       userId: u.id,

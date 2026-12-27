@@ -54,12 +54,23 @@ if (-not (Paso 'claves' 'node scripts/secrets-dev.mjs --check')) {
     Get-Content "$carpeta/resumen.txt" -Encoding UTF8
     exit 1
 }
+# Igual con las bases: un módulo nuevo trae la suya y, con datos anteriores, se crea a mano sin borrar nada.
+if ($hayDocker -and -not (Paso 'bases' 'node scripts/check-databases.mjs')) {
+    Get-Content "$carpeta/bases.log" -Encoding UTF8
+    $resumen.Add('')
+    $resumen.Add('RESULTADO: FALLA (bases). Ejecuta el comando que indica arriba y repite.')
+    Guardar
+    Write-Host ''
+    Get-Content "$carpeta/resumen.txt" -Encoding UTF8
+    exit 1
+}
 $null = Paso 'prisma' 'pnpm nx run-many -t generate'
 $null = Paso 'calidad' 'pnpm nx run-many -t lint typecheck test build'
 
 if ($hayDocker) {
     $null = Paso 'integracion-identidad' 'pnpm nx run svc-identity:integration'
     $null = Paso 'integracion-organizaciones' 'pnpm nx run svc-organizations:integration'
+    $null = Paso 'integracion-catalogo' 'pnpm nx run svc-catalog:integration'
     $arriba = $false
     if (Paso 'imagenes' 'docker compose build') { $arriba = Paso 'arranque' 'docker compose up -d' }
     else { Omitir 'arranque' 'fallaron las imágenes' }

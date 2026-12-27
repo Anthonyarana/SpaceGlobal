@@ -48,3 +48,5 @@ export {
   type OriginLimitRule,
   type RawSqlClient,
 } from './limits/origin-limit.service.js';
+export { InternalListener, isInternalRequest, separatePorts } from './internal/internal-listener.js';
+export { serviceCallers } from './internal/service-token.js';

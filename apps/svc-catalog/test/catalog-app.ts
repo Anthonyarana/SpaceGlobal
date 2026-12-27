@@ -1,0 +1,76 @@
+// Aplicación y servidores falsos de identidad y organizaciones para las pruebas del catálogo. Datos inventados.
+import { randomUUID } from 'node:crypto';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { Test } from '@nestjs/testing';
+import type { Permission } from '@spaceglobal/contracts';
+import request from 'supertest';
+import { inject } from 'vitest';
+import { AppModule } from '../src/app.module.js';
+import { configureApp } from '../src/bootstrap.js';
+import type { AppConfig } from '../src/config/config.js';
+import { startIdentityStub, startOrganizationsStub, type StubSession } from './stubs.js';
+import { connectAs, integrationConfig } from './support.js';
+
+export const ORIGIN = 'https://localhost';
+
+export async function startCatalogApp(overrides: Partial<AppConfig> = {}) {
+  const identity = await startIdentityStub();
+  const organizations = await startOrganizationsStub();
+  const config = integrationConfig({
+    identity: { url: identity.url, token: identity.token },
+    organizations: { url: organizations.url, token: organizations.token },
+    ...overrides,
+  });
+  const moduleRef = await Test.createTestingModule({ imports: [AppModule.forRoot(config)] }).compile();
+  const app = moduleRef.createNestApplication<NestExpressApplication>({ bodyParser: false });
+  configureApp(app, config);
+  await app.init();
+  const server = app.getHttpServer();
+  await new Promise<void>((resolve) => server.listen({ port: 0, host: '127.0.0.1' }, resolve));
+  const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+
+  const person = (session: Partial<StubSession> = {}, userId = randomUUID()) => {
+    const token = randomUUID();
+    identity.sessions.set(token, { userId, ...session });
+    const cookie = `__Host-sg_session=${token}`;
+    const get = (path: string) => request(base).get(path).set('Cookie', cookie);
+    const renameFrom = (origin: string, companyId: string, body: object) =>
+      request(base).put(`/companies/${companyId}/profile`).set('Cookie', cookie).set('Origin', origin).send(body);
+    return {
+      userId,
+      profile: (companyId: string) => get(`/companies/${companyId}/profile`),
+      renameFrom,
+      rename: (companyId: string, body: object) => renameFrom(ORIGIN, companyId, body),
+      staffProfile: (companyId: string) => get(`/staff/companies/${companyId}/profile`),
+    };
+  };
+
+  return {
+    identity,
+    organizations,
+    person,
+    staff: (permissions: Permission[]) => person({ accountType: 'INTERNAL', permissions }),
+    anonymous: () => request(base),
+    /** Un negocio con quien administra y un miembro. */
+    business({ verified = true } = {}) {
+      const companyId = randomUUID();
+      const admin = person();
+      const member = person();
+      organizations.add(companyId, admin.userId, 'ADMINISTRATOR', verified);
+      organizations.add(companyId, member.userId, 'MEMBER', verified);
+      return { companyId, admin, member, adminWith: (s: Partial<StubSession>) => person(s, admin.userId) };
+    },
+    close: async () => {
+      await app.close();
+      await identity.close();
+      await organizations.close();
+    },
+  };
+}
+
+/** Conexión directa con el rol del servicio, para probar sus permisos. */
+export async function appClient() {
+  const connected = await connectAs(inject('db').app, 'sg_catalog');
+  if (!connected.ok) throw new Error(`No se pudo conectar: ${connected.code}`);
+  return connected.client;
+}

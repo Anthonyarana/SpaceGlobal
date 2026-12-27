@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info: { title: Llamadas entre servicios (R3), version: 0.1.0, description: "Puerto 3001, solo en la red de Docker. El gateway no lo publica." }
 x-reglas:
-  - Cada par de servicios usa su propio token Bearer, comparado en tiempo constante. Token ajeno a la ruta, 401.
+  - Cada par de servicios usa su propio token Bearer, comparado en tiempo constante. Sin token, o con uno que no vale para la ruta, 403 SERVICE_TOKEN_INVALID (como desde R1).
   - Identidad permite a catalog sessions/verify y users/display (finalidad INVENTORY_HISTORY, solo nombre) y a reservations sessions/verify.
   - Las rutas de identidad no cambian de forma (ver specs/002 y 003).
 paths:

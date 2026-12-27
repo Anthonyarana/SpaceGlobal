@@ -37,6 +37,7 @@ const envSchema = z.object({
   /** R2: API interna, solo en la red de Docker. */
   INTERNAL_PORT: z.coerce.number().int().min(1).max(65535).default(3001),
   ORGANIZATIONS_TOKEN_FILE: z.string().min(1),
+  CATALOG_TOKEN_FILE: z.string().min(1),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   /** Orígenes aceptados en el encabezado Origin de las operaciones que cambian datos, separados por comas. */
   ALLOWED_ORIGINS: z
@@ -73,6 +74,8 @@ export interface AppConfig {
   internalPort: number;
   /** Token que presenta svc-organizations. */
   organizationsToken: string;
+  /** R3: token de svc-catalog, limitado a la sesión y a los nombres. */
+  catalogToken: string;
   logLevel: string;
   allowedOrigins: readonly string[];
   trustProxyHops: number;
@@ -155,6 +158,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, read: ReadFile 
 
   const organizationsToken = read(e.ORGANIZATIONS_TOKEN_FILE);
   if (organizationsToken.length < 32) throw new Error('El token de servicio de organizaciones es demasiado corto');
+  const catalogToken = read(e.CATALOG_TOKEN_FILE);
+  if (catalogToken.length < 32) throw new Error('El token de servicio del catálogo es demasiado corto');
+  if (catalogToken === organizationsToken) throw new Error('Cada par de servicios debe usar un token distinto');
   if (e.INTERNAL_PORT === e.PORT) throw new Error('INTERNAL_PORT debe ser distinto de PORT');
 
   return {
@@ -164,6 +170,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, read: ReadFile 
     port: e.PORT,
     internalPort: e.INTERNAL_PORT,
     organizationsToken,
+    catalogToken,
     logLevel: e.LOG_LEVEL,
     allowedOrigins: e.ALLOWED_ORIGINS,
     trustProxyHops: e.TRUST_PROXY_HOPS,

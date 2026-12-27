@@ -359,7 +359,15 @@
       "SUSPEND": "Negocio suspendido.",
       "REACTIVATE": "Negocio reactivado."
     },
-    "history": "Historial"
+    "history": "Historial",
+    "publicName": {
+      "title": "Nombre público",
+      "loading": "Cargando el nombre público…",
+      "unavailable": "No se pudo cargar el nombre público.",
+      "none": "Este negocio todavía no tiene nombre público.",
+      "current": "Actual",
+      "since": "Desde {{date}}"
+    }
   },
   "customers": {
     "title": "Clientes",

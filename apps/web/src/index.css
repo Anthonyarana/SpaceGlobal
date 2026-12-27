@@ -170,6 +170,24 @@
   background: var(--foreground);
 }
 
+/* R3 FR-041: avanza hasta casi el final mientras carga la pantalla y se completa al terminar. */
+.route-progress {
+  width: 85%;
+  animation: route-progress 1.5s ease-out;
+  transition: width 0.2s;
+}
+
+.route-progress[data-done] {
+  width: 100%;
+  animation: none;
+}
+
+@keyframes route-progress {
+  from {
+    width: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   /* Sin brillo: con una duración casi nula, un movimiento infinito parpadearía. */
   .skeleton::after {

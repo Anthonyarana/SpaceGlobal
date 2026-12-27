@@ -4,6 +4,7 @@ import { Link, Outlet, createBrowserRouter, useLocation } from 'react-router';
 import { AccountLayout } from '@/components/layout/account-layout';
 import { AuthLayout } from '@/components/layout/auth-layout';
 import { NotFoundPage } from '@/components/layout/not-found-page';
+import { RouteProgress } from '@/components/layout/route-progress';
 import { Button } from '@/components/ui/button';
 import { PrivatePageSkeleton } from '@/components/ui/skeleton';
 import { ActivationPage } from '@/features/staff/activation-page';
@@ -39,6 +40,7 @@ function Layout() {
   const gate = pending.length > 0 && !WITHOUT_GATE.includes(pathname);
   return (
     <div className="flex min-h-dvh flex-col">
+      <RouteProgress />
       <a
         href="#main"
         className="sr-only z-20 rounded-md bg-background px-3 py-2 font-medium focus:not-sr-only focus:absolute focus:left-4 focus:top-3"

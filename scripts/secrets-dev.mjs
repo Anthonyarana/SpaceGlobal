@@ -51,6 +51,11 @@ const secrets = [
     create: password,
     description: 'token de servicio de svc-organizations ante la API interna de svc-identity',
   },
+  // R3 T403: svc-catalog. Un token distinto por cada par de servicios.
+  { name: 'catalog-migrator-password', create: password, description: 'rol sg_catalog_migrator' },
+  { name: 'catalog-app-password', create: password, description: 'rol sg_catalog_app' },
+  { name: 'catalog-to-identity-token', create: password, description: 'token de svc-catalog ante svc-identity' },
+  { name: 'catalog-to-organizations-token', create: password, description: 'token de svc-catalog ante svc-organizations' },
 ];
 
 /** Un archivo. Si Docker arrancó cuando faltaba, dejó en su lugar una carpeta vacía: eso no es una clave. */

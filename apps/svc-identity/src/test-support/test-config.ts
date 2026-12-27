@@ -15,6 +15,7 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     port: 0,
     internalPort: 0,
     organizationsToken: randomBytes(32).toString('base64url'),
+    catalogToken: randomBytes(32).toString('base64url'),
     logLevel: 'silent',
     allowedOrigins: ['https://localhost'],
     trustProxyHops: 1,

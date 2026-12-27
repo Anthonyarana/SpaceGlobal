@@ -1,0 +1,127 @@
+// R3 T407: nombre público en la página del negocio (FR-030). Lo elige quien administra un negocio verificado; los
+// demás solo lo ven. Se guarda sobre la versión que se abrió: si otra persona lo cambió, se avisa y no se pisa.
+import { CatalogProblemCode, profileSchema, publicNameSchema } from '@spaceglobal/contracts';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { TextField } from '@/components/forms/text-field';
+import { Button } from '@/components/ui/button';
+import { LoadingBlock, Skeleton } from '@/components/ui/skeleton';
+import type { ApiError } from '@/features/account/api';
+import { useProfile, useRename } from './api';
+
+interface Draft {
+  text: string;
+  /** La versión que se abrió; después de un aviso de cambio, la que se mostró en el aviso. */
+  version: number;
+}
+
+export function PublicNameCard({ companyId, canManage, verified }: { companyId: string; canManage: boolean; verified: boolean }) {
+  const { t } = useTranslation('companies');
+  const profile = useProfile(companyId);
+  const rename = useRename(companyId);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [invalid, setInvalid] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const problemText = (failure: ApiError) => {
+    if (failure.status === 401) return t('publicName.problems.session');
+    if (failure.code === CatalogProblemCode.VERSION_CONFLICT) {
+      const current = profileSchema.safeParse(failure.problem?.current);
+      return t('publicName.problems.conflict', { name: current.data?.publicName ?? '' });
+    }
+    if (failure.status === 403 || failure.status === 404) return t('publicName.problems.forbidden');
+    return t('publicName.problems.unavailable');
+  };
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!draft) return;
+    setError(null);
+    const name = publicNameSchema.safeParse(draft.text);
+    setInvalid(!name.success);
+    if (!name.success) return;
+    try {
+      await rename.mutateAsync({ publicName: name.data, version: draft.version });
+      setDraft(null);
+      setSaved(true);
+    } catch (failure) {
+      const apiError = failure as ApiError;
+      const current = profileSchema.safeParse(apiError.problem?.current);
+      // Lo escrito se conserva; guardar otra vez es sobre lo que ahora se muestra.
+      if (current.success) setDraft((d) => (d ? { ...d, version: current.data.version } : d));
+      setError(problemText(apiError));
+    }
+  };
+
+  const data = profile.data;
+  return (
+    <section aria-labelledby="public-name-title" className="grid gap-3 rounded-xl border bg-background px-5 py-4 sm:px-6">
+      <h2 id="public-name-title" className="text-lg font-semibold">
+        {t('publicName.title')}
+      </h2>
+      <p className="text-sm text-muted-foreground">{t('publicName.intro')}</p>
+      {saved ? (
+        <p role="status" className="rounded-md bg-soft p-3 text-sm font-medium">
+          {t('publicName.saved')}
+        </p>
+      ) : null}
+      {draft ? (
+        <form noValidate onSubmit={(event) => void submit(event)} className="grid gap-3">
+          {error ? (
+            <div role="alert" className="rounded-md border border-destructive bg-destructive-soft p-3 text-sm break-words">
+              {error}
+            </div>
+          ) : null}
+          <TextField
+            id="publicName"
+            label={t('publicName.label')}
+            hint={t('publicName.hint')}
+            required
+            autoFocus
+            autoComplete="off"
+            maxLength={200}
+            value={draft.text}
+            error={invalid ? t('publicName.invalid') : undefined}
+            onChange={(event) => setDraft({ ...draft, text: event.target.value })}
+          />
+          <div className="flex flex-wrap gap-3">
+            <Button type="submit" disabled={rename.isPending}>
+              {t('publicName.save')}
+            </Button>
+            <Button type="button" variant="outline" onClick={() => setDraft(null)}>
+              {t('publicName.cancel')}
+            </Button>
+          </div>
+        </form>
+      ) : profile.isPending ? (
+        <LoadingBlock label={t('publicName.loading')}>
+          <Skeleton className="h-6 w-2/3" />
+        </LoadingBlock>
+      ) : !data ? (
+        <p role="alert">{t('publicName.unavailable')}</p>
+      ) : (
+        <>
+          <p className="font-medium break-words">{data.publicName ?? t('publicName.none')}</p>
+          {!canManage ? null : !verified ? (
+            <p className="text-sm text-muted-foreground">{t('publicName.unverified')}</p>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              className="justify-self-start whitespace-normal"
+              onClick={() => {
+                setSaved(false);
+                setError(null);
+                setInvalid(false);
+                setDraft({ text: data.publicName ?? '', version: data.version });
+              }}
+            >
+              {t(data.publicName === null ? 'publicName.choose' : 'publicName.change')}
+            </Button>
+          )}
+        </>
+      )}
+    </section>
+  );
+}

@@ -15,7 +15,7 @@ const PUBLISHED = [
   ['20261223000600_textos_legales_borrador', 'MAYORIA_EDAD', '0.1', 'mayoria-edad.md'],
   ['20261223000700_terminos_0_2', 'TERMINOS', '0.2', 'terminos.md'],
   ['20261225000200_privacidad_0_2', 'PRIVACIDAD', '0.2', 'privacidad-0.2.md'],
-  ['20261231000100_privacidad_0_3', 'PRIVACIDAD', '0.3', 'privacidad.md'],
+  ['20261231000100_privacidad_0_3', 'PRIVACIDAD', '0.3', 'privacidad-0.3.md'],
 ] as const;
 
 describe('textos legales en borrador (T041)', () => {
@@ -33,10 +33,21 @@ describe('textos legales en borrador (T041)', () => {
   });
 
   it('el aviso 0.3 explica los documentos del negocio, quién los ve y ya no dice "empresa" (spec 003, FR-019)', () => {
-    const notice = read('prisma/legal/es/privacidad.md');
+    const notice = read('prisma/legal/es/privacidad-0.3.md');
     expect(notice).toContain('Documentos para verificar tu negocio');
     expect(notice).toContain('Las demás personas del equipo solo ven el estado');
     expect(notice).not.toMatch(/empresa/i);
+  });
+
+  // R3 T408: la versión nueva sigue a la que esté vigente en la base (el panel pudo publicar otra): la migración le
+  // agrega la sección a ese texto. Sin cambios desde el panel, el resultado es exactamente privacidad.md.
+  it('el aviso vigente es el 0.3 más la sección de lo que se publica', () => {
+    const sql = migration('20270110000100_privacidad_catalogo');
+    const section = /\$seccion\$([\s\S]*?)\$seccion\$/.exec(sql)?.[1] ?? '';
+    expect(section).toContain('lo ve cualquiera');
+    const before = read('prisma/legal/es/privacidad-0.3.md').replace('Borrador 0.3', 'Borrador 0.4');
+    const at = before.indexOf('\n## 2.');
+    expect(read('prisma/legal/es/privacidad.md')).toBe(`${before.slice(0, at)}\n${section}${before.slice(at)}`);
   });
 
   it('el aviso de privacidad nombra cada dato personal que se pide y su finalidad (principio IX, regla 1)', () => {

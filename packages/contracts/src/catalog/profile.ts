@@ -1,0 +1,43 @@
+// R3: nombre público del negocio (FR-030, FR-035). Contrato: specs/004-catalog/contracts/catalog-api.yaml. La web usa
+// las mismas reglas que el servidor.
+import { z } from 'zod';
+
+export const PUBLIC_NAME_MIN = 2;
+export const PUBLIC_NAME_MAX = 80;
+
+// Sin saltos de línea ni caracteres invisibles (incluidos los que invierten el texto): sirven para hacerse pasar por otro.
+const INVISIBLE = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
+
+export const publicNameSchema = z
+  .string()
+  .max(200)
+  .refine((v) => !INVISIBLE.test(v), { error: 'PUBLIC_NAME_INVALID' })
+  .transform((v) => v.normalize('NFC').trim().replace(/\s+/g, ' '))
+  .pipe(z.string().min(PUBLIC_NAME_MIN).max(PUBLIC_NAME_MAX));
+
+export const profileUpdateSchema = z.strictObject({
+  publicName: publicNameSchema,
+  /** La versión que se abrió; 0 si el negocio todavía no tiene perfil. */
+  version: z.int().min(0),
+});
+export type ProfileUpdate = z.infer<typeof profileUpdateSchema>;
+
+export const profileSchema = z.object({
+  publicName: z.string().nullable(),
+  logoId: z.uuid().nullable(),
+  version: z.int().min(0),
+});
+export type Profile = z.infer<typeof profileSchema>;
+
+export const staffProfileSchema = z.object({
+  publicName: z.string().nullable(),
+  /** Del más reciente al más antiguo; el primero es el vigente. */
+  history: z.array(z.object({ publicName: z.string(), since: z.iso.datetime({ offset: true }) })),
+});
+export type StaffProfile = z.infer<typeof staffProfileSchema>;
+
+export const CatalogProblemCode = {
+  COMPANY_NOT_VERIFIED: 'COMPANY_NOT_VERIFIED',
+  FORBIDDEN_ROLE: 'FORBIDDEN_ROLE',
+  VERSION_CONFLICT: 'VERSION_CONFLICT',
+} as const;

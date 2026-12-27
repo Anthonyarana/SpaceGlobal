@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { LoadingBlock, SkeletonRows, SkeletonTitle } from '@/components/ui/skeleton';
 import type { ApiError } from '@/features/account/api';
 import { useLocationNames } from '@/features/location/location-fields';
+import { PublicNameCard } from '@/features/catalog/public-name-card';
 import { useCompany, useUpdateCompany } from './api';
 import { CompanyForm } from './company-form';
 import { VerificationPanel } from './verification-panel';
@@ -153,6 +154,11 @@ export function CompanyPage() {
               <Link to={`/negocios/${companyId}/equipo`}>{t('team.title')}</Link>
             </Button>
           </div>
+          <PublicNameCard
+            companyId={companyId}
+            canManage={data.myRole === 'ADMINISTRATOR'}
+            verified={data.verificationStatus === 'VERIFIED'}
+          />
           {/* Va al final: su historial llega después y así no empuja los datos ni los botones. */}
           <VerificationPanel companyId={companyId} />
         </>

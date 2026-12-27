@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { LOGGER, NestPinoLogger } from '@spaceglobal/service-kit';
+import { LOGGER, NestPinoLogger, separatePorts } from '@spaceglobal/service-kit';
 import { AppModule } from './app.module.js';
 import type { AppConfig } from './config/config.js';
 import { loadConfig } from './config/config.js';
@@ -17,6 +17,8 @@ export function configureApp(app: NestExpressApplication, config: AppConfig): Ne
   app.set('trust proxy', config.trustProxyHops);
   app.disable('x-powered-by');
   app.enableShutdownHooks();
+  // R3: /internal/* solo por el puerto interno, y ese puerto no sirve nada más.
+  app.use(separatePorts);
   return app;
 }
 

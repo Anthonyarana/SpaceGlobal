@@ -57,6 +57,7 @@ export class ProblemFilter implements ExceptionFilter {
         code: exception.code,
         correlationId,
         ...(exception.errors ? { errors: exception.errors } : {}),
+        ...(exception.current === undefined ? {} : { current: exception.current }),
       };
       headers = exception.headers;
     } else if (exception instanceof HttpException) {

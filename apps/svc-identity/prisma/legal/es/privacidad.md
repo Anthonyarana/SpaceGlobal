@@ -1,6 +1,6 @@
 # Aviso de privacidad de SpaceGlobal 360
 
-**Borrador 0.3, pendiente de revisión legal profesional.** Este texto no es definitivo y puede cambiar antes de
+**Borrador 0.4, pendiente de revisión legal profesional.** Este texto no es definitivo y puede cambiar antes de
 que el servicio acepte usuarios reales. Se toma como referencia la Ley Orgánica de Protección de Datos
 Personales del Ecuador.
 
@@ -30,6 +30,13 @@ y su documento de identidad. Se usan únicamente para comprobar que el negocio e
 - Los ven quienes administran el negocio y el personal de SpaceGlobal que tiene permiso para revisarlos.
 - Las demás personas del equipo solo ven el estado de la verificación.
 - Un documento que reemplazas antes de enviarlo se borra. Uno que ya enviaste se conserva como constancia.
+
+### Lo que publica un negocio
+
+Lo que un negocio publique en el catálogo lo ve cualquiera, tenga o no cuenta: su nombre público, su logo, las
+fotos, las descripciones, las condiciones y los precios. No pongas ahí datos de personas. La razón social, el RUC
+y las direcciones no se publican. Queda registrado quién hace cada cambio, y el personal de SpaceGlobal ve también
+los nombres públicos anteriores.
 
 ## 2. Cómo protegemos tus datos
 

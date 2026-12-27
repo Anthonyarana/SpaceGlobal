@@ -21,6 +21,9 @@ const envSchema = z.object({
   /** API interna de svc-identity, solo en la red de Docker (research.md §6). */
   IDENTITY_URL: z.url().default('http://svc-identity:3001'),
   IDENTITY_TOKEN_FILE: z.string().min(1),
+  /** R3: API interna para svc-catalog, solo en la red de Docker. */
+  INTERNAL_PORT: z.coerce.number().int().min(1).max(65535).default(3001),
+  CATALOG_TOKEN_FILE: z.string().min(1),
   DB_HOST: z.string().min(1),
   DB_PORT: z.coerce.number().int().default(5432),
   DB_NAME: z.string().min(1).default('sg_organizations'),
@@ -52,6 +55,9 @@ export interface AppConfig {
   logLevel: string;
   allowedOrigins: readonly string[];
   trustProxyHops: number;
+  internalPort: number;
+  /** Token que presenta svc-catalog. */
+  catalogToken: string;
   identity: { url: string; token: string };
   database: {
     host: string;
@@ -117,6 +123,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, read: ReadFile 
   const identityToken = read(e.IDENTITY_TOKEN_FILE);
   if (identityToken.length < 32) throw new Error('El token de servicio ante identidad es demasiado corto');
 
+  const catalogToken = read(e.CATALOG_TOKEN_FILE);
+  if (catalogToken.length < 32) throw new Error('El token de servicio del catálogo es demasiado corto');
+  if (catalogToken === identityToken) throw new Error('Cada par de servicios debe usar un token distinto');
+
   // Como en identidad: en producción un límite solo puede ser igual o más estricto.
   if (e.APP_ENV === 'production' && (e.ORIGIN_LIMIT_INVITATION_MAX ?? 0) > INVITATION_LIMIT.max) {
     throw new Error(`ORIGIN_LIMIT_INVITATION_MAX supera ${INVITATION_LIMIT.max}: solo se permite con APP_ENV=local o APP_ENV=test`);
@@ -129,6 +139,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, read: ReadFile 
     logLevel: e.LOG_LEVEL,
     allowedOrigins: e.ALLOWED_ORIGINS,
     trustProxyHops: e.TRUST_PROXY_HOPS,
+    internalPort: e.INTERNAL_PORT,
+    catalogToken,
     identity: { url: e.IDENTITY_URL.replace(/\/+$/, ''), token: identityToken },
     database: {
       host: e.DB_HOST,

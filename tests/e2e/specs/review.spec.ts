@@ -89,12 +89,25 @@ async function journey(page: Page, expectAccessible: () => Promise<void>) {
     });
   });
 
+  await page.route('**/api/catalog/staff/companies/*/profile', (route) =>
+    route.fulfill({
+      json: {
+        publicName: 'Nombre público inventado bastante largo para un celular',
+        history: [
+          { publicName: 'Nombre público inventado bastante largo para un celular', since: '2027-01-03T12:00:00Z' },
+          { publicName: 'Nombre anterior', since: '2027-01-02T12:00:00Z' },
+        ],
+      },
+    }),
+  );
+
   await page.goto('/interno/negocios');
   await expect(page.getByRole('heading', { level: 1, name: 'Negocios' })).toBeVisible();
   await expectAccessible();
   await expectNoSideScroll(page);
   await page.getByRole('link', { name: /^Abrir/ }).click();
   await expect(page.getByRole('heading', { level: 1, name: business.legalName })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Nombre público' }).getByText('Nombre anterior')).toBeVisible();
   // Abrir el negocio no muestra ningún documento: cada vista queda registrada.
   expect(views).toHaveLength(0);
   await page.getByRole('button', { name: 'Ver : Cédula' }).click();

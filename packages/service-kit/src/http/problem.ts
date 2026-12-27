@@ -8,6 +8,8 @@ export interface ProblemOptions {
   code: string;
   title: string;
   errors?: FieldError[];
+  /** R3: en un 409, los datos actuales, para compararlos con lo escrito. */
+  current?: unknown;
   /** Cabeceras adicionales, p. ej. Retry-After en 429 (FR-017). */
   headers?: Record<string, string>;
 }
@@ -17,6 +19,7 @@ export class ProblemException extends HttpException {
   readonly title: string;
   readonly errors: FieldError[] | undefined;
   readonly headers: Record<string, string>;
+  readonly current: unknown;
 
   constructor(options: ProblemOptions) {
     super(options.title, options.status);
@@ -24,6 +27,7 @@ export class ProblemException extends HttpException {
     this.title = options.title;
     this.errors = options.errors;
     this.headers = options.headers ?? {};
+    this.current = options.current;
   }
 }
 
