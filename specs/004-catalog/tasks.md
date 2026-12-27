@@ -1,12 +1,13 @@
 # Tasks: Catálogo (R3)
 
 **Input**: [spec.md](./spec.md), [plan.md](./plan.md) y [contracts/](./contracts/)
-**Estado**: Borrador. Falta la aprobación de Anthony.
+**Estado**: Aprobadas por Anthony Arana el 2026-12-27, con los ajustes de la revisión.
 
 Cada fase termina con sus pruebas en verde y algo que ver en `https://localhost`. Las pruebas se escriben primero y se ven
 fallar. La numeración empieza en T401.
 
-**Cierre de cada fase** (su última tarea): marcar aquí lo hecho, poner al día `plan.md`, `contracts/`,
+**Cierre de cada fase** (su última tarea): recorrido en `tests/e2e` de las pantallas de la fase, con axe y desde 320 px
+(FR-040); marcar aquí lo hecho, poner al día `plan.md`, `contracts/`,
 `docs/database/` y `TRASPASO.md`, y hacer un commit sin push.
 
 **Datos de tu PC**: ninguna tarea borra `pgdata` ni `documentos`, ni usa `docker compose down -v`. Las claves nuevas se
@@ -18,7 +19,9 @@ crean con `pnpm secrets:dev` (solo agrega las que faltan) y las bases con `pnpm 
 - [ ] T401 Pruebas en `apps/svc-identity` y `apps/svc-organizations`: cada token interno sirve solo para sus rutas;
   `/internal/catalog/access` da rol, verificación y establecimientos, y 404 a quien no es del negocio (FR-001)
 - [ ] T402 Pruebas en `apps/svc-catalog`: administra un negocio verificado; miembro 403; ajeno 404; `version` vieja 409;
-  el historial de nombres solo admite insertar; el personal sin `NEGOCIOS_VER` recibe 404 (FR-001, FR-030, FR-035)
+  el historial de nombres solo admite insertar; el personal sin `NEGOCIOS_VER` recibe 404. Una sesión con términos
+  pendientes, sin país o de una cuenta interna no pasa a las rutas del negocio, como en `svc-organizations`; lo mismo se
+  prueba en `svc-reservations` en T432 (FR-001, FR-030, FR-035)
 - [ ] T403 Claves y base sin borrar nada: `scripts/secrets-dev.mjs`, `infrastructure/postgres/init-catalog.sh`,
   `db:init:catalog` y `scripts/check-databases.mjs`; `scripts/comprobar.ps1` avisa **al inicio** si falta una clave o una
   base, dice qué comando ejecutar y termina (FR-001)
@@ -99,7 +102,7 @@ de progreso.
 - [ ] T431 Pruebas de horarios: sábado 18:00 a 02:00, **domingo a lunes**, tramos que se cruzan o pasan de 24 h, abierto
   siempre; y **Galápagos** y el continente con el navegador en otra zona: se ve la hora del lugar y el bloqueo se guarda
   en el instante correcto (FR-011, FR-012)
-- [ ] T432 Pruebas de permisos y bloqueos: fin antes del inicio, unidad de otro recurso, miembro 403, ajeno 404, anular sin
+- [ ] T432 Pruebas de permisos y bloqueos: las sesiones que rechaza T402, fin antes del inicio, unidad de otro recurso, miembro 403, ajeno 404, anular sin
   borrar y horario que no cabe en una oferta publicada (FR-006, FR-010, FR-012)
 - [ ] T433 Claves, base y servicio sin borrar nada: `secrets-dev.mjs`, `init-reservations.sh`, `db:init:reservations`,
   `apps/svc-reservations`, Compose (256 MB), Nginx, `check-databases.mjs` y `comprobar.ps1` (FR-010)
@@ -115,7 +118,8 @@ de progreso.
 ## Fase 7: publicar y catálogo público (CU-O-009)
 
 - [ ] T438 Pruebas de la oferta: falta cada requisito por separado y no publica; estados; pausar; precio y mínimo de horas;
-  queda registrado quién y cuándo; sin unidades se pausa sola (FR-020, FR-021, FR-022, FR-024, FR-042)
+  en una oferta **ya publicada**, un mínimo que no cabe en el horario se rechaza; queda registrado quién y cuándo; sin
+  unidades se pausa sola (FR-020, FR-021, FR-022, FR-024, FR-042)
 - [ ] T439 Prueba **de lo que nunca sale**: con dirección, razón social, RUC, establecimiento, ids de personas y de
   negocios reconocibles, ninguna respuesta pública (lista, oferta, relacionadas, fotos, errores y cabeceras) los contiene;
   y nadie cambia lo de otro negocio (FR-030, FR-031, SC-004)
@@ -139,7 +143,7 @@ de progreso.
 
 ## Fase 8: cierre
 
-- [ ] T448 Recorrido completo en `tests/e2e`, en celular desde 320 px, con accesibilidad, textos en archivos de idioma y
+- [ ] T448 Recorrido completo de punta a punta en `tests/e2e`, en celular desde 320 px, con accesibilidad, textos en archivos de idioma y
   siluetas de carga (FR-040, FR-041)
 - [ ] T449 Repetir `measure-r3.mjs` con fotos públicas: muchas subidas y vistas a la vez bajo el 85 %, y catálogo y oferta
   en menos de 2 s en el percentil 95 (SC-003)
@@ -158,7 +162,7 @@ Cada FR y SC de la especificación tiene al menos una tarea (números sin la T).
 | FR-003 | 416, 417, 420 | FR-004 | 422, 423, 424 |
 | FR-005 | 426, 427, 428, 429 | FR-006 | 416, 418, 427, 432 |
 | FR-010 | 432, 433, 434, 435, 436 | FR-011 | 431, 435 |
-| FR-012 | 431, 432, 435, 436 | FR-020 | 438, 442, 445 |
+| FR-012 | 431, 432, 435, 436, 438 | FR-020 | 438, 442, 445 |
 | FR-021 | 438, 442 | FR-022 | 438, 442 |
 | FR-023 | 442, 445, 446 | FR-024 | 416, 419, 422, 424, 438 |
 | FR-025 | 442, 445, 446 | FR-026 | 410, 411, 413 |
