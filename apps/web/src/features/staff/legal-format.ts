@@ -17,9 +17,12 @@ export function applyFormat(kind: Format, text: string, start: number, end: numb
   const to = next === -1 ? text.length : next;
   const lines = text.slice(from, to).split('\n');
   const mark = kind === 'heading' ? /^#{1,6}\s+/ : /^\s*-\s+/;
-  const remove = lines.every((line) => mark.test(line));
+  // Las líneas en blanco separan párrafos: no llevan marca, salvo que no se haya elegido nada más.
+  const written = lines.filter((line) => line.trim());
+  const skips = (line: string) => written.length > 0 && !line.trim();
+  const remove = written.length > 0 && written.every((line) => mark.test(line));
   const changed = lines
-    .map((line) => (remove ? line.replace(mark, '') : `${prefix}${line.replace(mark, '')}`))
+    .map((line) => (skips(line) ? line : remove ? line.replace(mark, '') : `${prefix}${line.replace(mark, '')}`))
     .join('\n');
   return { text: `${text.slice(0, from)}${changed}${text.slice(to)}`, start: from, end: from + changed.length };
 }

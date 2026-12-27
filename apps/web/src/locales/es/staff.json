@@ -225,6 +225,8 @@
     },
     "current": "Versión vigente: {{version}}",
     "hasDraft": "Hay un borrador sin publicar.",
+    "hasUnsaved": "Tienes cambios sin guardar en el editor.",
+    "leave": "Tienes cambios sin guardar y se van a perder. ¿Salir de todos modos?",
     "edit": {
       "TERMS": "Editar los términos",
       "PRIVACY": "Editar el aviso"
@@ -234,7 +236,7 @@
       "TERMS": "Texto de los términos",
       "PRIVACY": "Texto del aviso"
     },
-    "help": "Usa los botones para dar formato. La versión la pone el sistema: será la {{version}}. Si el texto menciona un número de versión, cámbialo o bórralo.",
+    "help": "Usa los botones para dar formato y deja una línea en blanco entre párrafos. La versión la pone el sistema: será la {{version}}. Si el texto menciona un número de versión, cámbialo o bórralo.",
     "toolbar": "Formato del texto",
     "heading": "Título",
     "list": "Lista",
@@ -262,6 +264,7 @@
     },
     "errors": {
       "changed": "El borrador cambió desde que lo abriste. Lo que escribiste sigue aquí: si guardas, reemplaza al otro.",
+      "session": "Tu sesión terminó o ya no tienes permiso. Lo que escribiste sigue aquí: entra otra vez en otra pestaña, vuelve a esta y guarda.",
       "unchanged": "El texto es igual al vigente: no hay nada que publicar.",
       "invalid": "Escribe el texto, con 20 000 letras como máximo.",
       "unavailable": "No se pudo guardar. Inténtalo de nuevo."

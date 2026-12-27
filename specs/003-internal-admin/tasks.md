@@ -143,7 +143,12 @@ La ventana de aceptación ya existe en el registro (`apps/web/src/features/accou
 - [x] T361 Mostrar la ventana al entrar cuando haya textos nuevos (FR-041)
 - [x] T362 [P] Escribir el recorrido de la historia 8, con axe y a 320 px (US8, FR-028)
 
-Programada el 2026-12-26: pendiente de que la revise otra conversación y sin probar en el PC de Anthony.
+Programada el 2026-12-26. Falta comprobarla en el PC de Anthony.
+
+**Revisión (2026-12-26)**, cuatro arreglos en el editor de `/interno/textos-legales`: cerrarlo conserva lo escrito y salir de la
+página pide confirmar; si la sesión vence, la página sigue abierta para poder guardar después; se guarda sobre la versión del
+borrador que se abrió, para no pisar el de otra persona sin avisar; y "Lista" no marca las líneas en blanco. Los 150
+recorridos pasaron también con textos propios ya publicados en la base.
 
 **Checkpoint**: Anthony publica unos términos de prueba y una cuenta inventada debe aceptarlos al entrar.
 

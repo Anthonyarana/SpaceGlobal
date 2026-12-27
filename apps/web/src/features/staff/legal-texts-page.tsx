@@ -1,10 +1,10 @@
 // R2B T360: /interno/textos-legales (spec 003, US8). Se escribe con botones para título, lista y negrita; "Cómo
 // quedará" usa el mismo componente que ven las personas, así el texto nunca se interpreta como código (FR-043).
 // Publicar usa el borrador guardado y pide confirmar. La versión la pone el sistema.
-import { LEGAL_TEXT_MAX, type LegalText as LegalTextData } from '@spaceglobal/contracts';
+import { LEGAL_TEXT_MAX, type LegalText as LegalTextData, type LegalTextType } from '@spaceglobal/contracts';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { Link, useBeforeUnload, useBlocker } from 'react-router';
 import { NotFoundPage } from '@/components/layout/not-found-page';
 import { Button } from '@/components/ui/button';
 import { ScrollX } from '@/components/ui/scroll-x';
@@ -17,20 +17,35 @@ import { applyFormat, type Format } from './legal-format';
 
 const DATE = new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium', timeStyle: 'short' });
 
-function Editor({ text }: { text: LegalTextData }) {
+/** Lo escrito y todavía sin guardar, con la versión del borrador sobre la que se empezó. */
+interface Edit {
+  content: string;
+  version: number | null;
+}
+type SetEdit = (edit: Edit | null) => void;
+
+const stored = (text: LegalTextData) => text.draft?.content ?? text.current?.content ?? '';
+/** Guardar recorta los espacios del principio y del final. */
+const isUnsaved = (text: LegalTextData, edit: Edit | null) =>
+  edit !== null && edit.content.replace(/\r\n?/g, '\n').trim() !== stored(text).trim();
+
+function Editor({ text, edit, setEdit }: { text: LegalTextData; edit: Edit | null; setEdit: SetEdit }) {
   const { t } = useTranslation('staff');
-  const { save, publish } = useLegalChange(text.type);
-  const stored = text.draft?.content ?? text.current?.content ?? '';
-  const [content, setContent] = useState(stored);
-  const [confirming, setConfirming] = useState(false);
+  const { save, publish, latestDraft } = useLegalChange(text.type);
+  // Sin nada escrito se ve lo que haya guardado, también si otra persona lo acaba de cambiar.
+  const content = edit?.content ?? stored(text);
+  // Si la lista se actualiza debajo, guardar no debe pisar el borrador de otra persona.
+  const startedFrom = edit ? edit.version : (text.draft?.version ?? null);
+  const setContent = (next: string) => setEdit(next === stored(text) ? null : { content: next, version: startedFrom });
+  // La versión del borrador que se está confirmando.
+  const [confirming, setConfirming] = useState<number | null>(null);
   const area = useRef<HTMLTextAreaElement>(null);
   const confirmButton = useRef<HTMLButtonElement>(null);
-  // Cambios sin guardar. Guardar recorta los espacios del principio y del final.
-  const unsaved = content.replace(/\r\n?/g, '\n').trim() !== stored.trim();
+  const unsaved = isUnsaved(text, edit);
   const fieldId = `texto-${text.type}`;
 
   useEffect(() => {
-    if (confirming) confirmButton.current?.focus();
+    if (confirming !== null) confirmButton.current?.focus();
   }, [confirming]);
 
   const format = (kind: Format) => {
@@ -47,6 +62,7 @@ function Editor({ text }: { text: LegalTextData }) {
   const failure = (error: ApiError) => {
     if (error.code === 'LEGAL_DRAFT_CHANGED') return t('legal.errors.changed');
     if (error.code === 'LEGAL_TEXT_UNCHANGED') return t('legal.errors.unchanged');
+    if (error.status === 401 || error.status === 404) return t('legal.errors.session');
     if (error.status === 400 || error.status === 413) return t('legal.errors.invalid');
     return t('legal.errors.unavailable');
   };
@@ -77,7 +93,7 @@ function Editor({ text }: { text: LegalTextData }) {
           value={content}
           onChange={(event) => {
             setContent(event.target.value);
-            setConfirming(false);
+            setConfirming(null);
             save.reset();
             publish.reset();
           }}
@@ -104,7 +120,7 @@ function Editor({ text }: { text: LegalTextData }) {
         </p>
       ) : null}
 
-      {confirming && text.draft ? (
+      {confirming !== null ? (
         <div role="group" aria-labelledby={`${fieldId}-confirmar`} className="grid gap-3 rounded-lg border-2 p-4">
           <p id={`${fieldId}-confirmar`} className="font-semibold">
             {t('legal.confirmTitle', { version: text.nextVersion })}
@@ -115,14 +131,16 @@ function Editor({ text }: { text: LegalTextData }) {
               ref={confirmButton}
               type="button"
               disabled={publish.isPending}
-              onClick={() => {
-                if (!text.draft) return;
-                publish.mutate({ draftVersion: text.draft.version }, { onSettled: () => setConfirming(false) });
-              }}
+              onClick={() =>
+                publish.mutate(
+                  { draftVersion: confirming },
+                  { onSuccess: () => setEdit(null), onSettled: () => setConfirming(null) },
+                )
+              }
             >
               {publish.isPending ? t('legal.publishing') : t('legal.confirm')}
             </Button>
-            <Button type="button" variant="outline" onClick={() => setConfirming(false)}>
+            <Button type="button" variant="outline" onClick={() => setConfirming(null)}>
               {t('legal.cancel')}
             </Button>
           </div>
@@ -135,7 +153,16 @@ function Editor({ text }: { text: LegalTextData }) {
               disabled={save.isPending || !unsaved || !content.trim()}
               onClick={() => {
                 publish.reset();
-                save.mutate({ content, draftVersion: text.draft?.version ?? null });
+                save.mutate(
+                  { content, draftVersion: startedFrom },
+                  {
+                    onSuccess: ({ draftVersion }) => setEdit({ content, version: draftVersion }),
+                    // Ya se avisó: si vuelve a guardar, es a sabiendas de que reemplaza lo de la otra persona.
+                    onError: (failed) => {
+                      if (failed.code === 'LEGAL_DRAFT_CHANGED') setEdit({ content, version: latestDraft() });
+                    },
+                  },
+                );
               }}
             >
               {save.isPending ? t('legal.saving') : t('legal.save')}
@@ -147,7 +174,7 @@ function Editor({ text }: { text: LegalTextData }) {
               onClick={() => {
                 save.reset();
                 publish.reset();
-                setConfirming(true);
+                setConfirming(text.draft?.version ?? null);
               }}
             >
               {t('legal.publish')}
@@ -165,7 +192,7 @@ function Editor({ text }: { text: LegalTextData }) {
   );
 }
 
-function TextCard({ text }: { text: LegalTextData }) {
+function TextCard({ text, edit, setEdit }: { text: LegalTextData; edit: Edit | null; setEdit: SetEdit }) {
   const { t } = useTranslation('staff');
   const [editing, setEditing] = useState(false);
   const title = t(`legal.type.${text.type}`);
@@ -176,6 +203,7 @@ function TextCard({ text }: { text: LegalTextData }) {
         <h2 className="text-lg font-semibold">{title}</h2>
         <p className="text-sm">{t('legal.current', { version: text.current?.version ?? '—' })}</p>
         {text.draft ? <p className="text-sm font-medium">{t('legal.hasDraft')}</p> : null}
+        {!editing && isUnsaved(text, edit) ? <p className="text-sm font-medium">{t('legal.hasUnsaved')}</p> : null}
       </div>
       <Button
         type="button"
@@ -187,7 +215,7 @@ function TextCard({ text }: { text: LegalTextData }) {
       >
         {editing ? t('legal.close') : t(`legal.edit.${text.type}`)}
       </Button>
-      {editing ? <Editor text={text} /> : null}
+      {editing ? <Editor text={text} edit={edit} setEdit={setEdit} /> : null}
       <ScrollX label={`${t('legal.history')}: ${title}`}>
         <table className="w-full border-collapse text-left text-sm">
           <caption className="pb-2 text-left font-semibold">{t('legal.history')}</caption>
@@ -216,11 +244,25 @@ function TextCard({ text }: { text: LegalTextData }) {
 export function LegalTextsPage() {
   const { t } = useTranslation('staff');
   const texts = useLegalTexts();
+  // Aquí y no en el editor: cerrarlo no borra lo escrito.
+  const [edits, setEdits] = useState<Partial<Record<LegalTextType, Edit | null>>>({});
+  const unsaved = texts.data?.texts.some((text) => isUnsaved(text, edits[text.type] ?? null)) ?? false;
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      unsaved && currentLocation.pathname !== nextLocation.pathname && !window.confirm(t('legal.leave')),
+  );
+  useEffect(() => {
+    if (blocker.state === 'blocked') blocker.reset();
+  }, [blocker]);
+  useBeforeUnload((event) => {
+    if (unsaved) event.preventDefault();
+  });
   useEffect(() => {
     document.title = `${t('legal.title')} · SpaceGlobal 360`;
   }, [t]);
 
-  if (texts.error?.status === 404) return <NotFoundPage />;
+  // Si la sesión vence con el editor abierto, la página sigue ahí para poder copiar lo escrito.
+  if (!texts.data && texts.error?.status === 404) return <NotFoundPage />;
   if (!texts.data && texts.isError) {
     return (
       <div role="alert" className="mx-auto grid w-full max-w-3xl justify-items-start gap-3 px-4 py-14">
@@ -244,7 +286,12 @@ export function LegalTextsPage() {
       </div>
       <ul className="grid gap-4">
         {texts.data.texts.map((text) => (
-          <TextCard key={text.type} text={text} />
+          <TextCard
+            key={text.type}
+            text={text}
+            edit={edits[text.type] ?? null}
+            setEdit={(edit) => setEdits((all) => ({ ...all, [text.type]: edit }))}
+          />
         ))}
       </ul>
     </section>

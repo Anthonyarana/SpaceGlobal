@@ -35,5 +35,8 @@ export function useLegalChange(type: LegalTextType) {
     onSuccess: () => queryClient.removeQueries({ queryKey: ['identity', 'legal-documents'] }),
     onSettled: settled,
   });
-  return { save, publish };
+  /** El borrador que hay ahora, después de volver a leer la lista. */
+  const latestDraft = () =>
+    queryClient.getQueryData<LegalTexts>(key)?.texts.find((text) => text.type === type)?.draft?.version ?? null;
+  return { save, publish, latestDraft };
 }

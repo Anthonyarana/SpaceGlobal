@@ -1,6 +1,6 @@
 // R2B T360: /interno/textos-legales (spec 003, US8). Textos inventados.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '@/i18n';
@@ -13,6 +13,7 @@ const problem = (status: number, code: string) =>
   json(status, { type: 'about:blank', title: 'x', status, code, correlationId: '0193f3a8-6b5e-7cc2-9a65-3f1d2b3c4d5e' });
 
 function server({ allowed = true, conflict = false } = {}) {
+  const state = { allowed };
   const sent: { url: string; method: string; body: unknown }[] = [];
   let draft: { content: string; version: number; updatedAt: string } | null = null;
   let current = { version: '7.1', content: '## Vigente inventado' };
@@ -21,9 +22,10 @@ function server({ allowed = true, conflict = false } = {}) {
     const method = init?.method ?? 'GET';
     const body = init?.body ? (JSON.parse(init.body as string) as { content?: string }) : null;
     if (method !== 'GET') sent.push({ url, method, body });
-    if (!allowed || !url.includes('/legal-texts')) return Promise.resolve(problem(404, 'NOT_FOUND'));
+    if (!state.allowed || !url.includes('/legal-texts')) return Promise.resolve(problem(404, 'NOT_FOUND'));
     if (method === 'PUT') {
-      if (conflict) return Promise.resolve(problem(409, 'LEGAL_DRAFT_CHANGED'));
+      const seen = (body as { draftVersion: number | null }).draftVersion;
+      if (conflict || seen !== (draft?.version ?? null)) return Promise.resolve(problem(409, 'LEGAL_DRAFT_CHANGED'));
       draft = { content: body?.content ?? '', version: (draft?.version ?? 0) + 1, updatedAt: '2027-01-01T12:00:00Z' };
       return Promise.resolve(json(200, { draftVersion: draft.version }));
     }
@@ -36,16 +38,22 @@ function server({ allowed = true, conflict = false } = {}) {
     const text = { type: 'TERMS', current, draft, nextVersion: '7.2', versions };
     return Promise.resolve(json(200, { texts: [text] }));
   });
-  return sent;
+  /** Otra persona guarda su borrador mientras tanto. */
+  const other = (content: string) => {
+    draft = { content, version: (draft?.version ?? 0) + 1, updatedAt: '2027-01-01T12:00:00Z' };
+  };
+  return { sent, state, other };
 }
 
 function show() {
   const router = createMemoryRouter(routes, { initialEntries: ['/interno/textos-legales'] });
+  const client = new QueryClient();
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={client}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
+  return { client, router };
 }
 
 const button = (name: string) => screen.getByRole<HTMLButtonElement>('button', { name });
@@ -82,7 +90,7 @@ describe('textos legales', () => {
   });
 
   it('guarda el borrador y publica solo tras confirmar', async () => {
-    const sent = server();
+    const { sent } = server();
     show();
     const area = await edit();
     fireEvent.change(area, { target: { value: 'Texto nuevo inventado' } });
@@ -96,6 +104,61 @@ describe('textos legales', () => {
       ['PUT', { content: 'Texto nuevo inventado', draftVersion: null }],
       ['POST', { draftVersion: 1 }],
     ]);
+  });
+
+  it('no pisa el borrador que otra persona guardó aunque la lista se actualice; después de avisar, sí deja', async () => {
+    const { sent, other } = server();
+    const { client } = show();
+    const area = await edit();
+    fireEvent.change(area, { target: { value: 'Lo que yo escribí' } });
+    other('Lo de otra persona');
+    await act(() => client.invalidateQueries());
+    await screen.findByText('Hay un borrador sin publicar.');
+    fireEvent.click(button('Guardar borrador'));
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('El borrador cambió'));
+    expect(area.value).toBe('Lo que yo escribí');
+    fireEvent.click(button('Guardar borrador'));
+    await screen.findByText('Borrador guardado. Nadie más lo ve todavía.');
+    expect(sent.map((s) => (s.body as { draftVersion: number | null }).draftVersion)).toEqual([null, 1]);
+  });
+
+  it('si no había escrito nada, muestra lo que guardó la otra persona', async () => {
+    const { other } = server();
+    const { client } = show();
+    const area = await edit();
+    other('Lo de otra persona');
+    await act(() => client.invalidateQueries());
+    await waitFor(() => expect(area.value).toBe('Lo de otra persona'));
+    expect(button('Guardar borrador').disabled).toBe(true);
+  });
+
+  it('cerrar el editor o perder la sesión no borra lo escrito', async () => {
+    const { state } = server();
+    show();
+    fireEvent.change(await edit(), { target: { value: 'Media hora de trabajo' } });
+    fireEvent.click(button('Cerrar editor'));
+    const area = await edit();
+    expect(area.value).toBe('Media hora de trabajo');
+    // La sesión del personal vence a las 8 horas: el servidor responde como si nada existiera.
+    state.allowed = false;
+    fireEvent.click(button('Guardar borrador'));
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('sesión'));
+    expect(area.value).toBe('Media hora de trabajo');
+    expect(document.contains(area)).toBe(true);
+  });
+
+  it('salir con cambios sin guardar pide confirmar', async () => {
+    server();
+    const { router } = show();
+    fireEvent.change(await edit(), { target: { value: 'Media hora de trabajo' } });
+    const confirm = vi.fn(() => false);
+    vi.stubGlobal('confirm', confirm);
+    fireEvent.click(screen.getByRole('link', { name: 'Volver al panel' }));
+    await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1));
+    expect(router.state.location.pathname).toBe('/interno/textos-legales');
+    confirm.mockReturnValue(true);
+    fireEvent.click(screen.getByRole('link', { name: 'Volver al panel' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/interno'));
   });
 
   it('si el borrador cambió, lo dice y conserva lo escrito', async () => {
@@ -115,6 +178,8 @@ describe('botones de formato', () => {
     expect(applyFormat('list', 'uno\ndos\ntres', 0, 7, 'x').text).toBe('- uno\n- dos\ntres');
     expect(applyFormat('list', '- uno\n- dos', 0, 11, 'x').text).toBe('uno\ndos');
     expect(applyFormat('heading', '', 0, 0, 'x').text).toBe('## ');
+    // Entre párrafos hay una línea en blanco: no es un elemento.
+    expect(applyFormat('list', 'uno\n\ndos', 0, 8, 'x').text).toBe('- uno\n\n- dos');
   });
 
   it('negrita envuelve lo elegido o un texto de ejemplo', () => {
