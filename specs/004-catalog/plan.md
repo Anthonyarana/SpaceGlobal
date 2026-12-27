@@ -1,7 +1,7 @@
 # Implementation Plan: Catálogo (R3)
 
 **Branch**: `004-catalog` | **Date**: 2026-12-27 | **Spec**: [spec.md](./spec.md) (aprobada, `a8fa1ca`)
-**Estado**: Borrador. Falta la aprobación de Anthony.
+**Estado**: Aprobado por Anthony Arana el 2026-12-27, con las correcciones de la revisión.
 
 ## Resumen
 
@@ -35,14 +35,18 @@ deja a catalog usar solo la sesión y los nombres, y a reservations solo la sesi
 
 El catálogo **no guarda** si un negocio está verificado: lo pregunta en cada consulta.
 
-1. Junta los pares negocio y establecimiento de lo publicado.
-2. Los envía en una sola llamada a `svc-organizations` (máximo 2000 pares).
-3. Recibe cuáles se pueden mostrar, con su provincia, ciudad y zona horaria actuales.
-4. Solo entonces arma la página, filtrando antes de paginar.
+1. Trae las siguientes 40 ofertas publicadas, de la más reciente a la más antigua, desde donde quedó la persona.
+2. Envía sus pares negocio y establecimiento a `svc-organizations` (máximo 100 por llamada).
+3. Recibe cuáles se pueden mostrar, con su país, división, ciudad y zona horaria actuales.
+4. Repite hasta juntar 20 visibles o revisar 200, y entrega un cursor con la última oferta **revisada**. La web muestra
+   "Ver más" mientras haya cursor, aunque la parte traiga menos de 20.
+
+El costo es el mismo con mil ofertas o con un millón: nunca se revisa todo lo publicado. Por eso no hay total ni número de
+páginas. El orden y el cursor usan fecha de publicación e id, con un índice solo de lo publicado.
 
 Así una suspensión, un cambio de RUC o un establecimiento desactivado rigen en la consulta siguiente, sin avisos que se
-puedan perder. Lo mismo para cada foto pública. Varias fotos pedidas a la vez del mismo negocio comparten la llamada en
-curso; no se guarda el resultado.
+puedan perder. Lo mismo para cada foto pública que el navegador pida. Varias fotos pedidas a la vez del mismo negocio
+comparten la llamada en curso; no se guarda el resultado.
 
 **Si `svc-organizations` no responde en 2 segundos**, el catálogo público responde "no disponible por un momento" (503) y
 la web ofrece reintentar. Se prefiere no mostrar nada a mostrar un negocio suspendido. El panel del negocio tampoco deja
@@ -60,8 +64,9 @@ Cuando existan eventos (Redis), se podrá guardar una copia; hoy no hace falta.
   **vuelve a crear** la imagen en WebP, sin ningún dato oculto. El original no se guarda.
 - **Dos tamaños**: lista (480 px) y página (1600 px). El logo: 96 y 256 px.
 - Se escribe en un temporal y se renombra; una limpieza diaria borra archivos sin registro.
-- Se entregan **por trozos** desde el disco (ADR 0010), con `ETag` y `Cache-Control: private, no-cache`: el navegador
-  vuelve a preguntar y, si la oferta se ocultó, ya no la recibe.
+- Se entregan **por trozos** desde el disco (ADR 0010), con `ETag` y `Cache-Control: private, max-age=300`. La oferta se
+  oculta en la consulta siguiente; una foto ya vista puede quedar hasta 5 minutos en ese navegador, y en ningún otro.
+- El volumen `fotos` se suma a la guía de respaldo (T079 de R1), junto a `documentos`.
 
 ## Memoria
 
@@ -87,11 +92,12 @@ Cuando existan eventos (Redis), se podrá guardar una copia; hoy no hace falta.
 
 ## Catálogo público
 
-- Sin sesión. Límite por dirección en Nginx (`limit_req`), sin escribir en la base: consultas 10 por segundo con ráfaga
-  de 30; fotos 30 por segundo con ráfaga de 100. Pasado el límite, 429.
+- Sin sesión. Límite por dirección en Nginx (`limit_req`), sin escribir en la base: consultas 30 por segundo con ráfaga
+  de 100; fotos 100 por segundo con ráfaga de 600. Pasado el límite, 429. Son altos porque una universidad o una empresa
+  entera sale con una sola dirección, y una parte del catálogo pide hasta 40 imágenes.
 - Las respuestas se arman **campo por campo** con un esquema estricto; lo que no está en la lista no sale.
 - Sale: id de la oferta y de las fotos, título, descripción, condiciones, clase, categoría, datos del espacio, cantidad,
-  precio, moneda, mínimo, cancelación, provincia, ciudad, zona, horario, nombre público y logo.
+  precio, moneda, mínimo, cancelación, país, división, ciudad, zona, horario, nombre público y logo.
 - **Nunca sale**: dirección, nombre del establecimiento, razón social, RUC, ids de personas, de negocios o de
   establecimientos, códigos de unidades ni motivos de bloqueos.
 - Una prueba siembra un negocio con valores reconocibles y falla si alguno aparece en cualquier respuesta (SC-004).
@@ -105,7 +111,8 @@ Cuando existan eventos (Redis), se podrá guardar una copia; hoy no hace falta.
 - Los tramos que se cruzan se unen; si pasan de 24 h se parten en tramos seguidos. Para saber si cabe el mínimo de horas
   se juntan los seguidos, en una semana circular. Siete tramos de 24 h son "abierto siempre".
 - Un bloqueo tiene inicio y fin con fecha, se escribe en hora del lugar y se guarda en UTC.
-- No se puede guardar un horario que deje una oferta publicada sin lugar para su mínimo; antes hay que pausarla.
+- En una oferta publicada no se puede guardar ni un horario ni un mínimo de horas que dejen de caber: antes hay que
+  pausarla. Son dos bases, así que dos cambios en el mismo instante podrían cruzarse; R4 lo vuelve a comprobar al cotizar.
 - Pruebas: cruce de medianoche, domingo a lunes, Galápagos con el teléfono en otra zona, y 24 horas todos los días.
 
 ## Modelo de datos
@@ -121,7 +128,8 @@ Cuando existan eventos (Redis), se podrá guardar una copia; hoy no hace falta.
 | `foto_recurso` | Orden, texto alternativo, tamaños |
 | `oferta_recurso` | Una por recurso: título, condiciones, precio `numeric` y moneda, mínimo de horas, cancelación, estado, `version` |
 | `unidad_inventario` | Código único por negocio, estado, establecimiento |
-| `movimiento_inventario` | **Solo inserción**: tipo, unidad, motivo, quién y cuándo |
+| `movimiento_inventario` | **Solo inserción**: tipo, unidad, motivo de una lista, quién y cuándo |
+| `nota_movimiento` | **Nueva**: nota opcional, aparte para poder quitarla si trae datos de una persona |
 | `perfil_publico` | **Nueva**: nombre público y logo de cada negocio |
 | `nombre_publico_historial` | **Nueva**, solo inserción (FR-035) |
 | `registro_cambio` | **Nueva**, solo inserción: publicar, pausar y precios (FR-042) |
@@ -136,7 +144,12 @@ fin, tipo, quién) y `bloqueo_unidad`.
 - Los movimientos bloquean la fila del recurso, así dos a la vez no dejan existencias negativas; cada uno lleva un id del
   navegador y repetirlo no duplica. Registrar 1000 unidades es una sola transacción.
 - **Traslado**: la unidad cambia de establecimiento. La oferta cuenta solo las unidades que están en el establecimiento
-  del recurso. Mover el recurso entero mueve sus unidades.
+  del recurso, y el panel avisa: "10 están en otro local y no se ofrecen". Mover el recurso entero mueve sus unidades.
+- **Sin unidades que ofrecer** (por baja, salida o traslado), la oferta publicada se pausa en la misma transacción y se le
+  dice a quien hizo el movimiento. No se vuelve a publicar sola.
+- **Motivo de un movimiento**: compra, devolución, daño, pérdida, desuso, traslado, corrección de conteo u otro. La nota
+  avisa que no lleva nombres ni datos de personas.
+- **Lugar**: siempre `country`, `division` y `city`, en códigos, como en R2. Los nombres los pone la web.
 
 ## Contratos
 
@@ -187,8 +200,8 @@ Cada una termina con commit, pruebas y algo que Anthony ve en `https://localhost
 Pendiente de ASVS nivel 2, igual que en R2: tokens internos fijos y sin TLS dentro de la red de Docker; se resuelve antes
 de repartir servicios entre máquinas.
 
-## Para que Anthony decida al aprobar
+## Decidido por Anthony (2026-12-27)
 
-1. Crear `svc-reservations` en R3 (recomendado).
-2. Si trasladas 10 de 50 sillas a otro local, la oferta muestra 40.
-3. Si el sistema de negocios no responde, el catálogo público se detiene un momento.
+1. `svc-reservations` se crea en R3, en la fase 6, solo con horarios y bloqueos.
+2. Si se trasladan 10 de 50 sillas a otro local, la oferta muestra 40 y el panel avisa de las otras 10.
+3. Si `svc-organizations` no responde, el catálogo público se detiene un momento.

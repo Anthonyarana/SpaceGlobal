@@ -6,11 +6,12 @@ x-reglas:
 paths:
   /public/offers:
     get:
-      summary: Lista pública, de la más reciente a la más antigua
+      summary: Lista pública por partes, de la más reciente a la más antigua. Puede traer menos de 20 y seguir habiendo más
       security: []
-      parameters: [{ name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }]
+      parameters: [{ name: cursor, in: query, description: El next de la parte anterior, schema: { type: string, maxLength: 200 } }]
       responses:
-        "200": { description: Página de 20, content: { application/json: { schema: { $ref: "#/components/schemas/PublicList" } } } }
+        "200": { description: Hasta 20, content: { application/json: { schema: { $ref: "#/components/schemas/PublicList" } } } }
+        "400": { description: Cursor no válido }
         "429": { $ref: "#/components/responses/TooMany" }
         "503": { $ref: "#/components/responses/Unavailable" }
   /public/offers/{offerId}:
@@ -81,10 +82,13 @@ paths:
   /companies/{companyId}/resources/{resourceId}/movements:
     parameters: [{ $ref: "#/components/parameters/companyId" }, { $ref: "#/components/parameters/resourceId" }]
     get: { summary: "Historial con nombre de quien lo hizo (solo quien administra)", responses: { "200": { description: Lista por páginas } } }
-    post: { summary: Registrar un movimiento, requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/MovementInput" } } } }, responses: { "201": { description: Registrado }, "409": { description: No hay existencias suficientes }, "422": { description: Pasaría de 1000 unidades } } }
+    post: { summary: Registrar un movimiento, requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/MovementInput" } } } }, responses: { "201": { description: "Registrado; offerPaused dice si la oferta se pausó por quedar sin unidades" }, "409": { description: No hay existencias suficientes }, "422": { description: Pasaría de 1000 unidades } } }
+  /companies/{companyId}/resources/{resourceId}/movements/{movementId}/note:
+    parameters: [{ $ref: "#/components/parameters/companyId" }, { $ref: "#/components/parameters/resourceId" }, { name: movementId, in: path, required: true, schema: { type: string, format: uuid } }]
+    delete: { summary: Quitar la nota; el movimiento no cambia, responses: { "204": { description: Quitada } } }
   /companies/{companyId}/resources/{resourceId}/offer:
     parameters: [{ $ref: "#/components/parameters/companyId" }, { $ref: "#/components/parameters/resourceId" }]
-    put: { summary: Crear o cambiar la oferta, requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/OfferInput" } } } }, responses: { "200": { description: Guardada }, "409": { $ref: "#/components/responses/Conflict" } } }
+    put: { summary: Crear o cambiar la oferta, requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/OfferInput" } } } }, responses: { "200": { description: Guardada }, "409": { $ref: "#/components/responses/Conflict" }, "422": { description: "MINIMUM_DOES_NOT_FIT: publicada, y el mínimo no cabe en el horario" }, "503": { $ref: "#/components/responses/Unavailable" } } }
   /companies/{companyId}/resources/{resourceId}/offer/publish:
     parameters: [{ $ref: "#/components/parameters/companyId" }, { $ref: "#/components/parameters/resourceId" }]
     post: { summary: Publicar, responses: { "200": { description: Publicada }, "422": { description: "Lo que falta: PHOTO, SCHEDULE, PRICE, CANCELLATION, STOCK, PUBLIC_NAME, ESTABLISHMENT o MINIMUM_DOES_NOT_FIT" }, "503": { $ref: "#/components/responses/Unavailable" } } }
@@ -146,7 +150,8 @@ components:
         unitIds: { type: array, maxItems: 1000, items: { type: string, format: uuid } }
         direction: { type: string, enum: [ADD, REMOVE], description: Solo en ADJUSTMENT }
         toEstablishmentId: { type: string, format: uuid, description: Solo en TRANSFER }
-        reason: { type: string, minLength: 2, maxLength: 300 }
+        reason: { type: string, enum: [PURCHASE, RETURN, DAMAGE, LOSS, OBSOLETE, RELOCATION, COUNT_CORRECTION, OTHER] }
+        note: { type: string, minLength: 2, maxLength: 300, description: Opcional y sin datos de personas }
     OfferInput:
       type: object
       additionalProperties: false
@@ -162,19 +167,20 @@ components:
     PublicCard:
       type: object
       additionalProperties: false
-      required: [id, kind, title, province, city, price, businessName]
+      required: [id, kind, title, country, division, city, price, businessName]
       properties:
         id: { type: string, format: uuid }
         kind: { $ref: "#/components/schemas/Kind" }
         categoryCode: { type: string }
         title: { type: string }
-        province: { type: string }
+        country: { type: string }
+        division: { type: string }
         city: { type: string }
         price: { $ref: "#/components/schemas/Money" }
         businessName: { type: string }
         logoId: { type: [string, "null"], format: uuid }
         photo: { type: [object, "null"], additionalProperties: false, properties: { id: { type: string, format: uuid }, altText: { type: string } } }
-    PublicList: { type: object, additionalProperties: false, required: [items, page, pages], properties: { items: { type: array, items: { $ref: "#/components/schemas/PublicCard" } }, page: { type: integer }, pages: { type: integer } } }
+    PublicList: { type: object, additionalProperties: false, required: [items, next], properties: { items: { type: array, maxItems: 20, items: { $ref: "#/components/schemas/PublicCard" } }, next: { type: [string, "null"], description: null si no hay más } } }
     PublicOffer:
       type: object
       additionalProperties: false

@@ -126,7 +126,7 @@ Como quien administra un negocio verificado, quiero registrar mis salas y locale
 ### Edge Cases
 
 - Se desactiva un establecimiento: sus ofertas dejan de verse hasta reactivarlo o trasladar el recurso.
-- Todas las unidades de un recurso quedan dadas de baja: la oferta se pausa sola.
+- Un recurso queda sin unidades que ofrecer (baja, salida o traslado): la oferta se pausa sola.
 - Se bloquea la cuenta de quien administra: el negocio y sus ofertas no cambian (R2B).
 - Una foto o un logo se rechaza o la carga se corta: no queda nada a medias y lo anterior se conserva.
 - Una oferta que ya no existe o está oculta responde "no encontrada".
@@ -142,8 +142,9 @@ Como quien administra un negocio verificado, quiero registrar mis salas y locale
 - **FR-003**: Un espacio MUST tener tipo y aforo; el área, el piso y las características son opcionales.
 - **FR-004**: Cada unidad física de equipo y mobiliario MUST tener un código único dentro del negocio, generado por el
   sistema y que se puede cambiar. Un recurso MUST tener como máximo 1000 unidades.
-- **FR-005**: El inventario MUST registrar entradas, salidas, ajustes, traslados y bajas, con cantidad o unidades, motivo,
-  persona y fecha. El historial es de solo inserción (RN-013, RN-014) y las existencias nunca son negativas (RN-002).
+- **FR-005**: El inventario MUST registrar entradas, salidas, ajustes, traslados y bajas, con cantidad o unidades,
+  motivo de una lista, persona y fecha. La nota es opcional y se puede quitar. El historial es de solo inserción
+  (RN-013, RN-014) y las existencias nunca son negativas (RN-002).
 - **FR-006**: Nada del catálogo se borra: se archiva, y deja de verse.
 
 ### Horarios
@@ -183,9 +184,9 @@ Como quien administra un negocio verificado, quiero registrar mis salas y locale
 
 - **FR-030**: Antes de publicar, quien administra MUST elegir un **nombre público** del negocio. La razón social, el RUC y
   las direcciones siguen sin verse (R2): en una persona natural, la razón social es su nombre.
-- **FR-031**: El catálogo público MUST mostrar solo lo publicado, en una lista por páginas y una página por oferta, sin
-  buscador ni filtros y de la más reciente a la más antigua. La página de un espacio muestra además las otras ofertas del
-  mismo negocio en esa ciudad.
+- **FR-031**: El catálogo público MUST mostrar solo lo publicado, en una lista por partes ("Ver más") y una página por
+  oferta, sin buscador ni filtros y de la más reciente a la más antigua. La página de un espacio muestra además las
+  otras ofertas del mismo negocio en esa ciudad.
 - **FR-032**: Las fotos y el logo MUST publicarse sin los datos ocultos de la cámara, en especial la ubicación.
 - **FR-033**: Quien publica MUST ver que las fotos no deben mostrar rostros, documentos ni placas, y que ni las fotos ni los
   textos deben llevar teléfonos, correos, direcciones ni enlaces.
