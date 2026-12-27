@@ -405,12 +405,16 @@
       "negocios": "Negocios"
     },
     "filter": {
-      "person": "Persona",
-      "everyone": "Todas",
+      "position": "Cargo",
+      "anyPosition": "Todos",
+      "wholeLevel": "Todos los de nivel {{level}}",
+      "person": "Empleado de SpaceGlobal",
+      "everyone": "Todos",
       "action": "Acción",
       "anyAction": "Todas",
       "from": "Desde",
-      "to": "Hasta"
+      "to": "Hasta",
+      "views": "Ver también consultas y entradas"
     },
     "loading": "Cargando el historial…",
     "unavailable": "No se pudo cargar el historial.",
@@ -418,6 +422,7 @@
     "total_other": "{{count}} acciones",
     "who": "Quién",
     "about": "Sobre",
+    "place": "Dónde",
     "role": "Rol",
     "detail": "Motivo o detalle",
     "added": "Permisos agregados",

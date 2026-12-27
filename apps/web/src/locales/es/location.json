@@ -13,6 +13,7 @@
   "citySearch": "Buscar ciudad o cantón",
   "optional": "{{label}} (opcional)",
   "clear": "Sin especificar",
+  "all": "Cualquiera",
   "noResults": "Sin resultados.",
   "errors": {
     "country": "Elige tu país.",

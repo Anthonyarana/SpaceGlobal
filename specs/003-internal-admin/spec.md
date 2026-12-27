@@ -204,10 +204,15 @@ Como administrador general, quiero ver el historial de acciones internas, para s
 **Acceptance Scenarios**:
 
 1. **Given** acciones registradas, **When** el administrador general abre el historial, **Then** ve persona, acción,
-   fecha y motivo, de la más reciente a la más antigua, y puede filtrar por persona, acción y fechas.
+   fecha y motivo, de la más reciente a la más antigua, y puede filtrar por cargo, persona, acción
+   y fechas.
 2. **Given** el historial, **When** alguien intenta cambiarlo o borrarlo, **Then** no existe esa posibilidad.
 3. **Given** el historial, **When** se muestra, **Then** no contiene contraseñas, enlaces ni el contenido de los
    documentos.
+4. **Given** negocios en varias ciudades, **When** el administrador general elige país, provincia y ciudad, **Then** ve
+   solo lo que se hizo con los negocios de ese lugar, y cada registro dice dónde está el negocio.
+5. **Given** una persona que cambió de cargo, **When** se filtra por su cargo anterior, **Then** aparece solo lo que hizo
+   mientras lo tuvo.
 
 ### User Story 6 - Bloquear una cuenta de cliente o propietario (Priority: P2)
 
@@ -395,7 +400,11 @@ su aceptación anterior sigue guardada.
 
 - **FR-026**: El sistema MUST registrar cada acción interna con persona, acción, fecha y motivo, sin poder modificarla
   ni borrarla (RN-014).
-- **FR-027**: El administrador general MUST poder consultar ese historial y filtrarlo por persona, acción y fechas.
+- **FR-027**: El administrador general MUST poder consultar ese historial y filtrarlo por cargo o nivel,
+  persona, acción y fechas. El de negocios, además, por país, provincia y ciudad del negocio. El cargo que cuenta es el que
+  la persona tenía al hacer cada cosa, y las personas se ofrecen solo dentro de un cargo.
+- **FR-044**: El historial MUST abrir solo con los cambios. Entrar, salir y consultar siempre se registra y se ve al
+  pedirlo.
 
 **Cuentas de clientes**
 

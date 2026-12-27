@@ -8,7 +8,6 @@ import {
   type ReviewDetail,
   ReviewProblemCode,
 } from '@spaceglobal/contracts';
-import { cityLabel, geo } from '@spaceglobal/geo';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useBeforeUnload, useBlocker, useParams } from 'react-router';
@@ -281,7 +280,7 @@ export function ReviewPage() {
   const review = useReview(companyId);
   const action = useReviewAction(companyId);
   const permissions = useMe().data?.permissions ?? [];
-  const { countryName } = useLocationNames();
+  const { placeName } = useLocationNames();
   const [shown, setShown] = useState<ReviewDetail | null>(null);
   const [notes, setNotes] = useState<Notes>({});
   const [open, setOpen] = useState<string | null>(null);
@@ -375,11 +374,7 @@ export function ReviewPage() {
   ]);
   const orphans = Object.entries(notes).filter(([key, note]) => note.trim() !== '' && !offered.has(key));
 
-  const { country, division, city } = shown.location;
-  const town = geo.city(country, division, city);
-  const place = [town ? cityLabel(town).primary : undefined, geo.division(country, division)?.name, countryName(country)]
-    .filter(Boolean)
-    .join(', ');
+  const place = placeName(shown.location);
 
   return (
     <section aria-labelledby="review-title" className="mx-auto grid w-full max-w-3xl content-start gap-6 px-4 py-10 sm:px-6 sm:py-14">

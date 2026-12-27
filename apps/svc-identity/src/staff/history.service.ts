@@ -2,10 +2,18 @@
 // entrega svc-organizations: ningún servicio lee la base del otro. La tabla solo admite insertar y leer.
 // Nunca salen correos, contraseñas, enlaces ni valores: solo códigos y nombres.
 import { Injectable } from '@nestjs/common';
-import { ACTIVITY_PAGE_SIZE, type ActivityEntry, type ActivityList, type ActivityQuery } from '@spaceglobal/contracts';
+import {
+  ACTIVITY_PAGE_SIZE,
+  type ActivityEntry,
+  type ActivityList,
+  type ActivityQuery,
+  staffTerms,
+  VIEW_ACTIONS,
+} from '@spaceglobal/contracts';
 import { ActivityAction, ActivityService } from '../activity/activity.service.js';
 import { PersonalDataCipher } from '../infrastructure/crypto/personal-data-cipher.js';
 import { PrismaService } from '../infrastructure/persistence/prisma.service.js';
+import { StaffRolesService } from './staff-roles.service.js';
 
 /** Lo que hizo alguien con el comando del servidor: no hay una cuenta que lo firme. */
 const SERVER_REASONS = ['PRIMER_ADMINISTRADOR', 'RECUPERACION_DESDE_EL_SERVIDOR'];
@@ -27,9 +35,12 @@ export class HistoryService {
     private readonly prisma: PrismaService,
     private readonly activity: ActivityService,
     private readonly cipher: PersonalDataCipher,
+    private readonly staffRoles: StaffRolesService,
   ) {}
 
   async list(actorId: string, query: ActivityQuery): Promise<ActivityList> {
+    const roles = await this.staffRoles.list();
+    const terms = staffTerms(roles, query);
     const internal = await this.prisma.user.findMany({
       where: { userType: 'INTERNO' },
       select: { id: true, nameEncrypted: true },
@@ -38,7 +49,20 @@ export class HistoryService {
       AND: [
         { OR: [{ actorId: { in: internal.map((u) => u.id) } }, { actorId: null, reason: { in: SERVER_REASONS } }] },
         query.person ? { actorId: query.person } : {},
+        terms
+          ? {
+              OR: [
+                // Un cargo que nadie ha tenido no muestra nada: Prisma ignora una lista vacía dentro de AND.
+                { actorId: { in: [] } },
+                ...terms.map((term) => ({
+                  actorId: term.userId,
+                  occurredAt: { gte: new Date(term.from), ...(term.until ? { lt: new Date(term.until) } : {}) },
+                })),
+              ],
+            }
+          : {},
         query.action ? { action: query.action } : {},
+        query.onlyChanges ? { action: { notIn: [...VIEW_ACTIONS] } } : {},
         query.from || query.to
           ? {
               occurredAt: {
@@ -65,9 +89,7 @@ export class HistoryService {
     const names = new Map(
       [...internal, ...subjects].map((u) => [u.id, this.cipher.decrypt(u.nameEncrypted, 'usuario.nombre')]),
     );
-    const roles = new Map(
-      (await this.prisma.role.findMany({ select: { code: true, name: true } })).map((r) => [r.code, r.name]),
-    );
+    const roleNames = new Map(roles.map((r) => [r.code, r.name]));
     const items = rows.map((row): ActivityEntry => {
       const ofRole = ROLE_ACTIONS.has(row.action);
       const detail = row.detail as { agregados?: unknown; quitados?: unknown };
@@ -78,7 +100,8 @@ export class HistoryService {
         action: row.action,
         reason: ofRole ? null : row.reason,
         subject: row.userId && row.userId !== row.actorId ? (names.get(row.userId) ?? null) : null,
-        role: ofRole && row.reason ? (roles.get(row.reason) ?? null) : null,
+        place: null,
+        role: ofRole && row.reason ? (roleNames.get(row.reason) ?? null) : null,
         added: codes(detail.agregados),
         removed: codes(detail.quitados),
       };
@@ -89,7 +112,9 @@ export class HistoryService {
       items,
       total,
       page: query.page,
+      roles: roles.map(({ code, name, level }) => ({ code, name, level })),
       people: internal
+        .filter((u) => terms?.some((term) => term.userId === u.id))
         .map((u) => ({ id: u.id, name: names.get(u.id) ?? '' }))
         .sort((a, b) => a.name.localeCompare(b.name, 'es')),
     };

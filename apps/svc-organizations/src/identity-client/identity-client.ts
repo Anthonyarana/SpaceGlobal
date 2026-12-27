@@ -6,6 +6,8 @@ import {
   displayedUsersSchema,
   type DisplayUsers,
   privacyNoticeStatusSchema,
+  type StaffRole,
+  staffRolesSchema,
   type VerifiedSession,
   verifiedSessionSchema,
 } from '@spaceglobal/contracts';
@@ -42,6 +44,12 @@ export class IdentityClient {
   async privacyNoticeShown(userId: string): Promise<boolean> {
     const res = await this.post('/internal/users/privacy-notice', { userId });
     return (await this.read('/internal/users/privacy-notice', res, privacyNoticeStatusSchema)).shown;
+  }
+
+  /** Los cargos del personal y quién los tuvo, sin nombres de personas (spec 003, FR-027). */
+  async staffRoles(): Promise<StaffRole[]> {
+    const res = await this.post('/internal/users/staff-roles', {});
+    return this.read('/internal/users/staff-roles', res, staffRolesSchema);
   }
 
   private async post(path: string, body: object): Promise<Response> {

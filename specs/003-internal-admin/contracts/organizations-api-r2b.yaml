@@ -203,12 +203,18 @@ paths:
       x-requisitos: [FR-026, FR-027]
       parameters:
       - {name: person, in: query, schema: {type: string, format: uuid}}
+      - {name: role, in: query, description: Código del cargo que tenía al hacerlo, schema: {type: string}}
+      - {name: level, in: query, schema: {type: string, enum: [OPERATIVO, TACTICO, ESTRATEGICO]}}
+      - {name: onlyChanges, in: query, description: 'Sin entrar, salir ni consultar', schema: {type: string, enum: ['true']}}
+      - {name: country, in: query, description: País del negocio, schema: {type: string, pattern: '^[A-Z]{2}$'}}
+      - {name: division, in: query, description: Exige country, schema: {type: string}}
+      - {name: city, in: query, description: Exige division, schema: {type: string}}
       - {name: action, in: query, schema: {type: string}}
       - {name: from, in: query, description: Incluido, schema: {type: string, format: date-time}}
       - {name: to, in: query, description: Sin incluir, schema: {type: string, format: date-time}}
       - {name: page, in: query, schema: {type: integer, minimum: 1, default: 1}}
       responses:
-        '200': {description: '{items, total, page, people}; sin motivos escritos ni correos'}
+        '200': {description: '{items, total, page, roles, people}; sin motivos escritos ni correos'}
         '400': {description: Filtro no válido}
         '404': {description: Sin HISTORIAL_VER}
   /customers/{userId}/companies:

@@ -1,6 +1,6 @@
 # ADR 0010: documentos por trozos y memoria en R2B
 
-- **Estado**: Aceptado. Primera medición hecha; falta repetirla en el PC con el arreglo
+- **Estado**: Aceptado y medido en el computador de desarrollo; falta la VM 1
 - **Fecha**: 2026-12-27 (T347)
 - **Herramienta**: `scripts/measure-r2b.mjs`
 
@@ -29,6 +29,19 @@ tenía el archivo entero en memoria, hasta tres veces, y nada limitaba cuántas 
 - La medición agrega 30 descargas a la vez. El porcentaje se calcula con el menor entre `memory.peak`, que incluye la caché
   de archivos que Linux suelta, y `VmHWM`, que incluye código compartido. Con ese cálculo la primera medición habría
   dado 83,8 %: el cambio de cálculo no sustituye al arreglo.
+
+## Resultado con el arreglo
+
+Misma carga más 90 descargas de 30 en 30, en el computador de desarrollo (`6c9d5e3`), sin respuestas inesperadas:
+
+| Qué | Resultado |
+|---|---|
+| Consultas del panel (p95) | 37 ms |
+| Inicio de sesión (p95) | 134 ms |
+| Subir y descargar 5 MB (p95) | 202 y 113 ms |
+| 30 descargas a la vez (p95) | 923 ms |
+| `svc-identity` | 217,6 MiB, **56,7 %** |
+| `svc-organizations` | 190,8 MiB, **74,5 %** (`memory.peak` llegó a 256,6 MiB con la caché de archivos) |
 
 ## Consecuencias
 

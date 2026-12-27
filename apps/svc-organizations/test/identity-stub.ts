@@ -3,6 +3,7 @@
 // prueba le indique. La API real y sus pruebas llegan en la Fase 7.
 import { createServer, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import type { StaffRole } from '@spaceglobal/contracts';
 
 export interface StubSession {
   userId: string;
@@ -25,6 +26,8 @@ export interface IdentityStub {
   /** Sesiones vigentes por valor de la cookie. */
   sessions: Map<string, StubSession>;
   users: Map<string, StubUser>;
+  /** Los cargos del personal y quién los tuvo. */
+  staffRoles: StaffRole[];
   /** Cuentas que todavía no vieron el aviso de privacidad vigente. */
   withoutNotice: Set<string>;
   /** Peticiones recibidas, para comprobar qué se pidió (sin guardar el token de servicio). */
@@ -42,7 +45,7 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
 }
 
 export async function startIdentityStub(token = 'token-de-servicio-solo-para-pruebas-0123456789'): Promise<IdentityStub> {
-  const stub: Omit<IdentityStub, 'url' | 'close'> = { token, sessions: new Map(), users: new Map(), withoutNotice: new Set(), calls: [], down: false };
+  const stub: Omit<IdentityStub, 'url' | 'close'> = { token, sessions: new Map(), users: new Map(), staffRoles: [], withoutNotice: new Set(), calls: [], down: false };
 
   const server: Server = createServer((req, res) => {
     void (async () => {
@@ -77,6 +80,7 @@ export async function startIdentityStub(token = 'token-de-servicio-solo-para-pru
         });
         return send(200, out);
       }
+      if (req.method === 'POST' && req.url === '/internal/users/staff-roles') return send(200, stub.staffRoles);
       if (req.method === 'POST' && req.url === '/internal/users/privacy-notice') {
         const { userId = '' } = (body ?? {}) as { userId?: string };
         return send(200, { shown: !stub.withoutNotice.has(userId) });

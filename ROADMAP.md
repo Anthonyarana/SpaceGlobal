@@ -61,6 +61,54 @@ Decidido el 2026-12-25. Tendrá su propia especificación.
    logística. Las herramientas de trabajo (taladros, escaleras) quedan fuera: el personal técnico lleva las suyas.
    Decidido el 2026-12-26. Se aparta del RF-O-006 del documento de arquitectura, que las incluye y debe corregirse.
 
+## Mapa completo de módulos
+
+Decidido el 2026-12-27, después de comparar los 79 casos de uso con lo hecho. Son 24: 6 grandes y 18 de apoyo. La primera
+versión son solo R1, R2, R2B, R3, R4 y R5. Las etapas y el orden son una propuesta por revisar con el equipo.
+
+| Módulo | Etapa | Casos de uso |
+|---|---|---|
+| R3B Moderación de publicaciones | 2. Ganar dinero | No estaba en el documento |
+| R4B Cambios y cancelaciones | 2 | O-014, O-015b, T-009 |
+| R4C Panel del negocio | 2 | No estaba |
+| R4D Mensajes entre cliente y negocio | 2 | No estaba |
+| R6 Reseñas y reputación | 2 | O-028, T-013 |
+| **R7 Ganancias: pagos y comisiones** | 2 | O-020, O-021, T-010, T-015, E-003, E-007, E-008 |
+| R7B Pagos a negocios y reembolsos | 2 | O-023, O-024, T-011 |
+| R7C Facturas y cuadre de cuentas | 2 | O-022, O-025, T-012 |
+| R7D Destacados y promociones | 2 | O-035, T-004, T-005, T-006, E-004 |
+| R8 Atención al cliente | 2 | O-026, O-027, T-019 a T-021 |
+| R9 Entregas y mantenimiento | 3. Crecer | O-029 a O-032, T-017 |
+| **R10 Eventos completos** | 3 | O-016 a O-019 |
+| R11 Personal de SpaceGlobal | 3 | O-033, O-034, T-018 |
+| R12 Reportes de ocupación | 3 | T-007, T-008, T-016, E-005, E-006 |
+| R13 Dirección y países | 4. Dirigir | O-040, T-001 a T-003, E-001, E-002, E-011, E-012 |
+| R14 Tecnología y calidad de datos | 4 | O-037 a O-039, T-022 a T-024, E-009, E-010 |
+| R15 Privacidad y riesgo | 4 | E-013, E-014 |
+| R16 Puesta en marcha | 5. Al terminar | Máquinas virtuales, copias y vigilancia |
+
+**Posibles, sin decidir**: reservas especiales (última hora, nocturnas, repetidas), espacios propios, mapa y Google
+Calendar, contratos con empresas y venta de entradas. La **app móvil** se hará después de terminar la web.
+
+## Ganancias (R7 y R7D)
+
+Propuesto a Anthony el 2026-12-27, a partir de ARCH-05. Se confirma al especificar cada módulo.
+
+1. La base es una comisión de cada alquiler de otros negocios (5 a 20 %). Publicar es gratis y no hay suscripciones.
+2. **R4 debe guardar en cada reserva el porcentaje de comisión vigente**: después no se puede reconstruir.
+3. **Destacados** (idea de Anthony): un negocio paga para salir arriba. Máximo 3 por ciudad y categoría, siempre con la
+   etiqueta "Destacado", solo si cumplen lo buscado y a precio fijo por días.
+4. Debajo, el orden es por estrellas y alquileres cumplidos. Pagar nunca cambia las estrellas.
+5. Las reseñas (R6) van antes que los destacados.
+
+## Fotos de perfil
+
+Decidido el 2026-12-27: no van en R2B. Reutilizan la subida de fotos del catálogo.
+
+- Con R3: logo del negocio e iniciales en la cuenta. Con R4 o R4D: foto de perfil opcional, que la persona puede quitar.
+- Las cuentas internas usan solo iniciales, y el historial no muestra fotos.
+- Antes de pedirla, el aviso de privacidad debe explicarla.
+
 ## Máquinas virtuales (al final)
 
 Decidido el 2026-12-27: todo se programa y se prueba primero en el PC principal, con Docker. Las tres máquinas virtuales

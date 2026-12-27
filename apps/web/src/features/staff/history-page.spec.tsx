@@ -34,6 +34,7 @@ const entry = (id: string, action: string, over: object = {}) => ({
   action,
   reason: null,
   subject: null,
+  place: null,
   role: null,
   added: [],
   removed: [],
@@ -59,9 +60,19 @@ function server(status = 200) {
                 entry('3', 'TEXTO_LEGAL_PUBLICADO', { reason: 'TERMINOS_0_4' }),
                 entry('4', 'ALGO_NUEVO_SIN_TEXTO', { person: null, reason: 'MOTIVO_NUEVO_SIN_TEXTO' }),
               ]
-            : [entry('5', 'DOCUMENTO_CONSULTADO', { reason: 'CEDULA', subject: 'Negocio Inventado' })],
+            : [
+                entry('5', 'DOCUMENTO_CONSULTADO', {
+                  reason: 'CEDULA',
+                  subject: 'Negocio Inventado',
+                  place: { country: 'EC', division: '17', city: '1701' },
+                }),
+              ],
           total: accounts ? ACTIVITY_PAGE_SIZE + 1 : 1,
           page: 1,
+          roles: [
+            { code: 'AGENTE_PROVEEDOR', name: 'Agente de prueba', level: 'OPERATIVO' },
+            { code: 'GERENTE_PROVEEDOR', name: 'Gerente de prueba', level: 'TACTICO' },
+          ],
           people: [{ id: PERSON, name: 'Persona Inventada' }],
         }),
       );
@@ -131,19 +142,17 @@ describe('/interno/historial', () => {
     server();
     const router = show('/interno/historial?pagina=2');
     await screen.findByRole('heading', { name: 'Cambió un rol' });
-    expect(asked).toEqual(['/api/identity/staff-activity?page=2']);
+    expect(asked).toEqual(['/api/identity/staff-activity?onlyChanges=true&page=2']);
     fireEvent.click(screen.getByRole('link', { name: 'Negocios' }));
     await screen.findByRole('heading', { name: 'Abrió un documento' });
-    expect(asked.at(-1)).toBe('/api/organizations/reviews-activity?page=1');
+    expect(asked.at(-1)).toBe('/api/organizations/reviews-activity?onlyChanges=true&page=1');
     expect(screen.getByText('Cédula')).toBeTruthy();
-    fireEvent.change(screen.getByLabelText('Persona'), { target: { value: PERSON } });
-    fireEvent.change(screen.getByLabelText('Acción'), { target: { value: 'DOCUMENTO_CONSULTADO' } });
+    fireEvent.change(screen.getByLabelText('Acción'), { target: { value: 'DECISION_TOMADA' } });
     fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '2026-12-20' } });
     fireEvent.change(screen.getByLabelText('Hasta'), { target: { value: '2026-12-20' } });
     await waitFor(() => {
       const last = new URL(asked.at(-1)!, 'http://x').searchParams;
-      expect(last.get('person')).toBe(PERSON);
-      expect(last.get('action')).toBe('DOCUMENTO_CONSULTADO');
+      expect(last.get('action')).toBe('DECISION_TOMADA');
       expect(last.get('from')).toBe('2026-12-20T05:00:00.000Z');
       expect(last.get('to')).toBe('2026-12-21T05:00:00.000Z');
     });
@@ -166,6 +175,49 @@ describe('/interno/historial', () => {
     expect(router.state.location.search).toBe('?desde=2026-12-26');
     fireEvent.change(field, { target: { value: '' } });
     await waitFor(() => expect(router.state.location.search).toBe(''));
+  });
+
+  it('abre solo con los cambios; las consultas se piden aparte', async () => {
+    server();
+    show();
+    await screen.findByRole('heading', { name: 'Cambió un rol' });
+    expect(asked[0]).toContain('onlyChanges=true');
+    const names = () => [...screen.getByLabelText<HTMLSelectElement>('Acción').options].map((o) => o.text);
+    expect(names()).not.toContain(staff.history.action.HISTORIAL_CONSULTADO);
+    fireEvent.click(screen.getByLabelText('Ver también consultas y entradas'));
+    await waitFor(() => expect(asked).toHaveLength(2));
+    expect(asked[1]).not.toContain('onlyChanges');
+    expect(names()).toContain(staff.history.action.HISTORIAL_CONSULTADO);
+  });
+
+  it('filtra por cargo o por nivel, y solo entonces ofrece a las personas de ese cargo', async () => {
+    server();
+    const router = show();
+    await screen.findByRole('heading', { name: 'Cambió un rol' });
+    expect(screen.queryByLabelText('Empleado de SpaceGlobal')).toBeNull();
+    const position = () => screen.getByLabelText<HTMLSelectElement>('Cargo');
+    fireEvent.change(position(), { target: { value: 'cargo:AGENTE_PROVEEDOR' } });
+    await waitFor(() => expect(asked).toHaveLength(2));
+    expect(asked[1]).toContain('role=AGENTE_PROVEEDOR');
+    fireEvent.change(await screen.findByLabelText('Empleado de SpaceGlobal'), { target: { value: PERSON } });
+    await waitFor(() => expect(asked[2]).toContain(`person=${PERSON}`));
+    // Mientras llega la lista, el cargo elegido sigue a la vista.
+    expect(position().selectedOptions[0]?.text).toBe('Agente de prueba');
+    fireEvent.change(position(), { target: { value: 'nivel:TACTICO' } });
+    await waitFor(() => expect(asked[3]).toContain('level=TACTICO'));
+    expect(asked[3]).not.toContain('person=');
+    expect(router.state.location.search).toBe('?nivel=TACTICO');
+  });
+
+  it('en Negocios filtra por país, provincia y ciudad, y dice dónde está cada uno; en Cuentas no hay lugar', async () => {
+    server();
+    show('/interno/historial?pestana=negocios&pais=EC&provincia=17&ciudad=1701');
+    await screen.findByText('Distrito Metropolitano de Quito, Pichincha, Ecuador');
+    expect(asked[0]).toContain('country=EC&division=17&city=1701');
+    fireEvent.click(screen.getByRole('link', { name: 'Cuentas' }));
+    await screen.findByRole('heading', { name: 'Cambió un rol' });
+    expect(asked[1]).not.toContain('country');
+    expect(screen.queryByText('Provincia')).toBeNull();
   });
 
   it('sin permiso la página no existe', async () => {

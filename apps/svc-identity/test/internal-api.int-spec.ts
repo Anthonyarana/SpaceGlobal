@@ -1,11 +1,13 @@
 // R2 T156: API interna de svc-identity (identity-api-r2.yaml, /internal/*). FR-007, FR-010, FR-039 y principio IX.
 import { randomUUID } from 'node:crypto';
+import { staffRolesSchema } from '@spaceglobal/contracts';
 import pg from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { InternalListener } from '../src/internal/internal-listener.js';
 import { PrismaService } from '../src/infrastructure/persistence/prisma.service.js';
 import { createAccount, login, logout, sessionCookieFrom, startApp, type TestApp } from './app.js';
+import { signInStaff } from './staff.js';
 
 const TOKEN = 'token-de-servicio-solo-para-pruebas-0123456789';
 const NAME = 'Valeria Internamente Única';
@@ -38,14 +40,14 @@ const readsOf = (actorId: string) =>
   t.app.get(PrismaService).activityLog.findMany({ where: { actorId, action: 'DATOS_PERSONALES_CONSULTADOS' } });
 
 describe('puerto interno', () => {
-  it.each(['/internal/sessions/verify', '/internal/users/display', '/internal/users/privacy-notice'])('%s exige el token de servicio', async (path) => {
+  it.each(['/internal/sessions/verify', '/internal/users/display', '/internal/users/privacy-notice', '/internal/users/staff-roles'])('%s exige el token de servicio', async (path) => {
     await internal(path, {}, null).expect(403);
     await internal(path, {}, 'otro-token').expect(403);
     await internal(path, {}, `${TOKEN}x`).expect(403);
   });
 
   it('las rutas internas no existen en el puerto público, ni con el token', async () => {
-    for (const path of ['/internal/sessions/verify', '/INTERNAL/Sessions/verify', '/internal/users/display', '/internal/users/privacy-notice']) {
+    for (const path of ['/internal/sessions/verify', '/INTERNAL/Sessions/verify', '/internal/users/display', '/internal/users/privacy-notice', '/internal/users/staff-roles']) {
       await t.http().post(path).set('Authorization', `Bearer ${TOKEN}`).set('Origin', 'https://localhost').send({}).expect(404);
     }
   });
@@ -140,6 +142,18 @@ describe('POST /internal/users/display', () => {
     expect(written).not.toContain(NAME);
     expect(written).not.toContain(other.email);
     expect(written).not.toContain(PHONE);
+  });
+});
+
+describe('POST /internal/users/staff-roles', () => {
+  it('da los cargos del personal con identificadores y fechas, sin nombres ni correos de nadie', async () => {
+    const staff = await signInStaff(t, ['AGENTE_PROVEEDOR']);
+    const roles = staffRolesSchema.parse((await internal('/internal/users/staff-roles', {}).expect(200)).body);
+    const agent = roles.find((r) => r.code === 'AGENTE_PROVEEDOR');
+    expect(agent?.terms).toContainEqual({ userId: staff.userId, from: expect.any(String) as string, until: null });
+    expect(roles.map((r) => r.code)).not.toContain('CLIENTE');
+    expect(JSON.stringify(roles)).not.toContain('Persona Interna');
+    expect(JSON.stringify(roles)).not.toContain('@');
   });
 });
 

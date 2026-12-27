@@ -1,6 +1,6 @@
 // R2B fase 6: cliente del historial. Cada servicio entrega el suyo: son dos consultas distintas.
 import { type ActivityList, activityListSchema } from '@spaceglobal/contracts';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { type ApiError, request } from '@/features/account/api';
 import { ORGANIZATIONS_API } from '@/features/companies/api';
 
@@ -17,6 +17,8 @@ export function useHistory(tab: HistoryTab, query: string, enabled: boolean) {
         : request(`/reviews-activity?${query}`, parse, {}, ORGANIZATIONS_API);
     },
     enabled,
+    // Mientras llega la lista nueva, los filtros conservan sus opciones.
+    placeholderData: keepPreviousData,
     gcTime: 0,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,

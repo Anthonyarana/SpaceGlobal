@@ -556,8 +556,8 @@ describe('revisión y decisión', () => {
     expect(mine.items.map((i) => i.action)).toEqual(['DECISION_TOMADA', 'NEGOCIO_CONSULTADO']);
     const legalName = (await open(agent, b)).legalName;
     expect(mine.items[0]).toMatchObject({ person: 'Persona Inventada', reason: 'RECHAZADA', subject: legalName });
-    expect(mine.people.map((p) => p.id)).toEqual(expect.arrayContaining([boss.userId, agent.userId]));
-    expect(mine.people.map((p) => p.id)).not.toContain(b.owner.userId);
+    // Las personas se ofrecen solo dentro de un cargo.
+    expect(mine.people).toEqual([]);
     expect(JSON.stringify(mine)).not.toContain(OTHER_NOTE);
 
     const only = await read(`?person=${agent.userId}&action=DOCUMENTO_REVISADO`);
@@ -577,6 +577,56 @@ describe('revisión y decisión', () => {
 
     for (const someone of [boss, agent, b.owner, session(['CLIENTES_BLOQUEAR'])]) {
       expect((await someone.get('/reviews-activity')).status).toBe(404);
+    }
+  });
+
+  it('el historial se filtra por el lugar del negocio y por el cargo que tenía quien lo hizo', async () => {
+    const quito = await sent();
+    const other = await sent();
+    // Cayambe, también en Pichincha, y un lugar de otra provincia.
+    await other.correct({ location: { country: 'EC', division: '17', city: '1702' } });
+    const agent = reviewer();
+    for (const b of [quito, other]) await open(agent, b);
+    ok(await review(agent, await open(agent, quito), 'RUC', { decision: 'APPROVE' }));
+    expect((await agent.get('/reviews')).status).toBe(200);
+    const auditor = session(['HISTORIAL_VER']);
+    const read = async (query: string) => {
+      const res = await auditor.get(`/reviews-activity?person=${agent.userId}${query}`);
+      expect(res.status).toBe(200);
+      return activityListSchema.parse(res.body);
+    };
+    const total = async (query: string) => (await read(query)).total;
+    // Abrió tres veces, revisó un documento y abrió la lista, que no es de ningún lugar.
+    expect(await total('')).toBe(5);
+    expect(await total('&country=EC')).toBe(4);
+    expect(await total('&country=EC&division=17')).toBe(4);
+    expect(await total('&country=EC&division=17&city=1701')).toBe(3);
+    expect(await total('&country=EC&division=17&city=1702')).toBe(1);
+    expect(await total('&country=EC&division=09')).toBe(0);
+    expect(await total('&country=CO')).toBe(0);
+    const [change, ...rest] = (await read('&onlyChanges=true')).items;
+    expect(rest).toEqual([]);
+    expect(change).toMatchObject({ action: 'DOCUMENTO_REVISADO', place: { country: 'EC', division: '17', city: '1701' } });
+
+    // Fue agente hasta justo después de revisar; lo que abrió luego lo hizo como gerente.
+    const from = '2020-01-01T00:00:00.000Z';
+    const until = new Date(Date.parse(change!.occurredAt) + 1).toISOString();
+    ctx.stub.staffRoles = [
+      { code: 'AGENTE_X', name: 'Agente X', level: 'OPERATIVO', terms: [{ userId: agent.userId, from, until }] },
+      { code: 'GERENTE_X', name: 'Gerente X', level: 'TACTICO', terms: [{ userId: agent.userId, from: until, until: null }] },
+      { code: 'VACIO_X', name: 'Vacío X', level: 'ESTRATEGICO', terms: [] },
+    ];
+    try {
+      expect([await total('&role=AGENTE_X'), await total('&level=TACTICO'), await total('&role=VACIO_X')]).toEqual([4, 1, 0]);
+      const agents = await read('&role=AGENTE_X&country=EC&division=17&city=1702');
+      expect(agents.total).toBe(1);
+      expect(agents.people).toEqual([{ id: agent.userId, name: 'Persona Inventada' }]);
+      expect(agents.roles).toContainEqual({ code: 'AGENTE_X', name: 'Agente X', level: 'OPERATIVO' });
+    } finally {
+      ctx.stub.staffRoles = [];
+    }
+    for (const bad of ['?division=17', '?country=EC&city=1701', '?country=ecuador', '?level=OTRO']) {
+      expect((await auditor.get(`/reviews-activity${bad}`)).status).toBe(400);
     }
   });
 

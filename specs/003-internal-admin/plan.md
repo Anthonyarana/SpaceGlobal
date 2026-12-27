@@ -210,8 +210,12 @@ Contratos: [identity-api-r2b.yaml](./contracts/identity-api-r2b.yaml). Los dos s
 ## Historial y bloqueo (fase 6)
 
 - **Dos historiales**: `GET /staff-activity` en identidad y `GET /reviews-activity` en organizaciones, con `HISTORIAL_VER`,
-  20 por página y filtros por persona, acción y fechas. Cada servicio lee solo su base; organizaciones pide los nombres a
-  identidad (`STAFF_ACTIVITY`).
+  20 por página. Cada servicio lee solo su base; organizaciones pide los nombres a identidad (`STAFF_ACTIVITY`).
+- **Filtros** (decididos por Anthony el 2026-12-27): `role` o `level`, `person`, `action`, `from` y `to`; en negocios,
+  también `country`, `division` y `city`. `onlyChanges=true` deja fuera entrar, salir y consultar (`VIEW_ACTIONS`). El
+  cargo se compara con las fechas de `usuario_rol`; organizaciones las pide a identidad con
+  `POST /internal/users/staff-roles`, que solo da identificadores y fechas. El lugar es el actual del negocio. En "Cuentas"
+  no hay país porque las cuentas internas no tienen uno: llega con los módulos R11 y R13.
 - **Textos**: las listas de acciones están en `packages/contracts` (`identity/activity.ts`) y una prueba de la web falla si
   alguna no tiene texto. Un código sin texto no se muestra tal cual.
 - **Clientes**: `POST /customers/search` (el correo en el cuerpo), `/customers/{id}/block` y `/unblock`, con

@@ -12,11 +12,13 @@ import { PanelController } from './panel.controller.js';
 import { RolesController } from './roles.controller.js';
 import { RolesService } from './roles.service.js';
 import { StaffController } from './staff.controller.js';
+import { StaffRolesService } from './staff-roles.service.js';
 import { StaffService } from './staff.service.js';
 
 @Module({
   imports: [SessionsModule, ActivationsModule, ActivityModule],
   controllers: [PanelController, StaffController, RolesController, LegalTextsController, CustomersController, HistoryController],
-  providers: [StaffService, RolesService, LegalTextsService, CustomersService, HistoryService],
+  providers: [StaffService, RolesService, LegalTextsService, CustomersService, HistoryService, StaffRolesService],
+  exports: [StaffRolesService],
 })
 export class StaffModule {}

@@ -56,8 +56,11 @@ describe('historial de cuentas', () => {
     expect(list.items[2]).toMatchObject({ subject: 'Cliente Inventada', reason: 'SOSPECHA_DE_FRAUDE' });
     expect(list.items[0]).toMatchObject({ reason: null, added: ['HISTORIAL_VER'], removed: [] });
     expect(list.items[0]?.role).toMatch(/^Rol inventado/);
-    expect(list.people.map((p) => p.id)).toContain(actor.userId);
-    expect(list.people.map((p) => p.id)).not.toContain(c.userId);
+    // Las personas se ofrecen solo dentro de un cargo.
+    expect(list.people).toEqual([]);
+    const people = (await history(viewer, '?role=ADMIN_GENERAL')).people.map((p) => p.id);
+    expect(people).toContain(actor.userId);
+    expect(people).not.toContain(c.userId);
     const text = JSON.stringify(list);
     expect(text).not.toContain(c.email);
     expect(text).not.toContain(actor.email);
@@ -81,6 +84,52 @@ describe('historial de cuentas', () => {
     expect((await history(viewer, `${by}&to=${iso(-3600_000)}`)).total).toBe(0);
 
     for (const bad of ['?person=x', '?page=0', '?from=ayer', '?email=a@ejemplo.com']) await get(viewer, bad).expect(400);
+  });
+
+  it('filtra por el cargo que la persona tenía al hacerlo, y por nivel', async () => {
+    const [viewer, actor] = [await admin(), await admin()];
+    await get(actor).expect(200);
+    const mine = `?person=${actor.userId}&action=HISTORIAL_CONSULTADO`;
+    // Deja de ser administradora y pasa a ser gerente: lo que hizo antes sigue siendo de su cargo anterior.
+    await db.query(`UPDATE identidad.usuario_rol SET vigente_hasta = now() WHERE usuario_id = $1`, [actor.userId]);
+    await db.query(
+      `INSERT INTO identidad.usuario_rol (usuario_id, rol_id, asignado_por)
+       SELECT $1, id, $2 FROM identidad.rol WHERE codigo = 'GERENTE_PROVEEDOR'`,
+      [actor.userId, viewer.userId],
+    );
+    await db.query(
+      `INSERT INTO identidad.registro_actividad (usuario_id, actor_id, accion, correlacion_id)
+       VALUES ($1, $1, 'HISTORIAL_CONSULTADO', gen_random_uuid())`,
+      [actor.userId],
+    );
+    expect((await history(viewer, mine)).total).toBe(2);
+    const as = async (filter: string) => (await history(viewer, `${mine}&${filter}`)).total;
+    expect(await as('role=ADMIN_GENERAL')).toBe(1);
+    expect(await as('role=GERENTE_PROVEEDOR')).toBe(1);
+    expect(await as('role=AGENTE_PROVEEDOR')).toBe(0);
+    expect(await as('role=NO_EXISTE')).toBe(0);
+    expect(await as('level=OPERATIVO')).toBe(1);
+    expect(await as('level=TACTICO')).toBe(1);
+    expect(await as('level=ESTRATEGICO')).toBe(0);
+    const { roles } = await history(viewer);
+    expect(roles.map((r) => r.code)).toEqual(expect.arrayContaining(['ADMIN_GENERAL', 'AGENTE_PROVEEDOR']));
+    expect(roles.map((r) => r.code)).not.toContain('CLIENTE');
+    await get(viewer, '?level=OTRO').expect(400);
+    await get(viewer, '?country=EC').expect(400);
+  });
+
+  it('solo cambios deja fuera entrar, salir y mirar', async () => {
+    const [viewer, actor] = [await admin(), await admin()];
+    await get(actor).expect(200);
+    await post(actor, '/customers/search', { email: 'nadie.inventado@ejemplo.com' }).expect(200);
+    await post(actor, '/roles', {
+      name: `Rol inventado ${actor.userId.slice(-8)}`,
+      level: 'OPERATIVO',
+      description: '',
+      permissions: ['HISTORIAL_VER'],
+    }).expect(201);
+    const list = await history(viewer, `?person=${actor.userId}&onlyChanges=true`);
+    expect(list.items.map((i) => i.action)).toEqual(['ROL_CREADO']);
   });
 
   it('ver el historial queda registrado, no se puede cambiar y sin permiso no existe', async () => {

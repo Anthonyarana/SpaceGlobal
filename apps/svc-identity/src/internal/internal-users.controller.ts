@@ -9,12 +9,14 @@ import {
   type PrivacyNoticeQuery,
   privacyNoticeQuerySchema,
   type PrivacyNoticeStatus,
+  type StaffRole,
 } from '@spaceglobal/contracts';
 import { ActivityAction, ActivityService } from '../activity/activity.service.js';
 import { ConsentsService } from '../consents/consents.service.js';
 import { PersonalDataCipher } from '../infrastructure/crypto/personal-data-cipher.js';
 import { ZodValidationPipe } from '../infrastructure/http/zod-validation.pipe.js';
 import { PrismaService } from '../infrastructure/persistence/prisma.service.js';
+import { StaffRolesService } from '../staff/staff-roles.service.js';
 import { ServiceTokenGuard } from './service-token.guard.js';
 
 const PURPOSE_CODE: Record<DisplayPurpose, string> = {
@@ -33,6 +35,7 @@ export class InternalUsersController {
     private readonly cipher: PersonalDataCipher,
     private readonly activity: ActivityService,
     private readonly consents: ConsentsService,
+    private readonly staffRoles: StaffRolesService,
   ) {}
 
   /** operationId: privacyNoticeStatusInternal (spec 003, FR-019). Solo responde sí o no. */
@@ -43,6 +46,14 @@ export class InternalUsersController {
     @Body(new ZodValidationPipe(privacyNoticeQuerySchema)) body: PrivacyNoticeQuery,
   ): Promise<PrivacyNoticeStatus> {
     return { shown: await this.consents.hasCurrentPrivacyNotice(body.userId) };
+  }
+
+  /** operationId: staffRolesInternal (spec 003, FR-027). Solo identificadores y fechas: no hay datos que registrar. */
+  @Post('staff-roles')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  staffRolesList(): Promise<StaffRole[]> {
+    return this.staffRoles.list();
   }
 
   @Post('display')

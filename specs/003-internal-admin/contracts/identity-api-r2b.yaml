@@ -421,6 +421,16 @@ paths:
       responses:
         '204': {description: Constancia guardada (repetirlo no agrega otra)}
         '409': {description: LEGAL_DOCUMENT_NOT_CURRENT}
+  /internal/users/staff-roles:
+    post:
+      operationId: staffRolesInternal
+      summary: Fase 6. Los cargos del personal y quién los tuvo, con fechas y sin nombres de personas
+      x-requisitos: [FR-027]
+      servers: [{url: 'http://svc-identity:3001'}]
+      security: [{serviceToken: []}]
+      responses:
+        '200': {description: '[{code, name, level, terms: [{userId, from, until}]}]'}
+        '403': {description: Sin el token de servicio}
   /internal/users/privacy-notice:
     post:
       operationId: privacyNoticeStatusInternal
@@ -554,12 +564,15 @@ paths:
       x-requisitos: [FR-026, FR-027]
       parameters:
       - {name: person, in: query, schema: {type: string, format: uuid}}
+      - {name: role, in: query, description: Código del cargo que tenía al hacerlo, schema: {type: string}}
+      - {name: level, in: query, schema: {type: string, enum: [OPERATIVO, TACTICO, ESTRATEGICO]}}
+      - {name: onlyChanges, in: query, description: 'Sin entrar, salir ni consultar', schema: {type: string, enum: ['true']}}
       - {name: action, in: query, schema: {type: string}}
       - {name: from, in: query, description: Incluido, schema: {type: string, format: date-time}}
       - {name: to, in: query, description: Sin incluir, schema: {type: string, format: date-time}}
       - {name: page, in: query, schema: {type: integer, minimum: 1, default: 1}}
       responses:
-        '200': {description: '{items, total, page, people}; ver identity/activity.ts'}
+        '200': {description: '{items, total, page, roles, people}; ver identity/activity.ts'}
         '400': {description: Filtro no válido}
         '404': {description: Sin HISTORIAL_VER}
   /customers/search:

@@ -2,8 +2,8 @@
 import { Controller, Get, Header, Param, Query, UseGuards } from '@nestjs/common';
 import {
   type ActivityList,
-  type ActivityQuery,
-  activityQuerySchema,
+  type CompanyActivityQuery,
+  companyActivityQuerySchema,
   type CustomerCompanies,
   type VerifiedSession,
 } from '@spaceglobal/contracts';
@@ -23,7 +23,7 @@ export class HistoryController {
   @Header('Cache-Control', 'no-store')
   list(
     @CurrentSession() session: VerifiedSession,
-    @Query(new ZodValidationPipe(activityQuerySchema)) query: ActivityQuery,
+    @Query(new ZodValidationPipe(companyActivityQuerySchema)) query: CompanyActivityQuery,
   ): Promise<ActivityList> {
     return this.history.list(session.userId, query);
   }

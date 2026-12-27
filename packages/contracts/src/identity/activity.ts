@@ -1,6 +1,7 @@
 // R2B fase 6 (spec 003, US5; FR-026 y FR-027): el historial de acciones internas. Cada servicio guarda y entrega el
 // suyo. Las listas de acciones viven aquí para que una prueba de la web falle si alguna no tiene su texto.
 import { z } from 'zod';
+import { ROLE_LEVELS } from './roles.js';
 
 export const IDENTITY_ACTIONS = [
   'CUENTA_CREADA',
@@ -75,17 +76,44 @@ export const STAFF_ORGANIZATION_ACTIONS = [
   'HISTORIAL_CONSULTADO',
 ] as const satisfies readonly OrganizationAction[];
 
+/** Entrar, salir y mirar. Se guardan siempre (constitución, principio IX), pero no cambian nada. */
+export const VIEW_ACTIONS: readonly string[] = [
+  'ACCESO_CORRECTO',
+  'SESION_CERRADA',
+  'DATOS_PERSONALES_CONSULTADOS',
+  'CLIENTE_BUSCADO',
+  'HISTORIAL_CONSULTADO',
+  'DOCUMENTO_CONSULTADO',
+  'NEGOCIO_CONSULTADO',
+  'NEGOCIOS_CONSULTADOS',
+] satisfies readonly (IdentityAction | OrganizationAction)[];
+
 export const ACTIVITY_PAGE_SIZE = 20;
 
-/** Filtros por persona, acción y fechas: `from` incluido y `to` sin incluir. Van en la dirección: no son datos personales. */
+/** Filtros: `from` incluido y `to` sin incluir. Van en la dirección: no son datos personales. */
 export const activityQuerySchema = z.strictObject({
   person: z.uuid().optional(),
+  /** El cargo que tenía la persona cuando lo hizo, o cualquiera de ese nivel. */
+  role: z.string().max(20).regex(/^[A-Z][A-Z0-9_]*$/).optional(),
+  level: z.enum(ROLE_LEVELS).optional(),
+  /** Sin entrar, salir ni mirar. */
+  onlyChanges: z.literal('true').optional(),
   action: z.string().max(40).regex(/^[A-Z][A-Z0-9_]*$/).optional(),
   from: z.iso.datetime({ offset: true }).optional(),
   to: z.iso.datetime({ offset: true }).optional(),
   page: z.coerce.number().int().min(1).max(10_000).default(1),
 });
 export type ActivityQuery = z.infer<typeof activityQuerySchema>;
+
+/** El historial de negocios se filtra además por dónde está el negocio: país, después provincia y después ciudad. */
+export const companyActivityQuerySchema = activityQuerySchema
+  .extend({
+    country: z.string().regex(/^[A-Z]{2}$/).optional(),
+    division: z.string().regex(/^[A-Z0-9]{1,8}$/).optional(),
+    city: z.string().regex(/^[A-Z0-9]{1,8}$/).optional(),
+  })
+  .refine((q) => (!q.division || q.country) && (!q.city || q.division), { error: 'incomplete_place' });
+export type CompanyActivityQuery = z.infer<typeof companyActivityQuerySchema>;
 
 export const activityEntrySchema = z.strictObject({
   id: z.string(),
@@ -97,6 +125,8 @@ export const activityEntrySchema = z.strictObject({
   reason: z.string().nullable(),
   /** La cuenta o el negocio afectado. Nunca un correo. */
   subject: z.string().nullable(),
+  /** Dónde está el negocio ahora, en códigos. */
+  place: z.strictObject({ country: z.string(), division: z.string(), city: z.string() }).nullable(),
   /** El rol del que se trata. */
   role: z.string().nullable(),
   /** Permisos agregados y quitados a un rol (FR-037). */
@@ -109,7 +139,9 @@ export const activityListSchema = z.strictObject({
   items: z.array(activityEntrySchema),
   total: z.number().int(),
   page: z.number().int(),
-  /** Para filtrar por persona. */
+  /** Los cargos del personal, para filtrar. */
+  roles: z.array(z.strictObject({ code: z.string(), name: z.string(), level: z.enum(ROLE_LEVELS) })),
+  /** Quienes tienen o tuvieron el cargo elegido. Vacío sin elegir uno: así la lista no crece con toda la empresa. */
   people: z.array(z.strictObject({ id: z.string(), name: z.string() })),
 });
 export type ActivityList = z.infer<typeof activityListSchema>;

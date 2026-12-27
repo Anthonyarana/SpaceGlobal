@@ -33,6 +33,7 @@ const entry = (id: string, action: string, over: Record<string, unknown> = {}) =
   action,
   reason: null,
   subject: null,
+  place: null,
   role: null,
   added: [],
   removed: [],
@@ -40,7 +41,13 @@ const entry = (id: string, action: string, over: Record<string, unknown> = {}) =
 });
 
 async function history(page: Page, expectAccessible: () => Promise<void>) {
-  const list = (items: unknown[]) => ({ items, total: items.length, page: 1, people: [{ id: ID, name: STAFF.fullName }] });
+  const list = (items: unknown[]) => ({
+    items,
+    total: items.length,
+    page: 1,
+    roles: [{ code: 'AGENTE_PROVEEDOR', name: 'Agente de incorporación', level: 'OPERATIVO' }],
+    people: [{ id: ID, name: STAFF.fullName }],
+  });
   await page.route('**/api/identity/me', (route) => route.fulfill({ json: STAFF }));
   await page.route('**/api/identity/staff-activity?**', (route) =>
     route.fulfill({
@@ -51,7 +58,7 @@ async function history(page: Page, expectAccessible: () => Promise<void>) {
     }),
   );
   await page.route('**/api/organizations/reviews-activity?**', (route) =>
-    route.fulfill({ json: list([entry('3', 'DOCUMENTO_CONSULTADO', { reason: 'CEDULA', subject: 'Eventos Inventados' })]) }),
+    route.fulfill({ json: list([entry('3', 'DOCUMENTO_CONSULTADO', { reason: 'CEDULA', subject: 'Eventos Inventados', place: { country: 'EC', division: '17', city: '1701' } })]) }),
   );
 
   await page.goto('/interno/historial');
@@ -61,8 +68,22 @@ async function history(page: Page, expectAccessible: () => Promise<void>) {
   await expectNoSideScroll(page);
   await page.getByRole('link', { name: 'Negocios', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Abrió un documento' })).toBeVisible();
-  await page.getByLabel('Persona').selectOption(ID);
+  await expect(page.getByText('Distrito Metropolitano de Quito, Pichincha, Ecuador')).toBeVisible();
+  for (const [field, option] of [
+    ['País', 'Ecuador'],
+    ['Provincia', 'Pichincha'],
+    ['Ciudad', 'Distrito Metropolitano de Quito'],
+  ] as const) {
+    await page.getByRole('combobox', { name: new RegExp(`^${field}`) }).click();
+    await page.getByRole('option', { name: option }).first().click();
+  }
+  await expect(page).toHaveURL(/pais=EC&provincia=17&ciudad=1701/);
+  await page.getByLabel('Cargo').selectOption({ label: 'Agente de incorporación' });
+  await page.getByLabel('Empleado de SpaceGlobal').selectOption(ID);
   await expect(page).toHaveURL(/persona=/);
+  // La casilla cambia cuando cambia la dirección, un instante después: `check` no la espera.
+  await page.getByLabel('Ver también consultas y entradas').click();
+  await expect(page.getByLabel('Ver también consultas y entradas')).toBeChecked();
   await expectAccessible();
   await expectNoSideScroll(page);
 }
