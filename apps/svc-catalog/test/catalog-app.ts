@@ -42,10 +42,24 @@ export async function startCatalogApp(overrides: Partial<AppConfig> = {}) {
       renameFrom,
       rename: (companyId: string, body: object) => renameFrom(ORIGIN, companyId, body),
       staffProfile: (companyId: string) => get(`/staff/companies/${companyId}/profile`),
+      cookie,
+      putLogo: (companyId: string, image: Buffer, version: number, origin = ORIGIN) =>
+        request(base)
+          .put(`/companies/${companyId}/logo?version=${version}`)
+          .set('Cookie', cookie)
+          .set('Origin', origin)
+          .set('Content-Type', 'image/jpeg')
+          .send(image),
+      removeLogo: (companyId: string, version: number) =>
+        request(base).delete(`/companies/${companyId}/logo?version=${version}`).set('Cookie', cookie).set('Origin', ORIGIN),
+      logo: (companyId: string, size = 'page') => get(`/companies/${companyId}/logo/${size}`),
     };
   };
 
   return {
+    app,
+    base,
+    photosDir: config.photosDir,
     identity,
     organizations,
     person,

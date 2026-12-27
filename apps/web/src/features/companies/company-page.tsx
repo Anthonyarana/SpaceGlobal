@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { LoadingBlock, SkeletonRows, SkeletonTitle } from '@/components/ui/skeleton';
 import type { ApiError } from '@/features/account/api';
 import { useLocationNames } from '@/features/location/location-fields';
+import { LogoCard } from '@/features/catalog/logo-card';
 import { PublicNameCard } from '@/features/catalog/public-name-card';
 import { useCompany, useUpdateCompany } from './api';
 import { CompanyForm } from './company-form';
@@ -156,6 +157,12 @@ export function CompanyPage() {
           </div>
           <PublicNameCard
             companyId={companyId}
+            canManage={data.myRole === 'ADMINISTRATOR'}
+            verified={data.verificationStatus === 'VERIFIED'}
+          />
+          <LogoCard
+            companyId={companyId}
+            name={data.legalName}
             canManage={data.myRole === 'ADMINISTRATOR'}
             verified={data.verificationStatus === 'VERIFIED'}
           />

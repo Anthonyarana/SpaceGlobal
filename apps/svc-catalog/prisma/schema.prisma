@@ -17,7 +17,8 @@ datasource db {
 
 model PublicProfile {
   companyId  String   @id @map("empresa_id") @db.Uuid
-  publicName String   @map("nombre_publico") @db.VarChar(80)
+  publicName String?  @map("nombre_publico") @db.VarChar(80)
+  logoId     String?  @map("logo_id") @db.Uuid
   version    Int      @default(1)
   updatedAt  DateTime @default(now()) @updatedAt @map("actualizado_en") @db.Timestamptz(6)
 

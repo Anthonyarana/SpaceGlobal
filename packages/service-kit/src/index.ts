@@ -10,6 +10,7 @@ export {
   type AccessRule,
 } from './http/access.js';
 export { BaseOriginGuard, isOriginAllowed } from './http/origin.guard.js';
+export { BodyError, type BodyProblem, discardBody, readBody } from './http/request-body.js';
 export { clientInfo, type ClientInfo } from './http/client-info.js';
 export { CORRELATION_HEADER, CorrelationIdMiddleware, resolveCorrelationId } from './http/correlation-id.middleware.js';
 export { ProblemException, Problems, problemType, type ProblemOptions } from './http/problem.js';

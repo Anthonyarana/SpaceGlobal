@@ -16,3 +16,4 @@ reemplazada.
 | [0008](0008-permisos-del-personal.md) | Roles y permisos del personal en la base de identidad | Aceptado |
 | [0009](0009-archivos-de-verificacion.md) | Documentos de verificación cifrados en un volumen propio | Aceptado |
 | [0010](0010-documentos-por-trozos-y-memoria.md) | Documentos por trozos y medición de memoria en R2B | Aceptado; medido en desarrollo, falta la VM 1 |
+| [0011](0011-fotos-y-memoria-en-r3.md) | Fotos y memoria de `svc-catalog` en R3 | Aceptado; falta medir |

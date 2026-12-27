@@ -1,0 +1,60 @@
+// R3 T413: reducir la foto en el navegador antes de subirla (FR-026), derecha aunque el celular la guarde girada.
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fitWithin, loadPhoto, PhotoFileError } from './photo';
+
+const file = (size: number, type = 'image/jpeg') => new File([new Uint8Array(size)], 'foto', { type });
+
+function browser(width: number, height: number, sizes: number[] = [1000]) {
+  const drawn: Array<[number, number]> = [];
+  const decode = vi.fn(() => Promise.resolve({ width, height, close: vi.fn() }));
+  vi.stubGlobal('createImageBitmap', decode);
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
+    () => ({ drawImage: (_: unknown, _x: number, _y: number, w: number, h: number) => drawn.push([w, h]) }) as never,
+  );
+  vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((done, type) => {
+    done(new Blob([new Uint8Array(sizes.shift() ?? 1000)], { type: type ?? 'image/png' }));
+  });
+  return { drawn, decode };
+}
+
+describe('preparar una foto', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('caben en el lado máximo sin deformarse ni agrandarse', () => {
+    expect(fitWithin(6000, 4000, 2560)).toEqual([2560, 1707]);
+    expect(fitWithin(3000, 6000, 2560)).toEqual([1280, 2560]);
+    expect(fitWithin(800, 600, 2560)).toEqual([800, 600]);
+  });
+
+  it('pide al navegador girarla como la tomó la cámara', async () => {
+    const { decode } = browser(800, 600);
+    const input = file(1000);
+    expect((await loadPhoto(input)).upload).toBe(input);
+    expect(decode).toHaveBeenCalledWith(input, { imageOrientation: 'from-image' });
+  });
+
+  it('reduce la que mide más de 2560 px y conserva PNG para la transparencia', async () => {
+    const { drawn } = browser(4000, 3000);
+    const { upload } = await loadPhoto(file(1000, 'image/png'));
+    expect(drawn).toContainEqual([2560, 1920]);
+    expect(upload.type).toBe('image/png');
+  });
+
+  it('reduce la que pesa más de 5 MB hasta que quepa', async () => {
+    const big = 6 * 1024 * 1024;
+    browser(2000, 1000, [big, big, 900]);
+    const { upload } = await loadPhoto(file(big));
+    expect(upload.size).toBe(900);
+    expect(upload.type).toBe('image/jpeg');
+  });
+
+  it('dice si no es JPG ni PNG, o si no se puede abrir', async () => {
+    browser(10, 10);
+    await expect(loadPhoto(file(10, 'image/heic'))).rejects.toEqual(new PhotoFileError('type'));
+    vi.stubGlobal('createImageBitmap', () => Promise.reject(new Error('dañada')));
+    await expect(loadPhoto(file(10))).rejects.toEqual(new PhotoFileError('unreadable'));
+  });
+});

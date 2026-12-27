@@ -43,6 +43,34 @@ export function useRename(companyId: string) {
   return mutation;
 }
 
+/** La dirección cambia con cada logo, así el navegador no muestra el anterior. */
+export const logoUrl = (companyId: string, logoId: string) =>
+  `${CATALOG_API}/companies/${encodeURIComponent(companyId)}/logo/page?v=${logoId}`;
+
+/** Pone (`photo`) o quita (`null`) el logo, sobre la versión que se abrió. */
+export function useLogo(companyId: string) {
+  const queryClient = useQueryClient();
+  const userId = useMe().data?.id ?? '';
+  const key = profileKey(userId, companyId);
+  const path = `/companies/${encodeURIComponent(companyId)}/logo`;
+  return useMutation<void, ApiError, { photo: Blob | null; version: number }>({
+    mutationFn: async ({ photo, version }) => {
+      const url = `${path}?version=${version}`;
+      if (!photo) {
+        await request(url, () => undefined, { method: 'DELETE' }, CATALOG_API);
+        await queryClient.invalidateQueries({ queryKey: key });
+        return;
+      }
+      const init = { method: 'PUT', body: photo, headers: { 'Content-Type': photo.type } };
+      queryClient.setQueryData(key, await request(url, (d) => profileSchema.parse(d), init, CATALOG_API));
+    },
+    onError: (error) => {
+      const current = profileSchema.safeParse(error.problem?.current);
+      if (current.success) queryClient.setQueryData(key, current.data);
+    },
+  });
+}
+
 export function useStaffProfile(companyId: string) {
   return useQuery<StaffProfile, ApiError>({
     queryKey: ['catalog', 'staff', companyId],

@@ -20,6 +20,8 @@ const envSchema = z.object({
   IDENTITY_TOKEN_FILE: z.string().min(1),
   ORGANIZATIONS_URL: z.url().default('http://svc-organizations:3001'),
   ORGANIZATIONS_TOKEN_FILE: z.string().min(1),
+  /** Volumen de fotos y logos. Como los documentos, no se borra. */
+  PHOTOS_DIR: z.string().min(1).default('/data/photos'),
   DB_HOST: z.string().min(1),
   DB_PORT: z.coerce.number().int().default(5432),
   DB_NAME: z.string().min(1).default('sg_catalog'),
@@ -44,6 +46,7 @@ export interface AppConfig {
   trustProxyHops: number;
   identity: Peer;
   organizations: Peer;
+  photosDir: string;
   database: {
     host: string;
     port: number;
@@ -87,6 +90,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, read: ReadFile 
     trustProxyHops: e.TRUST_PROXY_HOPS,
     identity,
     organizations,
+    photosDir: e.PHOTOS_DIR,
     database: {
       host: e.DB_HOST,
       port: e.DB_PORT,

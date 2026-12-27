@@ -50,4 +50,21 @@ export const CatalogProblemCode = {
   COMPANY_NOT_VERIFIED: 'COMPANY_NOT_VERIFIED',
   FORBIDDEN_ROLE: 'FORBIDDEN_ROLE',
   VERSION_CONFLICT: 'VERSION_CONFLICT',
+  PHOTO_TOO_LARGE: 'PHOTO_TOO_LARGE',
+  PHOTO_TYPE: 'PHOTO_TYPE',
+  PHOTO_DAMAGED: 'PHOTO_DAMAGED',
+  PHOTO_PIXELS: 'PHOTO_PIXELS',
+  PHOTO_INCOMPLETE: 'PHOTO_INCOMPLETE',
+  PHOTO_BUSY: 'PHOTO_BUSY',
 } as const;
+
+/** Lo más que acepta el servidor (FR-026); el navegador reduce antes lo que pese más. */
+export const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+export const PHOTO_MAX_PIXELS = 25_000_000;
+export const PHOTO_SIZES = ['list', 'page'] as const;
+export type PhotoSize = (typeof PHOTO_SIZES)[number];
+
+/** `?version=` de las rutas que ponen o quitan una foto: la que se abrió. */
+export const versionQuerySchema = z.strictObject({
+  version: z.string().regex(/^\d{1,9}$/).transform(Number),
+});

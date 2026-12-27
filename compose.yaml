@@ -2,7 +2,7 @@
 # Límites de memoria: constitución ("Restricciones técnicas") y plan.md de R2, "Límites de memoria": 384 MB
 # svc-identity (justificado), 256 MB svc-organizations, 64 MB gateway.
 # En local está prohibido borrar el volumen pgdata o usar `docker compose down -v`: tiene los datos de R1. Lo mismo
-# vale para el volumen documentos, con los archivos cifrados de los negocios.
+# vale para el volumen documentos, con los archivos cifrados de los negocios, y para el volumen fotos, con los logos.
 name: spaceglobal
 
 x-db-env: &db-env
@@ -240,12 +240,16 @@ services:
       IDENTITY_TOKEN_FILE: /run/secrets/catalog-to-identity-token
       ORGANIZATIONS_URL: http://svc-organizations:3001
       ORGANIZATIONS_TOKEN_FILE: /run/secrets/catalog-to-organizations-token
+      # R3 T411: fotos y logos, en su propio volumen.
+      PHOTOS_DIR: /data/photos
+    volumes:
+      - fotos:/data/photos
     secrets:
       - catalog-app-password
       - catalog-to-identity-token
       - catalog-to-organizations-token
     networks: [backend]
-    # R3: 384 MB (plan.md, "Memoria": en la fase 2 procesa fotos de hasta 25 megapíxeles).
+    # R3: 384 MB (plan.md, "Memoria": procesa fotos de hasta 25 megapíxeles, una a la vez).
     mem_limit: 384m
     memswap_limit: 384m
     read_only: true
@@ -304,6 +308,8 @@ volumes:
   pgdata: {}
   # Documentos cifrados de los negocios. Como pgdata, no se borra: sin él se pierden los archivos.
   documentos: {}
+  # Fotos y logos de los negocios. Como los otros dos, no se borra.
+  fotos: {}
 
 secrets:
   postgres-superuser-password:

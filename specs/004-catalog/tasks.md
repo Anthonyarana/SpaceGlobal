@@ -43,18 +43,19 @@ de progreso.
 
 ## Fase 2: fotos y logo
 
-- [ ] T410 Pruebas de imágenes en `apps/svc-catalog`: tipo por sus bytes, más de 5 MB, más de 25 megapíxeles, sin
+- [x] T410 Pruebas de imágenes en `apps/svc-catalog`: tipo por sus bytes, más de 5 MB, más de 25 megapíxeles, sin
   ubicación ni otros datos ocultos, dos tamaños, carga cortada que conserva el logo anterior; y el turno: 1 a la vez, 4
   esperan, la siguiente recibe 503 y el cuerpo no se lee antes del turno (FR-026, FR-032, FR-034)
-- [ ] T411 Módulo de imágenes con `sharp`, volumen `fotos`, limpieza diaria de huérfanos, cupo de subidas en Nginx y
+- [x] T411 Módulo de imágenes con `sharp`, volumen `fotos`, limpieza diaria de huérfanos, cupo de subidas en Nginx y
   límite de 384 MB en Compose (FR-026, FR-032)
-- [ ] T412 Rutas del logo en `svc-catalog` y entrega por trozos (FR-034)
-- [ ] T413 `apps/web`: reducir la foto en el navegador con vista previa en `canvas`, poner y quitar el logo, e iniciales
+- [x] T412 Rutas del logo en `svc-catalog` y entrega por trozos (FR-034)
+- [x] T413 `apps/web`: reducir la foto en el navegador con vista previa en `canvas`, poner y quitar el logo, e iniciales
   cuando no hay, también en la cuenta (FR-026, FR-034, FR-040)
-- [ ] T414 `scripts/measure-r3.mjs`: muchas fotos **subidas y vistas a la vez**; falla si `svc-catalog` pasa del 85 % de su
-  memoria o se reinicia. Resultado en `docs/adr/0011` (SC-003)
-- [ ] T415 Cierre de la fase 2
+- [x] T414 `scripts/measure-r3.mjs`: muchas fotos **subidas y vistas a la vez**; falla si `svc-catalog` pasa del 85 % de su
+  memoria o se reinicia. Resultado en `docs/adr/0011` (SC-003). Hecho el guion; **falta ejecutarlo en la PC**
+- [x] T415 Cierre de la fase 2
 
+**Antes de probar**: `pnpm install` y reconstruir los contenedores (`docker compose up -d --build --force-recreate`).
 **Vas a ver**: el logo de tu negocio, o sus iniciales, subiendo una foto grande del celular.
 
 ## Fase 3: registrar espacios (CU-O-005)

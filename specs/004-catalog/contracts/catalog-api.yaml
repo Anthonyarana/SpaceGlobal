@@ -42,12 +42,24 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [publicName, version], properties: { publicName: { type: string, minLength: 2, maxLength: 80, description: "Con al menos una letra o un número, y sin caracteres que no se ven" }, version: { type: integer, minimum: 0 } } } } } }
       responses: { "200": { description: Guardado }, "409": { $ref: "#/components/responses/Conflict" } }
   /companies/{companyId}/logo:
-    parameters: [{ $ref: "#/components/parameters/companyId" }]
-    put: { summary: Poner o cambiar el logo, requestBody: { $ref: "#/components/requestBodies/Image" }, responses: { "200": { description: Guardado }, "413": { description: Más de 5 MB }, "415": { description: No es JPG ni PNG }, "422": { description: Demasiados píxeles o imagen dañada }, "503": { $ref: "#/components/responses/Unavailable" } } }
-    delete: { summary: Quitar el logo, responses: { "204": { description: Quitado } } }
+    parameters: [{ $ref: "#/components/parameters/companyId" }, { $ref: "#/components/parameters/version" }]
+    put:
+      summary: Poner o cambiar el logo
+      requestBody: { $ref: "#/components/requestBodies/Image" }
+      responses:
+        "200": { description: Guardado; devuelve el perfil, content: { application/json: { schema: { $ref: "#/components/schemas/Profile" } } } }
+        "400": { description: La carga se cortó (PHOTO_INCOMPLETE); se conserva el logo anterior }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "413": { description: Más de 5 MB (PHOTO_TOO_LARGE) }
+        "415": { description: No es JPG ni PNG (PHOTO_TYPE) }
+        "422": { description: "Demasiados píxeles (PHOTO_PIXELS) o imagen dañada (PHOTO_DAMAGED). Entrelazadas y progresivas: hasta 2560 × 2560" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+    delete:
+      summary: Quitar el logo; repetirlo no es un error
+      responses: { "204": { description: Quitado }, "409": { $ref: "#/components/responses/Conflict" } }
   /companies/{companyId}/logo/{size}:
     parameters: [{ $ref: "#/components/parameters/companyId" }, { $ref: "#/components/parameters/size" }]
-    get: { summary: Logo para el negocio, responses: { "200": { description: Imagen, content: { image/webp: {} } } } }
+    get: { summary: "Logo para el negocio; otros reciben 404", responses: { "200": { description: Imagen, content: { image/webp: {} } }, "304": { description: Sin cambios }, "404": { description: No hay logo o no es su negocio } } }
   /staff/companies/{companyId}/profile:
     parameters: [{ $ref: "#/components/parameters/companyId" }]
     get: { summary: "Nombre público y anteriores con fecha (permiso NEGOCIOS_VER; sin él, 404)", responses: { "200": { description: Perfil con historial } } }
@@ -102,6 +114,7 @@ components:
     resourceId: { name: resourceId, in: path, required: true, schema: { type: string, format: uuid } }
     offerId: { name: offerId, in: path, required: true, schema: { type: string, format: uuid } }
     photoId: { name: photoId, in: path, required: true, schema: { type: string, format: uuid } }
+    version: { name: version, in: query, required: true, description: "La versión del perfil que se abrió; 0 si aún no existe", schema: { type: integer, minimum: 0 } }
     size: { name: size, in: path, required: true, schema: { type: string, enum: [list, page] } }
   requestBodies:
     Image: { required: true, description: Cuerpo binario de hasta 5 MB, content: { image/jpeg: {}, image/png: {} } }

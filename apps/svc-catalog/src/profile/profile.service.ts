@@ -13,7 +13,7 @@ export class ProfileService {
 
   async get(companyId: string): Promise<Profile> {
     const row = await this.prisma.publicProfile.findUnique({ where: { companyId } });
-    return { publicName: row?.publicName ?? null, logoId: null, version: row?.version ?? 0 };
+    return { publicName: row?.publicName ?? null, logoId: row?.logoId ?? null, version: row?.version ?? 0 };
   }
 
   async rename(userId: string, companyId: string, { publicName, version }: ProfileUpdate): Promise<Profile> {
@@ -41,7 +41,7 @@ export class ProfileService {
       if (isDuplicate(error)) throw await this.conflict(companyId);
       throw error;
     }
-    return { publicName, logoId: null, version: version + 1 };
+    return { publicName, logoId: current.logoId, version: version + 1 };
   }
 
   async forStaff(companyId: string): Promise<StaffProfile> {
@@ -56,7 +56,7 @@ export class ProfileService {
     };
   }
 
-  private async conflict(companyId: string): Promise<ProblemException> {
+  async conflict(companyId: string): Promise<ProblemException> {
     return new ProblemException({
       status: 409,
       code: CatalogProblemCode.VERSION_CONFLICT,

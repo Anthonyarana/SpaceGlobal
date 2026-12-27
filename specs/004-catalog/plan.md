@@ -61,8 +61,11 @@ Cuando existan eventos (Redis), se podrá guardar una copia; hoy no hace falta.
   porque cada foto se entrega después de comprobar el permiso.
 - **En el navegador**: si pesa más de 5 MB o mide más de 2560 px de lado, se reduce antes de subir. La vista previa se
   dibuja en un `canvas`, sin cambiar la política de seguridad.
-- **En el servidor**: comprueba el tipo por sus bytes, rechaza más de 25 megapíxeles, gira según la cámara, pasa a sRGB y
+- **En el servidor**: comprueba el tipo por sus bytes, rechaza más de 25 megapíxeles (una PNG entrelazada o una JPG
+  progresiva, más de 2560 × 2560: se abren enteras en memoria), gira según la cámara, pasa a sRGB y
   **vuelve a crear** la imagen en WebP, sin ningún dato oculto. El original no se guarda.
+- Poner o quitar el logo lleva la versión que se abrió (`?version=`). Quien no es del negocio, también el personal interno,
+  recibe 404. Las iniciales se saltan "de", "del", "la" y similares.
 - **Dos tamaños**: lista (480 px) y página (1600 px). El logo: 96 y 256 px.
 - Se escribe en un temporal y se renombra; una limpieza diaria borra archivos sin registro.
 - Se entregan **por trozos** desde el disco (ADR 0010), con `ETag` y `Cache-Control: private, max-age=300`. La oferta se
@@ -75,8 +78,8 @@ Cuando existan eventos (Redis), se podrá guardar una copia; hoy no hace falta.
 |---|---|
 | Fotos que se procesan a la vez | **1**. Hasta 4 esperan; la siguiente recibe 503 con `Retry-After` |
 | El turno se toma antes de leer el cuerpo | Ninguna foto en espera ocupa memoria |
-| `sharp` | `concurrency(1)`, `cache(false)`, `MALLOC_ARENA_MAX=2` |
-| Node | `--max-old-space-size=96` |
+| `sharp` | `concurrency(1)`, `cache(false)`, `MALLOC_ARENA_MAX=2`, `MALLOC_MMAP_THRESHOLD_=131072` |
+| Node | `--max-old-space-size=96`, `--max-semi-space-size=8` (ADR 0011) |
 | Subidas en Nginx | Comparten el cupo de los documentos: 6 en total y 3 por dirección |
 
 | Contenedor (máquina de 4 GB) | Límite |

@@ -1,4 +1,7 @@
 // Configuración de pruebas: valores inventados. No se compila en la imagen (tsconfig.build.json).
+import { randomBytes } from 'node:crypto';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import type { AppConfig } from '../config/config.js';
 
 export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
@@ -11,6 +14,7 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     trustProxyHops: 1,
     identity: { url: 'http://127.0.0.1:9', token: 'token-del-catalogo-ante-identidad-0123456789' },
     organizations: { url: 'http://127.0.0.1:9', token: 'token-del-catalogo-ante-organizaciones-01234' },
+    photosDir: path.join(tmpdir(), `sg-fotos-${randomBytes(8).toString('hex')}`),
     database: {
       host: '127.0.0.1',
       port: 5432,

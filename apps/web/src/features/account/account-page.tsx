@@ -16,6 +16,7 @@ import { Link } from 'react-router';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { ScrollX } from '@/components/ui/scroll-x';
+import { Initials } from '@/components/ui/initials';
 import { LoadingBlock, Skeleton, SkeletonRows } from '@/components/ui/skeleton';
 import { useLocationNames } from '@/features/location/location-fields';
 import { type ApiError, useConsents, useMe, useUpdateMe } from './api';
@@ -27,7 +28,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   return (
     <div className="grid gap-1 border-b py-3.5 last:border-b-0 sm:grid-cols-3 sm:gap-4">
       <dt className="text-sm font-medium text-muted-foreground">{label}</dt>
-      <dd className="break-words sm:col-span-2">{children}</dd>
+      <dd className="min-w-0 [overflow-wrap:anywhere] sm:col-span-2">{children}</dd>
     </div>
   );
 }
@@ -380,9 +381,12 @@ export function AccountPage() {
 
   return (
     <section aria-labelledby="account-title" className="grid gap-6">
-      <h1 id="account-title" className="text-[32px] leading-[1.1] font-bold tracking-tight sm:text-[40px]">
-        {t('account.title')}
-      </h1>
+      <div className="flex items-center gap-4">
+        {me.data ? <Initials name={me.data.fullName} className="size-14 text-xl" /> : null}
+        <h1 id="account-title" className="text-[32px] leading-[1.1] font-bold tracking-tight sm:text-[40px]">
+          {t('account.title')}
+        </h1>
+      </div>
       {body}
       {me.data ? <LogoutButton /> : null}
     </section>
