@@ -13,3 +13,5 @@ reemplazada.
 | [0005](0005-servicio-organizaciones.md) | Servicio de organizaciones con base propia | Aceptado |
 | [0006](0006-api-interna-identidad.md) | API interna de identidad para otros servicios | Aceptado |
 | [0007](0007-medicion-memoria-r2.md) | Medición de memoria y tiempo en R2 | Medido en desarrollo; falta la VM 1 |
+| [0008](0008-permisos-del-personal.md) | Roles y permisos del personal en la base de identidad | Aceptado |
+| [0009](0009-archivos-de-verificacion.md) | Documentos de verificación cifrados en un volumen propio | Aceptado |

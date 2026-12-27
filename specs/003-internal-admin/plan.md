@@ -207,6 +207,27 @@ Contratos: [identity-api-r2b.yaml](./contracts/identity-api-r2b.yaml). Los dos s
   dueño ve el resultado de cada documento solo cuando el agente termina.
 - **Pruebas**: las del personal usan una base aparte. El recorrido simula las respuestas y no crea cuentas internas.
 
+## Historial y bloqueo (fase 6)
+
+- **Dos historiales**: `GET /staff-activity` en identidad y `GET /reviews-activity` en organizaciones, con `HISTORIAL_VER`,
+  20 por página y filtros por persona, acción y fechas. Cada servicio lee solo su base; organizaciones pide los nombres a
+  identidad (`STAFF_ACTIVITY`).
+- **Textos**: las listas de acciones están en `packages/contracts` (`identity/activity.ts`) y una prueba de la web falla si
+  alguna no tiene texto. Un código sin texto no se muestra tal cual.
+- **Clientes**: `POST /customers/search` (el correo en el cuerpo), `/customers/{id}/block` y `/unblock`, con
+  `CLIENTES_BLOQUEAR`. Solo cuentas externas: una interna responde 404. Bloquear usa la `version` de lo que se abrió (409
+  `VERSION_CONFLICT`) y revoca las sesiones. Cuántos negocios tiene lo responde
+  `GET /api/organizations/customers/{id}/companies`.
+- **Entrar**: con la contraseña correcta, una cuenta bloqueada recibe 403 `ACCOUNT_BLOCKED`; con una incorrecta, la
+  respuesta de siempre tras verificar la contraseña una vez, como cualquier otra.
+- **Base**: en identidad no hizo falta migrar. En organizaciones, `20270103000100_historial_consultado`.
+- **Decidido al programar**:
+  - El historial muestra además sobre quién o sobre qué negocio fue la acción (nombre, nunca correo).
+  - Incluye lo que hicieron las cuentas internas, también entrar y salir, y lo hecho con el comando del servidor.
+  - Desbloquear no pide motivo.
+  - La limpieza diaria no cambió (T345): identidad ya borraba las activaciones vencidas y organizaciones, desde la
+    fase 4, los archivos sin fila.
+
 ## Pantallas
 
 | Ruta | Quién | Contenido |

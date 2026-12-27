@@ -1,0 +1,194 @@
+// R2B T342: /interno/historial (spec 003, US5). El servidor decide: sin el permiso responde 404 y aquí se ve "página no
+// encontrada". Los filtros van en la dirección: son códigos, fechas y un identificador, ningún dato personal.
+import {
+  ACTIVITY_PAGE_SIZE,
+  type ActivityEntry,
+  IDENTITY_ACTIONS,
+  STAFF_ORGANIZATION_ACTIONS,
+} from '@spaceglobal/contracts';
+import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link, useSearchParams } from 'react-router';
+import { NotFoundPage } from '@/components/layout/not-found-page';
+import { Button } from '@/components/ui/button';
+import { PrivatePageSkeleton } from '@/components/ui/skeleton';
+import { useMe } from '@/features/account/api';
+import { type HistoryTab, useHistory } from './history-api';
+import { startOfDay } from './history-dates';
+import { actionText, permissionsText, reasonText } from './history-text';
+
+const TABS: readonly HistoryTab[] = ['cuentas', 'negocios'];
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const FIELD =
+  'h-12 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2';
+
+function Entry({ entry, tab, when }: { entry: ActivityEntry; tab: HistoryTab; when: string }) {
+  const { t } = useTranslation('staff');
+  const reason = reasonText(t, entry.reason);
+  const details = [
+    { label: t('history.who'), value: entry.person ?? t(tab === 'cuentas' ? 'history.server' : 'history.unknownPerson') },
+    { label: t('history.about'), value: entry.subject },
+    { label: t('history.role'), value: entry.role },
+    { label: t('history.detail'), value: reason },
+    { label: t('history.added'), value: permissionsText(t, entry.added) },
+    { label: t('history.removed'), value: permissionsText(t, entry.removed) },
+  ].filter((d) => d.value);
+  return (
+    <li className="grid gap-2 rounded-xl border bg-background p-5">
+      <h2 className="font-semibold break-words">{actionText(t, entry.action)}</h2>
+      <p className="text-sm text-muted-foreground">
+        <time dateTime={entry.occurredAt}>{when}</time>
+      </p>
+      <dl className="grid gap-1 text-sm">
+        {details.map((d) => (
+          <div key={d.label} className="break-words">
+            <dt className="inline font-medium">{d.label}: </dt>
+            <dd className="inline">{d.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </li>
+  );
+}
+
+export function HistoryPage() {
+  const { t } = useTranslation('staff');
+  const me = useMe();
+  const [params, setParams] = useSearchParams();
+  const tab: HistoryTab = params.get('pestana') === 'negocios' ? 'negocios' : 'cuentas';
+  const actions: readonly string[] = tab === 'cuentas' ? IDENTITY_ACTIONS : STAFF_ORGANIZATION_ACTIONS;
+  const valid = (name: string, ok: (v: string) => boolean) => {
+    const value = params.get(name) ?? '';
+    return ok(value) ? value : '';
+  };
+  const person = valid('persona', (v) => UUID.test(v));
+  const action = valid('accion', (v) => actions.includes(v));
+  const from = valid('desde', (v) => DAY.test(v) && !Number.isNaN(Date.parse(v)));
+  const to = valid('hasta', (v) => DAY.test(v) && !Number.isNaN(Date.parse(v)));
+  const page = Math.min(10_000, Math.max(1, Number.parseInt(params.get('pagina') ?? '1', 10) || 1));
+  const zone = me.data?.timeZone ?? 'America/Guayaquil';
+
+  const query = new URLSearchParams({
+    ...(person ? { person } : {}),
+    ...(action ? { action } : {}),
+    ...(from ? { from: startOfDay(from, zone) } : {}),
+    ...(to ? { to: startOfDay(to, zone, 1) } : {}),
+    page: String(page),
+  }).toString();
+  const history = useHistory(tab, query);
+
+  useEffect(() => {
+    document.title = `${t('history.title')} · SpaceGlobal 360`;
+  }, [t]);
+
+  if (history.error?.status === 404) return <NotFoundPage />;
+
+  const filter = (name: string, value: string) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set(name, value);
+    else next.delete(name);
+    if (name !== 'pagina') next.delete('pagina');
+    setParams(next, { replace: true });
+  };
+  const format = new Intl.DateTimeFormat(me.data?.locale ?? 'es-EC', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: zone,
+  });
+  const pages = Math.max(1, Math.ceil((history.data?.total ?? 0) / ACTIVITY_PAGE_SIZE));
+
+  return (
+    <section
+      aria-labelledby="history-title"
+      className="mx-auto grid w-full max-w-3xl grid-cols-[minmax(0,1fr)] content-start gap-6 px-4 py-10 sm:px-6 sm:py-14"
+    >
+      <div className="grid justify-items-start gap-2">
+        <Link to="/interno" className="py-1 text-sm underline underline-offset-4">
+          {t('accounts.back')}
+        </Link>
+        <h1 id="history-title" className="text-[32px] leading-[1.1] font-bold tracking-tight sm:text-[40px]">
+          {t('history.title')}
+        </h1>
+        <p className="text-muted-foreground">{t('history.intro')}</p>
+      </div>
+
+      <nav aria-label={t('history.tabs.label')} className="flex gap-2">
+        {TABS.map((name) => (
+          <Button key={name} asChild variant={tab === name ? 'default' : 'outline'}>
+            <Link to={`?pestana=${name}`} replace aria-current={tab === name ? 'page' : undefined}>
+              {t(`history.tabs.${name}`)}
+            </Link>
+          </Button>
+        ))}
+      </nav>
+
+      <div className="grid gap-3 rounded-xl border bg-background p-5 sm:grid-cols-2">
+        <label className="grid gap-1.5 text-sm font-medium">
+          {t('history.filter.person')}
+          <select value={person} onChange={(e) => filter('persona', e.target.value)} className={FIELD}>
+            <option value="">{t('history.filter.everyone')}</option>
+            {history.data?.people.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="grid gap-1.5 text-sm font-medium">
+          {t('history.filter.action')}
+          <select value={action} onChange={(e) => filter('accion', e.target.value)} className={FIELD}>
+            <option value="">{t('history.filter.anyAction')}</option>
+            {actions.map((code) => (
+              <option key={code} value={code}>
+                {actionText(t, code)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="grid gap-1.5 text-sm font-medium">
+          {t('history.filter.from')}
+          <input type="date" value={from} onChange={(e) => filter('desde', e.target.value)} className={FIELD} />
+        </label>
+        <label className="grid gap-1.5 text-sm font-medium">
+          {t('history.filter.to')}
+          <input type="date" value={to} onChange={(e) => filter('hasta', e.target.value)} className={FIELD} />
+        </label>
+      </div>
+
+      {history.data ? (
+        <>
+          <p role="status" className="text-sm font-medium">
+            {t('history.total', { count: history.data.total })}
+          </p>
+          <ul className="grid gap-3">
+            {history.data.items.map((entry) => (
+              <Entry key={entry.id} entry={entry} tab={tab} when={format.format(new Date(entry.occurredAt))} />
+            ))}
+          </ul>
+        </>
+      ) : history.isError ? (
+        <div role="alert" className="grid justify-items-start gap-3">
+          <p>{t('history.unavailable')}</p>
+          <Button type="button" variant="outline" onClick={() => void history.refetch()}>
+            {t('panel.retry')}
+          </Button>
+        </div>
+      ) : (
+        <PrivatePageSkeleton label={t('history.loading')} rows={4} />
+      )}
+
+      {pages > 1 ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="button" variant="outline" disabled={page <= 1} onClick={() => filter('pagina', String(page - 1))}>
+            {t('reviews.previous')}
+          </Button>
+          <p className="text-sm">{t('reviews.page', { page, pages })}</p>
+          <Button type="button" variant="outline" disabled={page >= pages} onClick={() => filter('pagina', String(page + 1))}>
+            {t('reviews.next')}
+          </Button>
+        </div>
+      ) : null}
+    </section>
+  );
+}

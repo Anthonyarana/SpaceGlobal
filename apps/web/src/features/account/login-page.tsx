@@ -23,6 +23,8 @@ function failureMessage(t: TFunction<'account'>, error: ApiError): string {
   switch (error.code) {
     case 'INVALID_CREDENTIALS':
       return t('login.failed');
+    case 'ACCOUNT_BLOCKED':
+      return t('login.blocked');
     case 'TOO_MANY_REQUESTS':
       // Límite por origen (FR-017): se informa cuánto falta, a partir de Retry-After, redondeado hacia arriba.
       return t('login.tooManyAttempts', { count: Math.max(1, Math.ceil((error.retryAfterSeconds ?? 60) / 60)) });

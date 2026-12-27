@@ -1,4 +1,4 @@
-# Cambios de R2B (fases 1 a 4 y 6B) en la API de Identidad (versión 1.3.0). Solo lo que cambia; el resto sigue en
+# Cambios de R2B (fases 1 a 4, 6B y 6) en la API de Identidad (versión 1.3.0). Solo lo que cambia; el resto sigue en
 # specs/001-user-accounts/contracts/identity-api.yaml y specs/002-organizations-locations/contracts/identity-api-r2.yaml.
 # Las respuestas solo agregan campos. Identidad y los servicios que la consultan se despliegan juntos.
 openapi: 3.1.0
@@ -365,6 +365,7 @@ paths:
       - sesion: []
       responses:
         '204': {description: Contraseña cambiada}
+  # Fase 6: con la contraseña correcta, una cuenta externa bloqueada recibe 403 ACCOUNT_BLOCKED.
   /sessions:
     post:
       operationId: login
@@ -546,6 +547,78 @@ paths:
         '204': {description: Constancia guardada (repetirlo no agrega otra)}
         '404': {$ref: '#/components/responses/Hidden'}
         '409': {description: LEGAL_DOCUMENT_NOT_CURRENT}
+  /staff-activity:
+    get:
+      operationId: listStaffActivity
+      summary: Historial de cuentas (lo que hizo el personal); verlo queda registrado
+      x-requisitos: [FR-026, FR-027]
+      parameters:
+      - {name: person, in: query, schema: {type: string, format: uuid}}
+      - {name: action, in: query, schema: {type: string}}
+      - {name: from, in: query, description: Incluido, schema: {type: string, format: date-time}}
+      - {name: to, in: query, description: Sin incluir, schema: {type: string, format: date-time}}
+      - {name: page, in: query, schema: {type: integer, minimum: 1, default: 1}}
+      responses:
+        '200': {description: '{items, total, page, people}; ver identity/activity.ts'}
+        '400': {description: Filtro no válido}
+        '404': {description: Sin HISTORIAL_VER}
+  /customers/search:
+    post:
+      operationId: searchCustomer
+      summary: Buscar una cuenta externa por su correo exacto; queda registrado sin el correo
+      x-requisitos: [FR-029]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email]
+              properties: {email: {type: string, format: email}}
+      responses:
+        '200': {description: '{account: {id, fullName, status, createdAt, version} o null}; una interna es null'}
+        '404': {description: Sin CLIENTES_BLOQUEAR}
+  /customers/{id}/block:
+    post:
+      operationId: blockCustomer
+      summary: Bloquear y cerrar sus sesiones; no borra nada
+      x-requisitos: [FR-029, FR-030, FR-031]
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reason, version]
+              properties:
+                reason: {type: string, enum: [SOSPECHA_DE_FRAUDE, INCUMPLIMIENTO_DE_TERMINOS, CUENTA_USADA_POR_OTRA_PERSONA, PEDIDO_DE_LA_PERSONA]}
+                version: {type: integer, minimum: 1}
+      responses:
+        '200': {description: La cuenta como quedó}
+        '404': {description: 'Inexistente, interna o sin permiso'}
+        '409': {description: VERSION_CONFLICT}
+  /customers/{id}/unblock:
+    post:
+      operationId: unblockCustomer
+      summary: Desbloquear
+      x-requisitos: [FR-029]
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version]
+              properties: {version: {type: integer, minimum: 1}}
+      responses:
+        '200': {description: La cuenta como quedó}
+        '404': {description: 'Inexistente, interna o sin permiso'}
+        '409': {description: VERSION_CONFLICT}
 
 components:
   securitySchemes:

@@ -1,6 +1,6 @@
 // R2B T332 y T333: revisión y decisión sobre un negocio (spec 003, historia 4; FR-018 a FR-025). Todo es inventado.
 // Cada prueba usa su propio negocio y solo mira lo suyo: no depende de las demás.
-import { reviewDetailSchema, reviewListSchema, reviewSummarySchema, type ReviewDetail } from '@spaceglobal/contracts';
+import { activityListSchema, reviewDetailSchema, reviewListSchema, reviewSummarySchema, type ReviewDetail } from '@spaceglobal/contracts';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
@@ -22,6 +22,8 @@ describe('revisión y decisión', () => {
     if (!other.ok) throw new Error(other.message);
     await other.client.query('SET session_replication_role = replica');
     await other.client.query("UPDATE proveedores.expediente SET estado = 'PENDIENTE', datos_cambiados = false");
+    // Y sin documentos enviados tampoco aparecen entre los pendientes. Es la base temporal de las pruebas.
+    await other.client.query('DELETE FROM proveedores.documento_proveedor');
     await other.client.end();
   });
   afterAll(async () => {
@@ -534,5 +536,58 @@ describe('revisión y decisión', () => {
     expect((await session().get('/reviews/summary')).status).toBe(404);
     // El administrador general ve la cantidad, pero no los negocios.
     expect((await session(['CUENTAS_ADMINISTRAR']).get('/reviews')).status).toBe(404);
+  });
+
+  // R2B fase 6 (US5): el historial de negocios. Se filtra por personas propias: no depende de otras pruebas.
+  it('el historial dice quién hizo qué sobre qué negocio, sin motivos ni correos, y queda quién lo miró', async () => {
+    const b = await sent();
+    const boss = manager();
+    const agent = reviewer();
+    await acceptAll(agent, b);
+    ok(await decide(boss, await open(boss, b), 'REJECT', OTHER_NOTE));
+    const auditor = session(['HISTORIAL_VER']);
+
+    const read = async (query: string) => {
+      const res = await auditor.get(`/reviews-activity${query}`);
+      expect(res.status).toBe(200);
+      return activityListSchema.parse(res.body);
+    };
+    const mine = await read(`?person=${boss.userId}`);
+    expect(mine.items.map((i) => i.action)).toEqual(['DECISION_TOMADA', 'NEGOCIO_CONSULTADO']);
+    const legalName = (await open(agent, b)).legalName;
+    expect(mine.items[0]).toMatchObject({ person: 'Persona Inventada', reason: 'RECHAZADA', subject: legalName });
+    expect(mine.people.map((p) => p.id)).toEqual(expect.arrayContaining([boss.userId, agent.userId]));
+    expect(mine.people.map((p) => p.id)).not.toContain(b.owner.userId);
+    expect(JSON.stringify(mine)).not.toContain(OTHER_NOTE);
+
+    const only = await read(`?person=${agent.userId}&action=DOCUMENTO_REVISADO`);
+    expect(only.total).toBe(3);
+    expect((await read(`?person=${agent.userId}&from=2999-01-01T00:00:00Z`)).total).toBe(0);
+    expect((await read(`?person=${agent.userId}&to=2000-01-01T00:00:00Z`)).total).toBe(0);
+    expect((await auditor.get('/reviews-activity?person=x')).status).toBe(400);
+
+    // Lo que hace el negocio no es de este historial, y ver el historial también queda anotado.
+    expect((await read(`?person=${b.owner.userId}`)).total).toBe(0);
+    const views = await db(
+      `SELECT 1 FROM organizacion.registro_actividad WHERE tipo = 'HISTORIAL_CONSULTADO' AND actor_usuario_id = $1`,
+      [auditor.userId],
+    );
+    expect(views).toHaveLength(5);
+    expect((await read(`?person=${auditor.userId}`)).items[0]?.action).toBe('HISTORIAL_CONSULTADO');
+
+    for (const someone of [boss, agent, b.owner, session(['CLIENTES_BLOQUEAR'])]) {
+      expect((await someone.get('/reviews-activity')).status).toBe(404);
+    }
+  });
+
+  it('dice cuántos negocios tiene una persona, solo a quien puede bloquear clientes', async () => {
+    const b = await business();
+    const admin = session(['CLIENTES_BLOQUEAR']);
+    expect((await admin.get(`/customers/${b.owner.userId}/companies`)).body).toEqual({ companies: 1 });
+    expect((await admin.get(`/customers/${randomUUID()}/companies`)).body).toEqual({ companies: 0 });
+    expect((await admin.get('/customers/x/companies')).status).toBe(404);
+    for (const someone of [b.owner, reviewer()]) {
+      expect((await someone.get(`/customers/${b.owner.userId}/companies`)).status).toBe(404);
+    }
   });
 });

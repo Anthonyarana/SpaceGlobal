@@ -11,6 +11,8 @@ export * from './identity/internal.js';
 export * from './identity/legal.js';
 export * from './identity/session.js';
 export * from './identity/me.js';
+export * from './identity/activity.js';
+export * from './identity/customers.js';
 export * from './organizations/tax-id.js';
 export * from './organizations/company.js';
 export * from './organizations/verification.js';

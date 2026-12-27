@@ -45,6 +45,10 @@ export const invalidCredentials = () =>
     title: 'Correo o contraseña incorrectos',
   });
 
+/** Solo la ve quien escribió la contraseña correcta (spec 003, US6, escenario 4). */
+const accountBlocked = () =>
+  new ProblemException({ status: 403, code: SessionProblemCode.ACCOUNT_BLOCKED, title: 'Tu cuenta está bloqueada' });
+
 export interface LoginResult {
   me: Me;
   session: CreatedSession;
@@ -107,7 +111,11 @@ export class LoginService {
       }
       return this.fail(user.id, LoginFailure.WRONG_PASSWORD);
     }
-    if (user.status !== 'ACTIVO') return this.fail(user.id, LoginFailure.INACTIVE_ACCOUNT);
+    // Una cuenta interna desactivada responde como siempre; a un cliente bloqueado se le dice.
+    if (user.status !== 'ACTIVO') {
+      if (user.userType === 'INTERNO') return this.fail(user.id, LoginFailure.INACTIVE_ACCOUNT);
+      return this.blocked(user.id, slot);
+    }
 
     // Un acceso correcto no cuenta para el límite por origen (FR-017). Se devuelve en cuanto se sabe, para que
     // quien espera un hueco no tenga que aguardar a que se abra la sesión.
@@ -129,7 +137,11 @@ export class LoginService {
       return created;
     });
 
-    if (!session) return this.fail(user.id, LoginFailure.INACTIVE_ACCOUNT);
+    // La bloquearon mientras se verificaba: la contraseña era correcta.
+    if (!session) {
+      if (user.userType === 'INTERNO') return this.fail(user.id, LoginFailure.INACTIVE_ACCOUNT);
+      return this.blocked(user.id, slot);
+    }
     const me = await this.accounts.findMe(user.id);
     if (!me) throw invalidCredentials();
     return { me, session };
@@ -145,6 +157,14 @@ export class LoginService {
         tx,
       );
     });
+  }
+
+  /** La contraseña es correcta: no cuenta como intento fallido ni para la cuenta ni para el origen. */
+  private async blocked(userId: string, slot: LimitSlot): Promise<never> {
+    await this.originLimit.settle(slot, { refund: true });
+    await this.prisma.$transaction((tx) => this.attempts.reset(tx, userId, this.clock.now()));
+    await this.activity.record({ action: ActivityAction.LOGIN_FAILED, userId, actorId: userId, reason: LoginFailure.INACTIVE_ACCOUNT });
+    throw accountBlocked();
   }
 
   private async fail(userId: string | null, reason: string): Promise<never> {

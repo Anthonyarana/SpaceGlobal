@@ -72,6 +72,11 @@ RF-T-014, HU-T-014 · RN-010, RN-014, RN-021 · RNF-001, 002, 004, 008, 010, 011
 - Q: Si un negocio cambia su RUC o su tipo de contribuyente mientras está suspendido, ¿qué pasa? → A: Sigue suspendido;
   al reactivarlo pasa a Pendiente y debe enviar otra vez sus documentos. Si no cambió nada, vuelve a Verificado.
 
+### Session 2026-12-26 (fase 6)
+
+- Q: ¿Qué motivos hay para bloquear una cuenta de cliente o propietario? → A: Sospecha de fraude o suplantación,
+  incumplimiento de los términos, sospecha de que otra persona usa la cuenta, y la persona pidió bloquearla.
+
 ## User Scenarios & Testing *(mandatory)*
 
 Todos los datos de los ejemplos son ficticios.

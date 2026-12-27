@@ -16,7 +16,7 @@ export const verifiedSessionSchema = z.strictObject({
 });
 export type VerifiedSession = z.infer<typeof verifiedSessionSchema>;
 
-export const displayPurposeSchema = z.enum(['TEAM', 'INVITATION_PREVIEW', 'INVITATION_LIST', 'VERIFICATION_HISTORY']);
+export const displayPurposeSchema = z.enum(['TEAM', 'INVITATION_PREVIEW', 'INVITATION_LIST', 'VERIFICATION_HISTORY', 'STAFF_ACTIVITY']);
 export type DisplayPurpose = z.infer<typeof displayPurposeSchema>;
 
 export const displayUsersSchema = z.strictObject({

@@ -43,6 +43,7 @@ describe('migraciones de sg_organizations', () => {
       '20261231000100_documentos_del_negocio',
       '20270102000100_revision_y_decision',
       '20270102000200_consulta_de_negocios',
+      '20270103000100_historial_consultado',
     ]);
   });
 

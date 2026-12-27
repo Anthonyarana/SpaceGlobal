@@ -3,6 +3,7 @@
 // La tabla solo admite INSERT y SELECT para el servicio (T019), así los registros no se alteran después.
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
+import type { IdentityAction } from '@spaceglobal/contracts';
 import { type Clock, CLOCK } from '../infrastructure/clock.js';
 import { currentCorrelationId } from '../infrastructure/http/request-context.js';
 import { PrismaService, type PrismaTx } from '../infrastructure/persistence/prisma.service.js';
@@ -33,7 +34,12 @@ export const ActivityAction = {
   ROLE_DEACTIVATED: 'ROL_DESACTIVADO',
   ROLE_REACTIVATED: 'ROL_REACTIVADO',
   LEGAL_TEXT_PUBLISHED: 'TEXTO_LEGAL_PUBLICADO',
-} as const;
+  CUSTOMER_SEARCHED: 'CLIENTE_BUSCADO',
+  CUSTOMER_BLOCKED: 'CLIENTE_BLOQUEADO',
+  CUSTOMER_UNBLOCKED: 'CLIENTE_DESBLOQUEADO',
+  HISTORY_VIEWED: 'HISTORIAL_CONSULTADO',
+  // `satisfies`: una acción que no esté en la lista de los contratos (y por tanto sin texto) no compila.
+} as const satisfies Record<string, IdentityAction>;
 export type ActivityAction = (typeof ActivityAction)[keyof typeof ActivityAction];
 
 /** Campos que se pueden nombrar en `campos`. Son nombres de columna, nunca valores. */

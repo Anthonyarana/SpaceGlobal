@@ -66,6 +66,19 @@ export function assertNoDrift(migratorUrl: string): void {
   }
 }
 
+// Docker en Windows a veces tarda más de 30 s en publicar el puerto de la base y Testcontainers corta ahí (plazo fijo de
+// la librería). Si pasa, se vuelve a intentar hasta completar 2 minutos; cualquier otro fallo se muestra enseguida.
+async function startPatiently(create: () => PostgreSqlContainer): Promise<StartedPostgreSqlContainer> {
+  const deadline = Date.now() + 120_000;
+  for (;;) {
+    try {
+      return await create().withStartupTimeout(120_000).start();
+    } catch (error) {
+      if (!(error instanceof Error && /timed out/i.test(error.message)) || Date.now() >= deadline) throw error;
+    }
+  }
+}
+
 let container: StartedPostgreSqlContainer | undefined;
 
 export async function setup(project: TestProject): Promise<void> {
@@ -76,19 +89,20 @@ export async function setup(project: TestProject): Promise<void> {
     app: secret(),
   };
 
-  container = await new PostgreSqlContainer(POSTGRES_IMAGE)
-    .withUsername('postgres')
-    .withPassword(secret())
-    .withDatabase('postgres')
-    .withCopyContentToContainer([
-      { content: passwords.identityMigrator, target: '/run/secrets/identity-migrator-password', mode: 0o444 },
-      { content: passwords.identityApp, target: '/run/secrets/identity-app-password', mode: 0o444 },
-      { content: passwords.migrator, target: '/run/secrets/organizations-migrator-password', mode: 0o444 },
-      { content: passwords.app, target: '/run/secrets/organizations-app-password', mode: 0o444 },
-      { content: script('init-identity.sh'), target: '/docker-entrypoint-initdb.d/10-init-identity.sh', mode: 0o755 },
-      { content: script('init-organizations.sh'), target: INIT_ORGANIZATIONS, mode: 0o755 },
-    ])
-    .start();
+  container = await startPatiently(() =>
+    new PostgreSqlContainer(POSTGRES_IMAGE)
+      .withUsername('postgres')
+      .withPassword(secret())
+      .withDatabase('postgres')
+      .withCopyContentToContainer([
+        { content: passwords.identityMigrator, target: '/run/secrets/identity-migrator-password', mode: 0o444 },
+        { content: passwords.identityApp, target: '/run/secrets/identity-app-password', mode: 0o444 },
+        { content: passwords.migrator, target: '/run/secrets/organizations-migrator-password', mode: 0o444 },
+        { content: passwords.app, target: '/run/secrets/organizations-app-password', mode: 0o444 },
+        { content: script('init-identity.sh'), target: '/docker-entrypoint-initdb.d/10-init-identity.sh', mode: 0o755 },
+        { content: script('init-organizations.sh'), target: INIT_ORGANIZATIONS, mode: 0o755 },
+      ]),
+  );
 
   const host = container.getHost();
   const port = container.getPort();

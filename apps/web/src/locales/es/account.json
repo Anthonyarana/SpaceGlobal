@@ -59,7 +59,8 @@
     },
     "logout": "Cerrar sesión",
     "loggingOut": "Cerrando la sesión…",
-    "logoutFailed": "No se pudo cerrar la sesión. Inténtalo de nuevo."
+    "logoutFailed": "No se pudo cerrar la sesión. Inténtalo de nuevo.",
+    "blocked": "Tu cuenta está bloqueada. No puedes entrar. Si crees que es un error, comunícate con SpaceGlobal."
   },
   "password": {
     "show": "Mostrar contraseña",

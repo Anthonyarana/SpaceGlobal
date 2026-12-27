@@ -196,6 +196,31 @@ paths:
         '200': {$ref: '#/components/responses/Review'}
         '404': {description: No existe o sin permiso}
         '409': {$ref: '#/components/responses/ReviewConflict'}
+  /reviews-activity:
+    get:
+      operationId: listReviewsActivity
+      summary: Historial de negocios (lo que hizo el personal); verlo queda registrado
+      x-requisitos: [FR-026, FR-027]
+      parameters:
+      - {name: person, in: query, schema: {type: string, format: uuid}}
+      - {name: action, in: query, schema: {type: string}}
+      - {name: from, in: query, description: Incluido, schema: {type: string, format: date-time}}
+      - {name: to, in: query, description: Sin incluir, schema: {type: string, format: date-time}}
+      - {name: page, in: query, schema: {type: integer, minimum: 1, default: 1}}
+      responses:
+        '200': {description: '{items, total, page, people}; sin motivos escritos ni correos'}
+        '400': {description: Filtro no válido}
+        '404': {description: Sin HISTORIAL_VER}
+  /customers/{userId}/companies:
+    get:
+      operationId: countCustomerCompanies
+      summary: A cuántos negocios pertenece ahora una persona
+      x-requisitos: [FR-029]
+      parameters: [{name: userId, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: '{companies}'}
+        '404': {description: Sin CLIENTES_BLOQUEAR}
+
 components:
   responses:
     Review:

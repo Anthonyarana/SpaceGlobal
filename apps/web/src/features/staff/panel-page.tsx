@@ -18,9 +18,9 @@ const SECTIONS = [
   { key: 'accounts', permission: 'CUENTAS_ADMINISTRAR', to: '/interno/cuentas' },
   { key: 'roles', permission: 'ROLES_ADMINISTRAR', to: '/interno/roles' },
   { key: 'legal', permission: 'TEXTOS_LEGALES_ADMINISTRAR', to: '/interno/textos-legales' },
-  { key: 'customers', permission: 'CLIENTES_BLOQUEAR' },
-  { key: 'history', permission: 'HISTORIAL_VER' },
-] as const satisfies readonly { key: string; permission: Permission; to?: string }[];
+  { key: 'customers', permission: 'CLIENTES_BLOQUEAR', to: '/interno/clientes' },
+  { key: 'history', permission: 'HISTORIAL_VER', to: '/interno/historial' },
+] as const satisfies readonly { key: string; permission: Permission; to: string }[];
 
 /** Qué dice la tarjeta "Negocios": solo lo que esa persona puede hacer. */
 function businessesText(permissions: readonly Permission[]) {
@@ -117,13 +117,9 @@ export function PanelPage() {
               {section.key === 'accounts' && activeAccounts !== null ? (
                 <p className="text-sm font-medium">{t('panel.activeAccounts', { count: activeAccounts })}</p>
               ) : null}
-              {'to' in section ? (
-                <Button asChild variant="outline" size="sm" className="justify-self-start">
-                  <Link to={section.to}>{t(`panel.section.${section.key}.open`)}</Link>
-                </Button>
-              ) : (
-                <p className="justify-self-start rounded-md bg-soft px-2 py-1 text-sm font-medium">{t('panel.soon')}</p>
-              )}
+              <Button asChild variant="outline" size="sm" className="justify-self-start">
+                <Link to={section.to}>{t(`panel.section.${section.key}.open`)}</Link>
+              </Button>
             </li>
           ))}
           {businesses ? <Businesses permissions={permissions} /> : null}

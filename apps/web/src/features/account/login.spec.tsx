@@ -93,7 +93,9 @@ describe('/entrar y rutas privadas', () => {
           }
           if (loginStatus === 200) meStatus = 200;
           return Promise.resolve(
-            loginStatus === 200 ? json(200, ME) : json(loginStatus, PROBLEM(loginStatus, 'INVALID_CREDENTIALS')),
+            loginStatus === 200
+              ? json(200, ME)
+              : json(loginStatus, PROBLEM(loginStatus, loginStatus === 403 ? 'ACCOUNT_BLOCKED' : 'INVALID_CREDENTIALS')),
           );
         }
         if (url.endsWith('/sessions/current') && method === 'DELETE') {
@@ -176,6 +178,22 @@ describe('/entrar y rutas privadas', () => {
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toBe(
       'Correo o contraseña incorrectos. Tras 5 intentos fallidos, el acceso se bloquea 15 minutos.',
+    );
+    expect(screen.getByLabelText<HTMLInputElement>('Correo electrónico').value).toBe('ana@ejemplo.com');
+    expect(screen.getByLabelText<HTMLInputElement>(/^Contraseña$/).value).toBe('');
+  });
+
+  it('a la persona bloqueada, con su contraseña correcta, le dice que su cuenta está bloqueada (R2B, US6)', async () => {
+    loginStatus = 403;
+    renderAt('/entrar');
+    await screen.findByRole('heading', { level: 1, name: 'Iniciar sesión' });
+    type('Correo electrónico', 'ana@ejemplo.com');
+    type(/^Contraseña$/, 'la contraseña correcta');
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toBe(
+      'Tu cuenta está bloqueada. No puedes entrar. Si crees que es un error, comunícate con SpaceGlobal.',
     );
     expect(screen.getByLabelText<HTMLInputElement>('Correo electrónico').value).toBe('ana@ejemplo.com');
     expect(screen.getByLabelText<HTMLInputElement>(/^Contraseña$/).value).toBe('');

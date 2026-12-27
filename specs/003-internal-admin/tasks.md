@@ -178,15 +178,17 @@ negocios. Probada con los dos servicios reales, Nginx y tres navegadores; falta 
 
 ## Phase 6: Historial, bloqueo de clientes y cierre (US5, US6)
 
-- [ ] T340 [P] Probar la búsqueda por correo exacto y el bloqueo: cierra sesiones, impide entrar y no borra nada (FR-029 a FR-032)
-- [ ] T341 Programar buscar, bloquear y desbloquear, y el aviso al entrar con la contraseña correcta (US6)
-- [ ] T342 Programar los dos historiales con filtros y páginas (FR-026, FR-027)
-- [ ] T343 Crear `/interno/clientes` y `/interno/historial` (US5, US6)
-- [ ] T344 [P] Escribir los recorridos de las historias 5 y 6, con axe y a 320 px
-- [ ] T345 Agregar a la limpieza diaria los archivos sin registro y las activaciones vencidas
-- [ ] T346 [P] Actualizar `docs/`: base de datos, ADR de permisos y de archivos, y revisión ASVS del módulo
-- [ ] T347 Medir memoria y tiempo con subidas de 5 MB (SC-008; plan.md, "Memoria")
-- [ ] T348 Hacer las comprobaciones a mano: una por historia, con tres personas, y tomar los tiempos (SC-001, SC-002)
+- [x] T340 [P] Probar la búsqueda por correo exacto y el bloqueo: cierra sesiones, impide entrar y no borra nada (FR-029 a FR-032)
+- [x] T341 Programar buscar, bloquear y desbloquear, y el aviso al entrar con la contraseña correcta (US6)
+- [x] T342 Programar los dos historiales con filtros y páginas (FR-026, FR-027)
+- [x] T343 Crear `/interno/clientes` y `/interno/historial` (US5, US6)
+- [x] T344 [P] Escribir los recorridos de las historias 5 y 6, con axe y a 320 px
+- [x] T345 Agregar a la limpieza diaria los archivos sin registro y las activaciones vencidas (ya lo hacía: no se agregó nada)
+- [x] T346 [P] Actualizar `docs/`: base de datos, ADR de permisos y de archivos, y revisión ASVS del módulo
+- [ ] T347 Medir memoria y tiempo con subidas de 5 MB (SC-008; plan.md, "Memoria"). Script listo (`scripts/measure-r2b.mjs`); falta medir en el PC
+- [ ] T348 Hacer las comprobaciones a mano: una por historia, con tres personas, y tomar los tiempos (SC-001, SC-002). Lista en [checklists/manual.md](./checklists/manual.md)
+
+**Programada (2026-12-27)**: T340 a T346. Pendiente de revisión y de comprobar en el PC; T347 y T348 los hace Anthony.
 
 ## Orden
 

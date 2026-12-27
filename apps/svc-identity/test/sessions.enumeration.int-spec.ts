@@ -1,8 +1,8 @@
 // T051: un correo inexistente y una contraseña equivocada dan la misma respuesta (FR-010; historia 2, escenario 2).
 // "La misma" incluye el estado, las cabeceras, el cuerpo (salvo el identificador de correlación), que no se abra
 // sesión y que en ambos casos se haga un cálculo de Argon2id, para que el tiempo no delate qué dato falló
-// (research.md §7). Una cuenta suspendida responde igual. El bloqueo, que también responde igual, es de la
-// historia 3 (T058).
+// (research.md §7). Una cuenta bloqueada desde el panel responde igual salvo con la contraseña correcta (spec 003, US6;
+// customers.int-spec.ts). El bloqueo por intentos, que también responde igual, es de la historia 3 (T058).
 import { problemSchema } from '@spaceglobal/contracts';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PasswordHasher } from '../src/infrastructure/crypto/password-hasher.js';
@@ -66,11 +66,13 @@ describe('FR-010: respuesta uniforme ante un acceso fallido', () => {
     });
   });
 
-  it('una cuenta suspendida responde igual, aunque la contraseña sea correcta', async () => {
+  it('una cuenta bloqueada con la contraseña equivocada responde igual y con el mismo cálculo (R2B, FR-030)', async () => {
     const suspended = await createAccount(t);
     await prisma.user.update({ where: { id: suspended.userId }, data: { status: 'SUSPENDIDO' } });
 
-    const a = await login(t, { email: suspended.email, password: suspended.password });
+    const verify = vi.spyOn(t.app.get(PasswordHasher), 'verify');
+    const a = await login(t, { email: suspended.email, password: 'otra contraseña equivocada' });
+    expect(verify).toHaveBeenCalledTimes(1);
     const b = await wrongPassword();
     expect(a.status).toBe(401);
     expect(stableHeaders(a)).toEqual(stableHeaders(b));

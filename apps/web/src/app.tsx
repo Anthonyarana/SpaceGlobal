@@ -97,6 +97,11 @@ const LegalTextsPage = lazy(() =>
 const ReviewsPage = lazy(() => import('@/features/staff/reviews-page').then((m) => ({ default: m.ReviewsPage })));
 const ReviewPage = lazy(() => import('@/features/staff/review-page').then((m) => ({ default: m.ReviewPage })));
 
+const HistoryPage = lazy(() => import('@/features/staff/history-page').then((m) => ({ default: m.HistoryPage })));
+const CustomersPage = lazy(() =>
+  import('@/features/staff/customers-page').then((m) => ({ default: m.CustomersPage })),
+);
+
 function Panel({ children }: { children: ReactNode }) {
   const { t } = useTranslation('staff');
   return <Suspense fallback={<PrivatePageSkeleton label={t('panel.loading')} rows={5} />}>{children}</Suspense>;
@@ -191,6 +196,22 @@ export const routes = [
         element: (
           <Panel>
             <LegalTextsPage />
+          </Panel>
+        ),
+      },
+      {
+        path: 'interno/clientes',
+        element: (
+          <Panel>
+            <CustomersPage />
+          </Panel>
+        ),
+      },
+      {
+        path: 'interno/historial',
+        element: (
+          <Panel>
+            <HistoryPage />
           </Panel>
         ),
       },

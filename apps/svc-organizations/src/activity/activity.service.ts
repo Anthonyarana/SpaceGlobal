@@ -3,37 +3,16 @@
 // rechaza antes de escribir un tipo desconocido, un motivo que no sea un código o un detalle con un campo sensible,
 // un texto libre o un objeto anidado. La base lo vuelve a exigir con sus CHECK (T134).
 import { Injectable } from '@nestjs/common';
+import { ORGANIZATION_ACTIONS } from '@spaceglobal/contracts';
 import { createMasker, currentCorrelationId } from '@spaceglobal/service-kit';
 import { ORGANIZATIONS_SENSITIVE_KEYS } from '../config/logging.js';
 import { PrismaService, type PrismaTx } from '../infrastructure/persistence/prisma.service.js';
 
-/** Tipos de data-model.md ("Tipos de actividad"); el CHECK de la migración tiene la misma lista. */
-export const ACTIVITY_TYPES = [
-  'EMPRESA_REGISTRADA',
-  'EMPRESA_CORREGIDA',
-  'RUC_CORREGIDO',
-  'ESTABLECIMIENTO_REGISTRADO',
-  'ESTABLECIMIENTO_CORREGIDO',
-  'ESTABLECIMIENTO_DESACTIVADO',
-  'ESTABLECIMIENTO_REACTIVADO',
-  'INVITACION_CREADA',
-  'INVITACION_CANCELADA',
-  'INVITACION_ACEPTADA',
-  'INVITACION_RECHAZADA',
-  'ACCESO_RETIRADO',
-  'PAPEL_CAMBIADO',
-  'MIEMBRO_SALIO',
-  'VERIFICACION_CAMBIADA',
-  'LIMITE_ALCANZADO',
-  'DOCUMENTO_CARGADO',
-  'DOCUMENTOS_ENVIADOS',
-  'DOCUMENTO_CONSULTADO',
-  'DOCUMENTO_REVISADO',
-  'REVISION_TERMINADA',
-  'DECISION_TOMADA',
-  'NEGOCIO_CONSULTADO',
-  'NEGOCIOS_CONSULTADOS',
-] as const;
+/**
+ * Tipos de data-model.md ("Tipos de actividad"); el CHECK de la última migración tiene la misma lista. Vive en los
+ * contratos para que la web no pueda quedarse sin el texto de alguno (spec 003, US5).
+ */
+export const ACTIVITY_TYPES = ORGANIZATION_ACTIONS;
 
 export type ActivityType = (typeof ACTIVITY_TYPES)[number];
 

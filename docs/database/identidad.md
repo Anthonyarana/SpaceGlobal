@@ -263,6 +263,12 @@ Disparadores: `documento_legal_inmutable`, `consentimiento_inmutable` (y sus `_s
 `documento_legal_publicacion`. `es_borrador` significa "pendiente de revisión de un abogado", no "sin publicar".
 `registro_actividad` usa `TEXTO_LEGAL_PUBLICADO`, con el tipo y la versión como motivo.
 
+## Cambios de R2B (fase 6)
+
+Sin migración. `usuario.estado = 'SUSPENDIDO'` en una cuenta externa significa **bloqueada** desde el panel; bloquear y
+desbloquear suben su `version`. `registro_actividad` usa `CLIENTE_BUSCADO` (sin el correo; con la persona encontrada, si
+la hubo), `CLIENTE_BLOQUEADO` (con el motivo de la lista), `CLIENTE_DESBLOQUEADO` y `HISTORIAL_CONSULTADO`.
+
 ## Migraciones aplicadas
 
 | Migración | Contenido |
