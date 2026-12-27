@@ -104,7 +104,7 @@ describe('/cuenta: consentimientos (T071, escenario 1)', () => {
     const table = await screen.findByRole('table', { name: 'Mis consentimientos' });
     const rows = within(table).getAllByRole('row');
     expect(rows).toHaveLength(3); // cabecera y dos filas
-    expect(rows[1]?.textContent).toContain('Términos del servicio');
+    expect(rows[1]?.textContent).toContain('Términos y condiciones');
     expect(rows[1]?.textContent).toContain('0.2');
     expect(rows[1]?.textContent).toContain('Aceptado');
     expect(rows[2]?.textContent).toContain('Aviso de privacidad');

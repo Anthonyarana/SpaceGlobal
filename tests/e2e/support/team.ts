@@ -2,6 +2,7 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import type { Browser, Page } from '@playwright/test';
 import { expect } from './axe.js';
+import { acceptTerms } from './terms.js';
 
 export const PASSWORD = 'caballo correcto batería grapa';
 export const BUSINESS = 'Eventos de Prueba';
@@ -22,7 +23,7 @@ export async function createAccount(page: Page, name: string, email = newEmail()
   await page.getByLabel('Contraseña', { exact: true }).fill(PASSWORD);
   await choose(page, /^País/, 'Ecuador');
   await page.getByLabel('Declaro que tengo 18 años o más').check();
-  await page.getByLabel('Acepto los términos del servicio').check();
+  await acceptTerms(page);
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   return email;
 }

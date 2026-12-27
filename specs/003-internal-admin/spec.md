@@ -250,6 +250,26 @@ quitarle uno y comprobar que lo pierde en su siguiente acción.
 7. **Given** dos administradores que cambian el mismo rol a la vez, **When** ambos guardan, **Then** solo vale el primero y
    el segundo ve los datos actuales.
 
+### User Story 8 - Publicar textos legales nuevos (Priority: P3)
+
+Como administrador general, quiero publicar versiones nuevas de los términos y del aviso de privacidad, para mantenerlos al
+día sin cambiar el código. Pedida por Anthony el 2026-12-26; va en la fase 6B.
+
+**Independent Test**: publicar unos términos nuevos y comprobar que una persona con cuenta debe aceptarlos al entrar, y que
+su aceptación anterior sigue guardada.
+
+**Acceptance Scenarios**:
+
+1. **Given** el administrador general, **When** abre "Textos legales", **Then** ve cada versión, su fecha y cuántas personas la
+   aceptaron o la vieron, sin sus nombres.
+2. **Given** un borrador, **When** lo guarda, **Then** solo se ve en el panel y muestra cómo quedará.
+3. **Given** un borrador, **When** lo publica y confirma, **Then** pasa a ser la versión vigente y queda en el historial.
+4. **Given** una versión publicada, **When** alguien intenta cambiarla o borrarla, **Then** se rechaza, también en la base.
+5. **Given** términos nuevos, **When** una persona con cuenta entra, **Then** ve la misma ventana del registro y debe aceptarlos
+   para continuar; puede cerrar sesión sin aceptar.
+6. **Given** un aviso de privacidad nuevo, **When** la persona entra, **Then** se le muestra y queda constancia, sin pedir que
+   acepte otra vez los términos.
+
 ### Edge Cases
 
 - El propietario envía los documentos mientras otra administradora del mismo negocio los reemplaza: solo se envía lo que
@@ -373,6 +393,16 @@ quitarle uno y comprobar que lo pierde en su siguiente acción.
   personales en el historial.
 - **FR-032**: Ninguna cuenta MUST poder borrarse desde el panel.
 
+**Textos legales (fase 6B)**
+
+- **FR-039**: Solo el administrador general MUST poder escribir y publicar versiones de los términos y del aviso de
+  privacidad. El permiso es reservado, como los de cuentas y roles (FR-035).
+- **FR-040**: Una versión publicada MUST NOT poder cambiarse ni borrarse. Publicar exige confirmar y queda en el historial.
+- **FR-041**: Con términos nuevos, cada persona MUST aceptarlos la próxima vez que entre; con un aviso nuevo, MUST verlo. Cada
+  constancia se agrega sin tocar las anteriores.
+- **FR-042**: Nadie MUST poder aceptar por otra persona ni cambiar su constancia.
+- **FR-043**: Un texto MUST guardarse y mostrarse como texto, sin interpretar código.
+
 **Generales**
 
 - **FR-028**: Las pantallas MUST cumplir WCAG 2.2 AA, funcionar desde 320 px y tener sus textos en archivos de idioma.
@@ -413,6 +443,8 @@ quitarle uno y comprobar que lo pierde en su siguiente acción.
 - **Eliminar los datos de una cuenta** a pedido de su titular sigue pendiente antes de aceptar usuarios reales
   (constitución, principio IX, regla 9). Bloquear no lo reemplaza.
 - **Persona extranjera sin cédula**: el documento de identidad se agregó por ser un tipo de contribuyente de R2.
+- **Los textos los revisa un abogado** antes de aceptar usuarios reales: el panel publica lo escrito, no comprueba que cumpla
+  la ley.
 - **Fuera de alcance**: evaluar proveedores (CU-T-013), comisiones (CU-T-015), roles de los demás departamentos,
   reportes tácticos y estratégicos, y avisos por correo.
 - **Dependencias**: R1 (cuentas y sesiones) y R2 (negocios y estado de verificación).

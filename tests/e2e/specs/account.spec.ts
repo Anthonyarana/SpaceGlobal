@@ -59,7 +59,7 @@ test.describe('Ver y corregir mis datos', () => {
     await expect(page.getByText('+593991234567')).toBeVisible();
     const consents = page.getByRole('table', { name: 'Mis consentimientos' });
     await expect(consents).toBeVisible();
-    await expect(consents.getByRole('row', { name: /Términos del servicio.*0\.2.*Aceptado/ })).toBeVisible();
+    await expect(consents.getByRole('row', { name: /Términos y condiciones.*0\.2.*Aceptado/ })).toBeVisible();
     await expect(consents.getByRole('row', { name: /Aviso de privacidad.*Informado/ })).toBeVisible();
     await expect(consents.getByRole('row', { name: /mayoría de edad.*Aceptado/ })).toBeVisible();
     await expectAccessible();

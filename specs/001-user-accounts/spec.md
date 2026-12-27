@@ -150,6 +150,9 @@ datos nuevos.
 - **FR-005**: La persona MUST declarar que tiene 18 años o más y aceptar los términos del servicio.
 - **FR-006**: El sistema MUST mostrar el aviso de privacidad antes de crear la cuenta y registrar qué versión
   mostró.
+- **FR-005 y FR-006, forma de mostrarlos** (2026-12-26): marcar "Acepto los términos y condiciones" abre una sola ventana con
+  los términos y, al final, el aviso de privacidad. La casilla MUST quedar marcada solo con "Acepto", que se activa al
+  llegar al final del texto. Se envía la versión que se mostró. Los textos vigentes se leen siempre en `/terminos`.
 - **FR-008**: Toda cuenta nueva MUST recibir solo el rol de cliente y quedar marcada como "correo sin
   confirmar". Nadie puede elegir otro rol al registrarse.
 

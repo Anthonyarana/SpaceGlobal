@@ -3,6 +3,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
 import { expect, test } from '../support/axe.js';
+import { acceptTerms } from '../support/terms.js';
 import { startRenting } from '../support/welcome.js';
 
 const PASSWORD = 'caballo correcto batería grapa';
@@ -13,7 +14,7 @@ async function fillAccount(page: Page) {
   await page.getByLabel('Correo electrónico').fill(`ubicacion.${randomUUID().slice(0, 8)}@ejemplo.com`);
   await page.getByLabel('Contraseña', { exact: true }).fill(PASSWORD);
   await page.getByLabel('Declaro que tengo 18 años o más').check();
-  await page.getByLabel('Acepto los términos del servicio').check();
+  await acceptTerms(page);
 }
 
 async function pick(page: Page, list: RegExp, option: string | RegExp, query?: string) {

@@ -3,6 +3,8 @@
 import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
 import { expect, test } from '../support/axe.js';
+import { expectNoSideScroll } from '../support/team.js';
+import { acceptTerms, termsBox, termsDialog } from '../support/terms.js';
 import { startRenting } from '../support/welcome.js';
 
 const email = (prefix = 'ana') => `${prefix}.${randomUUID().slice(0, 8)}@ejemplo.com`;
@@ -16,20 +18,63 @@ async function fillForm(page: Page, data: { email: string; password?: string; te
   await page.getByRole('combobox', { name: /^País/ }).click();
   await page.getByRole('option', { name: 'Ecuador' }).click();
   if (data.adult ?? true) await page.getByLabel('Declaro que tengo 18 años o más').check();
-  if (data.terms ?? true) await page.getByLabel('Acepto los términos del servicio').check();
+  if (data.terms ?? true) await acceptTerms(page);
 }
 
 test.describe('Crear una cuenta', () => {
-  test('la pantalla de registro es accesible y muestra el aviso de privacidad antes de crear la cuenta', async ({
+  test('la pantalla de registro es accesible y muestra los términos y el aviso de privacidad antes de aceptar', async ({
     page,
     expectAccessible,
   }) => {
     await page.goto('/registro');
     await expect(page.getByRole('heading', { level: 1, name: 'Crear una cuenta' })).toBeVisible();
-    // FR-006: el aviso se muestra en la pantalla, identificado como borrador.
-    const notice = page.getByRole('region', { name: 'Aviso de privacidad' });
-    await expect(notice).toBeVisible();
-    await expect(notice).toContainText('Borrador');
+    await expectAccessible();
+
+    // FR-005 y FR-006: marcar la casilla no acepta nada; abre los dos textos en una sola ventana.
+    await termsBox(page).focus();
+    await page.keyboard.press('Space');
+    const dialog = termsDialog(page);
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText('Términos del servicio de SpaceGlobal 360');
+    await expect(dialog).toContainText('Aviso de privacidad de SpaceGlobal 360');
+    await expect(dialog).toContainText('Borrador');
+    const accept = dialog.getByRole('button', { name: 'Acepto' });
+    await expect(accept).toHaveAttribute('aria-disabled', 'true');
+    await expectAccessible();
+
+    // Pulsar "Acepto" antes de tiempo solo avanza el texto; Escape cierra sin aceptar y devuelve el foco.
+    const text = dialog.getByRole('group', { name: 'Términos y condiciones' });
+    await accept.press('Enter');
+    await expect.poll(() => text.evaluate((box) => box.scrollTop)).toBeGreaterThan(0);
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(termsBox(page)).not.toBeChecked();
+    await expect(termsBox(page)).toBeFocused();
+
+    // Solo con el teclado, en un celular angosto: hasta el final y aceptar.
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.keyboard.press('Space');
+    await expect(text).toBeFocused();
+    await expectNoSideScroll(page);
+    await expectAccessible();
+    await page.keyboard.press('End');
+    await expect(accept).toHaveAttribute('aria-disabled', 'false');
+    await accept.press('Enter');
+    await expect(termsBox(page)).toBeChecked();
+    // Desmarcarla no abre nada.
+    await termsBox(page).uncheck();
+    await expect(dialog).toHaveCount(0);
+  });
+
+  test('los textos vigentes se pueden leer en su propia página', async ({ page, expectAccessible }) => {
+    await page.goto('/');
+    await page.getByRole('contentinfo').getByRole('link', { name: 'Términos y condiciones' }).click();
+    await expect(page).toHaveURL(/\/terminos$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Términos y condiciones' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Aviso de privacidad de SpaceGlobal 360' })).toBeVisible();
+    await page.setViewportSize({ width: 320, height: 640 });
+    await expectNoSideScroll(page);
     await expectAccessible();
   });
 
@@ -100,7 +145,7 @@ test.describe('Crear una cuenta', () => {
     await fillForm(page, { email: address, terms: false });
     await page.getByRole('button', { name: 'Crear cuenta' }).click();
 
-    await expect(page.getByText('Debes aceptar los términos del servicio.')).toBeVisible();
+    await expect(page.getByText('Debes aceptar los términos y condiciones.')).toBeVisible();
     await expect(page).toHaveURL(/\/registro$/);
     await expect(page.getByLabel('Nombre completo')).toHaveValue('Ana Pérez');
     await expect(page.getByLabel('Correo electrónico')).toHaveValue(address);
@@ -148,20 +193,22 @@ test.describe('Crear una cuenta', () => {
     await page.getByRole('button', { name: 'Crear cuenta' }).click();
 
     await expect(page.getByRole('alert')).toContainText('Los textos legales se actualizaron');
-    await expect(page.getByLabel('Acepto los términos del servicio')).not.toBeChecked();
+    await expect(termsBox(page)).not.toBeChecked();
     await expect(page.getByLabel('Declaro que tengo 18 años o más')).toBeChecked();
     await expect(page.getByLabel('Nombre completo')).toHaveValue('Ana Pérez');
     await expect(page.getByLabel('Correo electrónico')).toHaveValue(address);
     await expect(page.getByLabel('Teléfono (opcional)')).toHaveValue('+593991234567');
     await expect(page.getByLabel('Contraseña', { exact: true })).toHaveValue('');
-    // Los términos vigentes se muestran abiertos para leerlos antes de aceptarlos.
-    await expect(page.getByText(/horarios ociosos/)).toBeVisible();
-    await expect(page.getByText('Versión anterior de los términos.')).toHaveCount(0);
     expect(legalLoads).toBe(2);
     await expectAccessible();
 
     await page.getByLabel('Contraseña', { exact: true }).fill(PASSWORD);
-    await page.getByLabel('Acepto los términos del servicio').check();
+    // Al marcarla otra vez se muestra la versión vigente.
+    await termsBox(page).click();
+    await expect(termsDialog(page)).toContainText('horarios ociosos');
+    await expect(termsDialog(page)).not.toContainText('Versión anterior de los términos.');
+    await termsDialog(page).getByRole('button', { name: 'Cerrar' }).click();
+    await acceptTerms(page);
     await page.getByRole('button', { name: 'Crear cuenta' }).click();
 
     await startRenting(page);

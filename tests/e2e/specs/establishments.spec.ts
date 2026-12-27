@@ -3,6 +3,7 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
 import { expect, test } from '../support/axe.js';
+import { acceptTerms } from '../support/terms.js';
 
 const fakeRuc = () => `179${String(randomInt(0, 10_000_000)).padStart(7, '0')}001`;
 
@@ -19,7 +20,7 @@ async function businessReady(page: Page) {
   await page.getByLabel('Contraseña', { exact: true }).fill('caballo correcto batería grapa');
   await choose(page, /^País/, 'Ecuador');
   await page.getByLabel('Declaro que tengo 18 años o más').check();
-  await page.getByLabel('Acepto los términos del servicio').check();
+  await acceptTerms(page);
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   await page.getByRole('link', { name: /Ofrecer mis espacios o servicios/ }).click();
   await page.getByLabel('Nombre o razón social del negocio').fill('Eventos de Prueba');

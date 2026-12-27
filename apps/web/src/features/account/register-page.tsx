@@ -1,9 +1,10 @@
 // T048: pantalla /registro (historia 1; FR-001 a FR-006, FR-028, FR-029, FR-030).
 // - Los mismos esquemas Zod del servidor validan el formulario (research.md §2); el servidor vuelve a validar.
-// - El aviso de privacidad se muestra en la pantalla antes de crear la cuenta (FR-006).
+// - Al marcar la aceptación se abre una ventana con los términos y el aviso de privacidad; la casilla queda marcada solo
+//   con "Acepto", al final del texto (FR-005, FR-006).
 // - Si algo falla, se conserva lo escrito excepto la contraseña (escenario 4) y el foco va al primer error.
 // - Si los textos legales cambiaron (409 LEGAL_DOCUMENT_NOT_CURRENT), se vuelven a cargar en la misma página, se
-//   desmarca la aceptación de los términos y se abre su texto para leerlo antes de aceptarlo otra vez.
+//   desmarca la aceptación: al marcarla otra vez se muestran los textos nuevos.
 // - Los campos obligatorios llevan un asterisco visible, explicado en la introducción, y el atributo `required`.
 // - Accesible con teclado y lector de pantalla: etiquetas, errores asociados y avisos con role="alert".
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -25,11 +26,10 @@ import { LocationFields, type LocationValue, toPersonLocation } from '@/features
 import { afterAccountStep } from '@/features/invitations/pending-invitation';
 import { type ApiError, useCreateAccount, useLegalDocuments } from './api';
 import { fieldMessage, zodCodeMap } from '@/components/forms/form-errors';
-import { LegalText } from './legal-text';
 import { PasswordField } from '@/components/forms/password-field';
-import { PrivacyNotice } from './privacy-notice';
 import { WELCOME_PATH } from './require-session';
 import { RequiredMark } from '@/components/forms/required-mark';
+import { TermsDialog } from './terms-dialog';
 import { TextField } from '@/components/forms/text-field';
 
 const formSchema = z.object({
@@ -57,9 +57,11 @@ const FORM_FIELDS: readonly FieldName[] = ['fullName', 'email', 'phone', 'countr
 function Checkbox({
   id,
   label,
+  hint,
   error,
   ...props
-}: React.ComponentProps<'input'> & { id: string; label: string; error?: string | undefined }) {
+}: React.ComponentProps<'input'> & { id: string; label: string; hint?: string; error?: string | undefined }) {
+  const describedBy = [hint ? `${id}-hint` : '', error ? `${id}-error` : ''].filter(Boolean).join(' ');
   return (
     <div className="grid gap-1">
       <div className="flex items-start gap-3">
@@ -67,7 +69,7 @@ function Checkbox({
           id={id}
           type="checkbox"
           aria-invalid={error ? true : undefined}
-          aria-describedby={error ? `${id}-error` : undefined}
+          aria-describedby={describedBy || undefined}
           className="size-6 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2"
           {...props}
         />
@@ -76,8 +78,13 @@ function Checkbox({
         </label>
         {props.required ? <RequiredMark /> : null}
       </div>
+      {hint ? (
+        <p id={`${id}-hint`} className="pl-9 text-sm text-muted-foreground">
+          {hint}
+        </p>
+      ) : null}
       {error ? (
-        <p id={`${id}-error`} className="pl-8 text-sm font-medium text-destructive">
+        <p id={`${id}-error`} className="pl-9 text-sm font-medium text-destructive">
           {error}
         </p>
       ) : null}
@@ -134,6 +141,8 @@ function RegisterForm({
   const [serverError, setServerError] = useState<ApiError | null>(null);
   const alertRef = useRef<HTMLDivElement>(null);
   const [termsOpen, setTermsOpen] = useState(false);
+  // Lo que se mostró y se aceptó. Si los textos se actualizan después, se envía esto y el servidor pide aceptar de nuevo.
+  const [accepted, setAccepted] = useState({ terms: '', privacy: '' });
 
   const {
     register,
@@ -152,6 +161,9 @@ function RegisterForm({
   const country = useController({ control, name: 'country' }).field;
   const division = useController({ control, name: 'division' }).field;
   const city = useController({ control, name: 'city' }).field;
+  const {
+    field: { ref: termsRef, value: termsAccepted, onChange: setTermsAccepted, onBlur: onTermsBlur },
+  } = useController({ control, name: 'acceptTerms' });
   const location: LocationValue = { country: country.value, division: division.value, city: city.value };
   const changeLocation = (next: LocationValue) => {
     country.onChange(next.country);
@@ -180,8 +192,8 @@ function RegisterForm({
         password: data.password,
         phone: data.phone === '' ? null : data.phone,
         isAdult: true,
-        termsDocumentId: terms.id,
-        privacyDocumentId: privacy.id,
+        termsDocumentId: accepted.terms,
+        privacyDocumentId: accepted.privacy,
         location: toPersonLocation(data),
       });
       await navigate(afterAccountStep(WELCOME_PATH), { replace: true });
@@ -200,7 +212,6 @@ function RegisterForm({
         if (apiError.code === AccountProblemCode.LEGAL_DOCUMENT_NOT_CURRENT) {
           // Lo aceptado ya no rige: hay que leer y aceptar la versión nueva. Se conserva el resto de lo escrito.
           setValue('acceptTerms', false as never, { shouldDirty: false, shouldValidate: false });
-          setTermsOpen(true);
           await reloadLegal();
         }
       }
@@ -268,8 +279,6 @@ function RegisterForm({
         {...register('password')}
       />
 
-      <PrivacyNotice privacy={privacy} />
-
       <div className="grid gap-3">
         <Checkbox
           id="isAdult"
@@ -281,24 +290,34 @@ function RegisterForm({
         <Checkbox
           id="acceptTerms"
           label={t('register.acceptTerms')}
+          hint={t('register.acceptTermsHint')}
           required
           error={message('acceptTerms')}
-          {...register('acceptTerms')}
+          ref={termsRef}
+          name="acceptTerms"
+          onBlur={onTermsBlur}
+          checked={termsAccepted}
+          onChange={(event) => {
+            // Marcarla abre los textos; desmarcarla no necesita leer nada.
+            if (event.target.checked) setTermsOpen(true);
+            else setTermsAccepted(false);
+          }}
         />
-        <details
-          className="rounded-lg border bg-canvas p-4 text-sm"
-          open={termsOpen}
-          onToggle={(event) => setTermsOpen(event.currentTarget.open)}
-        >
-          <summary className="cursor-pointer font-medium">
-            {t('register.readTerms')}
-            {terms.isDraft ? ` (${t('register.draft')})` : ''}
-          </summary>
-          <div className="mt-3 max-h-64 overflow-y-auto" tabIndex={0} role="group" aria-label={t('register.readTerms')}>
-            <LegalText source={terms.content} headingOffset={2} />
-          </div>
-        </details>
       </div>
+
+      {termsOpen ? (
+        <TermsDialog
+          // Si los textos se actualizan con la ventana abierta, se empieza de nuevo.
+          key={`${terms.id} ${privacy.id}`}
+          terms={terms}
+          privacy={privacy}
+          onAccept={() => {
+            setAccepted({ terms: terms.id, privacy: privacy.id });
+            setTermsAccepted(true);
+          }}
+          onClose={() => setTermsOpen(false)}
+        />
+      ) : null}
 
       <Button type="submit" size="lg" disabled={isSubmitting} aria-disabled={isSubmitting}>
         {isSubmitting ? t('register.submitting') : t('register.submit')}

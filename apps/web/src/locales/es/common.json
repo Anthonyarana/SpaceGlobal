@@ -8,6 +8,9 @@
     "myAccount": "Mi cuenta",
     "panel": "Panel"
   },
+  "footer": {
+    "terms": "Términos y condiciones"
+  },
   "home": {
     "title": "Alquila las horas vacías y paga menos",
     "subtitle": "Espacios, equipos, mobiliario, personal y servicios, con descuento en sus horarios ociosos.",

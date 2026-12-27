@@ -14,6 +14,7 @@ import { RegisterPage } from '@/features/account/register-page';
 import { useAccountLinks } from '@/features/account/account-links';
 import { HomePage } from '@/features/home/home-page';
 import { RedirectIfSession, RequireSession, WELCOME_PATH } from '@/features/account/require-session';
+import { TermsPage } from '@/features/account/terms-page';
 import { SecurityPage } from '@/features/account/security-page';
 import { WelcomePage } from '@/features/account/welcome-page';
 import { CompaniesPage } from '@/features/companies/companies-page';
@@ -63,6 +64,13 @@ function Layout() {
       <main id="main" className="flex flex-1 flex-col">
         <Outlet />
       </main>
+      <footer className="border-t bg-background">
+        <div className="mx-auto max-w-7xl px-4 py-5 text-sm sm:px-6">
+          <Link to="/terminos" className="inline-block py-1 text-muted-foreground underline underline-offset-4 hover:text-foreground">
+            {t('footer.terms')}
+          </Link>
+        </div>
+      </footer>
     </div>
   );
 }
@@ -132,6 +140,7 @@ export const routes = [
           { path: 'negocios/:companyId/verificacion', element: <VerificationPage /> },
         ],
       },
+      { path: 'terminos', element: <TermsPage /> },
       // Pública: se puede abrir sin sesión (FR-040).
       { path: 'invitacion', element: <InvitationPage /> },
       // R2B: la activación se abre con el enlace. El panel no usa RequireSession: a quien no es personal le debe

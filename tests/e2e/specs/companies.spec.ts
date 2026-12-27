@@ -3,6 +3,7 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
 import { expect, test } from '../support/axe.js';
+import { acceptTerms } from '../support/terms.js';
 
 const PASSWORD = 'caballo correcto batería grapa';
 const fakeRuc = () => `179${String(randomInt(0, 10_000_000)).padStart(7, '0')}001`;
@@ -15,7 +16,7 @@ async function signUp(page: Page) {
   await page.getByRole('combobox', { name: /^País/ }).click();
   await page.getByRole('option', { name: 'Ecuador' }).click();
   await page.getByLabel('Declaro que tengo 18 años o más').check();
-  await page.getByLabel('Acepto los términos del servicio').check();
+  await acceptTerms(page);
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   await expect(page).toHaveURL(/\/bienvenida$/);
 }

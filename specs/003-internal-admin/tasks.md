@@ -125,6 +125,9 @@ volumen con usuario sin root y la comprobación de que la migración coincide co
 
 Probado en la nube con Nginx 1.24 y la misma configuración: 138 recorridos.
 
+**Registro (2026-12-26)**, a pedido de Anthony: marcar la aceptación abre una ventana con los términos y el aviso de
+privacidad, y "Acepto" se activa al final del texto; `/terminos` muestra los vigentes. Regla en FR-005 y FR-006 de R1.
+
 ## Phase 5: Revisión y decisión (US4)
 
 **Goal**: el agente revisa, el gerente decide y el propietario ve el resultado.
@@ -152,6 +155,22 @@ Probado en la nube con Nginx 1.24 y la misma configuración: 138 recorridos.
 - [ ] T347 Medir memoria y tiempo con subidas de 5 MB (SC-008; plan.md, "Memoria")
 - [ ] T348 Hacer las comprobaciones a mano: una por historia, con tres personas, y tomar los tiempos (SC-001, SC-002)
 
+## Phase 6B: Textos legales desde el panel (US8)
+
+**Goal**: el administrador general publica una versión nueva y cada persona la acepta al entrar. Agregada el 2026-12-26.
+
+La ventana de aceptación ya existe en el registro (`apps/web/src/features/account/terms-dialog.tsx`) y se reutiliza aquí.
+
+- [ ] T356 Escribir la migración: borradores, quién publicó y cuándo, permiso reservado, y las reglas que impiden cambiar o borrar una versión publicada (FR-039, FR-040)
+- [ ] T357 [P] Probar en la base que una versión publicada y una constancia no cambian ni se borran, y dos publicaciones a la vez (FR-040, FR-042)
+- [ ] T358 Programar listar con cantidades, guardar el borrador y publicar, con su registro (FR-039 a FR-041)
+- [ ] T359 Programar que una sesión con términos o aviso pendientes solo pueda leerlos, aceptarlos o salir (FR-041)
+- [ ] T360 Crear `/interno/textos-legales`, con vista previa y confirmación (US8, FR-043)
+- [ ] T361 Mostrar la ventana al entrar cuando haya textos nuevos (FR-041)
+- [ ] T362 [P] Escribir el recorrido de la historia 8, con axe y a 320 px (US8, FR-028)
+
+**Checkpoint**: Anthony publica unos términos de prueba y una cuenta inventada debe aceptarlos al entrar.
+
 ## Orden
 
-Las fases van en orden: 1, 2, 3, 3B, 4, 5 y 6. La 1 es la base de todas; la 4 no depende de la 3, pero la 5 necesita las dos.
+Las fases van en orden: 1, 2, 3, 3B, 4, 5, 6 y 6B. La 1 es la base de todas; la 4 no depende de la 3, pero la 5 necesita las dos.

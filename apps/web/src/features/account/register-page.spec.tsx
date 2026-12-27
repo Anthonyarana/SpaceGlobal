@@ -31,6 +31,7 @@ const TERMS_02 = {
   content: '# Términos\n\nTexto de la versión 0.2: horarios ociosos.',
 };
 const PASSWORD = 'caballo correcto batería grapa';
+const TERMS = 'Acepto los términos y condiciones';
 
 const json = (status: number, body: unknown, type = 'application/json') =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': type } });
@@ -126,7 +127,7 @@ describe('/registro', () => {
       'Correo electrónico',
       /^Contraseña$/,
       'Declaro que tengo 18 años o más',
-      'Acepto los términos del servicio',
+      'Acepto los términos y condiciones',
     ]) {
       const input = field(name);
       expect(input.required, String(name)).toBe(true);
@@ -144,10 +145,41 @@ describe('/registro', () => {
     expect(document.querySelector(`label[for="${phone.id}"]`)?.parentElement?.querySelector('[data-required-mark]')).toBeNull();
   });
 
+  it('no se puede aceptar sin llegar al final, y cerrar no acepta', async () => {
+    // Un texto que no entra en la ventana: 1000 de alto, 300 a la vista.
+    const height = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(1000);
+    const visible = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(300);
+    renderRegister();
+    await screen.findByRole('button', { name: 'Crear cuenta' });
+    fireEvent.click(field(TERMS));
+    expect(field(TERMS).checked).toBe(false);
+    // Los dos textos, en la misma ventana.
+    expect(screen.getByRole('dialog').textContent).toContain('Texto de la versión 0.1');
+    expect(screen.getByRole('dialog').textContent).toContain('Texto del aviso.');
+
+    const accept = screen.getByRole('button', { name: 'Acepto' });
+    expect(accept.getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(accept);
+    expect(screen.getByRole('dialog')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(field(TERMS).checked).toBe(false);
+
+    fireEvent.click(field(TERMS));
+    const text = screen.getByRole('group', { name: 'Términos y condiciones' });
+    text.scrollTop = 690;
+    fireEvent.scroll(text);
+    fireEvent.click(screen.getByRole('button', { name: 'Acepto' }));
+    await waitFor(() => expect(field(TERMS).checked).toBe(true));
+    height.mockRestore();
+    visible.mockRestore();
+  });
+
   it('si cambia la versión de los términos, los vuelve a cargar, pide aceptarlos y termina el registro sin recargar', async () => {
     const router = renderRegister();
     await screen.findByRole('button', { name: 'Crear cuenta' });
-    expect(screen.getByText(/versión 0\.1/)).toBeDefined();
+    // Los textos no están en la página: se ven al marcar la aceptación.
+    expect(screen.queryByText(/versión 0\.1/)).toBeNull();
 
     type('Nombre completo', 'Ana Pérez');
     type('Correo electrónico', 'ana.cambio@ejemplo.com');
@@ -156,7 +188,10 @@ describe('/registro', () => {
     fireEvent.click(await screen.findByRole('option', { name: 'Ecuador' }));
     type(/^Contraseña$/, PASSWORD);
     fireEvent.click(field('Declaro que tengo 18 años o más'));
-    fireEvent.click(field('Acepto los términos del servicio'));
+    fireEvent.click(field(TERMS));
+    expect(screen.getByText(/versión 0\.1/)).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Acepto' }));
+    await waitFor(() => expect(field(TERMS).checked).toBe(true));
 
     // Se publica la versión 0.2 mientras la persona llenaba el formulario.
     server.state.terms = TERMS_02;
@@ -164,12 +199,9 @@ describe('/registro', () => {
 
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('Los textos legales se actualizaron');
-    // Vuelve a cargar los textos y muestra la versión nueva en la misma página.
-    await screen.findByText(/versión 0\.2/);
-    expect(screen.queryByText(/versión 0\.1/)).toBeNull();
-    expect(server.state.legalRequests).toBe(2);
     // Desmarca la aceptación de los términos y conserva lo escrito, salvo la contraseña.
-    await waitFor(() => expect(field('Acepto los términos del servicio').checked).toBe(false));
+    await waitFor(() => expect(field(TERMS).checked).toBe(false));
+    await waitFor(() => expect(server.state.legalRequests).toBe(2));
     expect(field('Declaro que tengo 18 años o más').checked).toBe(true);
     expect(field('Nombre completo').value).toBe('Ana Pérez');
     expect(field('Correo electrónico').value).toBe('ana.cambio@ejemplo.com');
@@ -178,7 +210,11 @@ describe('/registro', () => {
 
     // Acepta la versión nueva y termina el registro sin recargar la página.
     type(/^Contraseña$/, PASSWORD);
-    fireEvent.click(field('Acepto los términos del servicio'));
+    fireEvent.click(field(TERMS));
+    // Muestra la versión nueva, no la que había aceptado.
+    await screen.findByText(/versión 0\.2/);
+    expect(screen.queryByText(/versión 0\.1/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Acepto' }));
     fireEvent.click(screen.getByRole('button', { name: 'Crear cuenta' }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/bienvenida'));

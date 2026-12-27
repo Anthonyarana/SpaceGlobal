@@ -146,7 +146,8 @@ se revocan las demás sesiones.
 
 | Ruta | Contenido |
 |---|---|
-| `/registro` | Datos, mayoría de edad, términos y aviso de privacidad |
+| `/registro` | Datos, mayoría de edad y ventana de términos con el aviso de privacidad |
+| `/terminos` | Los textos legales vigentes, con o sin sesión |
 | `/entrar` | Correo y contraseña |
 | `/cuenta` | Datos propios, consentimientos y cierre de sesión |
 | `/cuenta/seguridad` | Cambio de contraseña y de correo |
