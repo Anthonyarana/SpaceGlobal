@@ -28,6 +28,7 @@ const ORIGIN = new URL(BASE).origin;
 const BUSINESSES = arg('businesses', 10);
 const LOGINS = arg('logins', 200);
 const ROUNDS = arg('rounds', 20);
+const BURST = arg('burst', 30);
 const DOCKER = !process.argv.includes('--sin-docker');
 const PANEL = process.argv.includes('--panel');
 const PASSWORD = 'caballo correcto batería grapa';
@@ -42,7 +43,7 @@ FILE.write('%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n', 0);
 const END = '\nstartxref\n9\n%%EOF\n';
 FILE.write(END, FILE.length - END.length);
 
-const durations = { acceso: [], subida: [], descarga: [], panel: [] };
+const durations = { acceso: [], subida: [], descarga: [], descargasALaVez: [], panel: [] };
 const unexpected = {};
 
 async function call(service, path, { method = 'GET', body, file, cookie, expect = 200, time, binary } = {}) {
@@ -126,6 +127,7 @@ async function documents(business) {
     const got = await call('organizations', `${base}/documents/${type}`, { ...options, binary: true, time: 'descarga' });
     if (got.body.length !== FILE.length) unexpected['un archivo descargado no tiene el tamaño subido'] = 1;
   }
+  business.documentsReady = true;
   await call('organizations', `${base}/verification/submit`, { ...options, method: 'POST', body: { version: state.version } });
 }
 
@@ -204,7 +206,9 @@ async function memory(container) {
   const inspect = await run('docker', ['inspect', '--format', '{{.HostConfig.Memory}} {{.State.StartedAt}}', container]);
   const [bytes, startedAt] = inspect.stdout.trim().split(' ');
   const limit = MiB(bytes);
-  const percent = Math.round((peak / limit) * 1000) / 10;
+  // memory.peak incluye la caché de archivos, que Linux suelta cuando hace falta; VmHWM, código compartido con otros
+  // procesos. La memoria propia del servicio no pasó de ninguno de los dos: se juzga con el menor.
+  const percent = Math.round((Math.min(peak, resident || peak) / limit) * 1000) / 10;
   return {
     limiteMiB: limit,
     picoContenedorMiB: peak,
@@ -243,6 +247,13 @@ async function main() {
       }),
     ),
   ]);
+  // Muchas descargas del mismo documento a la vez: antes agotaban la memoria del servicio y lo reiniciaban (ADR 0010).
+  const ready = businesses.find((b) => b.documentsReady);
+  if (ready) {
+    await pool(BURST * 3, BURST, () =>
+      call('organizations', `/companies/${ready.id}/documents/RUC`, { cookie: ready.cookie, binary: true, time: 'descargasALaVez' }),
+    );
+  }
   let measured = [];
   if (staff) {
     measured = await panel(staff, businesses[0].email);
@@ -253,13 +264,14 @@ async function main() {
   const result = {
     fecha: new Date().toISOString(),
     entorno: BASE,
-    carga: { negocios: BUSINESSES, archivosDe5MB: BUSINESSES * DOCUMENTS.length, subidasALaVez: 2, accesos: LOGINS, segundos: seconds },
+    carga: { negocios: BUSINESSES, archivosDe5MB: BUSINESSES * DOCUMENTS.length, subidasALaVez: 2, descargasALaVez: BURST, accesos: LOGINS, segundos: seconds },
     respuestasInesperadas: unexpected,
     valida: Object.keys(unexpected).length === 0,
     tiempoMs: {
       inicioDeSesion: summary(durations.acceso),
       subida: summary(durations.subida),
       descarga: summary(durations.descarga),
+      descargasALaVez: summary(durations.descargasALaVez),
       ...(staff ? { panel: summary(durations.panel) } : {}),
     },
   };

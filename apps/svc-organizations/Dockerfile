@@ -57,4 +57,5 @@ RUN install -d -o node -g node -m 0700 /data/documents
 USER node
 EXPOSE 3000
 STOPSIGNAL SIGTERM
-CMD ["node", "--enable-source-maps", "dist/main.js"]
+# El servicio usa unos 41 MB de objetos. Con tope de 96, Node limpia antes y la memoria deja de crecer con el uso (ADR 0010).
+CMD ["node", "--max-old-space-size=96", "--enable-source-maps", "dist/main.js"]

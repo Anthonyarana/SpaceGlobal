@@ -269,6 +269,6 @@ Usan el diseño actual (R2, plan.md, "Pantallas").
 | Plazo de conservación de los documentos | Antes de aceptar usuarios reales |
 
 **Memoria**: se mantienen 384 MB en `svc-identity` y 256 MB en `svc-organizations`, que atiende como máximo dos subidas a la
-vez. Se mide al cerrar.
+vez. Los documentos se entregan por trozos: la memoria no depende de cuántos se descargan (ADR 0010).
 
 **Respaldo**: el volumen de archivos se suma a la guía de respaldo (T079 de R1).

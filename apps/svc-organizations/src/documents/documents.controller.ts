@@ -16,8 +16,7 @@ import { CurrentSession, SessionGuard } from '../identity-client/session.guard.j
 import { AdministratorOnly, MembershipGuard } from '../team/membership.guard.js';
 import { DocumentsService } from './documents.service.js';
 import { discardBody } from './request-body.js';
-
-const MIME = { PDF: 'application/pdf', JPG: 'image/jpeg', PNG: 'image/png' } as const;
+import { sendDocument } from './send-document.js';
 
 function documentType(value: string): DocumentType {
   const parsed = documentTypeSchema.safeParse(value);
@@ -40,18 +39,7 @@ export class DocumentsController {
   @Get('documents/:type')
   @AdministratorOnly()
   async view(@Param('companyId') companyId: string, @Param('type') type: string, @Res() res: Response): Promise<void> {
-    const valid = documentType(type);
-    const file = await this.documents.view(companyId, valid);
-    // Las imágenes se ven en la página; un PDF se descarga. El nombre no lleva ningún dato de la persona.
-    res.setHeader('Content-Type', MIME[file.format]);
-    res.setHeader(
-      'Content-Disposition',
-      `${file.format === 'PDF' ? 'attachment' : 'inline'}; filename="documento-${valid.toLowerCase()}.${file.format.toLowerCase()}"`,
-    );
-    res.setHeader('Cache-Control', 'no-store');
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
-    res.end(file.content);
+    await sendDocument(res, await this.documents.view(companyId, documentType(type)));
   }
 
   @Put('documents/:type')

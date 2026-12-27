@@ -22,6 +22,7 @@ import { STATUS_FROM_DB, TYPE_FROM_DB } from '../companies/companies.service.js'
 import { CompanyCrypto } from '../companies/company-crypto.js';
 import { DOCUMENT_TO_DB, REPLACED, STATE_FROM_DB } from '../documents/document-types.js';
 import { FILE_STORE, type FileStore } from '../documents/file-store.js';
+import type { DocumentFile } from '../documents/send-document.js';
 import { PrismaService, type PrismaTx } from '../infrastructure/persistence/prisma.service.js';
 import { isBusinessReason } from '../verification/verification.service.js';
 
@@ -48,12 +49,6 @@ const DECISIONS = {
   SUSPEND: { from: 'VERIFICADA', type: 'SUSPENDIDA', to: 'SUSPENDIDA', reason: 'NEGOCIO_SUSPENDIDO' },
   REACTIVATE: { from: 'SUSPENDIDA', type: 'REACTIVADA', to: 'VERIFICADA', reason: 'NEGOCIO_REACTIVADO' },
 } as const;
-
-export interface ReviewFile {
-  content: Buffer;
-  format: DocumentFormat;
-  type: DocumentType;
-}
 
 @Injectable()
 export class ReviewsService {
@@ -120,7 +115,7 @@ export class ReviewsService {
   }
 
   /** Primero queda anotado quién, cuál y cuándo; si no se puede anotar, el archivo no sale (FR-018). */
-  async document(userId: string, companyId: string, documentId: string): Promise<ReviewFile> {
+  async document(userId: string, companyId: string, documentId: string): Promise<DocumentFile> {
     const found = await this.prisma.providerDocument.findFirst({
       where: { id: documentId, file: { companyId }, ...SENT },
       select: { id: true, storageId: true, format: true, type: true },
@@ -134,7 +129,7 @@ export class ReviewsService {
       objectId: found.id,
       reason: found.type,
     });
-    return { content: await this.store.read(found.storageId), format: found.format as DocumentFormat, type };
+    return { ...(await this.store.read(found.storageId)), format: found.format as DocumentFormat, type };
   }
 
   reviewDocument(userId: string, companyId: string, documentId: string, input: DocumentReview): Promise<ReviewDetail> {

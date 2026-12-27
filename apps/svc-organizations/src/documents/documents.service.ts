@@ -25,6 +25,7 @@ import { canReplace, canSubmit, DOCUMENT_TO_DB, REPLACED, STATE_FROM_DB } from '
 import { FILE_STORE, type FileStore } from './file-store.js';
 import { inspectFile } from './file-type.js';
 import { BodyError, readBody } from './request-body.js';
+import type { DocumentFile } from './send-document.js';
 
 export const MAX_SIMULTANEOUS_UPLOADS = 2;
 
@@ -35,11 +36,6 @@ const locked = () => problem(409, DocumentProblemCode.DOCUMENTS_LOCKED, 'Ahora n
 const notRequired = () =>
   problem(409, DocumentProblemCode.DOCUMENT_NOT_REQUIRED, 'Ese documento no se pide a este negocio');
 const tooLarge = () => problem(413, DocumentProblemCode.DOCUMENT_TOO_LARGE, 'El archivo pasa de 5 MB');
-
-export interface DocumentFile {
-  content: Buffer;
-  format: DocumentFormat;
-}
 
 @Injectable()
 export class DocumentsService {
@@ -97,7 +93,7 @@ export class DocumentsService {
       select: { storageId: true, format: true },
     });
     if (!found) throw Problems.notFound();
-    return { content: await this.store.read(found.storageId), format: found.format as DocumentFormat };
+    return { ...(await this.store.read(found.storageId)), format: found.format as DocumentFormat, type };
   }
 
   async upload(userId: string, companyId: string, type: DocumentType, req: Request): Promise<CompanyDocuments> {

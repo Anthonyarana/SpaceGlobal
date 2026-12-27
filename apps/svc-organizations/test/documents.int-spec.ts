@@ -417,6 +417,31 @@ describe('documentos de un negocio', () => {
     expect((await third.upload('RUC', samplePdf())).status).toBe(200);
   });
 
+  it('muchas descargas lentas a la vez no llenan la memoria, y cortarlas no deja nada abierto', async () => {
+    const b = await business();
+    const content = Buffer.concat([samplePdf(), Buffer.alloc(4 * 1024 * 1024), samplePdf()]);
+    expect((await b.upload('RUC', content)).status).toBe(200);
+    const before = process.memoryUsage().arrayBuffers;
+    // Quien descarga recibe el comienzo y deja de leer.
+    const slow = await Promise.all(
+      Array.from(
+        { length: 20 },
+        () =>
+          new Promise<http.IncomingMessage>((resolve, reject) => {
+            http
+              .get(`${base()}/companies/${b.id}/documents/RUC`, { headers: { Cookie: b.cookie() }, agent: false }, resolve)
+              .on('error', reject);
+          }),
+      ),
+    );
+    expect(slow.map((res) => res.headers['content-length'])).toEqual(slow.map(() => String(content.length)));
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    // Con el archivo entero en memoria serían más de 80 MB.
+    expect(process.memoryUsage().arrayBuffers - before).toBeLessThan(40 * 1024 * 1024);
+    for (const res of slow) res.destroy();
+    expect((await b.view('RUC')).body).toEqual(content);
+  });
+
   it('limita a 30 cargas por cuenta en 24 horas, aunque se rechacen', async () => {
     const b = await business();
     await sql(

@@ -1,9 +1,10 @@
 // R2B T325: el archivo guardado no se lee ni se cambia por otro, y una escritura a medias no deja restos (spec 003,
 // FR-017, SC-007).
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createCipheriv, randomBytes, randomUUID } from 'node:crypto';
 import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { buffer } from 'node:stream/consumers';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DiskFileStore } from './file-store.js';
 
@@ -29,9 +30,39 @@ describe('almacén cifrado de documentos', () => {
     const id = randomUUID();
     await store.save(id, Buffer.from(SECRET));
     expect((await readFile(path.join(dir, id))).includes(SECRET)).toBe(false);
-    expect((await store.read(id)).toString()).toBe(SECRET);
+    const stored = await store.read(id);
+    expect(stored.size).toBe(SECRET.length);
+    expect((await buffer(stored.content)).toString()).toBe(SECRET);
     expect(await temporary()).toEqual([]);
     expect((await store.list()).map((f) => f.id)).toEqual([id]);
+  });
+
+  it('entrega un archivo grande por trozos y abre los guardados de una sola vez, que tienen el mismo formato', async () => {
+    const content = randomBytes(300_001);
+    const [id, before] = [randomUUID(), randomUUID()];
+    await store.save(id, content);
+    const iv = randomBytes(12);
+    const cipher = createCipheriv('aes-256-gcm', key, iv).setAAD(Buffer.from(`documento:${before}`));
+    const body = Buffer.concat([cipher.update(content), cipher.final()]);
+    await writeFile(path.join(dir, before), Buffer.concat([Buffer.from([1]), iv, cipher.getAuthTag(), body]));
+
+    for (const name of [id, before]) {
+      const stored = await store.read(name);
+      const chunks: Buffer[] = [];
+      for await (const chunk of stored.content) chunks.push(chunk as Buffer);
+      expect(Buffer.concat(chunks).equals(content)).toBe(true);
+      expect(Math.max(...chunks.map((c) => c.length))).toBeLessThanOrEqual(64 * 1024);
+      expect(stored.size).toBe(content.length);
+    }
+  });
+
+  it('un archivo grande alterado al final se rechaza antes de entregar nada', async () => {
+    const id = randomUUID();
+    await store.save(id, randomBytes(300_000));
+    const bytes = await readFile(path.join(dir, id));
+    bytes[bytes.length - 1] = (bytes[bytes.length - 1] as number) ^ 1;
+    await writeFile(path.join(dir, id), bytes);
+    await expect(store.read(id)).rejects.toThrow();
   });
 
   it('no abre un archivo puesto en el lugar de otro, ni uno alterado, ni con otra clave', async () => {

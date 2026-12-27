@@ -17,11 +17,11 @@ import {
 } from '@spaceglobal/contracts';
 import { InternalAccount, Problems, RequirePermission, ZodValidationPipe } from '@spaceglobal/service-kit';
 import type { Response } from 'express';
+import { sendDocument } from '../documents/send-document.js';
 import { CurrentSession, SessionGuard } from '../identity-client/session.guard.js';
 import { ReviewsService } from './reviews.service.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const MIME = { PDF: 'application/pdf', JPG: 'image/jpeg', PNG: 'image/png' } as const;
 
 function uuid(value: string): string {
   if (!UUID.test(value)) throw Problems.notFound();
@@ -73,16 +73,7 @@ export class ReviewsController {
     @Param('documentId') documentId: string,
     @Res() res: Response,
   ): Promise<void> {
-    const file = await this.reviews.document(session.userId, uuid(companyId), uuid(documentId));
-    res.setHeader('Content-Type', MIME[file.format]);
-    res.setHeader(
-      'Content-Disposition',
-      `${file.format === 'PDF' ? 'attachment' : 'inline'}; filename="documento-${file.type.toLowerCase()}.${file.format.toLowerCase()}"`,
-    );
-    res.setHeader('Cache-Control', 'no-store');
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
-    res.end(file.content);
+    await sendDocument(res, await this.reviews.document(session.userId, uuid(companyId), uuid(documentId)));
   }
 
   @Post(':companyId/documents/:documentId/review')
