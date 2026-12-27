@@ -52,7 +52,7 @@ de progreso.
 - [x] T413 `apps/web`: reducir la foto en el navegador con vista previa en `canvas`, poner y quitar el logo, e iniciales
   cuando no hay, también en la cuenta (FR-026, FR-034, FR-040)
 - [x] T414 `scripts/measure-r3.mjs`: muchas fotos **subidas y vistas a la vez**; falla si `svc-catalog` pasa del 85 % de su
-  memoria o se reinicia. Resultado en `docs/adr/0011` (SC-003). Hecho el guion; **falta ejecutarlo en la PC**
+  memoria o se reinicia. Resultado en `docs/adr/0011` (SC-003). Medido en la PC el 2026-12-27: 61,5 %
 - [x] T415 Cierre de la fase 2
 
 **Antes de probar**: `pnpm install` y reconstruir los contenedores (`docker compose up -d --build --force-recreate`).

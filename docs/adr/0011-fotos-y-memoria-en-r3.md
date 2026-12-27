@@ -1,6 +1,6 @@
 # ADR 0011: fotos y memoria de `svc-catalog` en R3
 
-- **Estado**: Aceptado; **falta medir** en el computador de desarrollo (T414) y en la VM 1
+- **Estado**: Aceptado; medido en el computador de desarrollo (T414), falta la VM 1
 - **Fecha**: 2026-12-27
 - **Herramienta**: `scripts/measure-r3.mjs`
 
@@ -37,12 +37,15 @@ ni respuestas inesperadas.
 
 ## Resultado
 
+En el computador de desarrollo, con Docker Desktop y contenedores recién creados (2026-12-27, commit `783e11a`): 33 subidas
+y 7356 vistas.
+
 | Qué | Resultado | Límite |
 |---|---|---|
-| Pico de `svc-catalog` | pendiente | 85 % de 384 MB |
-| Reinicios | pendiente | 0 |
-| Subir un logo (p95) | pendiente | |
-| Ver un logo (p95) | pendiente | 2 s (SC-003) |
+| Pico de `svc-catalog` | **61,5 %**: proceso 236 MiB (contenedor 249,5 MiB) | 85 % de 384 MB |
+| Reinicios | 0 | 0 |
+| Subir un logo (p95) | 4,4 s (mitad: 1,5 s), con las imágenes más pesadas y de una en una | |
+| Ver un logo (p95) | 0,12 s (máximo 0,6 s) | 2 s (SC-003) |
 
 ## Alternativas descartadas
 
