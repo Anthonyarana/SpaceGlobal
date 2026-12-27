@@ -198,10 +198,13 @@ Contratos: [identity-api-r2b.yaml](./contracts/identity-api-r2b.yaml). Los dos s
   si algo falla, vence la sesión o la acción deja de corresponder.
 - **Decidido al programar** (para revisar):
   - Cualquier cambio de RUC o tipo durante la suspensión cuenta, aunque después se vuelva al valor anterior.
-  - Cada ruta exige solo el permiso de la tabla. Un rol con `DOCUMENTOS_REVISAR` o `NEGOCIOS_DECIDIR` pero sin
-    `NEGOCIOS_VER` no ve el negocio en el panel.
+  - Cada ruta exige solo el permiso de la tabla. Un rol que revisa o decide incluye siempre `NEGOCIOS_VER`: lo agrega
+    `createRoleSchema`.
   - Las observaciones se ven en cada documento, no en el historial.
   - Cambiar el nombre o la dirección también invalida lo que se tenía abierto.
+- **Agregado al revisar**: migración `20270102000200_consulta_de_negocios`, con `NEGOCIO_CONSULTADO` y
+  `NEGOCIOS_CONSULTADOS`, que se anotan antes de entregar los datos. Un negocio que nunca envió documentos no aparece. El
+  dueño ve el resultado de cada documento solo cuando el agente termina.
 - **Pruebas**: las del personal usan una base aparte. El recorrido simula las respuestas y no crea cuentas internas.
 
 ## Pantallas

@@ -185,7 +185,7 @@
       "NEGOCIOS_DECIDIR": "Aprobar, rechazar, suspender y reactivar negocios",
       "TEXTOS_LEGALES_ADMINISTRAR": "Escribir y publicar los textos legales"
     },
-    "reserved": "Administrar cuentas, roles y textos legales es solo del administrador general.",
+    "reserved": "Revisar documentos o decidir incluye ver los negocios. Administrar cuentas, roles y textos legales es solo del administrador general.",
     "affects_one": "Este cambio afecta a {{count}} persona, desde su siguiente acción.",
     "affects_other": "Este cambio afecta a {{count}} personas, desde su siguiente acción.",
     "status": {
@@ -308,7 +308,7 @@
     "show": "Ver",
     "hide": "Ocultar",
     "download": "Descargar",
-    "viewNote": "Queda registrado quién ve cada documento.",
+    "viewNote": "Queda registrado quién abre este negocio y quién ve cada documento.",
     "accept": "Aceptar",
     "observe": "Observar",
     "finish": "Terminar la revisión",

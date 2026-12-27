@@ -263,8 +263,10 @@ describe('revisión y decisión', () => {
   it('rechaza las acciones que el estado no admite', async () => {
     const boss = manager();
     const agent = reviewer();
-    const pending = await business();
+    const pending = await awaitingDecision();
+    await pending.correct({ taxId: fakeRuc() });
     const detail = await open(boss, pending);
+    expect(detail.status).toBe('PENDING');
     for (const decision of ['APPROVE', 'REJECT', 'SUSPEND', 'REACTIVATE']) {
       const res = await decide(boss, detail, decision, decision === 'APPROVE' ? undefined : OTHER_NOTE);
       expect(res.body).toMatchObject({ code: 'REVIEW_NOT_ALLOWED' });
@@ -411,6 +413,66 @@ describe('revisión y decisión', () => {
     // El documento de otro negocio no se alcanza cambiando la dirección.
     const other = await sent();
     expect((await viewer.get(`/reviews/${other.id}/documents/${detail.documents[0]!.id}`)).status).toBe(404);
+  });
+
+  it('anota quién abrió la lista y los datos de cada negocio; si no se puede anotar, no los entrega', async () => {
+    const b = await sent();
+    const viewer = session(['NEGOCIOS_VER']);
+    const views = () =>
+      db(
+        `SELECT tipo, empresa_id FROM organizacion.registro_actividad WHERE actor_usuario_id = $1 ORDER BY ocurrido_en`,
+        [viewer.userId],
+      );
+    await open(viewer, b);
+    expect((await viewer.get('/reviews')).status).toBe(200);
+    expect(await views()).toEqual([
+      { tipo: 'NEGOCIO_CONSULTADO', empresa_id: b.id },
+      { tipo: 'NEGOCIOS_CONSULTADOS', empresa_id: null },
+    ]);
+    await db(`CREATE FUNCTION organizacion.prueba_consulta() RETURNS trigger LANGUAGE plpgsql AS $$
+              BEGIN
+                IF NEW.actor_usuario_id = '${viewer.userId}' THEN RAISE EXCEPTION 'sin registro'; END IF;
+                RETURN NEW;
+              END $$`);
+    await db(`CREATE TRIGGER prueba_consulta BEFORE INSERT ON organizacion.registro_actividad
+              FOR EACH ROW EXECUTE FUNCTION organizacion.prueba_consulta()`);
+    try {
+      for (const path of [`/reviews/${b.id}`, '/reviews']) {
+        expect((await viewer.get(path)).status).toBeGreaterThanOrEqual(500);
+      }
+    } finally {
+      await db('DROP TRIGGER prueba_consulta ON organizacion.registro_actividad');
+      await db('DROP FUNCTION organizacion.prueba_consulta()');
+    }
+  });
+
+  it('un negocio que nunca envió documentos no lo ve el personal; uno que vuelve a Pendiente, sí', async () => {
+    const never = await business();
+    await never.upload('RUC');
+    const boss = manager();
+    expect((await boss.get(`/reviews/${never.id}`)).status).toBe(404);
+    const back = await awaitingDecision();
+    await back.correct({ taxId: fakeRuc() });
+    expect((await open(boss, back)).status).toBe('PENDING');
+    const list = reviewListSchema.parse((await boss.get('/reviews?status=PENDING')).body);
+    expect(list.items.map((i) => i.companyId)).toContain(back.id);
+    expect(list.items.map((i) => i.companyId)).not.toContain(never.id);
+    expect(list.total).toBe(list.items.length);
+  });
+
+  it('el dueño no ve la revisión a medias: solo cuando el agente la termina', async () => {
+    const b = await sent();
+    const agent = reviewer();
+    let detail = await open(agent, b);
+    detail = ok(await review(agent, detail, 'RUC', { decision: 'APPROVE' }));
+    detail = ok(await review(agent, detail, 'APPOINTMENT', { decision: 'OBSERVE', note: NOTE }));
+    const seenByOwner = async () =>
+      ((await b.owner.get(`/companies/${b.id}/documents`)).body as { documents: Array<{ file: { state: string; observation?: string } }> })
+        .documents.map((d) => [d.file.state, d.file.observation]);
+    expect(await seenByOwner()).toEqual(TYPES.map(() => ['SENT', undefined]));
+    detail = ok(await review(agent, detail, 'REPRESENTATIVE_ID', { decision: 'APPROVE' }));
+    ok(await agent.post(`/reviews/${b.id}/finish`, seen(detail)));
+    expect(await seenByOwner()).toEqual([['APPROVED', undefined], ['OBSERVED', NOTE], ['APPROVED', undefined]]);
   });
 
   it('cada ruta pide su permiso, y sin él responde como si no existiera', async () => {

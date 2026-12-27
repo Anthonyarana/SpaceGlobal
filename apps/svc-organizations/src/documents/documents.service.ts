@@ -59,7 +59,9 @@ export class DocumentsService {
     const { status, version, types, current } = await this.#load(this.prisma, companyId);
     const documents = types.map((type) => {
       const found = current.get(DOCUMENT_TO_DB[type]);
-      const state = found ? STATE_FROM_DB[found.status] : undefined;
+      const stored = found ? STATE_FROM_DB[found.status] : undefined;
+      // Mientras el agente revisa puede cambiar de opinión: el resultado se ve cuando termina (spec 003, US4).
+      const state = stored && status === 'EN_REVISION' ? 'SENT' : stored;
       return {
         type,
         canUpload: canReplace(status, found?.status),

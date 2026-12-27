@@ -27,7 +27,7 @@ const snapshot = async () =>
   ).rows;
 
 describe('migraciones de sg_organizations', () => {
-  it('se aplicaron las 8, sin errores', async () => {
+  it('se aplicaron las 9, sin errores', async () => {
     const applied = (
       await su.query<{ migration_name: string }>(
         'select migration_name from public._prisma_migrations where finished_at is not null and rolled_back_at is null order by 1',
@@ -42,6 +42,7 @@ describe('migraciones de sg_organizations', () => {
       '20261225100600_verificacion',
       '20261231000100_documentos_del_negocio',
       '20270102000100_revision_y_decision',
+      '20270102000200_consulta_de_negocios',
     ]);
   });
 

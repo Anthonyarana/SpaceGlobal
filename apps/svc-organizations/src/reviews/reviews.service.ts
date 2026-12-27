@@ -33,6 +33,9 @@ const DOCUMENT_FROM_DB = Object.fromEntries(Object.entries(DOCUMENT_TO_DB).map((
 /** Lo que ve el personal: solo lo que el negocio envió y sigue contando. */
 const SENT = { status: { notIn: [REPLACED, 'CARGADO'] } };
 
+/** El personal ve un negocio desde que envía documentos por primera vez; antes no hay nada que revisar (principio IX). */
+const EVER_SENT = { documents: { some: { sentAt: { not: null } } } };
+
 const conflict = (code: string, title: string) => new ProblemException({ status: 409, code, title });
 const changed = () => conflict(ReviewProblemCode.REVIEW_CHANGED, 'El negocio cambió; revisa cómo está ahora');
 const notAllowed = () => conflict(ReviewProblemCode.REVIEW_NOT_ALLOWED, 'El estado actual no admite esa acción');
@@ -61,22 +64,26 @@ export class ReviewsService {
     @Inject(FILE_STORE) private readonly store: FileStore,
   ) {}
 
-  /** Del que más tiempo lleva en ese estado al más reciente (US4, escenario 1). */
-  async list(status: VerificationStatus, page: number): Promise<ReviewList> {
+  /** Del que más tiempo lleva en ese estado al más reciente (US4, escenario 1). Queda anotado quién la vio. */
+  async list(userId: string, status: VerificationStatus, page: number): Promise<ReviewList> {
     const stored = Object.entries(STATUS_FROM_DB).find(([, api]) => api === status)?.[0] ?? 'EN_REVISION';
     const [rows, total] = await Promise.all([
       this.prisma.$queryRaw<{ empresa_id: string; since: Date }[]>`
         SELECT e.empresa_id, coalesce(max(v.ocurrido_en), e.actualizado_en) AS since
           FROM proveedores.expediente e LEFT JOIN proveedores.verificacion v ON v.expediente_id = e.id
          WHERE e.estado = ${stored}
+           AND EXISTS (SELECT 1 FROM proveedores.documento_proveedor d WHERE d.expediente_id = e.id AND d.enviado_en IS NOT NULL)
          GROUP BY e.id ORDER BY since, e.empresa_id
          LIMIT ${REVIEW_PAGE_SIZE} OFFSET ${(page - 1) * REVIEW_PAGE_SIZE}`,
-      this.prisma.verificationFile.count({ where: { status: stored } }),
+      this.prisma.verificationFile.count({ where: { status: stored, ...EVER_SENT } }),
     ]);
     const companies = await this.prisma.company.findMany({
       where: { id: { in: rows.map((r) => r.empresa_id) } },
       select: { id: true, legalNameEncrypted: true, taxpayerType: true },
     });
+    if (rows.length > 0) {
+      await this.activity.record({ type: 'NEGOCIOS_CONSULTADOS', actorUserId: userId, detail: { cantidad: rows.length } });
+    }
     const byId = new Map(companies.map((c) => [c.id, c]));
     return {
       items: rows.flatMap((row) => {
@@ -103,7 +110,11 @@ export class ReviewsService {
     return { toReview, toDecide };
   }
 
-  async detail(companyId: string): Promise<ReviewDetail> {
+  /** Sus datos son de otra persona: primero queda anotado quién los vio; si no se puede, no salen (US4, escenario 2). */
+  async detail(userId: string, companyId: string): Promise<ReviewDetail> {
+    const visible = await this.prisma.verificationFile.count({ where: { companyId, ...EVER_SENT } });
+    if (visible === 0) throw Problems.notFound();
+    await this.activity.record({ type: 'NEGOCIO_CONSULTADO', actorUserId: userId, companyId });
     // Una sola foto: los datos y sus versiones son del mismo momento.
     return this.prisma.$transaction((tx) => this.#detail(tx, companyId), { isolationLevel: 'RepeatableRead' });
   }

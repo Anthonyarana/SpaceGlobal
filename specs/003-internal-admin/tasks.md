@@ -172,6 +172,10 @@ comprobación de que la migración coincide con `schema.prisma`. Con FR-023 ampl
 que cambia sus datos. El recorrido de T339 en navegador es del lado del personal, con respuestas simuladas; el envío del
 dueño está en `verification.spec.ts` y la cadena completa con las tres personas en `test/reviews.int-spec.ts`.
 
+**Revisión (2026-12-26)**, cuatro arreglos: queda registrado quién abre la lista y los datos de un negocio; el personal no ve
+los que nunca enviaron documentos; el dueño no ve la revisión a medias; y un rol que revisa o decide incluye ver los
+negocios. Probada con los dos servicios reales, Nginx y tres navegadores; falta comprobarla en el PC.
+
 ## Phase 6: Historial, bloqueo de clientes y cierre (US5, US6)
 
 - [ ] T340 [P] Probar la búsqueda por correo exacto y el bloqueo: cierra sesiones, impide entrar y no borra nada (FR-029 a FR-032)

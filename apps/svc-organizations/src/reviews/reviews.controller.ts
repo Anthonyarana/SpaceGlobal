@@ -36,13 +36,17 @@ export class ReviewsController {
   @Get()
   @RequirePermission('NEGOCIOS_VER')
   @Header('Cache-Control', 'no-store')
-  list(@Query('status') status?: string, @Query('page') page?: string): Promise<ReviewList> {
+  list(
+    @CurrentSession() session: VerifiedSession,
+    @Query('status') status?: string,
+    @Query('page') page?: string,
+  ): Promise<ReviewList> {
     const parsed = verificationStatusSchema.safeParse(status ?? 'IN_REVIEW');
     const number = Number(page ?? 1);
     if (!parsed.success || !Number.isInteger(number) || number < 1 || number > 10_000) {
       throw Problems.validation([{ field: parsed.success ? 'page' : 'status', code: 'invalid' }]);
     }
-    return this.reviews.list(parsed.data satisfies VerificationStatus, number);
+    return this.reviews.list(session.userId, parsed.data satisfies VerificationStatus, number);
   }
 
   /** Solo cantidades: la ve quien ve negocios y el administrador general (FR-038). */
@@ -57,8 +61,8 @@ export class ReviewsController {
   @Get(':companyId')
   @RequirePermission('NEGOCIOS_VER')
   @Header('Cache-Control', 'no-store')
-  detail(@Param('companyId') companyId: string): Promise<ReviewDetail> {
-    return this.reviews.detail(uuid(companyId));
+  detail(@CurrentSession() session: VerifiedSession, @Param('companyId') companyId: string): Promise<ReviewDetail> {
+    return this.reviews.detail(session.userId, uuid(companyId));
   }
 
   @Get(':companyId/documents/:documentId')

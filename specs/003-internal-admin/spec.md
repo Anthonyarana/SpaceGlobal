@@ -352,7 +352,8 @@ su aceptación anterior sigue guardada.
 - **FR-017**: Los documentos MUST guardarse cifrados y verse solo por quien administra ese negocio y por el personal con
   permiso. Un miembro del negocio ve el estado, no los documentos.
 - **FR-018**: Cada vez que el personal ve un documento MUST quedar registrado quién, cuál y cuándo. Si no se puede
-  registrar, no se muestra.
+  registrar, no se muestra. Lo mismo vale para la lista y los datos de un negocio (constitución, principio IX, regla 6). El
+  personal ve un negocio desde que envía documentos por primera vez.
 - **FR-019**: Antes de cargar, el sistema MUST informar para qué se usan los documentos y quién los verá, con una nueva
   versión del aviso de privacidad.
 

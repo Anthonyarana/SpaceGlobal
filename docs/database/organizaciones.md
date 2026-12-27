@@ -28,7 +28,8 @@ Dueño: `svc-organizations`. Detalle de columnas y reglas:
 
 Los estados del expediente solo cambian como dice FR-020 de la especificación 003: lo impone un disparador.
 `datos_cambiados` marca un negocio suspendido que cambió su RUC o tipo; al reactivarlo vuelve a Pendiente.
-`registro_actividad` guarda quién vio o revisó cada documento y quién decidió, sin el texto de los motivos.
+`registro_actividad` guarda quién del personal abrió la lista o un negocio, quién vio o revisó cada documento y quién
+decidió, sin el texto de los motivos.
 
 ## Datos protegidos
 

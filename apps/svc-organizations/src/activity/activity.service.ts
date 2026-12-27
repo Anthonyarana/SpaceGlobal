@@ -31,6 +31,8 @@ export const ACTIVITY_TYPES = [
   'DOCUMENTO_REVISADO',
   'REVISION_TERMINADA',
   'DECISION_TOMADA',
+  'NEGOCIO_CONSULTADO',
+  'NEGOCIOS_CONSULTADOS',
 ] as const;
 
 export type ActivityType = (typeof ACTIVITY_TYPES)[number];

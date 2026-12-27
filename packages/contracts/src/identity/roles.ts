@@ -9,6 +9,9 @@ export type RoleLevel = z.infer<typeof roleLevelSchema>;
 
 /** Sin caracteres de control ni invisibles: dos nombres no pueden verse iguales y ser distintos. */
 const VISIBLE = /^[^\p{Cc}\p{Cf}]*$/u;
+/** Revisar o decidir sobre un negocio necesita verlo: un rol con lo uno y sin lo otro no serviría para nada. */
+const NEEDS_VIEW: readonly string[] = ['DOCUMENTOS_REVISAR', 'NEGOCIOS_DECIDIR'];
+
 const roleFields = {
   name: z.string().trim().min(3).max(60).regex(VISIBLE),
   description: z.string().trim().max(200).regex(VISIBLE),
@@ -16,7 +19,10 @@ const roleFields = {
   permissions: z
     .array(assignablePermissionSchema)
     .min(1)
-    .refine((list) => new Set(list).size === list.length),
+    .refine((list) => new Set(list).size === list.length)
+    .transform((list) =>
+      list.some((p) => NEEDS_VIEW.includes(p)) && !list.includes('NEGOCIOS_VER') ? [...list, 'NEGOCIOS_VER' as const] : list,
+    ),
 };
 const version = z.number().int().positive();
 

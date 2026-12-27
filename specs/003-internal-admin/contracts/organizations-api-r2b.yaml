@@ -100,7 +100,7 @@ paths:
   /reviews:
     get:
       operationId: listReviews
-      summary: Negocios en un estado, del que más tiempo lleva al más reciente. NEGOCIOS_VER
+      summary: Negocios en un estado que ya enviaron documentos, del que más tiempo lleva al más reciente. NEGOCIOS_VER. Queda registrado
       x-requisitos: [FR-018]
       parameters:
       - {name: status, in: query, schema: {$ref: '#/components/schemas/VerificationStatus'}, description: IN_REVIEW si se omite}
