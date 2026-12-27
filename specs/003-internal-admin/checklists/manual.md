@@ -1,7 +1,7 @@
 # Comprobaciones a mano (T348)
 
-Con tres personas, con datos inventados, en la base local. Hechas por Anthony en el PC el 2026-12-27 con `6c9d5e3`; US5 se
-hace con los filtros nuevos.
+Con tres personas, con datos inventados, en la base local. Hechas por Anthony en el PC el 2026-12-27 con `6c9d5e3`, y US5
+con los filtros de `81f4d97`.
 Antes: `docker compose up -d --build`.
 
 ## Una por historia
@@ -13,7 +13,7 @@ Antes: `docker compose up -d --build`.
 - [x] US3 · El propietario sube sus documentos y los envía a revisión.
 - [x] US4 · El agente acepta u observa cada documento y termina; el gerente aprueba, suspende y reactiva; el propietario
       ve el resultado sin el nombre de quien lo hizo.
-- [ ] US5 · En Historial, las pestañas "Cuentas" y "Negocios" muestran nombres y acciones en español; filtrar por cargo,
+- [x] US5 · En Historial, las pestañas "Cuentas" y "Negocios" muestran nombres y acciones en español; filtrar por cargo,
       persona, acción y fechas, y en "Negocios" por país, provincia y ciudad. Abre solo con los cambios. No aparecen correos, enlaces ni el texto de los motivos. Aparece que se vio el historial.
 - [x] US6 · En Clientes, buscar por el correo de una cuenta inventada, bloquearla con la sesión abierta en otro navegador:
       la siguiente acción la saca. Con la contraseña correcta ve que está bloqueada; con una incorrecta, el mensaje de
@@ -23,5 +23,5 @@ Antes: `docker compose up -d --build`.
 
 ## Tiempos
 
-- [ ] SC-001 · Crear una cuenta interna y entregar su enlace: menos de 2 minutos. Tiempo: ______
-- [ ] SC-002 · Enviar los documentos con ellos ya listos: menos de 5 minutos. Tiempo: ______
+- [x] SC-001 · Crear una cuenta interna y entregar su enlace: menos de 2 minutos. Cumplido; no se anotó el tiempo exacto.
+- [x] SC-002 · Enviar los documentos con ellos ya listos: menos de 5 minutos. Cumplido; no se anotó el tiempo exacto.
