@@ -1,0 +1,50 @@
+openapi: 3.1.0
+info: { title: Llamadas entre servicios (R3), version: 0.1.0, description: "Puerto 3001, solo en la red de Docker. El gateway no lo publica." }
+x-reglas:
+  - Cada par de servicios usa su propio token Bearer, comparado en tiempo constante. Token ajeno a la ruta, 401.
+  - Identidad permite a catalog sessions/verify y users/display (finalidad INVENTORY_HISTORY, solo nombre) y a reservations sessions/verify.
+  - Las rutas de identidad no cambian de forma (ver specs/002 y 003).
+paths:
+  /organizations/internal/catalog/visibility:
+    post:
+      summary: "svc-organizations: qué se puede mostrar. POST /internal/catalog/visibility"
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [pairs], properties: { pairs: { type: array, maxItems: 2000, items: { type: object, additionalProperties: false, required: [companyId, establishmentId], properties: { companyId: { type: string, format: uuid }, establishmentId: { type: string, format: uuid } } } } } } } } }
+      responses:
+        "200": { description: "Solo los pares de negocio verificado y establecimiento activo", content: { application/json: { schema: { type: object, required: [visible], properties: { visible: { type: array, items: { $ref: "#/components/schemas/Establishment" } } } } } } }
+  /organizations/internal/catalog/access:
+    post:
+      summary: "svc-organizations: qué puede hacer una persona. POST /internal/catalog/access"
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [userId, companyId], properties: { userId: { type: string, format: uuid }, companyId: { type: string, format: uuid } } } } } }
+      responses:
+        "200": { description: Acceso, content: { application/json: { schema: { type: object, required: [role, verified, establishments], properties: { role: { type: string, enum: [ADMINISTRATOR, MEMBER] }, verified: { type: boolean }, establishments: { type: array, items: { $ref: "#/components/schemas/Establishment" } } } } } } }
+        "404": { description: No es del negocio }
+  /catalog/internal/resources/access:
+    post:
+      summary: "svc-catalog, para reservations. POST /internal/resources/access"
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [userId, resourceId], properties: { userId: { type: string, format: uuid }, resourceId: { type: string, format: uuid } } } } } }
+      responses:
+        "200": { description: Datos del recurso, content: { application/json: { schema: { type: object, required: [canEdit, timeZone, published, minimumHours, unitIds], properties: { canEdit: { type: boolean, description: Administra un negocio verificado }, timeZone: { type: string }, published: { type: boolean }, minimumHours: { type: [integer, "null"] }, unitIds: { type: array, items: { type: string, format: uuid } } } } } } }
+        "404": { description: No existe o no es de su negocio }
+        "503": { description: No se pudo consultar organizaciones }
+  /reservations/internal/schedules/summary:
+    post:
+      summary: "svc-reservations, para catalog. POST /internal/schedules/summary"
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [resourceId], properties: { resourceId: { type: string, format: uuid } } } } } }
+      responses:
+        "200": { description: "Tramos y el mayor tiempo seguido; 10080 es abierto siempre", content: { application/json: { schema: { type: object, required: [ranges, longestMinutes], properties: { ranges: { type: array, items: { type: object } }, longestMinutes: { type: integer, minimum: 0, maximum: 10080 } } } } } }
+components:
+  securitySchemes: { service: { type: http, scheme: bearer } }
+  schemas:
+    Establishment:
+      type: object
+      required: [companyId, establishmentId, name, active, country, province, city, timeZone]
+      properties:
+        companyId: { type: string, format: uuid }
+        establishmentId: { type: string, format: uuid }
+        name: { type: string, description: Solo para el panel del negocio; nunca sale al público }
+        active: { type: boolean }
+        country: { type: string }
+        province: { type: string }
+        city: { type: string }
+        timeZone: { type: string }
+security: [{ service: [] }]

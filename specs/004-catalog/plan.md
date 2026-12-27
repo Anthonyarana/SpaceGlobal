@@ -1,0 +1,194 @@
+# Implementation Plan: Catálogo (R3)
+
+**Branch**: `004-catalog` | **Date**: 2026-12-27 | **Spec**: [spec.md](./spec.md) (aprobada, `a8fa1ca`)
+**Estado**: Borrador. Falta la aprobación de Anthony.
+
+## Resumen
+
+Dos servicios nuevos: `svc-catalog` (esquema `catalogo`) y `svc-reservations` (esquema `reservas`, por ahora solo horarios
+y bloqueos). Pantallas nuevas en `apps/web`. Volumen `fotos`. Sin Redis, eventos ni outbox. Dependencia nueva: `sharp`,
+para las imágenes.
+
+## Servicios: se crean los dos ahora (recomendado)
+
+| Opción | A favor | En contra |
+|---|---|---|
+| **Crear `svc-reservations` ahora** | Cumple `ROADMAP.md`; en R4 los horarios ya están donde van las reservas | Un contenedor y una base más desde R3 |
+| Guardar horarios en el catálogo y moverlos en R4 | Menos trabajo ahora | En R4 hay que mover datos entre dos bases y rehacer pantallas y pruebas |
+
+Las reservas dobles se impiden en la base de `reservas` (principio IV), junto a horarios y bloqueos. `svc-reservations`
+se crea en su propia fase (6), no al principio.
+
+| Servicio | Pregunta a | Para qué |
+|---|---|---|
+| catalog | identity | Sesión, permisos y nombres para el historial |
+| catalog | organizations | Rol, verificación y establecimientos |
+| catalog | reservations | Horario, al publicar y en la página de la oferta |
+| reservations | identity | Sesión |
+| reservations | catalog | De quién es el recurso, su zona, sus unidades y su mínimo de horas |
+
+Las preguntas van por el puerto interno 3001, solo en la red de Docker, con un token distinto por cada par. Identidad
+deja a catalog usar solo la sesión y los nombres, y a reservations solo la sesión. Contratos:
+[internal-api.yaml](./contracts/internal-api.yaml).
+
+## Negocio verificado (SC-005)
+
+El catálogo **no guarda** si un negocio está verificado: lo pregunta en cada consulta.
+
+1. Junta los pares negocio y establecimiento de lo publicado.
+2. Los envía en una sola llamada a `svc-organizations` (máximo 2000 pares).
+3. Recibe cuáles se pueden mostrar, con su provincia, ciudad y zona horaria actuales.
+4. Solo entonces arma la página, filtrando antes de paginar.
+
+Así una suspensión, un cambio de RUC o un establecimiento desactivado rigen en la consulta siguiente, sin avisos que se
+puedan perder. Lo mismo para cada foto pública. Varias fotos pedidas a la vez del mismo negocio comparten la llamada en
+curso; no se guarda el resultado.
+
+**Si `svc-organizations` no responde en 2 segundos**, el catálogo público responde "no disponible por un momento" (503) y
+la web ofrece reintentar. Se prefiere no mostrar nada a mostrar un negocio suspendido. El panel del negocio tampoco deja
+cambiar nada. Si no responde `svc-reservations`, la oferta se ve sin horario, con un aviso, y no se puede publicar.
+
+Cuando existan eventos (Redis), se podrá guardar una copia; hoy no hace falta.
+
+## Fotos
+
+- **Volumen `fotos`**, aparte de `documentos`. Sin cifrar: es contenido para publicar. Un borrador solo lo ve su negocio,
+  porque cada foto se entrega después de comprobar el permiso.
+- **En el navegador**: si pesa más de 5 MB o mide más de 2560 px de lado, se reduce antes de subir. La vista previa se
+  dibuja en un `canvas`, sin cambiar la política de seguridad.
+- **En el servidor**: comprueba el tipo por sus bytes, rechaza más de 25 megapíxeles, gira según la cámara, pasa a sRGB y
+  **vuelve a crear** la imagen en WebP, sin ningún dato oculto. El original no se guarda.
+- **Dos tamaños**: lista (480 px) y página (1600 px). El logo: 96 y 256 px.
+- Se escribe en un temporal y se renombra; una limpieza diaria borra archivos sin registro.
+- Se entregan **por trozos** desde el disco (ADR 0010), con `ETag` y `Cache-Control: private, no-cache`: el navegador
+  vuelve a preguntar y, si la oferta se ocultó, ya no la recibe.
+
+## Memoria
+
+| Límite | Valor |
+|---|---|
+| Fotos que se procesan a la vez | **1**. Hasta 4 esperan; la siguiente recibe 503 con `Retry-After` |
+| El turno se toma antes de leer el cuerpo | Ninguna foto en espera ocupa memoria |
+| `sharp` | `concurrency(1)`, `cache(false)`, `MALLOC_ARENA_MAX=2` |
+| Node | `--max-old-space-size=96` |
+| Subidas en Nginx | Comparten el cupo de los documentos: 6 en total y 3 por dirección |
+
+| Contenedor (máquina de 4 GB) | Límite |
+|---|---|
+| svc-identity | 384 MB |
+| svc-organizations | 256 MB |
+| **svc-catalog** | **384 MB** |
+| **svc-reservations** | **256 MB** |
+| gateway | 64 MB |
+| Total | 1344 MB |
+
+`svc-catalog` pasa de 256 MB porque una foto abierta de 25 megapíxeles ocupa unos 75 MB además del servicio
+(constitución, "Restricciones técnicas"). Se mide en la fase 2 y al final; el pico debe quedar bajo el 85 %.
+
+## Catálogo público
+
+- Sin sesión. Límite por dirección en Nginx (`limit_req`), sin escribir en la base: consultas 10 por segundo con ráfaga
+  de 30; fotos 30 por segundo con ráfaga de 100. Pasado el límite, 429.
+- Las respuestas se arman **campo por campo** con un esquema estricto; lo que no está en la lista no sale.
+- Sale: id de la oferta y de las fotos, título, descripción, condiciones, clase, categoría, datos del espacio, cantidad,
+  precio, moneda, mínimo, cancelación, provincia, ciudad, zona, horario, nombre público y logo.
+- **Nunca sale**: dirección, nombre del establecimiento, razón social, RUC, ids de personas, de negocios o de
+  establecimientos, códigos de unidades ni motivos de bloqueos.
+- Una prueba siembra un negocio con valores reconocibles y falla si alguno aparece en cualquier respuesta (SC-004).
+
+## Horarios y medianoche (FR-012)
+
+- Un tramo semanal es **día, hora de inicio y duración** (de 30 min a 24 h, de 30 en 30). "Sábado 18:00, 8 horas" termina
+  el domingo a las 02:00; la pantalla lo dice. Uno del domingo por la noche sigue el lunes.
+- Se guarda como hora de reloj del lugar, sin convertir. La zona es la del establecimiento: `America/Guayaquil` o
+  `Pacific/Galapagos` (una hora menos). La web muestra siempre la del lugar, no la del teléfono.
+- Los tramos que se cruzan se unen; si pasan de 24 h se parten en tramos seguidos. Para saber si cabe el mínimo de horas
+  se juntan los seguidos, en una semana circular. Siete tramos de 24 h son "abierto siempre".
+- Un bloqueo tiene inicio y fin con fecha, se escribe en hora del lugar y se guarda en UTC.
+- No se puede guardar un horario que deje una oferta publicada sin lugar para su mínimo; antes hay que pausarla.
+- Pruebas: cruce de medianoche, domingo a lunes, Galápagos con el teléfono en otra zona, y 24 horas todos los días.
+
+## Modelo de datos
+
+**`catalogo`** (base `sg_catalog`; nombres del documento de arquitectura)
+
+| Tabla | Contenido |
+|---|---|
+| `categoria_recurso` | Lista fija, cargada por migración: código, nombre, clase |
+| `recurso` | Negocio, establecimiento, clase, categoría, nombre, descripción, cantidad simultánea (servicio y personal), país, zona, `version` |
+| `espacio_detalle` | Tipo, aforo, área, piso |
+| `caracteristica_recurso` | Clave y valor |
+| `foto_recurso` | Orden, texto alternativo, tamaños |
+| `oferta_recurso` | Una por recurso: título, condiciones, precio `numeric` y moneda, mínimo de horas, cancelación, estado, `version` |
+| `unidad_inventario` | Código único por negocio, estado, establecimiento |
+| `movimiento_inventario` | **Solo inserción**: tipo, unidad, motivo, quién y cuándo |
+| `perfil_publico` | **Nueva**: nombre público y logo de cada negocio |
+| `nombre_publico_historial` | **Nueva**, solo inserción (FR-035) |
+| `registro_cambio` | **Nueva**, solo inserción: publicar, pausar y precios (FR-042) |
+
+El perfil público va en el catálogo, no en `svc-organizations`: así las fotos se procesan en un solo servicio.
+
+**`reservas`** (base `sg_reservations`): `horario_semanal` (recurso, día, inicio, duración), `bloqueo` (recurso, inicio,
+fin, tipo, quién) y `bloqueo_unidad`.
+
+- El servicio solo puede insertar en las tablas de historial. Nada se borra: se archiva (FR-006); los tramos del horario sí
+  se reemplazan.
+- Los movimientos bloquean la fila del recurso, así dos a la vez no dejan existencias negativas; cada uno lleva un id del
+  navegador y repetirlo no duplica. Registrar 1000 unidades es una sola transacción.
+- **Traslado**: la unidad cambia de establecimiento. La oferta cuenta solo las unidades que están en el establecimiento
+  del recurso. Mover el recurso entero mueve sus unidades.
+
+## Contratos
+
+| Archivo | Qué describe |
+|---|---|
+| [catalog-api.yaml](./contracts/catalog-api.yaml) | Perfil, recursos, fotos, inventario, ofertas y catálogo público |
+| [reservations-api.yaml](./contracts/reservations-api.yaml) | Horario y bloqueos |
+| [internal-api.yaml](./contracts/internal-api.yaml) | Llamadas entre servicios |
+
+Quien no es del negocio recibe 404. Un miembro puede leer; al cambiar recibe 403. Editar con una `version` vieja da 409
+con los datos actuales.
+
+## Fases
+
+Cada una termina con commit, pruebas y algo que Anthony ve en `https://localhost`.
+
+| Fase | Qué se hace | Qué ves | Cómo lo compruebas |
+|---|---|---|---|
+| 1 | `svc-catalog`, nombre público, aviso de privacidad nuevo, barra de progreso | En tu negocio, "Nombre público" | Lo guardas y recargas; el panel muestra los nombres anteriores; aceptas el aviso |
+| 2 | Volumen `fotos` y logo | Logo o iniciales | Subes una foto grande de celular y la ves reducida; medición de memoria |
+| 3 | Registrar espacios con fotos (CU-O-005) | "Mis recursos" | Creas una sala con 3 fotos; queda en borrador |
+| 4 | Equipos, mobiliario, servicios y personal (CU-O-006) | 50 sillas con códigos | Registras 50 sillas y un sonidista |
+| 5 | Inventario (CU-O-008) | Existencias e historial | Entrada de 10, baja de 1; no deja bajar más de lo que hay |
+| 6 | `svc-reservations`: horarios y bloqueos (CU-O-007) | Horario semanal | Sábado 18:00 a 02:00 y un bloqueo por mantenimiento |
+| 7 | Publicar y catálogo público (CU-O-009) | El catálogo sin sesión | Publicas, lo ves en ventana privada, suspendes el negocio desde el panel y desaparece |
+| 8 | Cierre | Todo junto | Celular desde 320 px, medición, comando de comprobación y lista a mano |
+
+`tasks.md` tendrá de 30 a 50 tareas para estas fases.
+
+## Cambios en lo que ya existe
+
+- `svc-identity`: dos tokens internos nuevos con rutas limitadas, y el aviso de privacidad nuevo (la versión que siga a la
+  vigente, porque el panel pudo publicar otra).
+- `svc-organizations`: puerto interno 3001 con dos rutas.
+- Compose, Nginx, `secrets:dev`, `db:init:catalog`, `db:init:reservations` y el comando de comprobación. En tu PC las bases
+  nuevas se crean **sin borrar** `pgdata` ni `documentos`.
+
+## Revisión de la constitución
+
+| Principio | Cómo se cumple |
+|---|---|
+| II y III | Cada fase de punta a punta; cada esquema con su dueño; entre servicios solo ids y API |
+| IV | PostgreSQL es la verdad; sin Redis. La restricción de reservas dobles llega en R4 |
+| V y VII | Permisos en el servidor, Zod y OpenAPI. Sin eventos en R3, así que no hay outbox |
+| VIII | Precio en `numeric` con moneda; instantes en `timestamptz`; zona del lugar |
+| IX | Finalidades en la especificación; aviso antes de pedir el logo; el público no recibe datos de personas |
+
+Pendiente de ASVS nivel 2, igual que en R2: tokens internos fijos y sin TLS dentro de la red de Docker; se resuelve antes
+de repartir servicios entre máquinas.
+
+## Para que Anthony decida al aprobar
+
+1. Crear `svc-reservations` en R3 (recomendado).
+2. Si trasladas 10 de 50 sillas a otro local, la oferta muestra 40.
+3. Si el sistema de negocios no responde, el catálogo público se detiene un momento.
