@@ -6,7 +6,7 @@ import {
   IDENTITY_ACTIONS,
   STAFF_ORGANIZATION_ACTIONS,
 } from '@spaceglobal/contracts';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import { NotFoundPage } from '@/components/layout/not-found-page';
@@ -14,14 +14,43 @@ import { Button } from '@/components/ui/button';
 import { PrivatePageSkeleton } from '@/components/ui/skeleton';
 import { useMe } from '@/features/account/api';
 import { type HistoryTab, useHistory } from './history-api';
-import { startOfDay } from './history-dates';
+import { isDay, startOfDay } from './history-dates';
 import { actionText, permissionsText, reasonText } from './history-text';
 
 const TABS: readonly HistoryTab[] = ['cuentas', 'negocios'];
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const FIELD =
   'h-12 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2';
+
+/**
+ * Una fecha que se puede escribir con el teclado. Mientras se teclea el año, el navegador entrega "0002", "0020"…: eso
+ * se guarda aquí y solo se consulta con la fecha completa (cada consulta queda registrada).
+ */
+function DayField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+  const [draft, setDraft] = useState(value);
+  const [applied, setApplied] = useState(value);
+  if (value !== applied) {
+    setApplied(value);
+    setDraft(value);
+  }
+  return (
+    <label className="grid gap-1.5 text-sm font-medium">
+      {label}
+      <input
+        type="date"
+        min="2000-01-01"
+        max="2099-12-31"
+        value={draft}
+        onChange={(event) => {
+          const next = event.target.value;
+          setDraft(next);
+          if (next === '' || isDay(next)) onChange(next);
+        }}
+        className={FIELD}
+      />
+    </label>
+  );
+}
 
 function Entry({ entry, tab, when }: { entry: ActivityEntry; tab: HistoryTab; when: string }) {
   const { t } = useTranslation('staff');
@@ -64,8 +93,8 @@ export function HistoryPage() {
   };
   const person = valid('persona', (v) => UUID.test(v));
   const action = valid('accion', (v) => actions.includes(v));
-  const from = valid('desde', (v) => DAY.test(v) && !Number.isNaN(Date.parse(v)));
-  const to = valid('hasta', (v) => DAY.test(v) && !Number.isNaN(Date.parse(v)));
+  const from = valid('desde', isDay);
+  const to = valid('hasta', isDay);
   const page = Math.min(10_000, Math.max(1, Number.parseInt(params.get('pagina') ?? '1', 10) || 1));
   const zone = me.data?.timeZone ?? 'America/Guayaquil';
 
@@ -76,7 +105,8 @@ export function HistoryPage() {
     ...(to ? { to: startOfDay(to, zone, 1) } : {}),
     page: String(page),
   }).toString();
-  const history = useHistory(tab, query);
+  // Espera a saber la zona horaria de la persona: si no, las fechas se consultarían dos veces.
+  const history = useHistory(tab, query, !me.isPending);
 
   useEffect(() => {
     document.title = `${t('history.title')} · SpaceGlobal 360`;
@@ -146,14 +176,8 @@ export function HistoryPage() {
             ))}
           </select>
         </label>
-        <label className="grid gap-1.5 text-sm font-medium">
-          {t('history.filter.from')}
-          <input type="date" value={from} onChange={(e) => filter('desde', e.target.value)} className={FIELD} />
-        </label>
-        <label className="grid gap-1.5 text-sm font-medium">
-          {t('history.filter.to')}
-          <input type="date" value={to} onChange={(e) => filter('hasta', e.target.value)} className={FIELD} />
-        </label>
+        <DayField label={t('history.filter.from')} value={from} onChange={(v) => filter('desde', v)} />
+        <DayField label={t('history.filter.to')} value={to} onChange={(v) => filter('hasta', v)} />
       </div>
 
       {history.data ? (

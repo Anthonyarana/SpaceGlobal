@@ -17,7 +17,7 @@ import { TextField } from '@/components/forms/text-field';
 import { NotFoundPage } from '@/components/layout/not-found-page';
 import { Button } from '@/components/ui/button';
 import { PrivatePageSkeleton } from '@/components/ui/skeleton';
-import { useMe } from '@/features/account/api';
+import { type ApiError, useMe } from '@/features/account/api';
 import { Alert } from './alert';
 import { useCustomerChange, useCustomerCompanies, useCustomerSearch } from './customers-api';
 
@@ -65,12 +65,22 @@ function Account({
       setOpen(false);
       setReason('');
       onChanged(next);
+      trigger.current?.focus();
     } catch (error) {
-      // El motivo elegido se conserva; se vuelve a buscar para ver cómo quedó.
-      if ((error as { code?: string }).code === 'VERSION_CONFLICT') onConflict();
+      if ((error as ApiError).code !== 'VERSION_CONFLICT') return;
+      // Se vuelve a buscar para ver cómo quedó. La confirmación se cierra: si la otra persona ya la bloqueó, el mismo
+      // botón pasaría a decir "Sí, desbloquear" y un segundo clic desharía su bloqueo.
+      setOpen(false);
+      trigger.current?.focus();
+      onConflict();
     }
   };
   const verb = blocked ? 'unblock' : 'block';
+  const failure = (error: ApiError) => {
+    if (error.code === 'VERSION_CONFLICT') return t('customers.changed');
+    if (error.status === 401 || error.status === 404) return t('reviews.errors.session');
+    return t('accounts.errors.unavailable');
+  };
 
   return (
     <article aria-labelledby="customer-name" className="grid gap-3 rounded-xl border bg-background p-5">
@@ -147,11 +157,6 @@ function Account({
               ) : null}
             </div>
           )}
-          <Alert>
-            {change.error
-              ? t(change.error.code === 'VERSION_CONFLICT' ? 'customers.changed' : 'accounts.errors.unavailable')
-              : null}
-          </Alert>
           <div className="flex flex-wrap gap-3">
             <Button type="submit" disabled={change.isPending} aria-disabled={change.isPending}>
               {change.isPending ? t('accounts.sending') : t(`customers.submit.${verb}`)}
@@ -162,6 +167,7 @@ function Account({
           </div>
         </form>
       ) : null}
+      <Alert>{change.error ? failure(change.error) : null}</Alert>
     </article>
   );
 }
@@ -243,7 +249,7 @@ function Search() {
         </Button>
       </form>
 
-      <Alert>{search.error ? t('customers.unavailable') : null}</Alert>
+      <Alert>{search.error ? t(search.error.status === 401 ? 'reviews.errors.session' : 'customers.unavailable') : null}</Alert>
       <p role="status" className="rounded-md bg-soft p-3 text-sm font-medium break-words empty:hidden">
         {customer === null ? t('customers.notFound') : done}
       </p>

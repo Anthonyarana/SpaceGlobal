@@ -188,7 +188,17 @@ negocios. Probada con los dos servicios reales, Nginx y tres navegadores; falta 
 - [ ] T347 Medir memoria y tiempo con subidas de 5 MB (SC-008; plan.md, "Memoria"). Script listo (`scripts/measure-r2b.mjs`); falta medir en el PC
 - [ ] T348 Hacer las comprobaciones a mano: una por historia, con tres personas, y tomar los tiempos (SC-001, SC-002). Lista en [checklists/manual.md](./checklists/manual.md)
 
-**Programada (2026-12-27)**: T340 a T346. Pendiente de revisión y de comprobar en el PC; T347 y T348 los hace Anthony.
+**Programada (2026-12-27)**: T340 a T346. T347 y T348 los hace Anthony.
+
+**Revisión (2026-12-27)**: otra conversación la probó con los dos servicios reales y corrigió cuatro errores de pantalla:
+
+1. Si otra persona ya había bloqueado la cuenta, "Sí, bloquear" se convertía en "Sí, desbloquear" y otro clic la
+   desbloqueaba. Ahora la confirmación se cierra y se avisa.
+2. En el historial no se podía escribir una fecha con el teclado. Ahora se consulta solo con la fecha completa.
+3. Al vencer la sesión se pedía "Inténtalo de nuevo". Ahora se dice qué pasó y se conserva el motivo.
+4. Tras bloquear o desbloquear, el foco se perdía. Ahora vuelve al botón de la cuenta.
+
+Pendiente de comprobar en el PC.
 
 ## Orden
 

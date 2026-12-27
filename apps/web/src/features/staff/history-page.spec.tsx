@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import '@/i18n';
 import { routes } from '@/app';
 import staff from '@/locales/es/staff.json';
-import { startOfDay } from './history-dates';
+import { isDay, startOfDay } from './history-dates';
 
 const json = (status: number, body: object) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -94,6 +94,11 @@ describe('textos del historial', () => {
     expect(BLOCK_REASONS.filter((code) => !texts[code])).toEqual([]);
   });
 
+  it('una fecha a medias, imposible o fuera de rango no es un día', () => {
+    expect(['2026-12-26', '2028-02-29'].filter(isDay)).toHaveLength(2);
+    expect(['', '0002-12-26', '2026-02-30', '2026-13-01', '9999-12-31', 'ayer'].filter(isDay)).toEqual([]);
+  });
+
   it('un día empieza a la medianoche de la zona de quien mira, también con cambio de hora', () => {
     expect(startOfDay('2026-12-20', 'America/Guayaquil')).toBe('2026-12-20T05:00:00.000Z');
     expect(startOfDay('2026-12-20', 'America/Guayaquil', 1)).toBe('2026-12-21T05:00:00.000Z');
@@ -143,6 +148,24 @@ describe('/interno/historial', () => {
       expect(last.get('to')).toBe('2026-12-21T05:00:00.000Z');
     });
     expect(router.state.location.search).toContain('pestana=negocios');
+  });
+
+  it('escribir el año cifra por cifra no consulta hasta tener la fecha completa', async () => {
+    server();
+    const router = show();
+    await screen.findByRole('heading', { name: 'Cambió un rol' });
+    const field = screen.getByLabelText<HTMLInputElement>('Desde');
+    for (const value of ['0002-12-26', '0020-12-26', '0202-12-26']) {
+      fireEvent.change(field, { target: { value } });
+      expect(field.value).toBe(value);
+    }
+    expect(asked).toHaveLength(1);
+    fireEvent.change(field, { target: { value: '2026-12-26' } });
+    await waitFor(() => expect(asked).toHaveLength(2));
+    expect(asked[1]).toContain('from=2026-12-26T05');
+    expect(router.state.location.search).toBe('?desde=2026-12-26');
+    fireEvent.change(field, { target: { value: '' } });
+    await waitFor(() => expect(router.state.location.search).toBe(''));
   });
 
   it('sin permiso la página no existe', async () => {

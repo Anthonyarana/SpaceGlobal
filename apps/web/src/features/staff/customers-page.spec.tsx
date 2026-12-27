@@ -28,7 +28,7 @@ const ID = '0193f3a8-6b5e-7cc2-9a65-3f1d2b3c4d5f';
 
 let calls: Array<{ url: string; body: string }> = [];
 /** `changed`: otra persona bloqueó la cuenta después de abrirla. */
-function server({ permissions = ['CLIENTES_BLOQUEAR'], changed = false } = {}) {
+function server({ permissions = ['CLIENTES_BLOQUEAR'], changed = false, expired = false } = {}) {
   calls = [];
   const account = { id: ID, fullName: 'Cliente Inventado', status: 'ACTIVE', createdAt: '2026-11-02T15:00:00.000Z', version: 1 };
   vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
@@ -41,6 +41,7 @@ function server({ permissions = ['CLIENTES_BLOQUEAR'], changed = false } = {}) {
     }
     if (url.endsWith('/companies')) return Promise.resolve(json(200, { companies: 2 }));
     if (url.endsWith('/block')) {
+      if (expired) return Promise.resolve(problem(401, 'UNAUTHENTICATED'));
       if (changed) {
         Object.assign(account, { status: 'BLOCKED', version: 2 });
         return Promise.resolve(problem(409, 'VERSION_CONFLICT'));
@@ -94,6 +95,7 @@ describe('/interno/clientes', () => {
     fireEvent.change(screen.getByLabelText('Motivo'), { target: { value: 'SOSPECHA_DE_FRAUDE' } });
     fireEvent.click(screen.getByRole('button', { name: 'Sí, bloquear' }));
     await screen.findByText('Se bloqueó la cuenta de Cliente Inventado.');
+    expect(document.activeElement?.textContent).toBe('Desbloquear cuenta');
     expect(JSON.parse(calls.find((c) => c.url.endsWith('/block'))!.body)).toEqual({ reason: 'SOSPECHA_DE_FRAUDE', version: 1 });
 
     fireEvent.click(screen.getByRole('button', { name: 'Desbloquear cuenta' }));
@@ -111,6 +113,21 @@ describe('/interno/clientes', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sí, bloquear' }));
     await waitFor(() => expect(screen.getByText('Bloqueada')).toBeTruthy());
     expect(screen.getByRole('alert').textContent).toContain('Otra persona cambió esta cuenta');
+    // Ya no hay nada que confirmar: un segundo clic en el mismo sitio no puede desbloquearla.
+    expect(screen.queryByRole('button', { name: /^Sí,/ })).toBeNull();
+    expect(document.activeElement?.textContent).toBe('Desbloquear cuenta');
+    expect(calls.filter((c) => c.url.endsWith('/unblock'))).toEqual([]);
+  });
+
+  it('si la sesión venció al bloquear, lo dice y conserva el motivo', async () => {
+    server({ expired: true });
+    show();
+    await search('cliente@ejemplo.com');
+    fireEvent.click(await screen.findByRole('button', { name: 'Bloquear cuenta' }));
+    fireEvent.change(screen.getByLabelText('Motivo'), { target: { value: 'PEDIDO_DE_LA_PERSONA' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, bloquear' }));
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Tu sesión venció'));
+    expect(screen.getByLabelText<HTMLSelectElement>('Motivo').value).toBe('PEDIDO_DE_LA_PERSONA');
   });
 
   it('dice lo mismo cuando no hay ninguna cuenta de cliente', async () => {

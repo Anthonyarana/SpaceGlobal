@@ -1,3 +1,10 @@
+/** Un día que existe, entre 2000 y 2099. Al teclear un año, "0002-12-26" es una fecha a medias. */
+export function isDay(value: string): boolean {
+  if (!/^20\d{2}-\d{2}-\d{2}$/.test(value)) return false;
+  const at = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(at.getTime()) && at.toISOString().startsWith(value);
+}
+
 /** El instante en que empieza un día (AAAA-MM-DD) en una zona horaria. `daysLater` 1 es el día siguiente. */
 export function startOfDay(date: string, timeZone: string, daysLater = 0): string {
   const format = new Intl.DateTimeFormat('en-US', {

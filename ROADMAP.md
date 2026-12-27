@@ -61,6 +61,12 @@ Decidido el 2026-12-25. Tendrá su propia especificación.
    logística. Las herramientas de trabajo (taladros, escaleras) quedan fuera: el personal técnico lleva las suyas.
    Decidido el 2026-12-26. Se aparta del RF-O-006 del documento de arquitectura, que las incluye y debe corregirse.
 
+## Máquinas virtuales (al final)
+
+Decidido el 2026-12-27: todo se programa y se prueba primero en el PC principal, con Docker. Las tres máquinas virtuales
+de la constitución se montan cuando el proyecto esté terminado: VM 1 aplicaciones, VM 2 Redis y VM 3 PostgreSQL. Hasta
+entonces quedan en espera T078 y T079 de R1 y T222 de R2 (`compose.vm.yaml`, TLS hacia PostgreSQL y medición en la VM 1).
+
 ## Decisiones pendientes
 
 - **R3**: decidir si SpaceGlobal también publicará espacios propios. Propuesta: registrarla como un negocio más.

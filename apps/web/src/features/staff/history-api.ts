@@ -7,7 +7,7 @@ import { ORGANIZATIONS_API } from '@/features/companies/api';
 export type HistoryTab = 'cuentas' | 'negocios';
 
 /** Cada consulta queda registrada en el servidor: no se repite sola al volver a la pestaña. */
-export function useHistory(tab: HistoryTab, query: string) {
+export function useHistory(tab: HistoryTab, query: string, enabled: boolean) {
   return useQuery<ActivityList, ApiError>({
     queryKey: ['history', tab, query],
     queryFn: () => {
@@ -16,6 +16,7 @@ export function useHistory(tab: HistoryTab, query: string) {
         ? request(`/staff-activity?${query}`, parse)
         : request(`/reviews-activity?${query}`, parse, {}, ORGANIZATIONS_API);
     },
+    enabled,
     gcTime: 0,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,

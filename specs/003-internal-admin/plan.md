@@ -225,6 +225,8 @@ Contratos: [identity-api-r2b.yaml](./contracts/identity-api-r2b.yaml). Los dos s
   - El historial muestra además sobre quién o sobre qué negocio fue la acción (nombre, nunca correo).
   - Incluye lo que hicieron las cuentas internas, también entrar y salir, y lo hecho con el comando del servidor.
   - Desbloquear no pide motivo.
+  - Si la cuenta cambió desde que se abrió, la confirmación se cierra: la acción contraria siempre pide empezar de nuevo.
+  - Una fecha del historial se consulta solo completa y entre 2000 y 2099, porque cada consulta queda registrada.
   - La limpieza diaria no cambió (T345): identidad ya borraba las activaciones vencidas y organizaciones, desde la
     fase 4, los archivos sin fila.
 
