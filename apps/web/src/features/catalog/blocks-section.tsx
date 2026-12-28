@@ -1,6 +1,12 @@
 // R3 T436 (FR-006, FR-010 a FR-012, FR-040): periodos en que no se alquila, en la hora del lugar. Si algo falla o
 // vence la sesión, lo escrito sigue ahí; reintentar no crea otro bloqueo.
-import { type Block, BLOCK_TYPES, type BlockType, ReservationProblemCode } from '@spaceglobal/contracts';
+import {
+  type Block,
+  BLOCK_TYPES,
+  type BlockType,
+  localDateTimeSchema,
+  ReservationProblemCode,
+} from '@spaceglobal/contracts';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RequiredMark } from '@/components/forms/required-mark';
@@ -40,6 +46,7 @@ const EMPTY: Values = { fromDate: '', fromTime: '', toDate: '', toTime: '', type
 
 type Problem =
   | 'dates'
+  | 'year'
   | 'type'
   | 'units'
   | 'before'
@@ -52,6 +59,8 @@ type Problem =
   | 'unverified'
   | 'notFound'
   | 'unsure'
+  | 'unsureCancel'
+  | 'otherCancel'
   | 'other';
 
 function problemOf(failure: ApiError): Problem {
@@ -93,7 +102,7 @@ function BlockList({
           <p className="text-sm font-medium">{t('period', { from: show(block.from), to: show(block.to) })}</p>
           <p className="text-sm text-muted-foreground">
             {t(`types.${block.type}`)} ·{' '}
-            {block.unitIds.length === 0 ? t('whole') : t('units', { count: block.unitIds.length })}
+            {block.unitCount === 0 ? t('whole') : t('units', { count: block.unitCount })}
           </p>
           {!onCancel ? null : asking === block.id ? (
             <div
@@ -182,6 +191,8 @@ export function BlocksSection({
     if (!fromDate || !fromTime || !toDate || !toTime) return fail('dates');
     const from = `${fromDate}T${fromTime}`;
     const to = `${toDate}T${toTime}`;
+    // Un año de 5 cifras, por ejemplo: el servidor no lo admite.
+    if (![from, to].every((v) => localDateTimeSchema.safeParse(v).success)) return fail('year');
     if (to <= from) return fail('before');
     if (!type) return fail('type');
     if (some && picked.length === 0) return fail('units');
@@ -211,7 +222,8 @@ export function BlocksSection({
       setDone('cancelled');
       setNotice((n) => n + 1);
     } catch (error) {
-      fail(problemOf(error as ApiError));
+      const key = problemOf(error as ApiError);
+      fail(key === 'unsure' ? 'unsureCancel' : key === 'other' ? 'otherCancel' : key);
     }
   };
 
@@ -230,6 +242,7 @@ export function BlocksSection({
         id={`block-${field}`}
         type="date"
         required
+        max="2099-12-31"
         value={values[field]}
         onChange={(e) => change({ [field]: e.target.value })}
         className={CONTROL}

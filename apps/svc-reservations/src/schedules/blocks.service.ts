@@ -22,18 +22,17 @@ interface Row {
   endsAt: Date;
   type: string;
   cancelledAt: Date | null;
-  units: Array<{ unitId: string }>;
 }
 
 const WITH_UNITS = { units: { orderBy: { unitId: 'asc' as const } } };
 const unprocessable = (code: string, title: string) => new ProblemException({ status: 422, code, title });
 
-const toBlock = (row: Row, timeZone: string): Block => ({
+const toBlock = (row: Row, unitCount: number, timeZone: string): Block => ({
   id: row.id,
   from: toLocal(row.startsAt, timeZone),
   to: toLocal(row.endsAt, timeZone),
   type: row.type as BlockType,
-  unitIds: row.units.map((u) => u.unitId),
+  unitCount,
 });
 
 /** El bloqueo que ya se guardó con ese id, si es el mismo que se envía; `null` si no hay ninguno. */
@@ -60,21 +59,21 @@ async function repeated(
       title: 'Ese envío ya se guardó con otros datos o se anuló',
     });
   }
-  return toBlock(row, timeZone);
+  return toBlock(row, row.units.length, timeZone);
 }
 
 @Injectable()
 export class BlocksService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Los que no han terminado, por fecha de inicio. */
+  /** Los que no han terminado, por fecha de inicio. Las unidades solo se cuentan: traerlas todas agota la memoria. */
   async list(resourceId: string, timeZone: string): Promise<BlockList> {
     const rows = await this.prisma.block.findMany({
       where: { resourceId, cancelledAt: null, endsAt: { gt: new Date() } },
       orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
-      include: WITH_UNITS,
+      include: { _count: { select: { units: true } } },
     });
-    return { timeZone, items: rows.map((r) => toBlock(r, timeZone)) };
+    return { timeZone, items: rows.map((r) => toBlock(r, r._count.units, timeZone)) };
   }
 
   async create(resourceId: string, userId: string, access: ResourceAccess, input: BlockInput): Promise<Block> {
@@ -108,8 +107,7 @@ export class BlocksService {
       if (unitIds.length > 0) {
         await tx.blockUnit.createMany({ data: unitIds.map((unitId) => ({ blockId: row.id, unitId })) });
       }
-      const units = unitIds.sort().map((unitId) => ({ unitId }));
-      return toBlock({ ...row, units }, timeZone);
+      return toBlock(row, unitIds.length, timeZone);
     });
   }
 

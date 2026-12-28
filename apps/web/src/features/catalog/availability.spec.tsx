@@ -54,8 +54,10 @@ function server(initial: { ranges?: object[]; blocks?: object[]; timeZone?: stri
       return Promise.resolve(json(200, state.schedule));
     }
     if (method === 'POST') {
-      state.blocks.push(body);
-      return Promise.resolve(json(201, body));
+      const { unitIds, ...rest } = body as { unitIds: string[] };
+      const saved = { ...rest, unitCount: unitIds.length };
+      state.blocks.push(saved);
+      return Promise.resolve(json(201, saved));
     }
     state.blocks = state.blocks.filter((b) => !path.endsWith(b.id as string));
     return Promise.resolve(new Response(null, { status: 204 }));
@@ -132,6 +134,25 @@ describe('horario semanal', () => {
     expect(state.sent[1]?.body.version).toBe(5);
   });
 
+  it('añadir otro tramo propone el día siguiente con las mismas horas', async () => {
+    server({ ranges: [range(7, '08:00', 4)] });
+    schedule();
+    await text(/Hora de Ecuador/);
+    press('Añadir tramo');
+    expect(field('Día (tramo 2)').value).toBe('1');
+    expect(field('Desde (tramo 2)').value).toBe('08:00');
+    expect(field('Hasta (tramo 2)').value).toBe('12:00');
+  });
+
+  it('sin respuesta dice que no se sabe si se guardó', async () => {
+    const state = server({ ranges: [range(1, '09:00', 2)] });
+    schedule();
+    await text(/Hora de Ecuador/);
+    state.fail.push(() => Promise.reject(new TypeError('sin red')));
+    press('Guardar horario');
+    await alertText('No sabemos si se guardó');
+  });
+
   it('dice por qué no se guarda cuando no cabe el mínimo de la oferta', async () => {
     const state = server({ ranges: [range(1, '09:00', 8)] });
     schedule();
@@ -188,6 +209,29 @@ describe('bloqueos', () => {
     expect(state.sent).toEqual([]);
   });
 
+  it('un año mal escrito no se envía', async () => {
+    const state = server();
+    blocks();
+    await text('No hay bloqueos por venir.');
+    fill();
+    write(/^Empieza el/, '0202-03-06');
+    write(/^Termina el/, '0202-03-07');
+    press('Bloquear');
+    await alertText('Revisa el año');
+    expect(state.sent).toEqual([]);
+  });
+
+  it('si no hay respuesta al anular, no dice que se guardó', async () => {
+    const state = server({
+      blocks: [{ id: ME, from: `${year}-03-06T18:00`, to: `${year}-03-07T02:00`, type: 'OTHER', unitCount: 0 }],
+    });
+    blocks();
+    fireEvent.click(await screen.findByRole('button', { name: /^Anular el bloqueo/ }));
+    state.fail.push(() => Promise.reject(new TypeError('sin red')));
+    press('Sí, anular');
+    await alertText('No sabemos si se anuló');
+  });
+
   it('sin respuesta, reintentar manda el mismo id y no duplica', async () => {
     const state = server();
     blocks();
@@ -204,7 +248,7 @@ describe('bloqueos', () => {
   it('anular pide confirmación', async () => {
     const id = '0193f3a8-6b5e-7cc2-9a65-000000000040';
     const state = server({
-      blocks: [{ id, from: `${year}-03-06T18:00`, to: `${year}-03-07T02:00`, type: 'OTHER', unitIds: [] }],
+      blocks: [{ id, from: `${year}-03-06T18:00`, to: `${year}-03-07T02:00`, type: 'OTHER', unitCount: 0 }],
     });
     blocks();
     fireEvent.click(await screen.findByRole('button', { name: /^Anular el bloqueo/ }));
@@ -216,7 +260,7 @@ describe('bloqueos', () => {
 
   it('quien no puede cambiar ve la lista sin formulario', async () => {
     server({
-      blocks: [{ id: ID, from: `${year}-03-06T18:00`, to: `${year}-03-07T02:00`, type: 'INTERNAL_USE', unitIds: [ME] }],
+      blocks: [{ id: ID, from: `${year}-03-06T18:00`, to: `${year}-03-07T02:00`, type: 'INTERNAL_USE', unitCount: 1 }],
     });
     blocks(false);
     expect(await text(/Uso interno/)).toBeTruthy();

@@ -275,6 +275,9 @@ nombres en blanco o que imiten a otro), y que repetir el nombre ya guardado no s
 - Hasta la fase 7 no hay ofertas: el catálogo responde siempre sin publicar, y la regla del mínimo de horas está probada
   con datos simulados.
 - La pantalla pone horario y bloqueos en la ficha de cada recurso ya registrado; un miembro solo los lee.
+- Al revisar: un bloqueo responde cuántas unidades tiene (`unitCount`), no sus ids. Con 200 bloqueos de 1000 unidades la lista
+  pesaba 7,7 MB y seis vistas a la vez agotaban la memoria del servicio (256 MB); ahora pesa 25 KB y 75 vistas llegan a
+  173 MB. Quien necesite los ids, como R4, los lee en la base, no de esa lista.
 
 ## Cambios en lo que ya existe
 

@@ -21,7 +21,7 @@ interface Answer {
   code?: string;
   version?: number;
   ranges?: unknown[];
-  unitIds?: string[];
+  unitCount?: number;
   items?: unknown[];
 }
 const answer = (res: { body: unknown }) => res.body as Answer;
@@ -44,13 +44,13 @@ describe('bloquear un periodo', () => {
     const r = t.resource({ timeZone });
     const input = block();
     const res = await r.admin.block(r.id, input).expect(201);
-    expect(res.body).toEqual({ ...input, unitIds: [] });
+    expect(res.body).toEqual({ ...input, unitCount: 0 });
     const row = await stored(input.id);
     expect(row.inicio.toISOString()).toBe(instant);
     expect(row.creado_por).toBe(r.admin.userId);
     expect((await r.member.blocks(r.id).expect(200)).body).toEqual({
       timeZone,
-      items: [{ ...input, unitIds: [] }],
+      items: [{ ...input, unitCount: 0 }],
     });
   });
 
@@ -58,10 +58,14 @@ describe('bloquear un periodo', () => {
     const units = [randomUUID(), randomUUID()];
     const r = t.resource({ unitIds: units });
     const input = block({ unitIds: [units[1]] });
-    expect(answer(await r.admin.block(r.id, input).expect(201)).unitIds).toEqual([units[1]]);
+    expect(answer(await r.admin.block(r.id, input).expect(201)).unitCount).toBe(1);
+    const saved = await db.query('SELECT unidad_id FROM reservas.bloqueo_unidad WHERE bloqueo_id = $1', [input.id]);
+    expect(saved.rows).toEqual([{ unidad_id: units[1] }]);
     const res = await r.admin.block(r.id, block({ unitIds: [units[0], randomUUID()] })).expect(422);
     expect(answer(res).code).toBe('UNIT_NOT_IN_RESOURCE');
-    expect(answer(await r.admin.blocks(r.id).expect(200)).items).toHaveLength(1);
+    // La lista dice cuántas, sin sus ids: con 200 bloqueos de 1000 unidades agotaba la memoria del servicio.
+    const { id, from, to, type } = input;
+    expect(answer(await r.admin.blocks(r.id).expect(200)).items).toEqual([{ id, from, to, type, unitCount: 1 }]);
   });
 
   it('termina antes de empezar, o a la vez: se rechaza', async () => {

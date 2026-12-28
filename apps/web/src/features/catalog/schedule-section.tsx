@@ -64,7 +64,7 @@ const formOf = (schedule: Schedule): Form => ({
   version: schedule.version,
 });
 
-type Problem = 'session' | 'forbidden' | 'unverified' | 'notFound' | 'conflict' | 'minimum' | 'other';
+type Problem = 'session' | 'forbidden' | 'unverified' | 'notFound' | 'conflict' | 'minimum' | 'unsure' | 'other';
 
 function problemOf(failure: ApiError): Problem {
   if (failure.status === 401) return 'session';
@@ -73,7 +73,8 @@ function problemOf(failure: ApiError): Problem {
   if (failure.status === 404) return 'notFound';
   if (failure.code === ReservationProblemCode.VERSION_CONFLICT) return 'conflict';
   if (failure.code === ReservationProblemCode.MINIMUM_DOES_NOT_FIT) return 'minimum';
-  return 'other';
+  // Sin respuesta pudo quedar guardado; repetirlo no choca.
+  return failure.status === 0 ? 'unsure' : 'other';
 }
 
 /** En qué hora se leen el horario y los bloqueos: la del lugar, no la de quien mira. */
@@ -257,7 +258,10 @@ function Editor({ resourceId, schedule }: { resourceId: string; schedule: Schedu
           disabled={form.rows.length >= RANGES_MAX}
           onClick={() => {
             const key = crypto.randomUUID();
-            change([...form.rows, { key, day: 1, start: '09:00', end: '18:00' }]);
+            // El día siguiente, con las mismas horas: así de lunes a viernes son cinco toques.
+            const last = form.rows.at(-1);
+            const next = last ? { ...last, day: (last.day % 7) + 1 } : { day: 1, start: '09:00', end: '18:00' };
+            change([...form.rows, { ...next, key }]);
             setAdded(key);
           }}
         >

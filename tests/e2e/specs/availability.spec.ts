@@ -68,7 +68,8 @@ async function mockResource(page: Page) {
       return route.fulfill({ json: state.schedule });
     }
     if (method === 'POST') {
-      const block = request.postDataJSON() as object;
+      const { unitIds, ...sent } = request.postDataJSON() as { unitIds: string[] };
+      const block = { ...sent, unitCount: unitIds.length };
       state.blocks.push(block);
       return route.fulfill({ status: 201, json: block });
     }

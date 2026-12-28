@@ -308,7 +308,8 @@ describe('mis recursos', () => {
     press('Registrar espacio');
     await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('muchas fotos'));
     // El espacio sí quedó registrado, y se dice.
-    expect(screen.getByRole('status').textContent).toContain('El espacio quedó registrado en borrador');
+    // Por su texto: las secciones que cargan debajo también son «status».
+    expect(screen.getByText(/El espacio quedó registrado en borrador/)).toBeTruthy();
     expect(screen.getAllByRole('img', { name: /Foto nueva/ })).toHaveLength(2);
     const first = state.sent.filter((s) => s.method === 'PUT').map((s) => s.path);
     press('Subir fotos');

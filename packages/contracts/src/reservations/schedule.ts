@@ -144,7 +144,8 @@ export const blockSchema = z.strictObject({
   from: z.string(),
   to: z.string(),
   type: z.enum(BLOCK_TYPES),
-  unitIds: z.array(z.uuid()),
+  /** Cuántas unidades; 0 es todo el recurso. Los ids no se envían: 200 bloqueos de 1000 unidades serían 8 MB. */
+  unitCount: z.int().min(0),
 });
 export type Block = z.infer<typeof blockSchema>;
 export const blockListSchema = z.strictObject({ timeZone: z.string(), items: z.array(blockSchema) });

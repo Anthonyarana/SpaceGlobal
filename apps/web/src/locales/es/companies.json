@@ -622,6 +622,7 @@
         "notFound": "Ya no existe: pudo archivarse en otra ventana.",
         "conflict": "Alguien cambió el horario mientras lo editabas. Abajo está el guardado ahora; lo tuyo sigue aquí. Si guardas otra vez, reemplaza al actual.",
         "minimum": "El mínimo de horas de la oferta publicada no cabe en este horario. Alarga algún tramo o pausa la oferta.",
+        "unsure": "No sabemos si se guardó. Vuelve a intentarlo: si ya estaba, no pasa nada.",
         "other": "No se pudo guardar. Intenta de nuevo en un momento."
       }
     },
@@ -662,6 +663,7 @@
       "cancelled": "Bloqueo anulado.",
       "problems": {
         "dates": "Completa las fechas y las horas.",
+        "year": "Revisa el año de las fechas.",
         "type": "Elige el tipo.",
         "units": "Elige al menos una unidad.",
         "before": "Termina antes de empezar, o a la misma hora.",
@@ -674,6 +676,8 @@
         "unverified": "El negocio ya no está verificado: no se pueden cambiar los bloqueos.",
         "notFound": "Ya no existe: pudo archivarse en otra ventana.",
         "unsure": "No sabemos si se guardó. Vuelve a intentarlo: si ya estaba, no se repite.",
+        "unsureCancel": "No sabemos si se anuló. Mira la lista: si sigue ahí, vuelve a intentarlo.",
+        "otherCancel": "No se pudo anular. Intenta de nuevo en un momento.",
         "other": "No se pudo guardar. Intenta de nuevo en un momento."
       }
     }

@@ -24,7 +24,7 @@ paths:
       summary: Bloquear un periodo
       requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/BlockInput" } } } }
       responses:
-        "201": { description: "Creado; repetir el mismo id con los mismos datos no crea otro" }
+        "201": { description: "Block. Creado; repetir el mismo id con los mismos datos no crea otro" }
         "400": { description: Formato inválido o fuera de intervalos de 30 minutos }
         "403": { description: "FORBIDDEN_ROLE o COMPANY_NOT_VERIFIED" }
         "409": { description: "BLOCK_MISMATCH: el id ya se usó con otros datos o se anuló" }
@@ -56,4 +56,5 @@ components:
         to: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:(00|30)$" }
         type: { type: string, enum: [MAINTENANCE, INTERNAL_USE, OTHER] }
         unitIds: { type: array, maxItems: 1000, items: { type: string, format: uuid }, description: Vacío es todo el recurso }
+    Block: { type: object, description: Lo que responde el servidor, required: [id, from, to, type, unitCount], properties: { id: { type: string, format: uuid }, from: { type: string }, to: { type: string }, type: { type: string }, unitCount: { type: integer, minimum: 0, description: "0 es todo el recurso. Sin los ids de las unidades" } } }
 security: [{ session: [] }]

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# R3 T433: crea la base sg_reservations y sus dos roles, como init-reservations.sh.
+# R3 T433: crea la base sg_reservations y sus dos roles, como init-catalog.sh.
 # - sg_reservations_migrator: dueño de la base; crea y modifica tablas. Solo se usa al desplegar.
 # - sg_reservations_app: lo usa el servicio. Sus permisos por tabla los concede la migración.
 #
