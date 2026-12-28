@@ -32,7 +32,7 @@ const CARD = 'grid gap-4 rounded-xl border bg-background p-4 sm:p-6';
 const CONTROL =
   'w-full min-w-0 rounded-lg border border-input bg-background px-3 text-base aria-invalid:border-destructive focus-visible:outline-2 focus-visible:outline-offset-2';
 
-interface Picked {
+export interface Picked {
   id: string;
   code: string;
   placeId: string;
@@ -182,13 +182,16 @@ function Choice({
 }
 
 /** Las unidades por páginas, para marcar cuáles. Lo marcado se conserva al cambiar de página. */
-function UnitPicker({
+export function UnitPicker({
+  id = 'movement-units',
   companyId,
   resourceId,
   picked,
   error,
   onChange,
 }: {
+  /** Para que cada formulario tenga el suyo. */
+  id?: string;
   companyId: string;
   resourceId: string;
   picked: Picked[];
@@ -206,10 +209,10 @@ function UnitPicker({
   const chosen = new Set(picked.map((p) => p.id));
   return (
     <fieldset
-      id="movement-units"
+      id={id}
       tabIndex={-1}
       className="grid min-w-0 gap-2 outline-none"
-      aria-describedby={error ? 'movement-units-error' : undefined}
+      aria-describedby={error ? `${id}-error` : undefined}
     >
       <legend className="mb-1 text-sm font-medium">{t('picked', { count: picked.length })}</legend>
       {data ? (
@@ -257,7 +260,7 @@ function UnitPicker({
           </Button>
         </div>
       ) : null}
-      <FieldError id="movement-units" error={error} />
+      <FieldError id={id} error={error} />
     </fieldset>
   );
 }

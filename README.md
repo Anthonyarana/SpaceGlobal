@@ -14,6 +14,7 @@ apps/gateway/          Nginx: TLS, cabeceras de seguridad, web estática y rutas
 apps/svc-identity/     Servicio de identidad (NestJS + Prisma, esquema `identidad`)
 apps/svc-organizations/ Servicio de negocios (NestJS + Prisma, esquemas `organizacion` y `proveedores`)
 apps/svc-catalog/      Servicio de catálogo (NestJS + Prisma, esquema `catalogo`)
+apps/svc-reservations/ Servicio de reservas (por ahora horarios y bloqueos, esquema `reservas`)
 apps/web/              Aplicación React (Vite, Tailwind, shadcn/ui)
 packages/contracts/    Esquemas Zod compartidos entre servicios y web
 packages/geo/          Países, provincias y cantones
@@ -44,7 +45,8 @@ El certificado es local, así que el navegador mostrará un aviso la primera vez
 > datos no se pueden recuperar. `pnpm secrets:dev` nunca sobrescribe claves existentes.
 
 Si la base local ya tenía datos de una versión anterior, PostgreSQL no crea solo las bases nuevas. Se crean sin borrar nada,
-y se puede repetir: `pnpm db:init:organizations` y `pnpm db:init:catalog`. `comprobar.ps1` avisa si falta alguna.
+y se puede repetir: `pnpm db:init:organizations`, `pnpm db:init:catalog` y
+`pnpm db:init:reservations`. `comprobar.ps1` avisa si falta alguna.
 
 ## Primer administrador general (panel interno)
 
@@ -77,6 +79,7 @@ pnpm nx run-many -t lint typecheck test build
 pnpm nx run svc-identity:integration   # PostgreSQL real con Testcontainers (requiere Docker)
 pnpm nx run svc-organizations:integration
 pnpm nx run svc-catalog:integration
+pnpm nx run svc-reservations:integration
 pnpm nx run e2e:e2e                    # requiere el entorno levantado
 ```
 

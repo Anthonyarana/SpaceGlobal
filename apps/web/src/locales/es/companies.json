@@ -568,6 +568,114 @@
         "older": "Ver movimientos más antiguos",
         "page": "Página {{page}} de {{pages}}"
       }
+    },
+    "schedule": {
+      "title": "Horario semanal",
+      "loading": "Cargando el horario",
+      "unavailable": "No se pudo cargar el horario.",
+      "retry": "Reintentar",
+      "zones": {
+        "mainland": "Hora de Ecuador continental.",
+        "galapagos": "Hora de Galápagos.",
+        "other": "Hora del lugar ({{zone}})."
+      },
+      "days": {
+        "1": "Lunes",
+        "2": "Martes",
+        "3": "Miércoles",
+        "4": "Jueves",
+        "5": "Viernes",
+        "6": "Sábado",
+        "7": "Domingo"
+      },
+      "empty": "Todavía no tiene horario.",
+      "always": "Abierto siempre: las 24 horas, todos los días.",
+      "item": {
+        "sameDay": "{{day}}, de {{from}} a {{to}}",
+        "nextDay": "{{day}}, de {{from}} a {{to}} del {{next}}",
+        "midnight": "{{day}}, de {{from}} a la medianoche",
+        "allDay": "{{day}}, las 24 horas"
+      },
+      "day": "Día",
+      "start": "Desde",
+      "end": "Hasta",
+      "ofRange": "(tramo {{n}})",
+      "ends": {
+        "next": "Termina el {{day}} a las {{time}}.",
+        "midnight": "Termina a la medianoche.",
+        "fullDay": "24 horas: termina el {{day}} a las {{time}}.",
+        "wholeDay": "Todo el día (24 horas)."
+      },
+      "add": "Añadir tramo",
+      "setAlways": "Abierto siempre",
+      "remove": "Quitar",
+      "removeLabel": "Quitar el tramo {{n}}",
+      "save": "Guardar horario",
+      "saving": "Guardando…",
+      "saved": "Horario guardado.",
+      "merged": "Horario guardado. Los tramos que se cruzaban se unieron.",
+      "current": "Horario guardado ahora",
+      "problems": {
+        "session": "Tu sesión terminó. Entra de nuevo en otra pestaña y vuelve a intentarlo aquí: no se pierde lo escrito.",
+        "forbidden": "Ya no puedes cambiar el horario de este negocio.",
+        "unverified": "El negocio ya no está verificado: no se puede cambiar el horario.",
+        "notFound": "Ya no existe: pudo archivarse en otra ventana.",
+        "conflict": "Alguien cambió el horario mientras lo editabas. Abajo está el guardado ahora; lo tuyo sigue aquí. Si guardas otra vez, reemplaza al actual.",
+        "minimum": "El mínimo de horas de la oferta publicada no cabe en este horario. Alarga algún tramo o pausa la oferta.",
+        "other": "No se pudo guardar. Intenta de nuevo en un momento."
+      }
+    },
+    "blocks": {
+      "title": "Bloqueos",
+      "intro": "Periodos en que no se alquila: mantenimiento, uso interno u otro.",
+      "loading": "Cargando los bloqueos",
+      "unavailable": "No se pudieron cargar los bloqueos.",
+      "retry": "Reintentar",
+      "empty": "No hay bloqueos por venir.",
+      "list": "Bloqueos por venir",
+      "period": "{{from}} – {{to}}",
+      "types": {
+        "MAINTENANCE": "Mantenimiento",
+        "INTERNAL_USE": "Uso interno",
+        "OTHER": "Otro"
+      },
+      "whole": "Todo el recurso",
+      "units_one": "{{count}} unidad",
+      "units_other": "{{count}} unidades",
+      "formTitle": "Bloquear un periodo",
+      "fromDate": "Empieza el",
+      "fromTime": "Hora de inicio",
+      "toDate": "Termina el",
+      "toTime": "Hora de fin",
+      "type": "Tipo",
+      "choose": "Elige",
+      "which": "Qué se bloquea",
+      "some": "Solo algunas unidades",
+      "submit": "Bloquear",
+      "saving": "Guardando…",
+      "saved": "Periodo bloqueado.",
+      "cancel": "Anular",
+      "cancelLabel": "Anular el bloqueo del {{from}}",
+      "cancelQuestion": "¿Anular este bloqueo? El periodo vuelve a estar disponible.",
+      "cancelConfirm": "Sí, anular",
+      "keep": "No anular",
+      "cancelled": "Bloqueo anulado.",
+      "problems": {
+        "dates": "Completa las fechas y las horas.",
+        "type": "Elige el tipo.",
+        "units": "Elige al menos una unidad.",
+        "before": "Termina antes de empezar, o a la misma hora.",
+        "past": "Ese periodo ya pasó.",
+        "unitGone": "Alguna de las elegidas ya no es de este recurso. Vuelve a elegir.",
+        "limit": "Hay demasiados bloqueos por venir. Anula alguno para añadir otro.",
+        "mismatch": "Ese envío ya se había guardado con otros datos o se anuló, y no se cambió nada. Mira la lista: si falta, vuelve a bloquear.",
+        "session": "Tu sesión terminó. Entra de nuevo en otra pestaña y vuelve a intentarlo aquí: no se pierde lo escrito.",
+        "forbidden": "Ya no puedes cambiar los bloqueos de este negocio.",
+        "unverified": "El negocio ya no está verificado: no se pueden cambiar los bloqueos.",
+        "notFound": "Ya no existe: pudo archivarse en otra ventana.",
+        "unsure": "No sabemos si se guardó. Vuelve a intentarlo: si ya estaba, no se repite.",
+        "other": "No se pudo guardar. Intenta de nuevo en un momento."
+      }
     }
   }
 }

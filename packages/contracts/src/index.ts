@@ -26,3 +26,5 @@ export * from './catalog/inventory.js';
 export * from './catalog/profile.js';
 export * from './catalog/resource.js';
 export * from './catalog/text.js';
+export * from './reservations/internal.js';
+export * from './reservations/schedule.js';

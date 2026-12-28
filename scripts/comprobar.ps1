@@ -71,6 +71,7 @@ if ($hayDocker) {
     $null = Paso 'integracion-identidad' 'pnpm nx run svc-identity:integration'
     $null = Paso 'integracion-organizaciones' 'pnpm nx run svc-organizations:integration'
     $null = Paso 'integracion-catalogo' 'pnpm nx run svc-catalog:integration'
+    $null = Paso 'integracion-reservas' 'pnpm nx run svc-reservations:integration'
     $arriba = $false
     if (Paso 'imagenes' 'docker compose build') { $arriba = Paso 'arranque' 'docker compose up -d' }
     else { Omitir 'arranque' 'fallaron las imágenes' }

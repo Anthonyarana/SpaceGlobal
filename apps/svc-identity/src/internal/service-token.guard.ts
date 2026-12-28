@@ -6,7 +6,7 @@ import type { Request } from 'express';
 import { APP_CONFIG, type AppConfig } from '../config/config.js';
 import { ProblemException } from '../infrastructure/http/problem.js';
 
-export type ServiceName = 'organizations' | 'catalog';
+export type ServiceName = 'organizations' | 'catalog' | 'reservations';
 const CALLERS = 'serviceCallers';
 /** Qué servicios pueden usar la ruta. */
 export const AllowServices = (...names: ServiceName[]) => SetMetadata(CALLERS, names);
@@ -21,7 +21,11 @@ export class ServiceTokenGuard implements CanActivate {
   private readonly identify: (req: Request) => ServiceName;
 
   constructor(@Inject(APP_CONFIG) config: AppConfig) {
-    this.identify = serviceCallers<ServiceName>({ organizations: config.organizationsToken, catalog: config.catalogToken });
+    this.identify = serviceCallers<ServiceName>({
+      organizations: config.organizationsToken,
+      catalog: config.catalogToken,
+      reservations: config.reservationsToken,
+    });
   }
 
   canActivate(context: ExecutionContext): boolean {

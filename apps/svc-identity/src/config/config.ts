@@ -38,6 +38,7 @@ const envSchema = z.object({
   INTERNAL_PORT: z.coerce.number().int().min(1).max(65535).default(3001),
   ORGANIZATIONS_TOKEN_FILE: z.string().min(1),
   CATALOG_TOKEN_FILE: z.string().min(1),
+  RESERVATIONS_TOKEN_FILE: z.string().min(1),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   /** Orígenes aceptados en el encabezado Origin de las operaciones que cambian datos, separados por comas. */
   ALLOWED_ORIGINS: z
@@ -76,6 +77,8 @@ export interface AppConfig {
   organizationsToken: string;
   /** R3: token de svc-catalog, limitado a la sesión y a los nombres. */
   catalogToken: string;
+  /** R3 fase 6: token de svc-reservations, limitado a la sesión. */
+  reservationsToken: string;
   logLevel: string;
   allowedOrigins: readonly string[];
   trustProxyHops: number;
@@ -160,7 +163,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, read: ReadFile 
   if (organizationsToken.length < 32) throw new Error('El token de servicio de organizaciones es demasiado corto');
   const catalogToken = read(e.CATALOG_TOKEN_FILE);
   if (catalogToken.length < 32) throw new Error('El token de servicio del catálogo es demasiado corto');
-  if (catalogToken === organizationsToken) throw new Error('Cada par de servicios debe usar un token distinto');
+  const reservationsToken = read(e.RESERVATIONS_TOKEN_FILE);
+  if (reservationsToken.length < 32) throw new Error('El token de servicio de reservas es demasiado corto');
+  if (new Set([organizationsToken, catalogToken, reservationsToken]).size < 3) {
+    throw new Error('Cada par de servicios debe usar un token distinto');
+  }
   if (e.INTERNAL_PORT === e.PORT) throw new Error('INTERNAL_PORT debe ser distinto de PORT');
 
   return {
@@ -171,6 +178,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, read: ReadFile 
     internalPort: e.INTERNAL_PORT,
     organizationsToken,
     catalogToken,
+    reservationsToken,
     logLevel: e.LOG_LEVEL,
     allowedOrigins: e.ALLOWED_ORIGINS,
     trustProxyHops: e.TRUST_PROXY_HOPS,

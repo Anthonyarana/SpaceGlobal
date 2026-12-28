@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import type { CatalogEstablishment, Permission } from '@spaceglobal/contracts';
+import { InternalListener } from '@spaceglobal/service-kit';
 import request from 'supertest';
 import { inject } from 'vitest';
 import { AppModule } from '../src/app.module.js';
@@ -12,6 +13,7 @@ import { startIdentityStub, startOrganizationsStub, type StubSession } from './s
 import { connectAs, integrationConfig } from './support.js';
 
 export const ORIGIN = 'https://localhost';
+export const RESERVATIONS_TOKEN = 'token-de-reservas-ante-el-catalogo-0123456789';
 
 export async function startCatalogApp(overrides: Partial<AppConfig> = {}) {
   const identity = await startIdentityStub();
@@ -19,6 +21,7 @@ export async function startCatalogApp(overrides: Partial<AppConfig> = {}) {
   const config = integrationConfig({
     identity: { url: identity.url, token: identity.token },
     organizations: { url: organizations.url, token: organizations.token },
+    reservationsCallerToken: RESERVATIONS_TOKEN,
     ...overrides,
   });
   const moduleRef = await Test.createTestingModule({ imports: [AppModule.forRoot(config)] }).compile();
@@ -28,6 +31,8 @@ export async function startCatalogApp(overrides: Partial<AppConfig> = {}) {
   const server = app.getHttpServer();
   await new Promise<void>((resolve) => server.listen({ port: 0, host: '127.0.0.1' }, resolve));
   const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+
+  const internalPort = await app.get(InternalListener).listen(app, 0, '127.0.0.1');
 
   const person = (session: Partial<StubSession> = {}, userId = randomUUID()) => {
     const token = randomUUID();
@@ -70,6 +75,7 @@ export async function startCatalogApp(overrides: Partial<AppConfig> = {}) {
     person,
     staff: (permissions: Permission[]) => person({ accountType: 'INTERNAL', permissions }),
     anonymous: () => request(base),
+    internal: () => request(`http://127.0.0.1:${internalPort}`),
     /** Un negocio con quien administra y un miembro. */
     business({ verified = true } = {}) {
       const companyId = randomUUID();

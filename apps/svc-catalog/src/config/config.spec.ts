@@ -6,6 +6,7 @@ const content: Record<string, string> = {
   '/s/db': 'contrasena-de-prueba',
   '/s/identity': 'token-del-catalogo-ante-identidad-0123456789',
   '/s/organizations': 'token-del-catalogo-ante-organizaciones-01234',
+  '/s/reservations': 'token-de-reservas-ante-el-catalogo-0123456789',
   '/s/short': 'corto',
 };
 const read = (path: string) => {
@@ -20,6 +21,7 @@ const env = {
   DB_PASSWORD_FILE: '/s/db',
   IDENTITY_TOKEN_FILE: '/s/identity',
   ORGANIZATIONS_TOKEN_FILE: '/s/organizations',
+  RESERVATIONS_CALLER_TOKEN_FILE: '/s/reservations',
 };
 
 describe('loadConfig de svc-catalog', () => {
@@ -33,6 +35,7 @@ describe('loadConfig de svc-catalog', () => {
   it('rechaza un token corto o el mismo token para dos servicios', () => {
     expect(() => loadConfig({ ...env, ORGANIZATIONS_TOKEN_FILE: '/s/short' }, read)).toThrow(/demasiado corto/);
     expect(() => loadConfig({ ...env, ORGANIZATIONS_TOKEN_FILE: '/s/identity' }, read)).toThrow(/distinto/);
+    expect(() => loadConfig({ ...env, RESERVATIONS_CALLER_TOKEN_FILE: '/s/identity' }, read)).toThrow(/distinto/);
   });
 
   it('nombra lo que falta, sin mostrar valores', () => {

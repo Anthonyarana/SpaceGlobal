@@ -16,6 +16,9 @@ const envSchema = z.object({
     .pipe(z.array(z.url()).min(1)),
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(3).default(1),
   /** API internas, solo en la red de Docker, con un token por cada par de servicios. */
+  /** R3 fase 6: puerto solo de la red de Docker, para lo que pregunta reservas. */
+  INTERNAL_PORT: z.coerce.number().int().min(1).max(65535).default(3001),
+  RESERVATIONS_CALLER_TOKEN_FILE: z.string().min(1),
   IDENTITY_URL: z.url().default('http://svc-identity:3001'),
   IDENTITY_TOKEN_FILE: z.string().min(1),
   ORGANIZATIONS_URL: z.url().default('http://svc-organizations:3001'),
@@ -46,6 +49,9 @@ export interface AppConfig {
   trustProxyHops: number;
   identity: Peer;
   organizations: Peer;
+  internalPort: number;
+  /** El token con el que se presenta reservas. */
+  reservationsCallerToken: string;
   photosDir: string;
   database: {
     host: string;
@@ -79,7 +85,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, read: ReadFile 
   };
   const identity = peer(e.IDENTITY_URL, e.IDENTITY_TOKEN_FILE, 'identidad');
   const organizations = peer(e.ORGANIZATIONS_URL, e.ORGANIZATIONS_TOKEN_FILE, 'organizaciones');
-  if (identity.token === organizations.token) throw new Error('Cada par de servicios debe usar un token distinto');
+  const reservationsCallerToken = read(e.RESERVATIONS_CALLER_TOKEN_FILE);
+  if (reservationsCallerToken.length < 32) throw new Error('El token de servicio de reservas es demasiado corto');
+  if (new Set([identity.token, organizations.token, reservationsCallerToken]).size < 3) {
+    throw new Error('Cada par de servicios debe usar un token distinto');
+  }
+  if (e.INTERNAL_PORT === e.PORT) throw new Error('INTERNAL_PORT debe ser distinto de PORT');
 
   return {
     env: e.NODE_ENV,
@@ -90,6 +101,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, read: ReadFile 
     trustProxyHops: e.TRUST_PROXY_HOPS,
     identity,
     organizations,
+    internalPort: e.INTERNAL_PORT,
+    reservationsCallerToken,
     photosDir: e.PHOTOS_DIR,
     database: {
       host: e.DB_HOST,

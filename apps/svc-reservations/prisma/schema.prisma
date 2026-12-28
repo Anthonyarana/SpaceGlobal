@@ -1,0 +1,76 @@
+// Base `sg_reservations`, esquema `reservas`. Dueño único: svc-reservations (constitución, principio III). Las tablas y
+// columnas van en español; el código usa inglés y Prisma traduce. Los CHECK y los permisos por tabla están en las
+// migraciones.
+
+generator client {
+  provider               = "prisma-client"
+  output                 = "../src/generated/prisma"
+  moduleFormat           = "esm"
+  runtime                = "nodejs"
+  importFileExtension    = "js"
+  generatedFileExtension = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["reservas"]
+}
+
+/// La versión del horario semanal de un recurso.
+model Schedule {
+  /// Sin clave foránea: el recurso está en svc-catalog
+  resourceId String   @id @map("recurso_id") @db.Uuid
+  version    Int
+  updatedBy  String   @map("actualizado_por") @db.Uuid
+  updatedAt  DateTime @default(now()) @updatedAt @map("actualizado_en") @db.Timestamptz(6)
+
+  ranges WeeklyRange[]
+
+  @@map("horario")
+  @@schema("reservas")
+}
+
+/// Horas del reloj del lugar. `day` 1 es lunes; `start` y `duration` en minutos.
+model WeeklyRange {
+  resourceId String @map("recurso_id") @db.Uuid
+  day        Int    @map("dia") @db.SmallInt
+  start      Int    @map("inicio") @db.SmallInt
+  duration   Int    @map("duracion") @db.SmallInt
+
+  schedule Schedule @relation(fields: [resourceId], references: [resourceId])
+
+  @@id([resourceId, day, start])
+  @@map("horario_semanal")
+  @@schema("reservas")
+}
+
+/// Instantes en UTC. No se borra: se anula (FR-006).
+model Block {
+  id          String    @id @db.Uuid
+  resourceId  String    @map("recurso_id") @db.Uuid
+  startsAt    DateTime  @map("inicio") @db.Timestamptz(6)
+  endsAt      DateTime  @map("fin") @db.Timestamptz(6)
+  type        String    @map("tipo") @db.VarChar(20)
+  createdBy   String    @map("creado_por") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("creado_en") @db.Timestamptz(6)
+  cancelledBy String?   @map("anulado_por") @db.Uuid
+  cancelledAt DateTime? @map("anulado_en") @db.Timestamptz(6)
+
+  units BlockUnit[]
+
+  @@index([resourceId, endsAt], map: "bloqueo_recurso_id_idx")
+  @@map("bloqueo")
+  @@schema("reservas")
+}
+
+model BlockUnit {
+  blockId String @map("bloqueo_id") @db.Uuid
+  /// Sin clave foránea: la unidad está en svc-catalog
+  unitId  String @map("unidad_id") @db.Uuid
+
+  block Block @relation(fields: [blockId], references: [id])
+
+  @@id([blockId, unitId])
+  @@map("bloqueo_unidad")
+  @@schema("reservas")
+}

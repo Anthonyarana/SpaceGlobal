@@ -11,6 +11,7 @@ import { signInStaff } from './staff.js';
 
 const TOKEN = 'token-de-servicio-solo-para-pruebas-0123456789';
 const CATALOG_TOKEN = 'token-del-catalogo-solo-para-pruebas-987654321';
+const RESERVATIONS_TOKEN = 'token-de-reservas-solo-para-pruebas-1122334455';
 const NAME = 'Valeria Internamente Única';
 const PHONE = '+593998877665';
 
@@ -18,7 +19,7 @@ let t: TestApp;
 let internalUrl: string;
 
 beforeAll(async () => {
-  t = await startApp({ organizationsToken: TOKEN, catalogToken: CATALOG_TOKEN });
+  t = await startApp({ organizationsToken: TOKEN, catalogToken: CATALOG_TOKEN, reservationsToken: RESERVATIONS_TOKEN });
   const port = await t.app.get(InternalListener).listen(t.app, 0, '127.0.0.1');
   internalUrl = `http://127.0.0.1:${port}`;
 });
@@ -223,5 +224,21 @@ describe('token interno del catálogo', () => {
 
   it.each(['/internal/users/privacy-notice', '/internal/users/staff-roles'])('%s no lo admite', async (path) => {
     await internal(path, { userId: randomUUID() }, CATALOG_TOKEN).expect(403);
+  });
+});
+
+// R3 T434: el token de reservas solo sirve para la sesión.
+describe('token interno de reservas', () => {
+  it('verifica sesiones y nada más', async () => {
+    const user = await signedIn();
+    await internal('/internal/sessions/verify', { sessionToken: user.token }, RESERVATIONS_TOKEN).expect(200);
+    const body = {
+      requesterUserId: user.userId,
+      purpose: 'INVENTORY_HISTORY',
+      fields: ['name'],
+      userIds: [user.userId],
+    };
+    await internal('/internal/users/display', body, RESERVATIONS_TOKEN).expect(403);
+    await internal('/internal/users/staff-roles', { userId: randomUUID() }, RESERVATIONS_TOKEN).expect(403);
   });
 });

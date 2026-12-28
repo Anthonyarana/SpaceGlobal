@@ -18,11 +18,13 @@ import { Button } from '@/components/ui/button';
 import { LoadingBlock, SkeletonRows, SkeletonTitle } from '@/components/ui/skeleton';
 import type { ApiError } from '@/features/account/api';
 import { useCompany, useEstablishments } from '@/features/companies/api';
+import { BlocksSection } from './blocks-section';
 import { CategoryDrawing } from './category-drawing';
 import { InventorySection } from './inventory-section';
 import { PhotosSection, usePhotoQueue } from './photos-section';
 import { UnitsSection } from './units-section';
 import { type ResourceProblem, resourceProblem } from './resource-problem';
+import { ScheduleSection } from './schedule-section';
 import { photoUrl, useCategories, useResource, useResourceActions } from './resources-api';
 import {
   changedFields,
@@ -410,6 +412,13 @@ export function ResourcePage() {
                 <UnitsSection companyId={companyId} resource={resource} canEdit={false} />
               </>
             ) : null}
+            <ScheduleSection resourceId={resource.id} canEdit={false} />
+            <BlocksSection
+              companyId={companyId}
+              resourceId={resource.id}
+              hasUnits={hasUnits(resource.kind)}
+              canEdit={false}
+            />
           </>
         ) : null}
       </div>
@@ -549,6 +558,12 @@ export function ResourcePage() {
         <>
           <InventorySection companyId={companyId} resource={resource} admin canEdit places={establishments.data} />
           <UnitsSection companyId={companyId} resource={resource} canEdit />
+        </>
+      ) : null}
+      {resource ? (
+        <>
+          <ScheduleSection resourceId={resource.id} canEdit />
+          <BlocksSection companyId={companyId} resourceId={resource.id} hasUnits={hasUnits(resource.kind)} canEdit />
         </>
       ) : null}
       {resource ? (

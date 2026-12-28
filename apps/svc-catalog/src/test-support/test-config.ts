@@ -14,6 +14,8 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     trustProxyHops: 1,
     identity: { url: 'http://127.0.0.1:9', token: 'token-del-catalogo-ante-identidad-0123456789' },
     organizations: { url: 'http://127.0.0.1:9', token: 'token-del-catalogo-ante-organizaciones-01234' },
+    internalPort: 0,
+    reservationsCallerToken: 'token-de-reservas-ante-el-catalogo-0123456789',
     photosDir: path.join(tmpdir(), `sg-fotos-${randomBytes(8).toString('hex')}`),
     database: {
       host: '127.0.0.1',

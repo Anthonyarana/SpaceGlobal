@@ -12,7 +12,7 @@ export class InternalSessionsController {
   constructor(private readonly sessions: SessionService) {}
 
   @Post('verify')
-  @AllowServices('organizations', 'catalog')
+  @AllowServices('organizations', 'catalog', 'reservations')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   async verify(@Body(new ZodValidationPipe(verifySessionSchema)) body: VerifySession): Promise<VerifiedSession> {

@@ -1,0 +1,127 @@
+// R3 T435: bloqueos (FR-006, FR-010 a FR-012). Se escriben en hora del lugar y se guardan como instantes. El id lo crea
+// el navegador: repetir el envío confirma el mismo bloqueo. No se borran: se anulan.
+import { Injectable } from '@nestjs/common';
+import {
+  type Block,
+  type BlockInput,
+  type BlockList,
+  BLOCKS_MAX,
+  type BlockType,
+  ReservationProblemCode,
+  type ResourceAccess,
+} from '@spaceglobal/contracts';
+import { ProblemException, Problems } from '@spaceglobal/service-kit';
+import { UUID } from '../access/resource-access.guard.js';
+import { PrismaService, type PrismaTx } from '../infrastructure/persistence/prisma.service.js';
+import { toInstant, toLocal } from './local-time.js';
+
+interface Row {
+  id: string;
+  resourceId: string;
+  startsAt: Date;
+  endsAt: Date;
+  type: string;
+  cancelledAt: Date | null;
+  units: Array<{ unitId: string }>;
+}
+
+const WITH_UNITS = { units: { orderBy: { unitId: 'asc' as const } } };
+const unprocessable = (code: string, title: string) => new ProblemException({ status: 422, code, title });
+
+const toBlock = (row: Row, timeZone: string): Block => ({
+  id: row.id,
+  from: toLocal(row.startsAt, timeZone),
+  to: toLocal(row.endsAt, timeZone),
+  type: row.type as BlockType,
+  unitIds: row.units.map((u) => u.unitId),
+});
+
+/** El bloqueo que ya se guardó con ese id, si es el mismo que se envía; `null` si no hay ninguno. */
+async function repeated(
+  db: PrismaService | PrismaTx,
+  resourceId: string,
+  input: BlockInput,
+  timeZone: string,
+): Promise<Block | null> {
+  const row = await db.block.findUnique({ where: { id: input.id }, include: WITH_UNITS });
+  if (!row) return null;
+  if (row.resourceId !== resourceId) throw Problems.notFound();
+  const units = [...new Set(input.unitIds.map((id) => id.toLowerCase()))].sort();
+  const same =
+    row.cancelledAt === null &&
+    row.type === input.type &&
+    row.startsAt.getTime() === toInstant(input.from, timeZone).getTime() &&
+    row.endsAt.getTime() === toInstant(input.to, timeZone).getTime() &&
+    row.units.map((u) => u.unitId).join() === units.join();
+  if (!same) {
+    throw new ProblemException({
+      status: 409,
+      code: ReservationProblemCode.BLOCK_MISMATCH,
+      title: 'Ese envío ya se guardó con otros datos o se anuló',
+    });
+  }
+  return toBlock(row, timeZone);
+}
+
+@Injectable()
+export class BlocksService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  /** Los que no han terminado, por fecha de inicio. */
+  async list(resourceId: string, timeZone: string): Promise<BlockList> {
+    const rows = await this.prisma.block.findMany({
+      where: { resourceId, cancelledAt: null, endsAt: { gt: new Date() } },
+      orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
+      include: WITH_UNITS,
+    });
+    return { timeZone, items: rows.map((r) => toBlock(r, timeZone)) };
+  }
+
+  async create(resourceId: string, userId: string, access: ResourceAccess, input: BlockInput): Promise<Block> {
+    const { timeZone } = access;
+    // Antes de comprobar nada: repetir un envío sin respuesta lo confirma aunque ya no cumpla.
+    const before = await repeated(this.prisma, resourceId, input, timeZone);
+    if (before) return before;
+    const startsAt = toInstant(input.from, timeZone);
+    const endsAt = toInstant(input.to, timeZone);
+    if (endsAt <= startsAt) {
+      throw unprocessable(ReservationProblemCode.END_BEFORE_START, 'El bloqueo termina antes de empezar');
+    }
+    if (endsAt <= new Date()) throw unprocessable(ReservationProblemCode.BLOCK_IN_THE_PAST, 'Ese periodo ya pasó');
+    const unitIds = [...new Set(input.unitIds.map((id) => id.toLowerCase()))];
+    const own = new Set(access.unitIds.map((id) => id.toLowerCase()));
+    if (unitIds.some((id) => !own.has(id))) {
+      throw unprocessable(ReservationProblemCode.UNIT_NOT_IN_RESOURCE, 'Alguna unidad no es de este recurso');
+    }
+    return this.prisma.$transaction(async (tx) => {
+      // Uno a la vez por recurso: así el tope se cumple y dos envíos iguales no chocan.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${resourceId.toLowerCase()}, 0))`;
+      const meanwhile = await repeated(tx, resourceId, input, timeZone);
+      if (meanwhile) return meanwhile;
+      const active = await tx.block.count({ where: { resourceId, cancelledAt: null, endsAt: { gt: new Date() } } });
+      if (active >= BLOCKS_MAX) {
+        throw unprocessable(ReservationProblemCode.BLOCK_LIMIT, `No más de ${BLOCKS_MAX} bloqueos sin terminar`);
+      }
+      const row = await tx.block.create({
+        data: { id: input.id, resourceId, startsAt, endsAt, type: input.type, createdBy: userId },
+      });
+      if (unitIds.length > 0) {
+        await tx.blockUnit.createMany({ data: unitIds.map((unitId) => ({ blockId: row.id, unitId })) });
+      }
+      const units = unitIds.sort().map((unitId) => ({ unitId }));
+      return toBlock({ ...row, units }, timeZone);
+    });
+  }
+
+  /** Anularlo otra vez no es un error: puede que se perdiera la respuesta. */
+  async cancel(resourceId: string, blockId: string, userId: string): Promise<void> {
+    const found = UUID.test(blockId)
+      ? await this.prisma.block.findFirst({ where: { id: blockId, resourceId }, select: { id: true } })
+      : null;
+    if (!found) throw Problems.notFound();
+    await this.prisma.block.updateMany({
+      where: { id: blockId, cancelledAt: null },
+      data: { cancelledBy: userId, cancelledAt: new Date() },
+    });
+  }
+}

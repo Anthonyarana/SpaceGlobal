@@ -25,6 +25,7 @@ import {
 } from '@spaceglobal/contracts';
 import { type ApiError, request, useMe } from '@/features/account/api';
 import { CATALOG_API, retry } from './api';
+import { reservationKey } from './reservations-api';
 
 const base = (companyId: string) => `/companies/${encodeURIComponent(companyId)}/resources`;
 const one = (companyId: string, id: string) => `${base(companyId)}/${encodeURIComponent(id)}`;
@@ -164,6 +165,8 @@ export function useResourceActions(companyId: string) {
       // Y el traslado queda en el historial.
       void queryClient.invalidateQueries({ queryKey: movementsKey(userId, companyId, resource.id) });
       keep(resource);
+      // Si cambió de lugar, cambia la zona en que se leen su horario y sus bloqueos.
+      void queryClient.invalidateQueries({ queryKey: reservationKey(userId, resource.id) });
     },
     onError: (error) => {
       // Con un 409 llegan los datos actuales.

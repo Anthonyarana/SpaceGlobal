@@ -1,0 +1,98 @@
+// Aplicación y servidores falsos de identidad y catálogo para las pruebas de reservas. Datos inventados.
+import { randomUUID } from 'node:crypto';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { Test } from '@nestjs/testing';
+import type { ResourceAccess } from '@spaceglobal/contracts';
+import { InternalListener } from '@spaceglobal/service-kit';
+import request from 'supertest';
+import { inject } from 'vitest';
+import { AppModule } from '../src/app.module.js';
+import { configureApp } from '../src/bootstrap.js';
+import { startCatalogStub, startIdentityStub, type StubSession } from './stubs.js';
+import { connectAs, integrationConfig } from './support.js';
+
+export const ORIGIN = 'https://localhost';
+export const CATALOG_TOKEN = 'token-del-catalogo-ante-reservas-0123456789';
+
+export async function startReservationsApp() {
+  const identity = await startIdentityStub();
+  const catalog = await startCatalogStub();
+  const config = integrationConfig({
+    identity: { url: identity.url, token: identity.token },
+    catalog: { url: catalog.url, token: catalog.token },
+    catalogCallerToken: CATALOG_TOKEN,
+  });
+  const moduleRef = await Test.createTestingModule({ imports: [AppModule.forRoot(config)] }).compile();
+  const app = moduleRef.createNestApplication<NestExpressApplication>({ bodyParser: false });
+  configureApp(app, config);
+  await app.init();
+  const server = app.getHttpServer();
+  await new Promise<void>((resolve) => server.listen({ port: 0, host: '127.0.0.1' }, resolve));
+  const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+  const internalPort = await app.get(InternalListener).listen(app, 0, '127.0.0.1');
+  const internal = `http://127.0.0.1:${internalPort}`;
+
+  const person = (session: Partial<StubSession> = {}, userId = randomUUID()) => {
+    const token = randomUUID();
+    identity.sessions.set(token, { userId, ...session });
+    const cookie = `__Host-sg_session=${token}`;
+    const get = (path: string) => request(base).get(path).set('Cookie', cookie);
+    const send = (method: 'put' | 'post' | 'delete', path: string, body?: object, origin = ORIGIN) =>
+      request(base)[method](path).set('Cookie', cookie).set('Origin', origin).send(body);
+    return {
+      userId,
+      schedule: (resourceId: string) => get(`/resources/${resourceId}/schedule`),
+      putSchedule: (resourceId: string, body: object, origin?: string) =>
+        send('put', `/resources/${resourceId}/schedule`, body, origin),
+      blocks: (resourceId: string) => get(`/resources/${resourceId}/blocks`),
+      block: (resourceId: string, body: object) => send('post', `/resources/${resourceId}/blocks`, body),
+      cancelBlock: (resourceId: string, blockId: string) => send('delete', `/resources/${resourceId}/blocks/${blockId}`),
+    };
+  };
+
+  return {
+    identity,
+    catalog,
+    person,
+    anonymous: () => request(base),
+    public: () => request(base),
+    internal: () => request(internal),
+    /** Un recurso con quien administra su negocio y un miembro. */
+    resource(extra: Partial<ResourceAccess> = {}) {
+      const id = randomUUID();
+      const admin = person();
+      const member = person();
+      const data: ResourceAccess = {
+        role: 'ADMINISTRATOR',
+        canEdit: true,
+        timeZone: 'America/Guayaquil',
+        published: false,
+        minimumHours: null,
+        unitIds: [],
+        ...extra,
+      };
+      catalog.resources.set(`${id}:${admin.userId}`, data);
+      catalog.resources.set(`${id}:${member.userId}`, { ...data, role: 'MEMBER', canEdit: false });
+      return {
+        id,
+        admin,
+        member,
+        data,
+        adminWith: (s: Partial<StubSession>) => person(s, admin.userId),
+        change: (next: Partial<ResourceAccess>) => Object.assign(data, next),
+      };
+    },
+    close: async () => {
+      await app.close();
+      await identity.close();
+      await catalog.close();
+    },
+  };
+}
+
+/** Conexión directa con el rol del servicio, para probar sus permisos y lo guardado. */
+export async function appClient() {
+  const connected = await connectAs(inject('db').app, 'sg_reservations');
+  if (!connected.ok) throw new Error(`No se pudo conectar: ${connected.code}`);
+  return connected.client;
+}

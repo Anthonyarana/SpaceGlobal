@@ -1,0 +1,82 @@
+// R3 T435: horario semanal (FR-010 a FR-012). Se guarda como se muestra, en horas del reloj del lugar. Guardar
+// reemplaza los tramos, sobre la versión que la persona abrió.
+import { Injectable } from '@nestjs/common';
+import {
+  longestStretch,
+  minutesOf,
+  normalizeRanges,
+  ReservationProblemCode,
+  type ResourceAccess,
+  type Schedule,
+  type ScheduleInput,
+  type ScheduleRange,
+  type ScheduleSummary,
+  timeOf,
+} from '@spaceglobal/contracts';
+import { ProblemException } from '@spaceglobal/service-kit';
+import { PrismaService, type PrismaTx } from '../infrastructure/persistence/prisma.service.js';
+
+async function rangesOf(db: PrismaService | PrismaTx, resourceId: string): Promise<ScheduleRange[]> {
+  const rows = await db.weeklyRange.findMany({ where: { resourceId }, orderBy: [{ day: 'asc' }, { start: 'asc' }] });
+  return rows.map((r) => ({ day: r.day, start: timeOf(r.start), durationMinutes: r.duration }));
+}
+
+const same = (a: ScheduleRange[], b: ScheduleRange[]) => JSON.stringify(a) === JSON.stringify(b);
+
+@Injectable()
+export class SchedulesService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async get(resourceId: string, timeZone: string): Promise<Schedule> {
+    // Versión y tramos de la misma foto de la base.
+    return this.prisma.$transaction(
+      async (tx) => {
+        const header = await tx.schedule.findUnique({ where: { resourceId } });
+        return { timeZone, ranges: await rangesOf(tx, resourceId), version: header?.version ?? 0 };
+      },
+      { isolationLevel: 'RepeatableRead' },
+    );
+  }
+
+  async replace(resourceId: string, userId: string, access: ResourceAccess, input: ScheduleInput): Promise<Schedule> {
+    const ranges = normalizeRanges(input.ranges);
+    const { timeZone } = access;
+    return this.prisma.$transaction(async (tx) => {
+      // La fila del recurso, creada si falta y bloqueada: dos guardados a la vez van uno tras otro.
+      await tx.schedule.createMany({ data: { resourceId, version: 0, updatedBy: userId }, skipDuplicates: true });
+      const [row] = await tx.$queryRaw<Array<{ version: number }>>`
+        SELECT version FROM reservas.horario WHERE recurso_id = ${resourceId}::uuid FOR UPDATE`;
+      const version = row?.version ?? 0;
+      const current = await rangesOf(tx, resourceId);
+      // Repetir lo que ya quedó (se perdió la respuesta, u otra persona puso lo mismo) no es un choque.
+      if (same(current, ranges) && version > 0) return { timeZone, ranges, version };
+      if (version !== input.version) {
+        throw new ProblemException({
+          status: 409,
+          code: ReservationProblemCode.VERSION_CONFLICT,
+          title: 'El horario cambió mientras lo editabas',
+          current: { timeZone, ranges: current, version },
+        });
+      }
+      const minimum = access.published ? (access.minimumHours ?? 0) : 0;
+      if (longestStretch(ranges) < minimum * 60) {
+        throw new ProblemException({
+          status: 422,
+          code: ReservationProblemCode.MINIMUM_DOES_NOT_FIT,
+          title: 'El mínimo de horas de la oferta publicada no cabe en este horario',
+        });
+      }
+      await tx.weeklyRange.deleteMany({ where: { resourceId } });
+      await tx.weeklyRange.createMany({
+        data: ranges.map((r) => ({ resourceId, day: r.day, start: minutesOf(r.start), duration: r.durationMinutes })),
+      });
+      await tx.schedule.update({ where: { resourceId }, data: { version: version + 1, updatedBy: userId } });
+      return { timeZone, ranges, version: version + 1 };
+    });
+  }
+
+  async summary(resourceId: string): Promise<ScheduleSummary> {
+    const ranges = await rangesOf(this.prisma, resourceId);
+    return { ranges, longestMinutes: longestStretch(ranges) };
+  }
+}

@@ -177,7 +177,8 @@ async function journey(page: Page, expectAccessible: () => Promise<void>) {
 
   state.fail = 0;
   await page.getByRole('button', { name: 'Registrar espacio' }).click();
-  await expect(page.getByRole('status')).toHaveText('Se guardó el espacio en borrador.');
+  // Debajo cargan el horario y los bloqueos, que también se anuncian como estado.
+  await expect(page.getByRole('status').filter({ hasText: 'Se guardó el espacio en borrador.' })).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/recursos/${RESOURCE}$`));
   await expect(page.getByLabel('Descripción de la foto 1')).toHaveValue('Vista desde la entrada');
   await check();

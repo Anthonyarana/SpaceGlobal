@@ -23,7 +23,7 @@ paths:
       summary: "svc-catalog, para reservations. POST /internal/resources/access"
       requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [userId, resourceId], properties: { userId: { type: string, format: uuid }, resourceId: { type: string, format: uuid } } } } } }
       responses:
-        "200": { description: Datos del recurso, content: { application/json: { schema: { type: object, required: [canEdit, timeZone, published, minimumHours, unitIds], properties: { canEdit: { type: boolean, description: Administra un negocio verificado }, timeZone: { type: string }, published: { type: boolean }, minimumHours: { type: [integer, "null"] }, unitIds: { type: array, items: { type: string, format: uuid } } } } } } }
+        "200": { description: Datos del recurso, content: { application/json: { schema: { type: object, required: [role, canEdit, timeZone, published, minimumHours, unitIds], properties: { role: { type: string, enum: [ADMINISTRATOR, MEMBER] }, canEdit: { type: boolean, description: Administra un negocio verificado }, timeZone: { type: string }, published: { type: boolean }, minimumHours: { type: [integer, "null"] }, unitIds: { type: array, items: { type: string, format: uuid } } } } } } }
         "404": { description: No existe o no es de su negocio }
         "503": { description: No se pudo consultar organizaciones }
   /reservations/internal/schedules/summary:

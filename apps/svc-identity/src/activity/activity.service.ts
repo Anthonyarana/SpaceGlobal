@@ -70,7 +70,7 @@ export interface ActivityEntry {
   fields?: readonly TrackedField[];
   /** Solo en consultas de datos personales: cuántas personas y, entre servicios, quién preguntó. Sin datos personales. */
   detail?:
-    | { servicio?: 'svc-organizations' | 'svc-catalog'; cantidad: number }
+    | { servicio?: 'svc-organizations' | 'svc-catalog' | 'svc-reservations'; cantidad: number }
     /** Cambios de roles (FR-037): códigos de permisos, sin datos personales. */
     | { agregados: string[]; quitados: string[] };
 }

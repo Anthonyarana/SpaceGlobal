@@ -13,7 +13,8 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [ranges, version], properties: { ranges: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/Range" } }, version: { type: integer, minimum: 0 } } } } } }
       responses:
         "200": { description: Horario ya unido }
-        "409": { description: La version cambió }
+        "403": { description: "FORBIDDEN_ROLE o COMPANY_NOT_VERIFIED" }
+        "409": { description: "VERSION_CONFLICT, con el horario actual en current" }
         "422": { description: "Tramo inválido, o MINIMUM_DOES_NOT_FIT en una oferta publicada" }
         "503": { description: No se pudo consultar el catálogo }
   /resources/{resourceId}/blocks:
@@ -22,7 +23,12 @@ paths:
     post:
       summary: Bloquear un periodo
       requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/BlockInput" } } } }
-      responses: { "201": { description: Creado }, "422": { description: "Termina antes de empezar, fuera de intervalos de 30 minutos o unidad ajena" } }
+      responses:
+        "201": { description: "Creado; repetir el mismo id con los mismos datos no crea otro" }
+        "400": { description: Formato inválido o fuera de intervalos de 30 minutos }
+        "403": { description: "FORBIDDEN_ROLE o COMPANY_NOT_VERIFIED" }
+        "409": { description: "BLOCK_MISMATCH: el id ya se usó con otros datos o se anuló" }
+        "422": { description: "END_BEFORE_START, BLOCK_IN_THE_PAST, UNIT_NOT_IN_RESOURCE o BLOCK_LIMIT (200 sin terminar)" }
   /resources/{resourceId}/blocks/{blockId}:
     parameters: [{ $ref: "#/components/parameters/resourceId" }, { name: blockId, in: path, required: true, schema: { type: string, format: uuid } }]
     delete: { summary: "Anular un bloqueo (queda guardado)", responses: { "204": { description: Anulado } } }

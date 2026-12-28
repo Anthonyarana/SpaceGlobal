@@ -27,6 +27,8 @@ services:
       - organizations-app-password
       - catalog-migrator-password
       - catalog-app-password
+      - reservations-migrator-password
+      - reservations-app-password
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./infrastructure/postgres/init-identity.sh:/docker-entrypoint-initdb.d/10-init-identity.sh:ro
@@ -34,6 +36,8 @@ services:
       - ./infrastructure/postgres/init-organizations.sh:/docker-entrypoint-initdb.d/20-init-organizations.sh:ro
       # R3: con datos anteriores, `pnpm db:init:catalog`.
       - ./infrastructure/postgres/init-catalog.sh:/docker-entrypoint-initdb.d/30-init-catalog.sh:ro
+      # R3 fase 6: con datos anteriores, `pnpm db:init:reservations`.
+      - ./infrastructure/postgres/init-reservations.sh:/docker-entrypoint-initdb.d/40-init-reservations.sh:ro
     # Solo en la red interna: PostgreSQL no se publica en el equipo.
     networks: [backend]
     mem_limit: 512m
@@ -90,6 +94,7 @@ services:
       INTERNAL_PORT: "3001"
       ORGANIZATIONS_TOKEN_FILE: /run/secrets/organizations-to-identity-token
       CATALOG_TOKEN_FILE: /run/secrets/catalog-to-identity-token
+      RESERVATIONS_TOKEN_FILE: /run/secrets/reservations-to-identity-token
     secrets:
       - identity-app-password
       - identity-pii-keys.json
@@ -97,6 +102,7 @@ services:
       - identity-origin-key
       - organizations-to-identity-token
       - catalog-to-identity-token
+      - reservations-to-identity-token
     networks: [backend]
     # R2: 384 MB (plan.md, "Límites de memoria": 93 % de 256 MB en R1 y ahora valida sesiones de svc-organizations).
     mem_limit: 384m
@@ -240,6 +246,9 @@ services:
       IDENTITY_TOKEN_FILE: /run/secrets/catalog-to-identity-token
       ORGANIZATIONS_URL: http://svc-organizations:3001
       ORGANIZATIONS_TOKEN_FILE: /run/secrets/catalog-to-organizations-token
+      # R3 fase 6: API interna para svc-reservations. Solo en la red de Docker.
+      INTERNAL_PORT: "3001"
+      RESERVATIONS_CALLER_TOKEN_FILE: /run/secrets/reservations-to-catalog-token
       # R3 T411: fotos y logos, en su propio volumen.
       PHOTOS_DIR: /data/photos
     volumes:
@@ -248,6 +257,7 @@ services:
       - catalog-app-password
       - catalog-to-identity-token
       - catalog-to-organizations-token
+      - reservations-to-catalog-token
     networks: [backend]
     # R3: 384 MB (plan.md, "Memoria": procesa fotos de hasta 25 megapíxeles, una a la vez).
     mem_limit: 384m
@@ -258,6 +268,76 @@ services:
     security_opt: ["no-new-privileges:true"]
     depends_on:
       catalog-migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 15s
+
+  # R3 T433: aplica las migraciones de sg_reservations con su dueño y termina.
+  reservations-migrate:
+    build:
+      context: .
+      dockerfile: apps/svc-reservations/Dockerfile
+      target: migrate
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: sg_reservations
+      DB_SSL: ${DB_SSL:-false}
+      DB_USER: sg_reservations_migrator
+      DB_PASSWORD_FILE: /run/secrets/reservations-migrator-password
+    secrets:
+      - reservations-migrator-password
+    networks: [backend]
+    mem_limit: 256m
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  svc-reservations:
+    build:
+      context: .
+      dockerfile: apps/svc-reservations/Dockerfile
+      target: runtime
+    restart: unless-stopped
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: sg_reservations
+      DB_SSL: ${DB_SSL:-false}
+      DB_USER: sg_reservations_app
+      DB_PASSWORD_FILE: /run/secrets/reservations-app-password
+      NODE_ENV: ${NODE_ENV:-production}
+      APP_ENV: local
+      PORT: "3000"
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-https://localhost}
+      IDENTITY_URL: http://svc-identity:3001
+      IDENTITY_TOKEN_FILE: /run/secrets/reservations-to-identity-token
+      CATALOG_URL: http://svc-catalog:3001
+      CATALOG_TOKEN_FILE: /run/secrets/reservations-to-catalog-token
+      # API interna para svc-catalog (resumen de horarios). Solo en la red de Docker.
+      INTERNAL_PORT: "3001"
+      CATALOG_CALLER_TOKEN_FILE: /run/secrets/catalog-to-reservations-token
+    secrets:
+      - reservations-app-password
+      - reservations-to-identity-token
+      - reservations-to-catalog-token
+      - catalog-to-reservations-token
+    networks: [backend]
+    # R3: 256 MB (plan.md, "Memoria").
+    mem_limit: 256m
+    memswap_limit: 256m
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      reservations-migrate:
         condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
@@ -293,6 +373,8 @@ services:
       svc-organizations:
         condition: service_healthy
       svc-catalog:
+        condition: service_healthy
+      svc-reservations:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "--no-check-certificate", "https://127.0.0.1:8443/healthz"]
@@ -346,6 +428,16 @@ secrets:
     file: ./.secrets/catalog-to-identity-token
   catalog-to-organizations-token:
     file: ./.secrets/catalog-to-organizations-token
+  reservations-migrator-password:
+    file: ./.secrets/reservations-migrator-password
+  reservations-app-password:
+    file: ./.secrets/reservations-app-password
+  reservations-to-identity-token:
+    file: ./.secrets/reservations-to-identity-token
+  reservations-to-catalog-token:
+    file: ./.secrets/reservations-to-catalog-token
+  catalog-to-reservations-token:
+    file: ./.secrets/catalog-to-reservations-token
   tls-cert:
     file: ./.secrets/tls/localhost.crt
   tls-key:

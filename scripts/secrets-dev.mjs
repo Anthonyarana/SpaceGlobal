@@ -56,6 +56,12 @@ const secrets = [
   { name: 'catalog-app-password', create: password, description: 'rol sg_catalog_app' },
   { name: 'catalog-to-identity-token', create: password, description: 'token de svc-catalog ante svc-identity' },
   { name: 'catalog-to-organizations-token', create: password, description: 'token de svc-catalog ante svc-organizations' },
+  // R3 T433: svc-reservations.
+  { name: 'reservations-migrator-password', create: password, description: 'rol sg_reservations_migrator' },
+  { name: 'reservations-app-password', create: password, description: 'rol sg_reservations_app' },
+  { name: 'reservations-to-identity-token', create: password, description: 'token de svc-reservations ante svc-identity' },
+  { name: 'reservations-to-catalog-token', create: password, description: 'token de svc-reservations ante svc-catalog' },
+  { name: 'catalog-to-reservations-token', create: password, description: 'token de svc-catalog ante svc-reservations' },
 ];
 
 /** Un archivo. Si Docker arrancó cuando faltaba, dejó en su lugar una carpeta vacía: eso no es una clave. */

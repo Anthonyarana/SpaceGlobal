@@ -258,6 +258,24 @@ nombres en blanco o que imiten a otro), y que repetir el nombre ya guardado no s
 - La pantalla muestra cómo quedarían las existencias antes de guardar; el servidor vuelve a comprobarlo todo.
 - `afterStockChange` (en `inventory.service.ts`) es el lugar donde la fase 7 pausará la oferta; hoy no hace nada.
 
+### Decidido al programar la fase 6 (horarios y bloqueos)
+
+- La base suma la tabla `horario` (una fila por recurso con su `version`), para no pisar lo que guardó otra persona,
+  también cuando el horario quedó vacío.
+- Los tramos que se cruzan se unen en la semana circular; los que solo se tocan se quedan aparte, pero cuentan como
+  seguidos para el mínimo de horas. Guardar otra vez lo mismo que ya está responde 200 sin cambiar la versión.
+- El acceso interno al catálogo devuelve además `role`, para que un miembro pueda leer. Un recurso archivado responde
+  404, así que sus horarios y bloqueos dejan de verse (no se borran).
+- **No está en la especificación**: no se puede bloquear un periodo que ya terminó, y un recurso admite hasta 200
+  bloqueos sin terminar.
+- El navegador crea el id del bloqueo. Repetirlo con los mismos datos responde 201 sin crear otro; con otros datos, o si
+  ya se anuló, 409 `BLOCK_MISMATCH`.
+- El bloqueo guarda instantes: si el recurso se muda de zona horaria, sigue en el mismo momento y se muestra con la hora
+  nueva. El horario son horas del reloj, así que se mantiene igual en la zona nueva.
+- Hasta la fase 7 no hay ofertas: el catálogo responde siempre sin publicar, y la regla del mínimo de horas está probada
+  con datos simulados.
+- La pantalla pone horario y bloqueos en la ficha de cada recurso ya registrado; un miembro solo los lee.
+
 ## Cambios en lo que ya existe
 
 - `svc-identity`: dos tokens internos nuevos con rutas limitadas, y el aviso de privacidad nuevo (la versión que siga a la

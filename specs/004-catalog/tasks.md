@@ -100,18 +100,18 @@ de progreso.
 
 ## Fase 6: `svc-reservations`, horarios y bloqueos (CU-O-007)
 
-- [ ] T431 Pruebas de horarios: sábado 18:00 a 02:00, **domingo a lunes**, tramos que se cruzan o pasan de 24 h, abierto
+- [x] T431 Pruebas de horarios: sábado 18:00 a 02:00, **domingo a lunes**, tramos que se cruzan o pasan de 24 h, abierto
   siempre; y **Galápagos** y el continente con el navegador en otra zona: se ve la hora del lugar y el bloqueo se guarda
   en el instante correcto (FR-011, FR-012)
-- [ ] T432 Pruebas de permisos y bloqueos: las sesiones que rechaza T402, fin antes del inicio, unidad de otro recurso, miembro 403, ajeno 404, anular sin
+- [x] T432 Pruebas de permisos y bloqueos: las sesiones que rechaza T402, fin antes del inicio, unidad de otro recurso, miembro 403, ajeno 404, anular sin
   borrar y horario que no cabe en una oferta publicada (FR-006, FR-010, FR-012)
-- [ ] T433 Claves, base y servicio sin borrar nada: `secrets-dev.mjs`, `init-reservations.sh`, `db:init:reservations`,
+- [x] T433 Claves, base y servicio sin borrar nada: `secrets-dev.mjs`, `init-reservations.sh`, `db:init:reservations`,
   `apps/svc-reservations`, Compose (256 MB), Nginx, `check-databases.mjs` y `comprobar.ps1` (FR-010)
-- [ ] T434 `/internal/resources/access` en `svc-catalog` y sus tokens (FR-001, FR-010)
-- [ ] T435 `horario_semanal`, `bloqueo`, `bloqueo_unidad`, sus rutas y `/internal/schedules/summary` (FR-010, FR-011,
+- [x] T434 `/internal/resources/access` en `svc-catalog` y sus tokens (FR-001, FR-010)
+- [x] T435 `horario_semanal`, `bloqueo`, `bloqueo_unidad`, sus rutas y `/internal/schedules/summary` (FR-010, FR-011,
   FR-012)
-- [ ] T436 `apps/web`: editor del horario semanal (dice qué día termina) y bloqueos (FR-010, FR-012, FR-040)
-- [ ] T437 Cierre de la fase 6
+- [x] T436 `apps/web`: editor del horario semanal (dice qué día termina) y bloqueos (FR-010, FR-012, FR-040)
+- [x] T437 Cierre de la fase 6
 
 **Antes de probar**: `pnpm secrets:dev` y `pnpm db:init:reservations`.
 **Vas a ver**: un sábado de 18:00 a 02:00 del domingo y un bloqueo por mantenimiento.

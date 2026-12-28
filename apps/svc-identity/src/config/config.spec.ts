@@ -10,6 +10,7 @@ const files: Record<string, string> = {
   '/s/origin': k(),
   '/s/token': k(),
   '/s/catalog-token': 'token-del-catalogo-solo-para-pruebas-987654321',
+  '/s/reservations-token': 'token-de-reservas-solo-para-pruebas-1122334455',
 };
 const read = (p: string) => {
   const v = files[p];
@@ -26,6 +27,7 @@ const env = {
   ORIGIN_KEY_FILE: '/s/origin',
   ORGANIZATIONS_TOKEN_FILE: '/s/token',
   CATALOG_TOKEN_FILE: '/s/catalog-token',
+  RESERVATIONS_TOKEN_FILE: '/s/reservations-token',
 };
 
 describe('loadConfig', () => {
