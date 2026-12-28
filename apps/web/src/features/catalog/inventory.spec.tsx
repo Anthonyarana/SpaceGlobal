@@ -306,6 +306,45 @@ describe('inventario', () => {
     expect(state.sent[1]?.body.id).toBe(state.sent[0]?.body.id);
   });
 
+  it('si se perdió la respuesta, reintentar confirma el mismo movimiento aunque ya no queden unidades', async () => {
+    const state = server();
+    await open();
+    write(/^Movimiento/, 'EXIT');
+    write(/^Cuántas/, '50');
+    write(/^Motivo/, 'RETURN');
+    press('Revisar');
+    // Se registró, pero la respuesta no llegó.
+    state.fail.push(() => {
+      state.stock = { total: 10, offered: 0, elsewhere: 10 };
+      throw new TypeError('Failed to fetch');
+    });
+    press('Guardar movimiento');
+    await shows('No sabemos si se guardó.');
+    await waitFor(() => expect(screen.getByRole('region', { name: 'Existencias' }).textContent).toContain('10'));
+    // Las existencias ya cambiaron: no se muestra el cambio como si fuera a pasar otra vez.
+    expect(preview().textContent).not.toContain('→');
+    press('Guardar movimiento');
+    await shows('Movimiento registrado.');
+    expect(state.sent).toHaveLength(2);
+    expect(state.sent[1]?.body).toEqual(state.sent[0]?.body);
+  });
+
+  it('si la página de unidades se quedó vacía por una salida, pasa a la última que hay', async () => {
+    const state = server();
+    await open();
+    const units = screen.getByRole('region', { name: 'Unidades' });
+    fireEvent.click(await within(units).findByRole('button', { name: 'Siguiente' }));
+    await within(units).findByText('SIL-0060');
+    write(/^Movimiento/, 'EXIT');
+    write(/^Cuántas/, '20');
+    write(/^Motivo/, 'RETURN');
+    press('Revisar');
+    state.units = state.units.slice(0, 40);
+    press('Guardar movimiento');
+    await shows('Movimiento registrado.');
+    expect(await within(units).findByText('SIL-0040')).toBeTruthy();
+  });
+
   it('si ya estaba registrado con otros datos, avisa y el siguiente intento es otro movimiento', async () => {
     const state = server();
     await open();

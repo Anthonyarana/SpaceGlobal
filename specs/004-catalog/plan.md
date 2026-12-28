@@ -246,6 +246,9 @@ nombres en blanco o que imiten a otro), y que repetir el nombre ya guardado no s
 - Las unidades retiradas (`retirado_en`) no se listan ni se pueden cambiar; sus códigos se ven en el historial.
 - El navegador crea el id del movimiento. Repetirlo con los mismos datos responde 201 sin mover nada; con otros, 409
   `MOVEMENT_MISMATCH`. La nota se compara solo mientras existe: de una nota quitada no queda nada, ni un resumen.
+  Si se pierde la respuesta, la pantalla lo dice y reintenta lo mismo sin volver a comprobar las existencias, que ya
+  pudieron cambiar.
+- El servicio admite cuerpos de 64 KB, como el gateway: elegir 1000 unidades ocupa unos 40 KB.
 - El historial lo protegen los permisos (`SELECT`, `INSERT`) y disparadores que rechazan editarlo, borrarlo o vaciarlo,
   también a quien migra. La nota va en su tabla y solo se puede quitar.
 - Mover el recurso entero anota un traslado con las unidades que cambian de lugar, en la misma transacción.

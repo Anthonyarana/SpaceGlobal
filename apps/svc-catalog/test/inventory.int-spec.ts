@@ -197,6 +197,14 @@ describe('los cinco movimientos (T427)', () => {
     expect(await b.stock(url)).toEqual({ total: 5, offered: 5, elsewhere: 0 });
   });
 
+  it('se pueden elegir las 1000 a la vez', async () => {
+    const b = business();
+    const { id, url } = await b.register(1000);
+    const all = await query<{ id: string }>('SELECT id FROM catalogo.unidad_inventario WHERE recurso_id = $1', [id]);
+    const res = await b.transfer(url, { unitIds: all.map((u) => u.id) }).expect(201);
+    expect(result(res).stock).toEqual({ total: 1000, offered: 0, elsewhere: 1000 });
+  });
+
   it('un traslado resta de lo que se ofrece, y se puede traer de vuelta', async () => {
     const b = business();
     const { url } = await b.register(20);

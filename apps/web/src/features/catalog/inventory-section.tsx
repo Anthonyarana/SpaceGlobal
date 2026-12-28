@@ -72,6 +72,7 @@ type Problem =
   | 'unavailable'
   | 'limit'
   | 'same'
+  | 'unsure'
   | 'other';
 
 function problemOf(failure: ApiError): Problem {
@@ -84,7 +85,9 @@ function problemOf(failure: ApiError): Problem {
   if (failure.code === CatalogProblemCode.UNIT_LIMIT) return 'limit';
   if (failure.code === CatalogProblemCode.SAME_ESTABLISHMENT) return 'same';
   if (failure.code === CatalogProblemCode.ESTABLISHMENT_INACTIVE) return 'inactive';
-  return 'other';
+  // Sin respuesta, o un fallo a medias: pudo quedar registrado.
+  const unavailable = failure.code === 'SERVICE_UNAVAILABLE';
+  return failure.status === 0 || (failure.status >= 500 && !unavailable) ? 'unsure' : 'other';
 }
 
 function Select({
@@ -198,6 +201,8 @@ function UnitPicker({
   const query = useUnits(companyId, resourceId, page);
   const data = query.data;
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
+  // Alguien pudo retirar las de la página que se veía.
+  if (data && !query.isPlaceholderData && page > pages) setPage(pages);
   const chosen = new Set(picked.map((p) => p.id));
   return (
     <fieldset
@@ -300,6 +305,8 @@ function MovementForm({
   const [errors, setErrors] = useState<Errors>({});
   const [reviewing, setReviewing] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
+  /** Lo enviado cuando no se supo si se guardó. Reintentar manda exactamente eso, y el servidor no lo repite. */
+  const [unsure, setUnsure] = useState<MovementInput | null>(null);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState(0);
@@ -331,6 +338,7 @@ function MovementForm({
   const change = (next: Partial<Values>) => {
     setValues((v) => ({ ...v, ...next }));
     setReviewing(false);
+    setUnsure(null);
     setSaved(false);
     setErrors({});
   };
@@ -375,8 +383,9 @@ function MovementForm({
     event.preventDefault();
     setProblem(null);
     setSaved(false);
-    const found = check();
-    const body = input();
+    // Si pudo quedar registrado, las existencias ya cambiaron: comprobarlas otra vez lo rechazaría sin razón.
+    const found = unsure ? {} : check();
+    const body = unsure ?? input();
     if (Object.keys(found).length > 0 || !body) {
       setReviewing(false);
       setErrors(found);
@@ -391,12 +400,15 @@ function MovementForm({
     setBusy(true);
     try {
       await actions.register(body);
+      setUnsure(null);
       setValues(EMPTY);
       setId(crypto.randomUUID());
       setReviewing(false);
       setSaved(true);
     } catch (error) {
       const key = problemOf(error as ApiError);
+      // Sin sesión tampoco se sabe si el envío anterior quedó.
+      if (key !== 'session' && key !== 'other') setUnsure(key === 'unsure' ? body : null);
       // Ese id ya quedó con otros datos: lo que se envíe después, tras verlo, es otro movimiento.
       if (key === 'mismatch') setId(crypto.randomUUID());
       if (key === 'mismatch' || key === 'notEnough' || key === 'unavailable') setReviewing(false);
@@ -531,11 +543,13 @@ function MovementForm({
           {byUnits ? (
             <p className="text-sm [overflow-wrap:anywhere]">{values.picked.map((p) => p.code).join(', ')}</p>
           ) : null}
-          <ul className="text-sm">
-            {rows.map((row) => (
-              <li key={row}>{t(`change_${row}`, { from: stock[row], to: plan.after[row] })}</li>
-            ))}
-          </ul>
+          {unsure ? null : (
+            <ul className="text-sm">
+              {rows.map((row) => (
+                <li key={row}>{t(`change_${row}`, { from: stock[row], to: plan.after[row] })}</li>
+              ))}
+            </ul>
+          )}
           <p className="text-sm">{t('forever')}</p>
           <div className="flex flex-wrap gap-2">
             <Button type="submit" disabled={busy}>

@@ -169,6 +169,8 @@ export function UnitsSection({
 
   const data = query.data;
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
+  // Una salida pudo dejar vacía la página que se veía.
+  if (data && !query.isPlaceholderData && page > pages) setPage(pages);
   return (
     <section aria-labelledby="units-title" className="grid gap-3 rounded-xl border bg-background p-4 sm:p-6">
       <h2 id="units-title" ref={titleRef} tabIndex={-1} className="text-lg font-semibold outline-none">

@@ -12,7 +12,8 @@ import { loadConfig } from './config/config.js';
  */
 export function configureApp(app: NestExpressApplication, config: AppConfig): NestExpressApplication {
   app.useLogger(new NestPinoLogger(app.get(LOGGER)));
-  app.useBodyParser('json', { limit: '32kb' });
+  // 64 KB, como el gateway: un movimiento puede elegir 1000 unidades (unos 40 KB).
+  app.useBodyParser('json', { limit: '64kb' });
   // Solo el gateway está delante: X-Forwarded-For se acepta de ese único salto (R1 research.md §8).
   app.set('trust proxy', config.trustProxyHops);
   app.disable('x-powered-by');

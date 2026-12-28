@@ -52,6 +52,10 @@ export function MovementHistory({
       setBusy(false);
     }
   };
+  const cancel = () => {
+    setAsking(null);
+    titleRef.current?.focus();
+  };
   const go = (to: number) => {
     setAsking(null);
     setResult(null);
@@ -96,7 +100,7 @@ export function MovementHistory({
                   <Button type="button" disabled={busy} onClick={() => void remove(m.id)}>
                     {t('history.removeConfirm')}
                   </Button>
-                  <Button type="button" variant="outline" disabled={busy} onClick={() => setAsking(null)}>
+                  <Button type="button" variant="outline" disabled={busy} onClick={cancel}>
                     {tr('cancel')}
                   </Button>
                 </div>

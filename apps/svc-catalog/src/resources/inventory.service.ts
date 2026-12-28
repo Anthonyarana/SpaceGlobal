@@ -242,11 +242,8 @@ export class InventoryService {
     const items = await Promise.all(
       rows.map(async (row) => {
         const [origins, units] = await Promise.all([
-          this.prisma.movementUnit.findMany({
-            where: { movementId: row.id },
-            distinct: ['fromId'],
-            select: { fromId: true },
-          }),
+          // Solo un traslado dice de dónde. Agrupa la base: un movimiento puede tener 1000 unidades.
+          row.toId ? this.prisma.movementUnit.groupBy({ by: ['fromId'], where: { movementId: row.id } }) : [],
           this.prisma.movementUnit.findMany({
             where: { movementId: row.id },
             orderBy: { unit: { number: 'asc' } },
@@ -263,7 +260,7 @@ export class InventoryService {
           createdAt: row.createdAt.toISOString(),
           by: names.get(row.userId) ?? null,
           note: row.note?.text ?? null,
-          from: row.toId ? origins.flatMap((o) => place(o.fromId) ?? []) : [],
+          from: origins.flatMap((o) => place(o.fromId) ?? []),
           to: row.toId ? (place(row.toId) ?? null) : null,
           codes: units.map((u) => u.unit.code),
         };

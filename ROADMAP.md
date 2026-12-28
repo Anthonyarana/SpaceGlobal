@@ -118,6 +118,8 @@ entonces quedan en espera T078 y T079 de R1 y T222 de R2 (`compose.vm.yaml`, TLS
 
 ## Decisiones pendientes
 
+- **Inventario (R3)**: poder recuperar unidades dadas de baja por error, con su mismo código. Hoy un ajuste crea unidades
+  nuevas y el código anterior no se reutiliza. No exige cambiar la base. Mejora anotada el 2026-12-27; no frena R3.
 - **R3**: la geolocalización de los establecimientos que pide RF-O-003 queda pendiente. En R2, la ubicación es
   país, provincia, ciudad y dirección. Decidido el 2026-12-24.
 - **R3**: barra fina de progreso (3 px) arriba de la página, que avance al cambiar de pantalla y termine al cargar. Se

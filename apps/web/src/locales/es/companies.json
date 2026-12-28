@@ -546,6 +546,7 @@
         "unavailable": "Alguna de las elegidas ya no está en el inventario. Vuelve a elegir.",
         "limit": "Pasaría de 1000 unidades y no se agregó ninguna.",
         "same": "Alguna de las elegidas ya está en ese establecimiento.",
+        "unsure": "No sabemos si se guardó. Vuelve a guardar: si ya estaba registrado, no se repite.",
         "other": "No se pudo guardar. Intenta de nuevo en un momento."
       },
       "history": {
