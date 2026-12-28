@@ -22,6 +22,7 @@ async function journey(page: Page, expectAccessible: () => Promise<void>) {
   await createAccount(page, 'Ana Pérez', `recorrido.${tag}@ejemplo.com`);
   await registerBusinessAndOpenTeam(page);
   const companyId = /negocios\/([0-9a-f-]{36})/.exec(page.url())?.[1] ?? '';
+  let resourceUrl = '';
 
   try {
     // El establecimiento, donde estará el espacio.
@@ -78,6 +79,7 @@ async function journey(page: Page, expectAccessible: () => Promise<void>) {
     await page.getByRole('radio', { name: /Flexible/ }).check();
     await page.getByRole('button', { name: 'Publicar' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'La oferta está publicada.' })).toBeVisible();
+    resourceUrl = page.url();
     await check();
 
     // Sin cuenta, desde otro navegador.
@@ -137,9 +139,18 @@ async function journey(page: Page, expectAccessible: () => Promise<void>) {
     await expect(visitor.getByRole('link', { name: title })).toHaveCount(0);
     await context.close();
   } finally {
-    // Si algo falló a medias, lo inventado tampoco queda a la vista en el catálogo local.
+    // Si algo falló a medias, lo inventado tampoco queda a la vista en el catálogo local. Además se pausa: el catálogo
+    // revisa hasta 200 publicaciones por parte, y las ocultas que se acumulan dejarían la portada vacía.
     if (companyId) {
       try {
+        const resourceId = /recursos\/([0-9a-f-]{36})/.exec(resourceUrl)?.[1];
+        if (resourceId) {
+          setVerification(companyId, 'VERIFICADA');
+          const offer = `/api/catalog/companies/${companyId}/resources/${resourceId}/offer/pause`;
+          const paused = await page.request.post(offer, { headers: { Origin: new URL(page.url()).origin } });
+          // «soft»: un fallo aquí no tapa el del recorrido.
+          expect.soft(paused.ok(), 'la oferta del recorrido queda pausada').toBe(true);
+        }
         setVerification(companyId, 'SUSPENDIDA');
       } catch {
         // Sin expediente o sin base: no hay nada publicado que ocultar.

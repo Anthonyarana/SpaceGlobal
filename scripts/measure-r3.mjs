@@ -9,11 +9,13 @@
 //
 // Uso:  node scripts/measure-r3.mjs [--ofertas 5000] [--segundos 120] [--visitantes 20] [--conservar]
 //   --conservar  deja la copia encendida para mirarla en https://localhost:8444 (la siguiente medición la borra)
+// El resultado queda también en out/medicion/resultado.json y, si algo falla, los registros en out/medicion/registros.log.
+// Con Ctrl + C apaga y borra la copia antes de salir.
 // Con --sin-docker mide contra un entorno temporal ya levantado (E2E_BASE_URL, MEDICION_PSQL y MEDICION_FOTOS): no mide
 // memoria.
 import { execFile, spawn } from 'node:child_process';
 import { randomInt, randomUUID } from 'node:crypto';
-import { link } from 'node:fs/promises';
+import { link, mkdir, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -54,7 +56,12 @@ if (!BASE || !['localhost', '127.0.0.1'].includes(new URL(BASE).hostname)) {
   console.error('Esta medición crea datos inventados: solo se ejecuta contra un entorno temporal de esta PC.');
   process.exit(1);
 }
+if (!Number.isInteger(OFFERS) || OFFERS < 1 || !(SECONDS > 0) || !(VIEWERS > 0)) {
+  console.error('--ofertas, --segundos y --visitantes necesitan un número mayor que cero.');
+  process.exit(1);
+}
 const ORIGIN = new URL(BASE).origin;
+const OUT = path.join(ROOT, 'out', 'medicion');
 
 // --- Docker: solo la copia temporal. ---
 
@@ -73,13 +80,51 @@ function dockerLive(args, input) {
 }
 
 async function removeTemporary() {
-  await docker(compose('down', '--remove-orphans'));
+  // También sus imágenes («--rmi local» son solo las que se compilaron para la copia); lo compilado queda en caché.
+  await docker(compose('down', '--remove-orphans', '--rmi', 'local'));
   for (const volume of VOLUMES) {
     // Solo los tres de la copia temporal, por su nombre exacto. Los del proyecto no se tocan.
     if (!volume.startsWith(`${PROJECT}_`)) throw new Error(`No se borra ${volume}`);
     await docker(['volume', 'rm', volume]).catch((error) => {
       if (!/no such volume/i.test(String(error.stderr))) throw error;
     });
+  }
+}
+
+/** Una sola vez, aunque el corte con Ctrl + C y el final coincidan. */
+let cleaning;
+const finish = () => (cleaning ??= removeTemporary());
+
+/** Sin esto, un corte dejaría la copia encendida: ocupa memoria y vuelve a arrancar con Docker. */
+function cleanOnInterrupt() {
+  let interrupted = false;
+  process.on('SIGINT', () => {
+    if (interrupted) {
+      console.error(`Se quedó a medias. Para apagarla: docker compose -p ${PROJECT} down`);
+      process.exit(130);
+    }
+    interrupted = true;
+    console.error('Cortado: apagando y borrando la copia temporal…');
+    finish().then(
+      () => process.exit(130),
+      (error) => {
+        console.error(error.message);
+        console.error(`Para apagarla: docker compose -p ${PROJECT} down`);
+        process.exit(130);
+      },
+    );
+  });
+}
+
+/** Al borrar la copia se pierden sus registros: se guardan antes, para saber qué falló. */
+async function saveLogs() {
+  try {
+    const { stdout, stderr } = await docker(compose('logs', '--no-color', '--tail', '200'));
+    await mkdir(OUT, { recursive: true });
+    await writeFile(path.join(OUT, 'registros.log'), stdout + stderr);
+    console.error('Registros en out/medicion/registros.log');
+  } catch (error) {
+    console.error(`No se pudieron guardar los registros: ${error.message}`);
   }
 }
 
@@ -595,15 +640,26 @@ async function main() {
   const config = DOCKER ? await temporaryConfig() : null;
   try {
     if (config) {
+      cleanOnInterrupt();
       console.error('Levantando una copia temporal (la primera vez compila las imágenes)…');
       await startTemporary(config);
     }
     const result = await measure();
-    console.log(JSON.stringify(result, null, 2));
-    if (result.resultado !== 'CUMPLE') process.exitCode = 1;
+    const text = JSON.stringify(result, null, 2);
+    console.log(text);
+    await mkdir(OUT, { recursive: true });
+    await writeFile(path.join(OUT, 'resultado.json'), `${text}\n`);
+    if (result.resultado !== 'CUMPLE') {
+      process.exitCode = 1;
+      if (config) await saveLogs();
+    }
+  } catch (error) {
+    // Con Ctrl + C ya se está borrando.
+    if (config && !cleaning) await saveLogs();
+    throw error;
   } finally {
-    if (config && flag('conservar')) console.error(`La copia sigue encendida en ${BASE}.`);
-    else if (config) await removeTemporary();
+    if (config && flag('conservar') && !cleaning) console.error(`La copia sigue encendida en ${BASE}.`);
+    else if (config) await finish();
   }
 }
 

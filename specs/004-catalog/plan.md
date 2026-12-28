@@ -309,6 +309,10 @@ nombres en blanco o que imiten a otro), y que repetir el nombre ya guardado no s
   sus tres volúmenes, por su nombre. Las ofertas se copian en la base a partir de 25 publicadas de verdad.
 - El recorrido de punta a punta marca como verificado, directamente en la base local, solo el negocio que acaba de crear, y
   al terminar lo deja suspendido para que no quede en tu catálogo (Anthony, 2026-12-28). Fuera de esta PC se omite.
+- Al revisar: el recorrido también deja pausada su oferta. El catálogo revisa hasta 200 publicaciones por parte: las
+  ocultas de unas 50 comprobaciones habrían dejado la portada vacía, solo con «Ver más».
+- Al revisar: cortar la medición con `Ctrl + C` apaga y borra la copia; antes seguía encendida y volvía a arrancar con
+  Docker. El resultado y, si algo falla, los registros quedan en `out/medicion/`.
 
 ## Cambios en lo que ya existe
 

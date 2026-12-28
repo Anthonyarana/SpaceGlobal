@@ -31,5 +31,5 @@
 | Contraste requisito por requisito y revisión independiente | Esta revisión es propia | Antes de usuarios reales |
 | Tokens internos fijos y sin TLS entre servicios | Un solo equipo | Antes de usuarios reales o al separar servicios |
 | Una foto ya vista se puede reutilizar hasta 5 minutos en ese navegador | `Cache-Control: private, max-age=300`; tras suspender un negocio, la oferta desaparece a la siguiente consulta, pero su foto guardada no | Aceptado (plan.md, "Fotos") |
-| Las fotos no se revisan antes de publicarse | No hay moderación en R3 | Sin definir |
+| Las fotos no se revisan antes de publicarse | No hay moderación en R3 | R3B, antes de usuarios reales (`ROADMAP.md`) |
 | Plazo de conservación del historial y de `registro_cambio` | Sin definir: crecen sin límite | Antes de usuarios reales |

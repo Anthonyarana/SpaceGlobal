@@ -92,7 +92,8 @@ inventadas, mide tiempos y memoria, y la borra. **No toca tu base ni tus fotos.*
 node scripts\measure-r3.mjs                    # --ofertas 20000 para probar con más
 ```
 
-Termina con `"resultado": "CUMPLE"` o dice qué falló.
+Termina con `"resultado": "CUMPLE"` o dice qué falló. Lo deja en `out/medicion/`, con los registros si algo falla. Si la
+cortas con `Ctrl + C`, espera a que apague y borre la copia.
 
 ## Flujo de trabajo
 
