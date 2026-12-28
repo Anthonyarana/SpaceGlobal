@@ -1,0 +1,25 @@
+// R3 T448: marca verificado o suspendido **solo** el negocio inventado que el recorrido acaba de crear, directo en la
+// base local (decidido por Anthony el 2026-12-28). La revisión real pide dos cuentas internas y aquí no se crean. Las
+// reglas de la revisión se prueban en apps/svc-organizations/test/verification.int-spec.ts.
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** Solo contra esta PC: nunca se toca la base de otro entorno. */
+export const isLocal = (baseURL: string) => ['localhost', '127.0.0.1'].includes(new URL(baseURL).hostname);
+
+export function setVerification(companyId: string, status: 'VERIFICADA' | 'SUSPENDIDA') {
+  if (!UUID.test(companyId)) throw new Error('El id del negocio no es válido');
+  // Sin los disparadores de la revisión, y de ese negocio nada más.
+  const sql = `SET session_replication_role = replica; UPDATE proveedores.expediente SET estado = '${status}' WHERE empresa_id = '${companyId}';`;
+  const direct = process.env['E2E_PSQL'];
+  const output = direct
+    ? execFileSync('psql', [direct, '-v', 'ON_ERROR_STOP=1', '-c', sql], { encoding: 'utf8' })
+    : execFileSync(
+        'docker',
+        ['compose', 'exec', '-T', '-u', 'postgres', 'postgres', 'psql', '-U', 'postgres', '-d', 'sg_organizations', '-v', 'ON_ERROR_STOP=1', '-c', sql],
+        { encoding: 'utf8', cwd: fileURLToPath(new URL('../../..', import.meta.url)) },
+      );
+  if (!output.includes('UPDATE 1')) throw new Error(`No se cambió el expediente del negocio: ${output}`);
+}

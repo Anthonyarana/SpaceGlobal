@@ -46,6 +46,13 @@ es el `logo_id` o el `archivo_id` de una foto de recurso.
 No se cifran (son para publicar) y el original no se guarda. Se respaldan junto a `documentos`. Una limpieza diaria borra
 los que ya no tienen registro, con más de una hora. **Nunca** borrar el volumen ni usar `docker compose down -v`.
 
+## Catálogo público
+
+No tiene tablas propias. Lee `oferta_recurso` (publicadas, de la más reciente a la más antigua, con índice parcial por
+`publicada_en`), su `recurso`, sus fotos y `perfil_publico`. Que el negocio siga verificado y el local activo no se
+guarda aquí: se pregunta a `svc-organizations` en cada consulta, y el horario a `svc-reservations`. Medido con 20 025
+ofertas inventadas (ADR 0011).
+
 ## Crear la base en una PC que ya tenía datos
 
 `pnpm db:init:catalog`. Se puede repetir sin daño y no toca `pgdata` ni las otras bases.

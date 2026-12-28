@@ -1,18 +1,21 @@
 #!/usr/bin/env node
-// R3 T414: mide el pico de memoria de svc-catalog (384 MB) con muchas fotos subidas y vistas a la vez (plan.md,
-// "Memoria"): logos y, desde la fase 3, fotos de espacios, que se guardan en 1600 px y pesan más. Falla si pasa del 85 % de su límite, si se reinicia o si hay respuestas inesperadas. Todo pasa por el
-// gateway.
+// R3 T414 y T449: mide el catálogo con miles de ofertas y con muchas fotos subidas y vistas a la vez, todo por el
+// gateway (spec 004, SC-003; plan.md, "Memoria"). Falla si el catálogo o una oferta tardan 2 s o más en el percentil 95,
+// si un servicio pasa del 85 % de su límite o se reinicia, o si hay respuestas inesperadas.
 //
-// Uso, con los contenedores recién creados (memory.peak cuenta desde que arrancan):
-//   docker compose up -d --build --force-recreate --wait
-//   node scripts/measure-r3.mjs [--subidas 10] [--vistas 30]
-// Crea en la base local 3 negocios inventados y los marca como verificados directamente en PostgreSQL (solo los que
-// acaba de crear y solo en esta PC): pasarlos por la revisión pediría dos cuentas internas. Deja sus logos y sus espacios,
-// con hasta 3 fotos cada uno, en el volumen de fotos. No usa secretos del proyecto. El certificado local no se verifica.
-// Con --sin-docker no mide la memoria ni verifica los negocios (hay que pasar MEDICION_PSQL).
-import { execFile } from 'node:child_process';
+// **No toca tu base ni tus fotos.** Levanta una copia aparte del proyecto ("spaceglobal-medicion", en los puertos 8444 y
+// 8081), con bases y volúmenes propios y vacíos, y al terminar la apaga y borra solo esos tres volúmenes. Usa las mismas
+// claves locales de .secrets/ (las monta Docker; el guion no las lee). Todo lo que se crea es inventado.
+//
+// Uso:  node scripts/measure-r3.mjs [--ofertas 5000] [--segundos 120] [--visitantes 20] [--conservar]
+//   --conservar  deja la copia encendida para mirarla en https://localhost:8444 (la siguiente medición la borra)
+// Con --sin-docker mide contra un entorno temporal ya levantado (E2E_BASE_URL, MEDICION_PSQL y MEDICION_FOTOS): no mide
+// memoria.
+import { execFile, spawn } from 'node:child_process';
 import { randomInt, randomUUID } from 'node:crypto';
+import { link } from 'node:fs/promises';
 import { createRequire } from 'node:module';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
@@ -25,29 +28,111 @@ const arg = (name, fallback) => {
   const i = process.argv.indexOf(`--${name}`);
   return i > 0 ? Number(process.argv[i + 1]) : fallback;
 };
-const BASE = process.env['E2E_BASE_URL'] ?? 'https://localhost';
-const ORIGIN = new URL(BASE).origin;
-const UPLOADS = arg('subidas', 10);
-const VIEWERS = arg('vistas', 30);
-const DOCKER = !process.argv.includes('--sin-docker');
+const flag = (name) => process.argv.includes(`--${name}`);
+const DOCKER = !flag('sin-docker');
+const OFFERS = arg('ofertas', 5000);
+const SECONDS = arg('segundos', 120);
+const VIEWERS = arg('visitantes', 20);
+const PROJECT = 'spaceglobal-medicion';
+const VOLUMES = ['pgdata', 'documentos', 'fotos'].map((name) => `${PROJECT}_${name}`);
+const BASE = DOCKER ? 'https://localhost:8444' : (process.env['E2E_BASE_URL'] ?? '');
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+/** Negocios que se ven y negocios suspendidos, cuyas ofertas no deben aparecer. */
+const VISIBLE = 20;
+const HIDDEN = 5;
+/** Ofertas ocultas seguidas: más del doble de las 200 que revisa una consulta (plan.md). */
+const HIDDEN_RUN = 500;
 /** Nginx admite 3 subidas a la vez desde una misma dirección. */
 const LANES = 3;
 const PASSWORD = 'caballo correcto batería grapa';
-const CONTAINER = 'spaceglobal-svc-catalog-1';
-const COMPOSE_DIR = fileURLToPath(new URL('..', import.meta.url));
+/** Con su límite de memoria juzgado (constitución); postgres y gateway solo se informan. */
+const SERVICES = ['svc-identity', 'svc-organizations', 'svc-catalog', 'svc-reservations'];
+const CATEGORIES = ['ROOM', 'OFFICE', 'AUDITORIUM', 'TERRACE'];
+const TYPES = [undefined, undefined, undefined, 'rooms', 'offices', 'auditoriums'];
 
-if (!['localhost', '127.0.0.1'].includes(new URL(BASE).hostname)) {
-  console.error('Esta medición crea datos inventados: solo se ejecuta contra esta PC.');
+if (!BASE || !['localhost', '127.0.0.1'].includes(new URL(BASE).hostname)) {
+  console.error('Esta medición crea datos inventados: solo se ejecuta contra un entorno temporal de esta PC.');
   process.exit(1);
 }
+const ORIGIN = new URL(BASE).origin;
 
-const durations = { subida: [], vista: [] };
+// --- Docker: solo la copia temporal. ---
+
+const ENV = { ...process.env, HTTPS_PORT: '8444', HTTP_PORT: '8081', ALLOWED_ORIGINS: BASE };
+const compose = (...args) => ['compose', '-p', PROJECT, ...args];
+const docker = (args) => run('docker', args, { cwd: ROOT, env: ENV, maxBuffer: 64 * 1024 * 1024 });
+
+/** Con la salida a la vista (compilar tarda) o con datos por la entrada. */
+function dockerLive(args, input) {
+  return new Promise((resolve, reject) => {
+    const child = spawn('docker', args, { cwd: ROOT, env: ENV, stdio: [input ? 'pipe' : 'ignore', 2, 2] });
+    child.on('error', reject);
+    child.on('close', (code) => (code === 0 ? resolve() : reject(new Error(`docker ${args.join(' ')} falló`))));
+    if (input) child.stdin.end(input);
+  });
+}
+
+async function removeTemporary() {
+  await docker(compose('down', '--remove-orphans'));
+  for (const volume of VOLUMES) {
+    // Solo los tres de la copia temporal, por su nombre exacto. Los del proyecto no se tocan.
+    if (!volume.startsWith(`${PROJECT}_`)) throw new Error(`No se borra ${volume}`);
+    await docker(['volume', 'rm', volume]).catch((error) => {
+      if (!/no such volume/i.test(String(error.stderr))) throw error;
+    });
+  }
+}
+
+/** Antes de borrar o escribir nada: la copia solo puede usar sus tres volúmenes. */
+async function temporaryConfig() {
+  const config = JSON.parse((await docker(compose('config', '--format', 'json'))).stdout);
+  const names = Object.values(config.volumes).map((v) => v.name);
+  if (names.some((name) => !VOLUMES.includes(name))) {
+    throw new Error(`Los volúmenes de la copia no son los esperados (${names.join(', ')}): no se hace nada.`);
+  }
+  return config;
+}
+
+async function startTemporary(config) {
+  await removeTemporary();
+  // Una por una: todas a la vez dejan sin memoria a una PC justa.
+  for (const [name, service] of Object.entries(config.services)) {
+    if (service.build) await dockerLive(compose('build', name));
+  }
+  await dockerLive(compose('up', '-d', '--wait', '--wait-timeout', '180'));
+}
+
+function sql(database, script) {
+  const options = ['-v', 'ON_ERROR_STOP=1', '-q', '-A', '-t', '-F', ','];
+  const [command, args] = DOCKER
+    ? ['docker', compose('exec', '-T', '-u', 'postgres', 'postgres', 'psql', '-U', 'postgres', '-d', database, ...options)]
+    : ['psql', [`${process.env['MEDICION_PSQL']}/${database}`, ...options]];
+  return new Promise((resolve, reject) => {
+    const child = execFile(command, args, { cwd: ROOT, env: ENV, maxBuffer: 64 * 1024 * 1024 }, (error, out, err) =>
+      error ? reject(new Error(err || error.message)) : resolve(out.trim()),
+    );
+    child.stdin.end(script);
+  });
+}
+
+const quoted = (ids) => ids.map((id) => `'${String(id).replace(/[^0-9a-f-]/g, '')}'`).join(',');
+const setStatus = (businesses, status) =>
+  sql(
+    'sg_organizations',
+    `SET session_replication_role = replica;
+     UPDATE proveedores.expediente SET estado = '${status}' WHERE empresa_id IN (${quoted(businesses.map((b) => b.id))});`,
+  );
+
+// --- Peticiones. ---
+
+const durations = {};
+const record = (key, t0) => (durations[key] ??= []).push(performance.now() - t0);
 const unexpected = {};
 const note = (key) => (unexpected[key] = (unexpected[key] ?? 0) + 1);
 
-async function call(service, path, { method = 'GET', body, image, cookie, expect = 200, time } = {}) {
+async function call(service, url, { method = 'GET', body, image, cookie, expect = 200, time } = {}) {
   const t0 = performance.now();
-  const res = await fetch(`${BASE}/api/${service}${path}`, {
+  const res = await fetch(`${BASE}/api/${service}${url}`, {
     method,
     headers: {
       Origin: ORIGIN,
@@ -57,9 +142,9 @@ async function call(service, path, { method = 'GET', body, image, cookie, expect
     ...(image ? { body: image.data } : body ? { body: JSON.stringify(body) } : {}),
   });
   const data = Buffer.from(await res.arrayBuffer());
-  if (time) durations[time].push(performance.now() - t0);
+  if (time) record(time, t0);
   if (res.status !== expect) {
-    const key = `${method} ${service}${path.split('?')[0].replace(/[0-9a-f-]{36}/g, ':id')} → ${res.status}`;
+    const key = `${method} ${service}${url.split('?')[0].replace(/[0-9a-f-]{36}/g, ':id')} → ${res.status}`;
     note(key);
     throw new Error(key);
   }
@@ -67,8 +152,28 @@ async function call(service, path, { method = 'GET', body, image, cookie, expect
   return { body: json ? JSON.parse(data.toString('utf8')) : data, headers: res.headers };
 }
 
+/** Para no pasar el límite por dirección de Nginx (30 consultas y 100 fotos por segundo): aquí todo sale de una. */
+function pacer(perSecond) {
+  let free = 0;
+  return async (count = 1) => {
+    const now = Date.now();
+    const start = Math.max(now, free);
+    free = start + (count * 1000) / perSecond;
+    if (start > now) await new Promise((resolve) => setTimeout(resolve, start - now));
+  };
+}
+const queries = pacer(22);
+const pictures = pacer(85);
+
+// --- Datos inventados. ---
+
+const noise = (width, height) =>
+  sharp({
+    create: { width, height, channels: 3, background: '#0e5a6e', noise: { type: 'gaussian', mean: 120, sigma: 25 } },
+  });
+
 /** Las imágenes más pesadas de abrir que el servidor admite. */
-async function images() {
+async function heavyImages() {
   const canvas = (width, height, channels) =>
     sharp({ create: { width, height, channels, background: { r: 14, g: 90, b: 110, alpha: 0.5 } } });
   const png = (data) => ({ type: 'image/png', data });
@@ -85,7 +190,7 @@ async function images() {
 }
 
 let legal;
-async function createBusiness() {
+async function createBusiness(number) {
   const id = (type) => legal.find((d) => d.type === type)?.id;
   const account = await call('identity', '/accounts', {
     method: 'POST',
@@ -128,11 +233,10 @@ async function createBusiness() {
       timeZone: 'America/Guayaquil',
     },
   });
-  return { cookie, id: company.body.id, place: place.body.id, version: 0, logo: null, space: '', photos: [] };
+  return { number, cookie, id: company.body.id, place: place.body.id, version: 0, photos: [] };
 }
 
-/** Un espacio en borrador, para sus fotos. El negocio ya tiene que estar verificado. */
-async function createSpace(business) {
+async function createSpace(business, category) {
   const space = await call('catalog', `/companies/${business.id}/resources`, {
     method: 'POST',
     expect: 201,
@@ -140,74 +244,260 @@ async function createSpace(business) {
     body: {
       id: randomUUID(),
       kind: 'SPACE',
-      categoryCode: 'ROOM',
+      categoryCode: category,
       establishmentId: business.place,
       name: 'Espacio de Medición',
-      description: 'Datos inventados para medir la memoria.',
+      description: 'Datos inventados para medir el catálogo. Sala con luz natural, mesa y pantalla.',
       space: { capacity: 10 },
     },
   });
-  business.space = space.body.id;
+  return space.body.id;
 }
 
-async function verify(businesses) {
-  const ids = businesses.map((b) => `'${String(b.id).replace(/[^0-9a-f-]/g, '')}'`).join(',');
-  const sql = `SET session_replication_role = replica; UPDATE proveedores.expediente SET estado = 'VERIFICADA' WHERE empresa_id IN (${ids});`;
-  const test = process.env['MEDICION_PSQL'];
-  if (test) return run('psql', [test, '-v', 'ON_ERROR_STOP=1', '-c', sql]);
-  const psql = ['compose', 'exec', '-T', '-u', 'postgres', 'postgres', 'psql', '-U', 'postgres', '-d', 'sg_organizations'];
-  return run('docker', [...psql, '-v', 'ON_ERROR_STOP=1', '-c', sql], { cwd: COMPOSE_DIR });
-}
-
-async function upload(business, image) {
-  const res = await call('catalog', `/companies/${business.id}/logo?version=${business.version}`, {
+/** Un negocio con nombre, logo y un espacio publicado de verdad: el molde de las demás ofertas. */
+async function publishTemplate(business, photo) {
+  const owner = { cookie: business.cookie };
+  const company = `/companies/${business.id}`;
+  await call('catalog', `${company}/profile`, {
+    ...owner,
     method: 'PUT',
-    cookie: business.cookie,
-    image,
-    time: 'subida',
+    body: { publicName: `Salas de Medición ${business.number}`, version: 0 },
   });
-  business.version = res.body.version;
-  business.logo = res.body.logoId;
+  const profile = await call('catalog', `${company}/profile`, owner);
+  const logo = await call('catalog', `${company}/logo?version=${profile.body.version}`, {
+    ...owner,
+    method: 'PUT',
+    image: photo,
+  });
+  business.version = logo.body.version;
+  const resource = await createSpace(business, CATEGORIES[business.number % CATEGORIES.length]);
+  await call('catalog', `${company}/resources/${resource}/photos/${randomUUID()}`, {
+    ...owner,
+    method: 'PUT',
+    expect: 201,
+    image: photo,
+  });
+  await call('reservations', `/resources/${resource}/schedule`, {
+    ...owner,
+    method: 'PUT',
+    body: { ranges: [1, 2, 3, 4, 5].map((day) => ({ day, start: '08:00', durationMinutes: 600 })), version: 0 },
+  });
+  const offer = await call('catalog', `${company}/resources/${resource}/offer`, {
+    ...owner,
+    method: 'PUT',
+    body: {
+      title: `Espacio de Medición ${business.number}`,
+      price: { amount: '12.50', currency: 'USD' },
+      minimumHours: 1,
+      cancellation: 'FLEXIBLE',
+      version: 0,
+    },
+  });
+  await call('catalog', `${company}/resources/${resource}/offer/publish`, {
+    ...owner,
+    method: 'POST',
+    body: { version: offer.body.version },
+  });
+  business.template = resource;
 }
 
-/** Sube una foto del espacio y quita la más antigua, para no pasar de 3. */
-async function uploadPhoto(business, image) {
-  const base = `/companies/${business.id}/resources/${business.space}/photos`;
-  const id = randomUUID();
-  await call('catalog', `${base}/${id}`, { method: 'PUT', expect: 201, cookie: business.cookie, image, time: 'subida' });
-  business.photos.push(id);
-  if (business.photos.length <= 3) return;
-  await call('catalog', `${base}/${business.photos.shift()}`, { method: 'DELETE', expect: 204, cookie: business.cookie });
+/**
+ * Copia en la base cada molde hasta llegar a la cantidad de ofertas: registrarlas una por una tardaría horas. Cada copia
+ * tiene su foto (un enlace al mismo archivo, para no llenar el disco). Cerca de 1 de cada 7 es de un negocio suspendido,
+ * y además hay una tanda larga de ocultas seguidas.
+ */
+async function seed(businesses) {
+  const rows = [];
+  const hidden = businesses.filter((b) => b.hidden);
+  const visible = businesses.filter((b) => !b.hidden);
+  for (let i = 0; i < OFFERS; i += 1) {
+    const inRun = i >= 20 && i < 20 + HIDDEN_RUN;
+    const from = inRun || i % 7 === 0 ? hidden : visible;
+    rows.push(`(${i}, '${from[randomInt(from.length)].template}'::uuid)`);
+  }
+  const links = await sql(
+    'sg_catalog',
+    `BEGIN;
+     CREATE TEMP TABLE copia (n int, molde uuid, id uuid DEFAULT gen_random_uuid(), archivo uuid DEFAULT gen_random_uuid()) ON COMMIT DROP;
+     INSERT INTO copia (n, molde) VALUES ${rows.join(',')};
+     INSERT INTO catalogo.recurso
+       SELECT (jsonb_populate_record(r, jsonb_build_object('id', c.id, 'nombre', 'Copia ' || c.n))).*
+       FROM copia c JOIN catalogo.recurso r ON r.id = c.molde;
+     INSERT INTO catalogo.espacio_detalle
+       SELECT (jsonb_populate_record(e, jsonb_build_object('recurso_id', c.id))).*
+       FROM copia c JOIN catalogo.espacio_detalle e ON e.recurso_id = c.molde;
+     INSERT INTO catalogo.foto_recurso
+       SELECT (jsonb_populate_record(f, jsonb_build_object('id', gen_random_uuid(), 'recurso_id', c.id, 'archivo_id', c.archivo))).*
+       FROM copia c JOIN catalogo.foto_recurso f ON f.recurso_id = c.molde;
+     INSERT INTO catalogo.oferta_recurso
+       SELECT (jsonb_populate_record(o, jsonb_build_object('id', gen_random_uuid(), 'recurso_id', c.id,
+         'titulo', 'Sala de medición ' || c.n, 'precio', 5 + (c.n % 40),
+         'publicada_en', date_trunc('milliseconds', now() - make_interval(secs => c.n + 1))))).*
+       FROM copia c JOIN catalogo.oferta_recurso o ON o.recurso_id = c.molde;
+     SELECT f.archivo_id, c.archivo FROM copia c JOIN catalogo.foto_recurso f ON f.recurso_id = c.molde;
+     COMMIT;
+     ANALYZE;`,
+  );
+  return links.split('\n').filter((line) => line.includes(','));
 }
 
-async function view(business) {
-  const size = Math.random() < 0.5 ? 'list' : 'page';
-  const photo = Math.random() < 0.7 ? business.photos.at(-1) : undefined;
-  const path = photo ? `resources/${business.space}/photos/${photo}` : 'logo';
-  const t0 = performance.now();
-  const res = await fetch(`${BASE}/api/catalog/companies/${business.id}/${path}/${size}`, {
-    headers: { Cookie: business.cookie },
-  });
+async function linkPhotos(pairs) {
+  if (DOCKER) {
+    const program = `
+      const { link } = require('node:fs/promises');
+      let input = '';
+      process.stdin.on('data', (d) => (input += d)).on('end', async () => {
+        for (const line of input.split('\\n').filter(Boolean)) {
+          const [from, to] = line.split(',');
+          for (const size of ['list', 'page']) await link('/data/photos/' + from + '-' + size + '.webp', '/data/photos/' + to + '-' + size + '.webp');
+        }
+      });`;
+    return dockerLive(compose('exec', '-T', 'svc-catalog', 'node', '-e', program), pairs.join('\n'));
+  }
+  const dir = process.env['MEDICION_FOTOS'];
+  for (const line of pairs) {
+    const [from, to] = line.split(',');
+    for (const size of ['list', 'page']) {
+      await link(path.join(dir, `${from}-${size}.webp`), path.join(dir, `${to}-${size}.webp`));
+    }
+  }
+}
+
+// --- Carga. ---
+
+async function picture(id, size) {
+  const res = await fetch(`${BASE}/api/catalog/public/photos/${id}/${size}`);
   const data = await res.arrayBuffer();
-  durations.vista.push(performance.now() - t0);
-  // 404: justo se cambió.
-  if (res.status !== 200 && res.status !== 404) note(`GET foto → ${res.status}`);
-  if (res.status === 200 && data.byteLength !== Number(res.headers.get('content-length'))) note('una foto llegó incompleta');
+  if (res.status !== 200) note(`GET foto pública → ${res.status}`);
+  else if (data.byteLength !== Number(res.headers.get('content-length'))) note('una foto llegó incompleta');
 }
+
+const seen = { offers: new Set() };
+
+/** Lo que hace una persona sin cuenta: mira la lista, a veces «Ver más», y abre una oferta. Se mide con sus fotos. */
+async function visit(hiddenNames) {
+  const type = TYPES[randomInt(TYPES.length)];
+  let cursor = null;
+  let cards = [];
+  const parts = 1 + randomInt(4);
+  for (let i = 0; i < parts; i += 1) {
+    await queries();
+    const query = new URLSearchParams({ ...(type ? { type } : {}), ...(cursor ? { cursor } : {}) });
+    const t0 = performance.now();
+    const list = await call('catalog', `/public/offers?${query}`, { time: 'listaDatos' });
+    const { items, next } = list.body;
+    for (const card of items) {
+      seen.offers.add(card.id);
+      if (hiddenNames.has(card.businessName)) note('apareció una oferta de un negocio suspendido');
+    }
+    const images = [
+      ...items.flatMap((c) => (c.photo ? [c.photo.id] : [])),
+      ...new Set(items.flatMap((c) => (c.logoId ? [c.logoId] : []))),
+    ];
+    const waiting = performance.now();
+    await pictures(images.length);
+    const waited = performance.now() - waiting;
+    await Promise.all(images.map((id) => picture(id, 'list')));
+    // Lo que se esperó por el límite de Nginx no es tiempo del servidor.
+    record('catalogo', t0 + waited);
+    if (items.length) cards = items;
+    cursor = next;
+    if (!cursor) break;
+  }
+  if (!cards.length) return;
+  const card = cards[randomInt(cards.length)];
+  await queries();
+  await pictures(2);
+  const t0 = performance.now();
+  const offer = await call('catalog', `/public/offers/${card.id}`, { time: 'ofertaDatos' });
+  if (offer.body.weeklyHours === null) note('una oferta salió sin horario');
+  if (offer.body.photos[0]) await picture(offer.body.photos[0].id, 'page');
+  record('oferta', t0);
+}
+
+/** Sube una foto y quita la más antigua, para no pasar de 3; una de cada tres veces, el logo. */
+async function upload(business, image, turn) {
+  const company = `/companies/${business.id}`;
+  const owner = { cookie: business.cookie };
+  if (turn % 3 === 2) {
+    const logo = await call('catalog', `${company}/logo?version=${business.version}`, {
+      ...owner,
+      method: 'PUT',
+      image,
+      time: 'subida',
+    });
+    business.version = logo.body.version;
+    return;
+  }
+  const base = `${company}/resources/${business.draft}/photos`;
+  const id = randomUUID();
+  await call('catalog', `${base}/${id}`, { ...owner, method: 'PUT', expect: 201, image, time: 'subida' });
+  business.photos.push(id);
+  if (business.photos.length > 3) {
+    await call('catalog', `${base}/${business.photos.shift()}`, { ...owner, method: 'DELETE', expect: 204 });
+  }
+}
+
+async function load(businesses, uploaders, heavy) {
+  const hiddenNames = new Set(businesses.filter((b) => b.hidden).map((b) => `Salas de Medición ${b.number}`));
+  const until = Date.now() + SECONDS * 1000;
+  let uploads = 0;
+  const uploading = uploaders.map(async (business, lane) => {
+    for (let turn = 0; Date.now() < until; turn += 1) {
+      await upload(business, heavy[(turn + lane) % heavy.length], turn).then(
+        () => (uploads += 1),
+        () => undefined,
+      );
+    }
+  });
+  const viewing = Array.from({ length: VIEWERS }, async () => {
+    while (Date.now() < until) {
+      await visit(hiddenNames).catch((error) => note(`una visita falló: ${error.message}`));
+    }
+  });
+  await Promise.all([...uploading, ...viewing]);
+  return uploads;
+}
+
+/** Toda la lista, parte por parte: ninguna oferta que deba verse falta ni se repite, también tras la tanda oculta. */
+async function walk(expected) {
+  const reached = new Set();
+  let cursor = null;
+  let parts = 0;
+  let empty = 0;
+  do {
+    await queries();
+    const query = cursor ? `?${new URLSearchParams({ cursor })}` : '';
+    const list = await call('catalog', `/public/offers${query}`, { time: 'recorrido' });
+    for (const card of list.body.items) {
+      if (reached.has(card.id)) note('una oferta salió dos veces');
+      reached.add(card.id);
+    }
+    if (!list.body.items.length && list.body.next) empty += 1;
+    cursor = list.body.next;
+    parts += 1;
+  } while (cursor && parts < expected);
+  if (reached.size !== expected) note(`el recorrido llegó a ${reached.size} ofertas de ${expected}`);
+  return { ofertas: reached.size, partes: parts, partesVaciasConVerMas: empty };
+}
+
+// --- Resultados. ---
 
 const MiB = (bytes) => Math.round((Number(bytes) / 1024 / 1024) * 10) / 10;
 
-async function inspect() {
+async function inspect(service) {
   const format = '{{.HostConfig.Memory}} {{.State.StartedAt}} {{.RestartCount}} {{.State.OOMKilled}}';
-  const [bytes, startedAt, restarts, oom] = (await run('docker', ['inspect', '--format', format, CONTAINER])).stdout
+  const [bytes, startedAt, restarts, oom] = (
+    await docker(['inspect', '--format', format, `${PROJECT}-${service}-1`])
+  ).stdout
     .trim()
     .split(' ');
   return { bytes, startedAt, restarts, oom: oom === 'true' };
 }
 
-async function memory(before) {
-  const exec = async (...cmd) => (await run('docker', ['exec', CONTAINER, ...cmd])).stdout;
-  const after = await inspect();
+async function memory(service, before) {
+  const exec = async (...cmd) => (await docker(['exec', `${PROJECT}-${service}-1`, ...cmd])).stdout;
+  const after = await inspect(service);
   const peak = MiB((await exec('cat', '/sys/fs/cgroup/memory.peak')).trim());
   const status = await exec('cat', '/proc/1/status');
   const resident = Math.round((Number(/VmHWM:\s+(\d+)/.exec(status)?.[1]) / 1024) * 10) / 10;
@@ -222,64 +512,99 @@ async function memory(before) {
     porcentajeDelLimite: percent,
     seReinicio: restarted,
     resultado: percent <= 85 && !restarted ? 'cumple (85 % o menos, sin reinicios)' : 'NO cumple',
-    arrancado: before.startedAt,
   };
 }
 
-const summary = (values) => {
+const summary = (values = []) => {
   const sorted = [...values].sort((a, b) => a - b);
   const at = (p) => Math.round(sorted[Math.max(0, Math.ceil((p / 100) * sorted.length) - 1)] ?? 0);
-  return { peticiones: sorted.length, p50: at(50), p95: at(95), max: at(100) };
+  return { veces: sorted.length, p50: at(50), p95: at(95), max: at(100) };
 };
 
-async function main() {
-  for (const service of ['identity', 'organizations', 'catalog']) await call(service, '/health');
+async function measure() {
+  for (const service of ['identity', 'organizations', 'catalog', 'reservations']) await call(service, '/health');
   legal = (await call('identity', '/legal-documents')).body;
   console.error('Generando las imágenes…');
-  const files = await images();
-  const before = DOCKER ? await inspect() : null;
+  const heavy = await heavyImages();
+  const small = { type: 'image/jpeg', data: await noise(1600, 1200).jpeg({ quality: 80 }).toBuffer() };
   console.error('Creando los negocios inventados…');
   const businesses = [];
-  for (let i = 0; i < LANES; i += 1) businesses.push(await createBusiness());
-  await verify(businesses);
-  for (const business of businesses) {
-    await upload(business, files[0]);
-    await createSpace(business);
+  for (let i = 0; i < VISIBLE + HIDDEN; i += 1) {
+    businesses.push({ ...(await createBusiness(i)), hidden: i >= VISIBLE });
   }
+  // Aparte, los que suben: sin ofertas, para que cambiar su logo no rompa las fotos que se están mirando.
+  const uploaders = [];
+  for (let i = 0; i < LANES; i += 1) uploaders.push(await createBusiness(VISIBLE + HIDDEN + i));
+  await setStatus([...businesses, ...uploaders], 'VERIFICADA');
+  for (const business of businesses) await publishTemplate(business, small);
+  for (const business of uploaders) business.draft = await createSpace(business, 'ROOM');
 
-  console.error('Subiendo y viendo a la vez…');
-  const started = performance.now();
-  let uploading = true;
-  const uploads = Promise.all(
-    businesses.map(async (business, lane) => {
-      // Dos fotos de espacio por cada logo.
-      for (let i = 0; i < UPLOADS; i += 1) {
-        const send = i % 3 === 2 ? upload : uploadPhoto;
-        await send(business, files[(i + lane) % files.length]).catch(() => undefined);
-      }
-    }),
-  ).finally(() => (uploading = false));
-  const viewers = Array.from({ length: VIEWERS }, async (_, i) => {
-    while (uploading) await view(businesses[i % businesses.length]).catch(() => note('una vista falló'));
-  });
-  await Promise.all([uploads, ...viewers]);
+  console.error(`Sembrando ${OFFERS} ofertas…`);
+  await linkPhotos(await seed(businesses));
+  const total = Number(
+    await sql('sg_catalog', "SELECT count(*) FROM catalogo.oferta_recurso WHERE estado = 'PUBLISHED';"),
+  );
+  await setStatus(businesses.filter((b) => b.hidden), 'SUSPENDIDA');
+  const visible = Number(
+    await sql(
+      'sg_catalog',
+      `SELECT count(*) FROM catalogo.oferta_recurso o JOIN catalogo.recurso r ON r.id = o.recurso_id
+       WHERE o.estado = 'PUBLISHED' AND r.empresa_id IN (${quoted(businesses.filter((b) => !b.hidden).map((b) => b.id))});`,
+    ),
+  );
 
-  const result = {
+  console.error(`Viendo y subiendo a la vez durante ${SECONDS} s…`);
+  const before = {};
+  if (DOCKER) for (const service of [...SERVICES, 'postgres', 'gateway']) before[service] = await inspect(service);
+  const uploads = await load(businesses, uploaders, heavy);
+
+  console.error('Recorriendo toda la lista…');
+  const whole = await walk(visible);
+
+  const times = Object.fromEntries(
+    ['catalogo', 'oferta', 'listaDatos', 'ofertaDatos', 'recorrido', 'subida'].map((key) => [key, summary(durations[key])]),
+  );
+  const slow = ['catalogo', 'oferta', 'recorrido'].filter((key) => times[key].veces === 0 || times[key].p95 >= 2000);
+  const used = {};
+  if (DOCKER) {
+    for (const service of [...SERVICES, 'postgres', 'gateway']) {
+      used[service] = await memory(service, before[service]);
+      if (!SERVICES.includes(service)) delete used[service].resultado;
+    }
+  }
+  const failed = [
+    ...(Object.keys(unexpected).length ? ['respuestas inesperadas'] : []),
+    ...slow.map((key) => `tiempo de ${key}`),
+    ...SERVICES.filter((s) => used[s]?.resultado === 'NO cumple').map((s) => `memoria de ${s}`),
+  ];
+  return {
     fecha: new Date().toISOString(),
-    entorno: BASE,
-    carga: {
-      subidas: LANES * UPLOADS,
-      subidasALaVez: LANES,
-      vistasALaVez: VIEWERS,
-      segundos: Math.round((performance.now() - started) / 1000),
-    },
+    entorno: `${BASE} (copia temporal)`,
+    datos: { ofertasPublicadas: total, aLaVista: visible, negociosALaVista: VISIBLE, negociosSuspendidos: HIDDEN },
+    carga: { segundos: SECONDS, visitantes: VIEWERS, subidas: uploads, subidasALaVez: LANES },
+    ofertasDistintasVistasEnLaCarga: seen.offers.size,
+    listaCompleta: whole,
     respuestasInesperadas: unexpected,
-    valida: Object.keys(unexpected).length === 0,
-    tiempoMs: { subida: summary(durations.subida), vista: summary(durations.vista) },
-    ...(before ? { memoria: { 'svc-catalog': await memory(before) } } : {}),
+    tiempoMs: times,
+    ...(DOCKER ? { memoria: used } : {}),
+    resultado: failed.length ? `NO CUMPLE (${failed.join(', ')})` : 'CUMPLE',
   };
-  console.log(JSON.stringify(result, null, 2));
-  if (!result.valida || result.memoria?.['svc-catalog'].resultado === 'NO cumple') process.exitCode = 1;
+}
+
+async function main() {
+  const config = DOCKER ? await temporaryConfig() : null;
+  try {
+    if (config) {
+      console.error('Levantando una copia temporal (la primera vez compila las imágenes)…');
+      await startTemporary(config);
+    }
+    const result = await measure();
+    console.log(JSON.stringify(result, null, 2));
+    if (result.resultado !== 'CUMPLE') process.exitCode = 1;
+  } finally {
+    if (config && flag('conservar')) console.error(`La copia sigue encendida en ${BASE}.`);
+    else if (config) await removeTemporary();
+  }
 }
 
 main().catch((error) => {

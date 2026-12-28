@@ -303,6 +303,13 @@ nombres en blanco o que imiten a otro), y que repetir el nombre ya guardado no s
 - Al revisar: en el celular, el precio y «Reservar» van justo después de las fotos; «Volver al catálogo» regresa a la
   categoría que se veía; lo elegido va en petróleo; la hora del lugar se dice con su nombre.
 
+### Decidido al programar la fase 8 (cierre)
+
+- La medición del catálogo levanta su propia copia del proyecto (`spaceglobal-medicion`, puertos 8444 y 8081) y borra solo
+  sus tres volúmenes, por su nombre. Las ofertas se copian en la base a partir de 25 publicadas de verdad.
+- El recorrido de punta a punta marca como verificado, directamente en la base local, solo el negocio que acaba de crear, y
+  al terminar lo deja suspendido para que no quede en tu catálogo (Anthony, 2026-12-28). Fuera de esta PC se omite.
+
 ## Cambios en lo que ya existe
 
 - `svc-identity`: dos tokens internos nuevos con rutas limitadas, y el aviso de privacidad nuevo (la versión que siga a la

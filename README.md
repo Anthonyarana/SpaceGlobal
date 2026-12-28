@@ -83,6 +83,17 @@ pnpm nx run svc-reservations:integration
 pnpm nx run e2e:e2e                    # requiere el entorno levantado
 ```
 
+## Medir el catálogo (R3)
+
+Con Docker Desktop abierto. Levanta una copia aparte del proyecto, con bases y volúmenes propios, le siembra 5000 ofertas
+inventadas, mide tiempos y memoria, y la borra. **No toca tu base ni tus fotos.**
+
+```powershell
+node scripts\measure-r3.mjs                    # --ofertas 20000 para probar con más
+```
+
+Termina con `"resultado": "CUMPLE"` o dice qué falló.
+
 ## Flujo de trabajo
 
 Ramas cortas desde `develop`; `main` contiene solo lo aprobado. Todo cambio entra por pull request revisado

@@ -1,0 +1,165 @@
+// R3 T448 (FR-040, FR-041, SC-005): el recorrido completo contra los servicios reales, sin datos simulados: registrar un
+// negocio, ponerle nombre y logo, registrar un espacio con fotos y horario, publicarlo, verlo sin cuenta y suspender el
+// negocio para que desaparezca. Cada pantalla con axe y sin desplazamiento de lado, en un celular de 320 px y en un
+// computador. Que los textos salgan de los archivos de idioma lo comprueba apps/web/src/i18n-keys.spec.ts.
+import { randomUUID } from 'node:crypto';
+import type { Page } from '@playwright/test';
+import { expect, test } from '../support/axe.js';
+import { phonePhoto } from '../support/photo.js';
+import { choose, createAccount, expectNoSideScroll, registerBusinessAndOpenTeam } from '../support/team.js';
+import { isLocal, setVerification } from '../support/verification.js';
+
+async function journey(page: Page, expectAccessible: () => Promise<void>) {
+  const check = async () => {
+    await expectAccessible();
+    await expectNoSideScroll(page);
+  };
+  const tag = randomUUID().slice(0, 8);
+  const title = `Sala del recorrido ${tag}`;
+  const publicName = `Salas de Prueba ${tag}`;
+
+  await page.goto('/registro');
+  await createAccount(page, 'Ana Pérez', `recorrido.${tag}@ejemplo.com`);
+  await registerBusinessAndOpenTeam(page);
+  const companyId = /negocios\/([0-9a-f-]{36})/.exec(page.url())?.[1] ?? '';
+
+  try {
+    // El establecimiento, donde estará el espacio.
+    await page.getByRole('link', { name: 'Volver al negocio' }).click();
+    await page.getByRole('link', { name: 'Establecimientos' }).click();
+    await page.getByRole('button', { name: 'Registrar establecimiento' }).click();
+    await page.getByLabel('Nombre del establecimiento').fill(`Sede reservada ${tag}`);
+    await choose(page, /^Provincia/, 'Pichincha');
+    await choose(page, /^Ciudad/, 'Distrito Metropolitano de Quito', 'quito');
+    await page.getByLabel('Dirección').fill('Calle Que No Debe Verse 9');
+    await check();
+    await page.getByRole('button', { name: 'Guardar establecimiento' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Se guardó' })).toBeVisible();
+
+    setVerification(companyId, 'VERIFICADA');
+
+    // Nombre público y logo.
+    await page.goto(`/negocios/${companyId}`);
+    const name = page.getByRole('region', { name: 'Nombre público' });
+    await name.getByRole('button', { name: 'Elegir nombre público' }).click();
+    await name.getByRole('textbox', { name: /Nombre público/ }).fill(publicName);
+    await name.getByRole('button', { name: 'Guardar nombre' }).click();
+    await expect(name.getByRole('status')).toHaveText('Se guardó el nombre público.');
+    const logo = page.getByRole('region', { name: 'Logo' });
+    const picture = await phonePhoto(page, 1200, 600);
+    await logo.getByLabel('Elegir logo').setInputFiles({ name: 'logo.jpg', mimeType: 'image/jpeg', buffer: picture });
+    await logo.getByRole('button', { name: 'Guardar logo' }).click();
+    await expect(logo.getByText('Se guardó el logo.')).toBeVisible();
+    await check();
+
+    // El espacio, con sus fotos.
+    await page.getByRole('link', { name: 'Mis recursos' }).click();
+    await page.getByRole('link', { name: 'Registrar un espacio' }).click();
+    await page.getByLabel('Tipo de espacio').selectOption({ label: 'Sala' });
+    await page.getByLabel('Establecimiento').selectOption({ label: `Sede reservada ${tag}` });
+    await page.getByLabel(/^Nombre/).fill(`Sala interna ${tag}`);
+    await page.getByLabel(/^Descripción/).fill('Con luz natural y una mesa para ocho personas.');
+    await page.getByLabel(/^Aforo/).fill('8');
+    await page
+      .getByLabel('Elegir fotos')
+      .setInputFiles({ name: 'sala.jpg', mimeType: 'image/jpeg', buffer: picture });
+    await page.getByLabel('Descripción de la foto nueva 1').fill('La sala vista desde la puerta');
+    await check();
+    await page.getByRole('button', { name: 'Registrar espacio' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Se guardó el espacio en borrador.' })).toBeVisible();
+
+    // Horario y oferta.
+    const schedule = page.getByRole('region', { name: 'Horario semanal' });
+    await schedule.getByRole('button', { name: 'Abierto siempre' }).click();
+    await schedule.getByRole('button', { name: 'Guardar horario' }).click();
+    await expect(schedule.getByText('Horario guardado.')).toBeVisible();
+    await page.getByLabel(/^Título de la oferta/).fill(title);
+    await page.getByLabel(/^Precio por hora/).fill('12,50');
+    await page.getByRole('radio', { name: /Flexible/ }).check();
+    await page.getByRole('button', { name: 'Publicar' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'La oferta está publicada.' })).toBeVisible();
+    await check();
+
+    // Sin cuenta, desde otro navegador.
+    const context = await page.context().browser()!.newContext({
+      viewport: page.viewportSize(),
+      ignoreHTTPSErrors: true,
+      baseURL: new URL(page.url()).origin,
+      locale: 'es-EC',
+    });
+    const visitor = await context.newPage();
+    // Las siluetas se ven mientras la lista no llega.
+    let release = () => undefined as void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await visitor.route(/\/api\/catalog\/public\/offers(\?.*)?$/, async (route) => {
+      await held;
+      await route.continue();
+    });
+    await visitor.goto('/');
+    const loading = visitor.getByRole('status').filter({ hasText: 'Cargando el catálogo' });
+    await expect(loading).toBeVisible();
+    await expect(loading.locator('.skeleton').first()).toBeVisible();
+    release();
+    const link = visitor.getByRole('link', { name: title });
+    await expect(link).toBeVisible();
+    await expect(loading).toHaveCount(0);
+    await expectNoSideScroll(visitor);
+    await link.press('Enter');
+    await expect(visitor.getByRole('heading', { level: 1, name: title })).toBeVisible();
+    await expect(visitor.getByText(publicName)).toBeVisible();
+    await expect(visitor.getByRole('img', { name: 'La sala vista desde la puerta' })).toBeVisible();
+    // Del negocio solo sale lo público.
+    for (const hidden of ['Calle Que No Debe Verse', 'Sede reservada', 'Eventos de Prueba', 'Sala interna']) {
+      await expect(visitor.getByText(hidden)).toHaveCount(0);
+    }
+    await expectNoSideScroll(visitor);
+    const address = visitor.url();
+    await visitor.getByRole('button', { name: 'Reservar' }).click();
+    await expect(visitor).toHaveURL(/\/entrar\?/);
+
+    // Las mismas páginas, con sesión y revisadas con axe.
+    await page.getByRole('link', { name: 'Ver cómo se ve en el catálogo' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+    await page.getByRole('button', { name: 'Reservar' }).click();
+    await expect(page.getByText('Las reservas todavía no están disponibles.')).toBeVisible();
+    await check();
+    await page.goto('/');
+    await expect(page.getByRole('link', { name: title })).toBeVisible();
+    await check();
+
+    // Suspendido, desaparece en la consulta siguiente (SC-005).
+    setVerification(companyId, 'SUSPENDIDA');
+    await visitor.goto(address);
+    await expect(visitor.getByRole('heading', { name: 'Esta oferta no está disponible' })).toBeVisible();
+    await visitor.getByRole('link', { name: 'Volver al catálogo' }).click();
+    await expect(visitor.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(visitor.getByRole('status').filter({ hasText: 'Cargando el catálogo' })).toHaveCount(0);
+    await expect(visitor.getByRole('link', { name: title })).toHaveCount(0);
+    await context.close();
+  } finally {
+    // Si algo falló a medias, lo inventado tampoco queda a la vista en el catálogo local.
+    if (companyId) {
+      try {
+        setVerification(companyId, 'SUSPENDIDA');
+      } catch {
+        // Sin expediente o sin base: no hay nada publicado que ocultar.
+      }
+    }
+  }
+}
+
+test.describe('R3 completo, con los servicios reales', () => {
+  test.skip(({ baseURL }) => !isLocal(baseURL ?? 'https://localhost'), 'Solo contra la base local');
+  test.slow();
+
+  test('publicar, verlo sin cuenta y suspender', async ({ page, expectAccessible }) => {
+    await journey(page, expectAccessible);
+  });
+
+  test.describe('en un celular angosto (320 px)', () => {
+    test.use({ viewport: { width: 320, height: 640 } });
+    test('cabe y es accesible', async ({ page, expectAccessible }) => {
+      await journey(page, expectAccessible);
+    });
+  });
+});

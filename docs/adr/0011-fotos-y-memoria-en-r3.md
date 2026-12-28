@@ -56,6 +56,27 @@ y 7356 vistas.
 | Subir una foto (p95) | 8,4 s (mitad: 2,4 s), con las imágenes más pesadas y de una en una | |
 | Ver una foto (p95) | 0,12 s (máximo 0,6 s) | 2 s (SC-003) |
 
+## Catálogo con miles de ofertas (T449, fase 8)
+
+`scripts/measure-r3.mjs` mide ahora el catálogo público, en una copia temporal del proyecto (`spaceglobal-medicion`, con
+volúmenes propios que borra al terminar), nunca en la base local. Publica 25 ofertas de verdad (20 negocios a la vista y 5
+suspendidos) y las copia en la base hasta 5000, con 500 ocultas seguidas. Durante 2 minutos, 20 visitantes recorren la
+lista y abren ofertas mientras 3 negocios suben las imágenes más pesadas; al final recorre la lista entera. Falla si el
+catálogo o una oferta tardan 2 s o más en el percentil 95, si algo oculto aparece o algo visible falta, o si un servicio
+pasa del 85 % de su memoria o se reinicia.
+
+Reemplaza a la medición de la fase 3, que veía las fotos del panel; la entrega de fotos es el mismo código.
+
+**Observado al programarlo** (nube, sin Docker ni Nginx, 1 minuto de carga; **no** es la medición y no dice nada de la
+memoria):
+
+| Ofertas publicadas | Catálogo (p95) | Oferta (p95) | Lista entera |
+|---|---|---|---|
+| 5025 (4048 a la vista) | 0,26 s | 0,15 s | 4048 en 203 partes, sin faltar ni repetirse |
+| 20 025 (16 734 a la vista) | 0,29 s | 0,20 s | 16 734 en 838 partes; 1 vacía con «Ver más» |
+
+**Resultado en el computador de desarrollo**: pendiente.
+
 ## Alternativas descartadas
 
 Subir el límite de memoria (una imagen más grande volvería a agotarlo); rechazar todas las progresivas (muchas fotos

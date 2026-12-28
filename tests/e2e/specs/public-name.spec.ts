@@ -69,10 +69,19 @@ async function journey(page: Page, expectAccessible: () => Promise<void>) {
   await check();
 
   // La barra de progreso sale al cambiar de pantalla y se va sola.
+  // Dura poco: si la pantalla llega rápido, puede irse antes de que la prueba la busque. Por eso el navegador anota que
+  // salió, desde antes del clic.
   const bar = page.getByRole('progressbar', { name: 'Cargando la pantalla' });
   await expect(bar).toHaveCount(0);
+  await page.evaluate(() => {
+    const seen = () => {
+      const found = document.querySelector('[role="progressbar"][aria-label="Cargando la pantalla"]');
+      if (found && found.getBoundingClientRect().height > 0) document.body.dataset['barSeen'] = 'true';
+    };
+    new MutationObserver(seen).observe(document.body, { childList: true, subtree: true });
+  });
   await page.getByRole('link', { name: 'Volver a mis negocios' }).click();
-  await expect(bar).toBeVisible();
+  await expect(page.locator('body')).toHaveAttribute('data-bar-seen', 'true');
   await expect(bar).toHaveCount(0);
 }
 
