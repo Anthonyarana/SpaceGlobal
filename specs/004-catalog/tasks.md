@@ -87,14 +87,14 @@ de progreso.
 
 ## Fase 5: inventario (CU-O-008)
 
-- [ ] T426 Prueba de **dos movimientos a la vez** sobre PostgreSQL real: entre dos bajas o salidas que juntas pasan de lo
+- [x] T426 Prueba de **dos movimientos a la vez** sobre PostgreSQL real: entre dos bajas o salidas que juntas pasan de lo
   que hay, solo una entra y las existencias nunca son negativas (FR-005)
-- [ ] T427 Pruebas de movimientos: los cinco tipos, motivo de la lista, repetir el mismo id no duplica, el historial no se
+- [x] T427 Pruebas de movimientos: los cinco tipos, motivo de la lista, repetir el mismo id no duplica, el historial no se
   puede editar ni borrar, la nota sí se quita, y un traslado resta de lo que se ofrece (FR-005, FR-006, FR-042)
-- [ ] T428 `movimiento_inventario`, `nota_movimiento` y sus rutas, bloqueando la fila del recurso (FR-005, FR-042)
-- [ ] T429 `apps/web`: existencias, historial con nombres (pedidos a identidad) y aviso "10 están en otro local y no se
+- [x] T428 `movimiento_inventario`, `nota_movimiento` y sus rutas, bloqueando la fila del recurso (FR-005, FR-042)
+- [x] T429 `apps/web`: existencias, historial con nombres (pedidos a identidad) y aviso "10 están en otro local y no se
   ofrecen" (FR-005, FR-040, FR-042)
-- [ ] T430 Cierre de la fase 5
+- [x] T430 Cierre de la fase 5
 
 **Vas a ver**: una entrada de 10, una baja de 1, el historial, y el rechazo al bajar más de lo que hay.
 

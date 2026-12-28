@@ -46,7 +46,17 @@ async function serve(token: string, handle: (path: string, body: unknown) => Ans
 export async function startIdentityStub() {
   const token = 'token-del-catalogo-ante-identidad-0123456789';
   const sessions = new Map<string, StubSession>();
+  /** Los nombres que identidad conoce; `asked` anota lo que se le pide. */
+  const names = new Map<string, string>();
+  const asked: Array<{ purpose: string; fields: string[]; userIds: string[]; requesterUserId?: string }> = [];
+  const display = { down: false };
   const server = await serve(token, (path, body) => {
+    if (path === '/internal/users/display') {
+      if (display.down) return { status: 503 };
+      const query = body as (typeof asked)[number];
+      asked.push(query);
+      return { status: 200, body: query.userIds.flatMap((id) => (names.has(id) ? [{ userId: id, name: names.get(id) }] : [])) };
+    }
     if (path !== '/internal/sessions/verify') return { status: 404 };
     const session = sessions.get((body as { sessionToken: string }).sessionToken);
     if (!session) return { status: 401 };
@@ -67,6 +77,11 @@ export async function startIdentityStub() {
     url: server.url,
     close: server.close,
     sessions,
+    names,
+    asked,
+    set namesDown(value: boolean) {
+      display.down = value;
+    },
     set down(value: boolean) {
       server.state.down = value;
     },

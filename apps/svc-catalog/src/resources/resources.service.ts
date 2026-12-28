@@ -1,6 +1,7 @@
 // R3 T418: registrar, ver, cambiar, mover y archivar recursos (FR-001, FR-002, FR-006). Todo se busca por negocio y
 // recurso a la vez: un id de otro negocio no existe. Se guarda sobre la versión que la persona abrió; las fotos no la
 // cambian. Las unidades de equipos y mobiliario se crean con el recurso, todas o ninguna (FR-004).
+import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import {
   type CatalogAccess,
@@ -19,9 +20,11 @@ import {
 } from '@spaceglobal/contracts';
 import { ProblemException, Problems } from '@spaceglobal/service-kit';
 import { PrismaService, type PrismaTx } from '../infrastructure/persistence/prisma.service.js';
+import { stockOf } from './stock.js';
 import { createUnits, lockCodes, LONG_TRANSACTION } from './unit-codes.js';
+import { UUID } from './uuid.js';
 
-export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export { UUID };
 
 const ASC = 'asc' as const;
 /** El orden de las fotos; el id desempata. */
@@ -30,7 +33,7 @@ const INCLUDE = {
   space: true,
   features: { orderBy: { order: ASC } },
   photos: { orderBy: photoOrder() },
-  _count: { select: { units: true } },
+  _count: { select: { units: { where: { removedAt: null } } } },
 };
 
 /** Unidades (equipo y mobiliario) o atención simultánea (servicio y personal). Un espacio no tiene. */
@@ -74,7 +77,7 @@ export class ResourcesService {
     const rows = await this.prisma.resource.findMany({
       where: { companyId, archivedAt: null },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      include: { photos: { orderBy: photoOrder() }, _count: { select: { units: true } } },
+      include: { photos: { orderBy: photoOrder() }, _count: INCLUDE._count },
     });
     return rows.map((r) => {
       const place = access.establishments.find((e) => e.establishmentId === r.establishmentId);
@@ -115,6 +118,9 @@ export class ResourcesService {
           }
         : {}),
       ...quantityOf(row),
+      ...(hasUnits(row.kind as ResourceKind)
+        ? { stock: await stockOf(this.prisma, row.id, row.establishmentId) }
+        : {}),
       establishment: place
         ? {
             id: place.establishmentId,
@@ -134,7 +140,7 @@ export class ResourcesService {
    * Con un id que ya se registró, no crea otro: si algo se corrigió antes de reintentar, lo guarda en el mismo. La clase
    * y las unidades no se corrigen así: se avisa, para que no quede una cantidad distinta sin que nadie lo sepa.
    */
-  async create(companyId: string, access: CatalogAccess, input: ResourceInput): Promise<Resource> {
+  async create(companyId: string, userId: string, access: CatalogAccess, input: ResourceInput): Promise<Resource> {
     const exists = async () => (await this.prisma.resource.count({ where: { id: input.id } })) > 0;
     if (!(await exists())) {
       try {
@@ -158,7 +164,7 @@ export class ResourcesService {
     }
     const { categoryCode, establishmentId, name, description } = input;
     const extra = input.kind === 'SPACE' ? { space: input.space } : units ? {} : { quantity: input.quantity };
-    return this.update(companyId, input.id, access, {
+    return this.update(companyId, input.id, userId, access, {
       version: 1,
       categoryCode,
       establishmentId,
@@ -198,7 +204,13 @@ export class ResourcesService {
     }, LONG_TRANSACTION);
   }
 
-  async update(companyId: string, resourceId: string, access: CatalogAccess, input: ResourceUpdate): Promise<Resource> {
+  async update(
+    companyId: string,
+    resourceId: string,
+    userId: string,
+    access: CatalogAccess,
+    input: ResourceUpdate,
+  ): Promise<Resource> {
     const current = await this.get(companyId, resourceId, access);
     const row = await this.find(companyId, resourceId);
     const { version, space, establishmentId, ...fields } = input;
@@ -237,14 +249,47 @@ export class ResourcesService {
       });
       if (count === 0) return false;
       if (space) await this.replaceSpace(tx, resourceId, space);
-      // Mover el recurso entero mueve sus unidades.
-      if (place) {
-        await tx.inventoryUnit.updateMany({ where: { resourceId }, data: { establishmentId: place.establishmentId } });
-      }
+      if (place) await this.moveUnits(tx, { companyId, resourceId, userId }, place.establishmentId);
       return true;
-    });
+    }, LONG_TRANSACTION);
     if (!saved) throw await this.conflict(companyId, resourceId, access);
     return this.get(companyId, resourceId, access);
+  }
+
+  /**
+   * Mover el recurso entero mueve sus unidades y queda en el historial como un traslado. La fila del recurso ya está
+   * bloqueada por su cambio.
+   */
+  private async moveUnits(
+    tx: PrismaTx,
+    owner: { companyId: string; resourceId: string; userId: string },
+    toId: string,
+  ): Promise<void> {
+    const units = await tx.inventoryUnit.findMany({
+      where: { resourceId: owner.resourceId, removedAt: null, establishmentId: { not: toId } },
+      select: { id: true, establishmentId: true },
+    });
+    if (units.length === 0) return;
+    const movementId = randomUUID();
+    await tx.inventoryMovement.create({
+      data: {
+        id: movementId,
+        ...owner,
+        type: 'TRANSFER',
+        reason: 'RELOCATION',
+        quantity: units.length,
+        chosen: false,
+        toId,
+        hasNote: false,
+      },
+    });
+    await tx.movementUnit.createMany({
+      data: units.map((u) => ({ movementId, unitId: u.id, fromId: u.establishmentId })),
+    });
+    await tx.inventoryUnit.updateMany({
+      where: { id: { in: units.map((u) => u.id) } },
+      data: { establishmentId: toId },
+    });
   }
 
   async archive(companyId: string, resourceId: string): Promise<void> {

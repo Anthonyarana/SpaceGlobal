@@ -19,6 +19,7 @@ import { LoadingBlock, SkeletonRows, SkeletonTitle } from '@/components/ui/skele
 import type { ApiError } from '@/features/account/api';
 import { useCompany, useEstablishments } from '@/features/companies/api';
 import { CategoryDrawing } from './category-drawing';
+import { InventorySection } from './inventory-section';
 import { PhotosSection, usePhotoQueue } from './photos-section';
 import { UnitsSection } from './units-section';
 import { type ResourceProblem, resourceProblem } from './resource-problem';
@@ -398,7 +399,16 @@ export function ResourcePage() {
               ))}
             </ul>
             {hasUnits(resource.kind) ? (
-              <UnitsSection companyId={companyId} resource={resource} canEdit={false} />
+              <>
+                <InventorySection
+                  companyId={companyId}
+                  resource={resource}
+                  admin={admin}
+                  canEdit={false}
+                  places={establishments.data}
+                />
+                <UnitsSection companyId={companyId} resource={resource} canEdit={false} />
+              </>
             ) : null}
           </>
         ) : null}
@@ -536,7 +546,10 @@ export function ResourcePage() {
         }}
       />
       {resource && hasUnits(resource.kind) ? (
-        <UnitsSection companyId={companyId} resource={resource} canEdit />
+        <>
+          <InventorySection companyId={companyId} resource={resource} admin canEdit places={establishments.data} />
+          <UnitsSection companyId={companyId} resource={resource} canEdit />
+        </>
       ) : null}
       {resource ? (
         archiving ? (

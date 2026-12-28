@@ -11,12 +11,13 @@ import {
 } from '@spaceglobal/contracts';
 import { ProblemException, Problems } from '@spaceglobal/service-kit';
 import { PrismaService } from '../infrastructure/persistence/prisma.service.js';
-import { UUID } from './resources.service.js';
+import { UUID } from './uuid.js';
 import { codeKey, lockCodes, LONG_TRANSACTION } from './unit-codes.js';
 
 const toUnit = (access: CatalogAccess, u: { id: string; code: string; establishmentId: string }): InventoryUnit => ({
   id: u.id,
   code: u.code,
+  establishmentId: u.establishmentId,
   establishmentName: access.establishments.find((e) => e.establishmentId === u.establishmentId)?.name ?? null,
 });
 
@@ -29,7 +30,8 @@ export class UnitsService {
       UUID.test(resourceId) &&
       (await this.prisma.resource.count({ where: { id: resourceId, companyId, archivedAt: null } })) > 0;
     if (!found) throw Problems.notFound();
-    const where = { resourceId, companyId };
+    // Las retiradas conservan su código, pero ya no están: se ven en el historial.
+    const where = { resourceId, companyId, removedAt: null };
     const [total, rows] = await Promise.all([
       this.prisma.inventoryUnit.count({ where }),
       this.prisma.inventoryUnit.findMany({
@@ -50,6 +52,13 @@ export class UnitsService {
         where: { id: unitId, companyId, resource: { archivedAt: null } },
       });
       if (!unit) throw Problems.notFound();
+      if (unit.removedAt) {
+        throw new ProblemException({
+          status: 409,
+          code: CatalogProblemCode.UNIT_NOT_AVAILABLE,
+          title: 'Esa unidad ya no está en el inventario',
+        });
+      }
       // Ya está así: también cuando se repite porque se perdió la respuesta.
       if (unit.code === input.code) return toUnit(access, unit);
       if (unit.code !== input.previousCode) {

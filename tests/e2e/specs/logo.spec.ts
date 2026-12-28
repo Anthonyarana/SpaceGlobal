@@ -79,6 +79,8 @@ async function journey(page: Page, expectAccessible: () => Promise<void>) {
 }
 
 test.describe('Logo del negocio', () => {
+  // Recorrido largo: en una PC lenta pasa del minuto.
+  test.slow();
   test('ponerlo desde una foto de celular, sin perderla, y quitarlo', async ({ page, expectAccessible }) => {
     await journey(page, expectAccessible);
   });

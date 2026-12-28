@@ -31,8 +31,11 @@ interface Owner {
   categoryCode: string;
 }
 
-/** Crea las unidades con códigos como SIL-0001, saltando los que el negocio ya usa. */
-export async function createUnits(tx: PrismaTx, owner: Owner, quantity: number): Promise<void> {
+/**
+ * Crea las unidades con códigos como SIL-0001, saltando los que el negocio ya usa (también los de las retiradas).
+ * Devuelve las creadas. Va con el turno del negocio tomado.
+ */
+export async function createUnits(tx: PrismaTx, owner: Owner, quantity: number) {
   const { categoryCode, ...ids } = owner;
   const prefix = PREFIX[categoryCode] ?? 'UNI';
   const used = await tx.inventoryUnit.findMany({
@@ -40,10 +43,13 @@ export async function createUnits(tx: PrismaTx, owner: Owner, quantity: number):
     select: { codeKey: true },
   });
   const taken = new Set(used.map((u) => u.codeKey));
+  // El lugar en la lista sigue al de la última que tuvo el recurso.
+  const last = await tx.inventoryUnit.aggregate({ where: { resourceId: owner.resourceId }, _max: { number: true } });
+  const first = (last._max.number ?? 0) + 1;
   const units = [];
   for (let n = 1; units.length < quantity; n++) {
     const code = `${prefix}-${String(n).padStart(4, '0')}`;
-    if (!taken.has(codeKey(code))) units.push({ ...ids, code, codeKey: codeKey(code), number: units.length + 1 });
+    if (!taken.has(codeKey(code))) units.push({ ...ids, code, codeKey: codeKey(code), number: first + units.length });
   }
-  await tx.inventoryUnit.createMany({ data: units });
+  return tx.inventoryUnit.createManyAndReturn({ data: units, select: { id: true, establishmentId: true } });
 }

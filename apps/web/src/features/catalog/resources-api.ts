@@ -14,6 +14,10 @@ import {
   type ResourceUpdate,
   resourcePhotoSchema,
   resourcePhotosSchema,
+  type MovementInput,
+  type MovementList,
+  movementListSchema,
+  movementResultSchema,
   unitListSchema,
   unitSchema,
   type UnitList,
@@ -41,6 +45,9 @@ const listKey = (userId: string, companyId: string) => ['catalog', userId, compa
 const oneKey = (userId: string, companyId: string, id: string) => [...listKey(userId, companyId), id] as const;
 const unitsKey = (userId: string, companyId: string, id: string) =>
   [...oneKey(userId, companyId, id), 'units'] as const;
+
+const movementsKey = (userId: string, companyId: string, id: string) =>
+  [...oneKey(userId, companyId, id), 'movements'] as const;
 
 export function useCategories() {
   return useQuery<Category[], ApiError>({
@@ -83,6 +90,39 @@ export function useUnits(companyId: string, resourceId: string, page: number) {
   });
 }
 
+/** El historial, que solo pide quien administra (`enabled`). */
+export function useMovements(companyId: string, resourceId: string, page: number) {
+  const userId = useMe().data?.id ?? '';
+  return useQuery<MovementList, ApiError>({
+    queryKey: [...movementsKey(userId, companyId, resourceId), page],
+    queryFn: () => call(`${one(companyId, resourceId)}/movements?page=${page}`, (d) => movementListSchema.parse(d)),
+    enabled: userId !== '',
+    placeholderData: keepPreviousData,
+    retry,
+  });
+}
+
+/** Registrar movimientos y quitar notas. Salga bien o no, se vuelven a leer existencias, unidades e historial. */
+export function useInventoryActions(companyId: string, resourceId: string) {
+  const queryClient = useQueryClient();
+  const userId = useMe().data?.id ?? '';
+  const movements = `${one(companyId, resourceId)}/movements`;
+  const refresh = () => queryClient.invalidateQueries({ queryKey: listKey(userId, companyId) });
+  return {
+    async register(body: MovementInput) {
+      try {
+        return await call(movements, (d) => movementResultSchema.parse(d), send('POST', body));
+      } finally {
+        await refresh();
+      }
+    },
+    async removeNote(movementId: string) {
+      await call(`${movements}/${encodeURIComponent(movementId)}/note`, () => undefined, { method: 'DELETE' });
+      await queryClient.invalidateQueries({ queryKey: movementsKey(userId, companyId, resourceId) });
+    },
+  };
+}
+
 /** Cambia el código de una unidad y vuelve a leer las unidades del recurso, salga bien o no. */
 export function useRenameUnit(companyId: string, resourceId: string) {
   const queryClient = useQueryClient();
@@ -121,6 +161,8 @@ export function useResourceActions(companyId: string) {
     // Si se movió, sus unidades también: se leen de nuevo antes de mostrar el lugar nuevo.
     onSuccess: async (resource) => {
       await queryClient.invalidateQueries({ queryKey: unitsKey(userId, companyId, resource.id) });
+      // Y el traslado queda en el historial.
+      void queryClient.invalidateQueries({ queryKey: movementsKey(userId, companyId, resource.id) });
       keep(resource);
     },
     onError: (error) => {

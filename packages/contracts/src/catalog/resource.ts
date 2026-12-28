@@ -95,7 +95,13 @@ export const unitUpdateSchema = z.strictObject({ code: unitCodeSchema, previousC
 export type UnitUpdate = z.infer<typeof unitUpdateSchema>;
 export const unitPageQuerySchema = z.object({ page: z.coerce.number().int().min(1).max(100_000).default(1) });
 
-export const unitSchema = z.object({ id: z.uuid(), code: z.string(), establishmentName: z.string().nullable() });
+export const unitSchema = z.object({
+  id: z.uuid(),
+  code: z.string(),
+  /** Dónde está. Se compara por aquí: dos establecimientos pueden llamarse igual. */
+  establishmentId: z.uuid(),
+  establishmentName: z.string().nullable(),
+});
 export type InventoryUnit = z.infer<typeof unitSchema>;
 export const unitListSchema = z.object({
   items: z.array(unitSchema),
@@ -132,6 +138,8 @@ export const resourceSchema = z.object({
     .optional(),
   /** Unidades (equipo y mobiliario) o cuántos atiende a la vez (servicio y personal). En un espacio no viene. */
   quantity: z.int().optional(),
+  /** Solo en equipos y mobiliario: cuántas hay, cuántas se ofrecen y cuántas están en otro establecimiento. */
+  stock: z.object({ total: z.int(), offered: z.int(), elsewhere: z.int() }).optional(),
   /** Como está ahora en organizaciones. `null` si ya no existe. */
   establishment: z
     .object({

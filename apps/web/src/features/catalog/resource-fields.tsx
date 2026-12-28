@@ -65,7 +65,7 @@ export const toValues = (r: Resource): ResourceValues => ({
 });
 
 // Sin adivinar: "1.000" puede ser mil o uno, así que se pide escribirlo de otra forma.
-const whole = (text: string) => (/^\s*\d+\s*$/.test(text) ? Number(text) : Number.NaN);
+export const whole = (text: string) => (/^\s*\d+\s*$/.test(text) ? Number(text) : Number.NaN);
 const decimal = (text: string) =>
   /^\s*\d+([.,]\d{1,2})?\s*$/.test(text) ? Number(text.replace(',', '.')) : Number.NaN;
 

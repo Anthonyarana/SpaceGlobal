@@ -58,6 +58,7 @@ function server({ role = 'ADMINISTRATOR', resource }: Options = {}) {
     units: Array.from({ length: 60 }, (_, i) => ({
       id: unitId(i + 1),
       code: `SIL-${String(i + 1).padStart(4, '0')}`,
+      establishmentId: PLACE,
       establishmentName: 'Sede Centro',
     })),
     fail: new Map<string, () => Response>(),
@@ -301,7 +302,7 @@ describe('equipos, mobiliario, servicios y personal', () => {
   it('la cantidad de un mobiliario no se cambia aquí, y la clase tampoco', async () => {
     const state = server({ resource: saved() });
     show(`/${ID}`);
-    expect(await screen.findByText(/se cambiará con los movimientos de inventario/)).toBeTruthy();
+    expect(await screen.findByText(/se cambia con los movimientos de inventario/)).toBeTruthy();
     expect(screen.queryByLabelText(/Cantidad de unidades/)).toBeNull();
     expect(screen.queryByLabelText(/^Clase/)).toBeNull();
     await waitFor(() => expect(field(/^Nombre/).value).toBe('Silla de oficina'));

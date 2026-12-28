@@ -87,14 +87,14 @@ paths:
     get: { summary: Foto para el negocio, responses: { "200": { description: Imagen, content: { image/webp: {} } } } }
   /companies/{companyId}/resources/{resourceId}/units:
     parameters: [{ $ref: "#/components/parameters/companyId" }, { $ref: "#/components/parameters/resourceId" }]
-    get: { summary: Unidades con código y establecimiento, parameters: [{ name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }], responses: { "200": { description: "{ items, total, page, pageSize: 50 }" } } }
+    get: { summary: Unidades con código y establecimiento, parameters: [{ name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }], responses: { "200": { description: "{ items: { id, code, establishmentId, establishmentName }, total, page, pageSize: 50 }, sin las retiradas" } } }
   /companies/{companyId}/units/{unitId}:
     parameters: [{ $ref: "#/components/parameters/companyId" }, { name: unitId, in: path, required: true, schema: { type: string, format: uuid } }]
-    patch: { summary: Cambiar el código, requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [code, previousCode], properties: { code: { type: string, minLength: 1, maxLength: 40, description: "Único en el negocio sin distinguir mayúsculas; con letra o número y sin caracteres que no se ven" }, previousCode: { type: string, maxLength: 40, description: El que se veía al empezar a cambiarlo } } } } } }, responses: { "200": { description: Guardado }, "404": { description: La unidad no es del negocio }, "409": { description: "CODE_TAKEN, o VERSION_CONFLICT si otra persona lo cambió" } } }
+    patch: { summary: Cambiar el código, requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [code, previousCode], properties: { code: { type: string, minLength: 1, maxLength: 40, description: "Único en el negocio sin distinguir mayúsculas; con letra o número y sin caracteres que no se ven" }, previousCode: { type: string, maxLength: 40, description: El que se veía al empezar a cambiarlo } } } } } }, responses: { "200": { description: Guardado }, "404": { description: La unidad no es del negocio }, "409": { description: "CODE_TAKEN, VERSION_CONFLICT si otra persona lo cambió, o UNIT_NOT_AVAILABLE si ya salió del inventario" } } }
   /companies/{companyId}/resources/{resourceId}/movements:
     parameters: [{ $ref: "#/components/parameters/companyId" }, { $ref: "#/components/parameters/resourceId" }]
-    get: { summary: "Historial con nombre de quien lo hizo (solo quien administra)", responses: { "200": { description: Lista por páginas } } }
-    post: { summary: Registrar un movimiento, requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/MovementInput" } } } }, responses: { "201": { description: "Registrado; offerPaused dice si la oferta se pausó por quedar sin unidades" }, "409": { description: No hay existencias suficientes }, "422": { description: Pasaría de 1000 unidades } } }
+    get: { summary: "Historial de 20 en 20, lo más nuevo primero, con el nombre de quien lo hizo (solo quien administra)", parameters: [{ name: page, in: query, schema: { type: integer, minimum: 1 } }], responses: { "200": { description: "{ items: Movement[], total, page, pageSize }. `by` es null si identidad no respondió" }, "403": { description: Solo quien administra (FORBIDDEN_ROLE) }, "404": { description: El recurso no es del negocio } } }
+    post: { summary: Registrar un movimiento, requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/MovementInput" } } } }, responses: { "201": { description: "Registrado, o ya lo estaba con los mismos datos: { offerPaused, stock: { total, offered, elsewhere } }. offerPaused es false hasta la fase 7" }, "400": { description: "Datos que no valen, incluido un motivo sin sentido para ese tipo" }, "403": { $ref: "#/components/responses/Forbidden" }, "404": { description: "El recurso, una unidad, el destino o el id del movimiento no son de este negocio o recurso" }, "409": { description: "NOT_ENOUGH_STOCK (`current.stock`), UNIT_NOT_AVAILABLE, o MOVEMENT_MISMATCH si el id ya se registró con otros datos" }, "422": { description: "UNIT_LIMIT (más de 1000), SAME_ESTABLISHMENT, ESTABLISHMENT_INACTIVE o NO_INVENTORY (no es equipo ni mobiliario)" } } }
   /companies/{companyId}/resources/{resourceId}/movements/{movementId}/note:
     parameters: [{ $ref: "#/components/parameters/companyId" }, { $ref: "#/components/parameters/resourceId" }, { name: movementId, in: path, required: true, schema: { type: string, format: uuid } }]
     delete: { summary: Quitar la nota; el movimiento no cambia, responses: { "204": { description: Quitada } } }
@@ -166,6 +166,26 @@ components:
         toEstablishmentId: { type: string, format: uuid, description: Solo en TRANSFER }
         reason: { type: string, enum: [PURCHASE, RETURN, DAMAGE, LOSS, OBSOLETE, RELOCATION, COUNT_CORRECTION, OTHER] }
         note: { type: string, minLength: 2, maxLength: 300, description: Opcional y sin datos de personas }
+      description: >-
+        ENTRY y ADJUSTMENT con ADD crean unidades y piden `quantity`. Los demás piden `quantity` o `unitIds`, no los dos;
+        con `quantity` se toman las de número más alto del establecimiento del recurso. Motivos: ENTRY PURCHASE, RETURN,
+        OTHER; EXIT RETURN, OTHER; WRITE_OFF DAMAGE, LOSS, OBSOLETE, OTHER; ADJUSTMENT COUNT_CORRECTION, OTHER; TRANSFER
+        RELOCATION, OTHER.
+    Movement:
+      type: object
+      required: [id, type, direction, reason, quantity, createdAt, by, note, from, to, codes]
+      properties:
+        id: { type: string, format: uuid }
+        type: { type: string }
+        direction: { type: [string, "null"] }
+        reason: { type: string }
+        quantity: { type: integer, minimum: 1 }
+        createdAt: { type: string, format: date-time }
+        by: { type: [string, "null"] }
+        note: { type: [string, "null"] }
+        from: { type: array, items: { type: string }, description: "En un traslado, los nombres de donde salieron" }
+        to: { type: [string, "null"] }
+        codes: { type: array, maxItems: 20, items: { type: string }, description: "Códigos actuales, como mucho 20" }
     OfferInput:
       type: object
       additionalProperties: false

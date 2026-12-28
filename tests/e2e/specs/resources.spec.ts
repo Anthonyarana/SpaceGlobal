@@ -206,6 +206,8 @@ async function journey(page: Page, expectAccessible: () => Promise<void>) {
 }
 
 test.describe('Registrar un espacio', () => {
+  // Recorrido largo: en una PC lenta pasa del minuto.
+  test.slow();
   test('con sus fotos, sin perder nada, y ordenarlas con el teclado', async ({ page, expectAccessible }) => {
     await journey(page, expectAccessible);
   });

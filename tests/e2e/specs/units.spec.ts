@@ -17,6 +17,29 @@ const PLACE = {
   version: 1,
 };
 
+const WAREHOUSE = { ...PLACE, id: '0193f3a8-6b5e-7cc2-9a65-000000000002', name: 'Bodega Norte' };
+
+interface Unit {
+  id: string;
+  code: string;
+  establishmentId: string;
+  establishmentName: string;
+}
+
+interface Movement {
+  id: string;
+  type: string;
+  direction: null;
+  reason: string;
+  quantity: number;
+  createdAt: string;
+  by: string;
+  note: string | null;
+  from: string[];
+  to: string | null;
+  codes: string[];
+}
+
 interface Saved {
   id: string;
   kind: string;
@@ -32,13 +55,51 @@ interface Saved {
 /** Un catálogo en memoria para el recorrido. */
 async function mockVerifiedCompany(page: Page, image: Buffer) {
   const resources: Saved[] = [];
-  const units = new Map<string, Array<{ id: string; code: string; establishmentName: string }>>();
+  const units = new Map<string, Unit[]>();
+  const movements: Movement[] = [];
+  const stockOf = (id: string) => {
+    const all = units.get(id) ?? [];
+    const offered = all.filter((u) => u.establishmentName === PLACE.name).length;
+    return { total: all.length, offered, elsewhere: all.length - offered };
+  };
+  /** Lo que hace el servidor de verdad con cada movimiento, en pequeño. */
+  const move = (resourceId: string, input: Record<string, unknown>) => {
+    const all = units.get(resourceId) ?? [];
+    const quantity = input.quantity as number;
+    let picked: Unit[];
+    if (input.type === 'ENTRY') {
+      picked = Array.from({ length: quantity }, (_, i) => ({
+        id: randomUUID(),
+        code: `SIL-${String(all.length + i + 1).padStart(4, '0')}`,
+        establishmentId: PLACE.id,
+        establishmentName: PLACE.name,
+      }));
+      all.push(...picked);
+    } else {
+      picked = all.filter((u) => u.establishmentName === PLACE.name).slice(-quantity);
+      if (input.type === 'TRANSFER') for (const u of picked) Object.assign(u, { establishmentId: WAREHOUSE.id, establishmentName: WAREHOUSE.name });
+      else units.set(resourceId, all.filter((u) => !picked.includes(u)));
+    }
+    movements.unshift({
+      id: input.id as string,
+      type: input.type as string,
+      direction: null,
+      reason: input.reason as string,
+      quantity,
+      createdAt: new Date().toISOString(),
+      by: 'Ana Pérez',
+      note: (input.note as string | undefined) ?? null,
+      from: input.type === 'TRANSFER' ? [PLACE.name] : [],
+      to: input.type === 'TRANSFER' ? WAREHOUSE.name : null,
+      codes: picked.slice(0, 20).map((u) => u.code),
+    });
+  };
   await page.route(/\/api\/organizations\/companies\/[0-9a-f-]{36}$/, async (route) => {
     const response = await route.fetch();
     await route.fulfill({ response, json: { ...((await response.json()) as object), verificationStatus: 'VERIFIED' } });
   });
   await page.route(/\/api\/organizations\/companies\/[0-9a-f-]{36}\/establishments$/, (route) =>
-    route.fulfill({ json: [PLACE] }),
+    route.fulfill({ json: [PLACE, WAREHOUSE] }),
   );
   await page.route(/\/api\/catalog\/companies\/[^/]+\/units\/[^/]+$/, (route) => {
     const id = new URL(route.request().url()).pathname.split('/').at(-1);
@@ -61,7 +122,7 @@ async function mockVerifiedCompany(page: Page, image: Buffer) {
     const url = new URL(request.url());
     const [, id, part, photoId, size] = (url.pathname.split('/resources')[1] ?? '').split('/');
     const resource = resources.find((r) => r.id === id);
-    if (size) return route.fulfill({ contentType: 'image/jpeg', body: image });
+    if (size && part !== 'movements') return route.fulfill({ contentType: 'image/jpeg', body: image });
     if (!id && method === 'GET') {
       const items = resources.map((r) => ({
         id: r.id,
@@ -72,7 +133,7 @@ async function mockVerifiedCompany(page: Page, image: Buffer) {
         establishmentActive: true,
         photo: r.photos[0] ?? null,
         photoCount: r.photos.length,
-        quantity: r.quantity,
+        quantity: units.get(r.id)?.length ?? r.quantity,
       }));
       return route.fulfill({ json: { items } });
     }
@@ -91,6 +152,7 @@ async function mockVerifiedCompany(page: Page, image: Buffer) {
           Array.from({ length: saved.quantity }, (_, i) => ({
             id: randomUUID(),
             code: `SIL-${String(i + 1).padStart(4, '0')}`,
+            establishmentId: PLACE.id,
             establishmentName: PLACE.name,
           })),
         );
@@ -105,13 +167,82 @@ async function mockVerifiedCompany(page: Page, image: Buffer) {
         json: { items: all.slice((at - 1) * 50, at * 50), total: all.length, page: at, pageSize: 50 },
       });
     }
+    if (part === 'movements') {
+      if (method === 'GET') {
+        return route.fulfill({ json: { items: movements, total: movements.length, page: 1, pageSize: 20 } });
+      }
+      if (method === 'DELETE') {
+        const movement = movements.find((m) => m.id === photoId);
+        if (movement) movement.note = null;
+        return route.fulfill({ status: 204 });
+      }
+      move(resource.id, request.postDataJSON() as Record<string, unknown>);
+      return route.fulfill({ status: 201, json: { offerPaused: false, stock: stockOf(resource.id) } });
+    }
     if (photoId && method === 'PUT') {
       const photo = { id: photoId, altText: '', width: 480, height: 320 };
       resource.photos.push(photo);
       return route.fulfill({ status: 201, json: photo });
     }
-    return route.fulfill({ json: resource });
+    const stock = units.has(resource.id) ? stockOf(resource.id) : undefined;
+    return route.fulfill({ json: { ...resource, ...(stock ? { quantity: stock.total, stock } : {}) } });
   });
+}
+
+/** Una entrada de 10, una baja de 1, un traslado y el historial. */
+async function inventory(page: Page, check: () => Promise<void>) {
+  const form = page.getByRole('form', { name: 'Registrar un movimiento' });
+  const stock = page.getByRole('region', { name: 'Existencias' });
+  const history = page.getByRole('region', { name: 'Historial' });
+  const review = form.getByRole('group', { name: 'Revisa antes de guardar' });
+  await expect(history.getByText('Todavía no hay movimientos.')).toBeVisible();
+
+  await form.getByLabel(/^Movimiento/).selectOption({ label: 'Entrada' });
+  await form.getByLabel(/^Cuántas unidades/).fill('1,5');
+  await form.getByLabel(/^Motivo/).selectOption({ label: 'Compra' });
+  await form.getByRole('button', { name: 'Revisar' }).press('Enter');
+  await expect(form.getByLabel(/^Cuántas unidades/)).toBeFocused();
+  await check();
+  await form.getByLabel(/^Cuántas unidades/).fill('10');
+  await form.getByRole('button', { name: 'Revisar' }).press('Enter');
+  await expect(review).toBeFocused();
+  await expect(review).toContainText('Hay: 60 → 70');
+  await check();
+  await review.getByRole('button', { name: 'Guardar movimiento' }).press('Enter');
+  await expect(form.getByRole('status')).toHaveText('Movimiento registrado.');
+  await expect(stock).toContainText('70');
+
+  await form.getByLabel(/^Movimiento/).selectOption({ label: 'Baja' });
+  await form.getByLabel(/^Cuántas unidades/).fill('71');
+  await form.getByLabel(/^Motivo/).selectOption({ label: 'Daño' });
+  await form.getByRole('button', { name: 'Revisar' }).click();
+  await expect(form.getByText('En Sede Centro hay 70.', { exact: false })).toBeVisible();
+  await check();
+  await form.getByLabel(/^Cuántas unidades/).fill('1');
+  await form.getByLabel(/^Nota/).fill('Pata rota');
+  await form.getByRole('button', { name: 'Revisar' }).click();
+  await review.getByRole('button', { name: 'Guardar movimiento' }).click();
+  await expect(history).toContainText('Baja de 1 unidad por daño');
+
+  await form.getByLabel(/^Movimiento/).selectOption({ label: 'Traslado' });
+  await form.getByLabel(/^Llevar a/).selectOption({ label: WAREHOUSE.name });
+  await form.getByLabel(/^Cuántas unidades/).fill('10');
+  await form.getByLabel(/^Motivo/).selectOption({ label: 'Cambio de lugar' });
+  await form.getByRole('button', { name: 'Revisar' }).click();
+  await review.getByRole('button', { name: 'Guardar movimiento' }).click();
+  await expect(stock).toContainText('10 están en otro local y no se ofrecen.');
+  await form.getByLabel(/^Movimiento/).selectOption({ label: 'Salida' });
+  await form.getByLabel('Elegir cuáles').check();
+  await expect(form.getByRole('checkbox').first()).toBeVisible();
+  await check();
+
+  await history.getByRole('button', { name: /^Quitar la nota/ }).press('Enter');
+  await expect(history.getByRole('group', { name: 'Quitar la nota' })).toBeFocused();
+  await check();
+  await history.getByRole('button', { name: 'Sí, quitar la nota' }).press('Enter');
+  await expect(history.getByRole('status')).toHaveText('Se quitó la nota.');
+  await expect(history).not.toContainText('Pata rota');
+  await check();
 }
 
 async function journey(page: Page, expectAccessible: () => Promise<void>) {
@@ -146,13 +277,14 @@ async function journey(page: Page, expectAccessible: () => Promise<void>) {
   await page.getByLabel('Elegir fotos').setInputFiles({ name: 'silla.jpg', mimeType: 'image/jpeg', buffer: photo });
   await expect(page.getByRole('img', { name: /Foto nueva/ })).toBeVisible();
   await page.getByRole('button', { name: 'Registrar recurso' }).click();
-  await expect(page.getByRole('status')).toHaveText('Se guardó el recurso en borrador.');
-  await expect(page.getByText('SIL-0001', { exact: true })).toBeVisible();
+  await expect(page.getByText('Se guardó el recurso en borrador.')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Unidades' }).getByText('SIL-0001', { exact: true })).toBeVisible();
   await expect(page.getByText('Página 1 de 2')).toBeVisible();
   await check();
+  await inventory(page, check);
 
-  await page.getByRole('button', { name: 'Siguiente' }).press('Enter');
-  await expect(page.getByText('SIL-0051', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Siguiente', exact: true }).press('Enter');
+  await expect(page.getByRole('region', { name: 'Unidades' }).getByText('SIL-0051', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Unidades' })).toBeFocused();
 
   await page.getByRole('button', { name: 'Cambiar el código de SIL-0051' }).press('Enter');
@@ -171,7 +303,7 @@ async function journey(page: Page, expectAccessible: () => Promise<void>) {
   await check();
 
   await page.getByRole('link', { name: 'Volver a mis recursos' }).click();
-  await expect(page.getByText('60 unidades')).toBeVisible();
+  await expect(page.getByText('69 unidades')).toBeVisible();
   await page.getByRole('link', { name: register }).click();
   await page.getByLabel(/^Clase/).selectOption({ label: 'Personal técnico' });
   await page.getByLabel(/^Tipo/).selectOption({ label: 'Sonidista' });
@@ -182,7 +314,7 @@ async function journey(page: Page, expectAccessible: () => Promise<void>) {
   await expect(page.getByText(/No escribas nombres ni datos de personas/)).toBeVisible();
   await check();
   await page.getByRole('button', { name: 'Registrar recurso' }).click();
-  await expect(page.getByRole('status')).toHaveText('Se guardó el recurso en borrador.');
+  await expect(page.getByText('Se guardó el recurso en borrador.')).toBeVisible();
   await expect(page.locator('[data-drawing="SOUND_TECHNICIAN"]')).toBeVisible();
   await check();
 
@@ -193,6 +325,8 @@ async function journey(page: Page, expectAccessible: () => Promise<void>) {
 }
 
 test.describe('Equipos, mobiliario, servicios y personal', () => {
+  // Recorridos largos: en una PC lenta pasan del minuto.
+  test.slow();
   test('sillas con sus códigos y un sonidista sin foto', async ({ page, expectAccessible }) => {
     await journey(page, expectAccessible);
   });

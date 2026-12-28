@@ -232,6 +232,29 @@ nombres en blanco o que imiten a otro), y que repetir el nombre ya guardado no s
 - Los dos registros se abren desde "Mis recursos": "Registrar un espacio" y "Registrar equipo, mobiliario, servicio o
   personal". La clase no se cambia después.
 
+### Decidido al programar la fase 5 (inventario)
+
+- Solo equipos y mobiliario tienen inventario. La cantidad de un servicio se sigue cambiando al editarlo.
+- **Qué motivos valen con cada tipo** (la especificación da la lista, no la combinación; también lo exige la base):
+  entrada: compra, devolución u otro; salida: devolución u otro; baja: daño, pérdida, desuso u otro; ajuste: corrección
+  de conteo u otro; traslado: traslado u otro.
+- Salida, baja, ajuste que resta y traslado se piden por cantidad o eligiendo las unidades. Por cantidad salen las de
+  número más alto que estén en el establecimiento del recurso; las de otro local solo se mueven eligiéndolas.
+- Una entrada y un ajuste que suma crean unidades nuevas. Un error al dar de baja se corrige así: la unidad retirada no
+  vuelve y su código no se reutiliza.
+- El tope de 1000 cuenta las unidades que están en el inventario, no las retiradas.
+- Las unidades retiradas (`retirado_en`) no se listan ni se pueden cambiar; sus códigos se ven en el historial.
+- El navegador crea el id del movimiento. Repetirlo con los mismos datos responde 201 sin mover nada; con otros, 409
+  `MOVEMENT_MISMATCH`. La nota se compara solo mientras existe: de una nota quitada no queda nada, ni un resumen.
+- El historial lo protegen los permisos (`SELECT`, `INSERT`) y disparadores que rechazan editarlo, borrarlo o vaciarlo,
+  también a quien migra. La nota va en su tabla y solo se puede quitar.
+- Mover el recurso entero anota un traslado con las unidades que cambian de lugar, en la misma transacción.
+- Registrar un recurso no anota un movimiento, y los recursos anteriores empiezan sin historial.
+- El historial lo ve quien administra, aunque el negocio no esté verificado; registrar y quitar notas exige verificación.
+  Los nombres se piden a identidad en cada consulta; si no responde, sale sin ellos.
+- La pantalla muestra cómo quedarían las existencias antes de guardar; el servidor vuelve a comprobarlo todo.
+- `afterStockChange` (en `inventory.service.ts`) es el lugar donde la fase 7 pausará la oferta; hoy no hace nada.
+
 ## Cambios en lo que ya existe
 
 - `svc-identity`: dos tokens internos nuevos con rutas limitadas, y el aviso de privacidad nuevo (la versión que siga a la

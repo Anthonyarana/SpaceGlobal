@@ -92,6 +92,8 @@ export function UnitsSection({
       const current = unitSchema.safeParse(apiError.problem?.current);
       if (apiError.code === CatalogProblemCode.CODE_TAKEN) {
         setEditing({ ...editing, error: t('errors.taken') });
+      } else if (apiError.code === CatalogProblemCode.UNIT_NOT_AVAILABLE) {
+        setEditing({ ...editing, error: t('errors.removed') });
       } else if (apiError.code === CatalogProblemCode.VERSION_CONFLICT && current.success) {
         const now = current.data.code;
         setEditing({ ...editing, previous: now, error: t('errors.changed', { code: now }) });
@@ -104,7 +106,7 @@ export function UnitsSection({
   };
 
   const row = (unit: InventoryUnit) => {
-    const elsewhere = unit.establishmentName && unit.establishmentName !== resource.establishment?.name;
+    const elsewhere = unit.establishmentName && unit.establishmentId !== resource.establishment?.id;
     return (
       <li key={unit.id} className="grid min-w-0 gap-2 border-b py-2 last:border-b-0">
         <div className="flex flex-wrap items-center justify-between gap-2">

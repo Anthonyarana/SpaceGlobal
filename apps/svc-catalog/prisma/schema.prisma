@@ -79,7 +79,8 @@ model Resource {
   space    SpaceDetail?
   features ResourceFeature[]
   photos   ResourcePhoto[]
-  units    InventoryUnit[]
+  units     InventoryUnit[]
+  movements InventoryMovement[]
 
   @@index([companyId, createdAt], map: "recurso_empresa_id_idx")
   @@map("recurso")
@@ -141,11 +142,65 @@ model InventoryUnit {
   codeKey         String   @map("codigo_clave") @db.VarChar(80)
   number          Int      @map("numero")
   createdAt       DateTime @default(now()) @map("creado_en") @db.Timestamptz(6)
+  /// Cuándo dejó el inventario por una salida, una baja o un ajuste. Conserva su código
+  removedAt       DateTime? @map("retirado_en") @db.Timestamptz(6)
 
-  resource Resource @relation(fields: [resourceId], references: [id])
+  resource  Resource       @relation(fields: [resourceId], references: [id])
+  movements MovementUnit[]
 
   @@unique([companyId, codeKey], map: "unidad_inventario_empresa_id_codigo_clave_key")
   @@unique([resourceId, number], map: "unidad_inventario_recurso_id_numero_key")
   @@map("unidad_inventario")
+  @@schema("catalogo")
+}
+
+/// Solo inserción: un disparador impide editarlo o borrarlo
+model InventoryMovement {
+  /// Lo crea el navegador
+  id          String   @id @db.Uuid
+  resourceId  String   @map("recurso_id") @db.Uuid
+  companyId   String   @map("empresa_id") @db.Uuid
+  type        String   @map("tipo") @db.VarChar(20)
+  direction   String?  @map("sentido") @db.VarChar(10)
+  reason      String   @map("motivo") @db.VarChar(30)
+  quantity    Int      @map("cantidad")
+  /// Si la persona eligió las unidades, en vez de decir cuántas
+  chosen      Boolean  @map("elegidas")
+  toId        String?  @map("destino_id") @db.Uuid
+  /// Que se escribió una nota, sin guardar nada de ella
+  hasNote     Boolean  @map("con_nota")
+  userId      String   @map("usuario_id") @db.Uuid
+  createdAt   DateTime @default(dbgenerated("clock_timestamp()")) @map("creado_en") @db.Timestamptz(6)
+
+  resource Resource       @relation(fields: [resourceId], references: [id])
+  units    MovementUnit[]
+  note     MovementNote?
+
+  @@index([resourceId, createdAt], map: "movimiento_inventario_recurso_id_idx")
+  @@map("movimiento_inventario")
+  @@schema("catalogo")
+}
+
+model MovementUnit {
+  movementId String  @map("movimiento_id") @db.Uuid
+  unitId     String  @map("unidad_id") @db.Uuid
+  fromId     String  @map("origen_id") @db.Uuid
+
+  movement InventoryMovement @relation(fields: [movementId], references: [id])
+  unit     InventoryUnit     @relation(fields: [unitId], references: [id])
+
+  @@id([movementId, unitId])
+  @@map("movimiento_unidad")
+  @@schema("catalogo")
+}
+
+/// La única parte del historial que se puede quitar
+model MovementNote {
+  movementId String @id @map("movimiento_id") @db.Uuid
+  text       String @map("texto") @db.VarChar(300)
+
+  movement InventoryMovement @relation(fields: [movementId], references: [id])
+
+  @@map("nota_movimiento")
   @@schema("catalogo")
 }

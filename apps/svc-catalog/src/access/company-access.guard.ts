@@ -11,6 +11,10 @@ const CHANGES = 'changesCatalog';
 /** La ruta cambia datos del negocio. */
 export const ChangesCatalog = () => SetMetadata(CHANGES, true);
 
+const ADMINISTRATOR_ONLY = 'administratorOnly';
+/** La ruta solo lee, pero lo que muestra es de quien administra. */
+export const AdministratorOnly = () => SetMetadata(ADMINISTRATOR_ONLY, true);
+
 type AccessRequest = Request & { verifiedSession?: VerifiedSession; companyAccess?: CatalogAccess };
 
 /** Lo que organizaciones respondió para esta petición: el papel, la verificación y los establecimientos. */
@@ -37,12 +41,13 @@ export class CompanyAccessGuard implements CanActivate {
     const access = UUID.test(companyId) ? await this.organizations.access(session.userId, companyId) : null;
     if (!access) throw Problems.notFound();
     req.companyAccess = access;
-    if (this.reflector.get<boolean>(CHANGES, context.getHandler())) {
+    const changes = this.reflector.get<boolean>(CHANGES, context.getHandler());
+    if (changes || this.reflector.get<boolean>(ADMINISTRATOR_ONLY, context.getHandler())) {
       const forbidden = (code: string, title: string) => new ProblemException({ status: 403, code, title });
       if (access.role !== 'ADMINISTRATOR') {
         throw forbidden(CatalogProblemCode.FORBIDDEN_ROLE, 'Solo quien administra puede hacerlo');
       }
-      if (!access.verified) {
+      if (changes && !access.verified) {
         throw forbidden(CatalogProblemCode.COMPANY_NOT_VERIFIED, 'El negocio todavía no está verificado');
       }
     }

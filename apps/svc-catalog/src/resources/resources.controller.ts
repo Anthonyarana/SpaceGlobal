@@ -9,6 +9,12 @@ import {
   type ResourceSummary,
   type ResourceUpdate,
   resourceUpdateSchema,
+  type MovementInput,
+  movementInputSchema,
+  type MovementList,
+  movementPageQuerySchema,
+  type MovementResult,
+  type VerifiedSession,
   type UnitList,
   unitPageQuerySchema,
   type InventoryUnit,
@@ -16,8 +22,9 @@ import {
   unitUpdateSchema,
 } from '@spaceglobal/contracts';
 import { ZodValidationPipe } from '@spaceglobal/service-kit';
-import { Access, ChangesCatalog, CompanyAccessGuard } from '../access/company-access.guard.js';
-import { SessionGuard } from '../identity-client/session.guard.js';
+import { Access, AdministratorOnly, ChangesCatalog, CompanyAccessGuard } from '../access/company-access.guard.js';
+import { CurrentSession, SessionGuard } from '../identity-client/session.guard.js';
+import { InventoryService } from './inventory.service.js';
 import { ResourcesService } from './resources.service.js';
 import { UnitsService } from './units.service.js';
 
@@ -49,10 +56,11 @@ export class ResourcesController {
   @Header('Cache-Control', 'no-store')
   create(
     @Param('companyId') companyId: string,
+    @CurrentSession() session: VerifiedSession,
     @Access() access: CatalogAccess,
     @Body(new ZodValidationPipe(resourceInputSchema)) body: ResourceInput,
   ): Promise<Resource> {
-    return this.resources.create(companyId, access, body);
+    return this.resources.create(companyId, session.userId, access, body);
   }
 
   @Get(':resourceId')
@@ -71,10 +79,11 @@ export class ResourcesController {
   update(
     @Param('companyId') companyId: string,
     @Param('resourceId') resourceId: string,
+    @CurrentSession() session: VerifiedSession,
     @Access() access: CatalogAccess,
     @Body(new ZodValidationPipe(resourceUpdateSchema)) body: ResourceUpdate,
   ): Promise<Resource> {
-    return this.resources.update(companyId, resourceId, access, body);
+    return this.resources.update(companyId, resourceId, session.userId, access, body);
   }
 
   @Delete(':resourceId')
@@ -112,5 +121,49 @@ export class UnitsController {
     @Body(new ZodValidationPipe(unitUpdateSchema)) body: UnitUpdate,
   ): Promise<InventoryUnit> {
     return this.units.rename(companyId, unitId, access, body);
+  }
+}
+
+/** R3 T428: el historial de inventario, que solo ve y toca quien administra (FR-005, FR-042). */
+@Controller('companies/:companyId/resources/:resourceId/movements')
+@UseGuards(SessionGuard, CompanyAccessGuard)
+export class MovementsController {
+  constructor(private readonly inventory: InventoryService) {}
+
+  @Get()
+  @AdministratorOnly()
+  @Header('Cache-Control', 'no-store')
+  list(
+    @Param('companyId') companyId: string,
+    @Param('resourceId') resourceId: string,
+    @CurrentSession() session: VerifiedSession,
+    @Access() access: CatalogAccess,
+    @Query(new ZodValidationPipe(movementPageQuerySchema)) query: { page: number },
+  ): Promise<MovementList> {
+    return this.inventory.history(companyId, resourceId, session.userId, access, query.page);
+  }
+
+  @Post()
+  @ChangesCatalog()
+  @Header('Cache-Control', 'no-store')
+  register(
+    @Param('companyId') companyId: string,
+    @Param('resourceId') resourceId: string,
+    @CurrentSession() session: VerifiedSession,
+    @Access() access: CatalogAccess,
+    @Body(new ZodValidationPipe(movementInputSchema)) body: MovementInput,
+  ): Promise<MovementResult> {
+    return this.inventory.register(companyId, resourceId, session.userId, access, body);
+  }
+
+  @Delete(':movementId/note')
+  @ChangesCatalog()
+  @HttpCode(204)
+  removeNote(
+    @Param('companyId') companyId: string,
+    @Param('resourceId') resourceId: string,
+    @Param('movementId') movementId: string,
+  ): Promise<void> {
+    return this.inventory.removeNote(companyId, resourceId, movementId);
   }
 }
