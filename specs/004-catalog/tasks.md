@@ -118,6 +118,13 @@ de progreso.
 
 ## Fase 7: publicar y catálogo público (CU-O-009)
 
+**Diseño aprobado el 2026-12-27**: [docs/design/README.md](../../docs/design/README.md). El catálogo público es la primera
+pantalla: buscador en píldora, categorías con icono y tarjetas de 4 columnas. No se muestran todavía la búsqueda por fecha y
+hora, la franja de horas, la vista Agenda, los descuentos ni los favoritos: esa guía dice cuándo llega cada uno.
+
+- [ ] T451 Estilo base en `apps/web`, en un commit propio antes de las demás tareas de esta fase: letra Figtree, logo, colores,
+  formas de botones y tarjetas, y las tres cabeceras, sin cambiar lo que hace ninguna pantalla (FR-040)
+
 - [ ] T438 Pruebas de la oferta: falta cada requisito por separado y no publica; estados; pausar; precio y mínimo de horas;
   en una oferta **ya publicada**, un mínimo que no cabe en el horario se rechaza; queda registrado quién y cuándo (también el logo); sin
   unidades se pausa sola (FR-020, FR-021, FR-022, FR-024, FR-042)

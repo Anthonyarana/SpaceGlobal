@@ -116,15 +116,21 @@ Decidido el 2026-12-27: todo se programa y se prueba primero en el PC principal,
 de la constitución se montan cuando el proyecto esté terminado: VM 1 aplicaciones, VM 2 Redis y VM 3 PostgreSQL. Hasta
 entonces quedan en espera T078 y T079 de R1 y T222 de R2 (`compose.vm.yaml`, TLS hacia PostgreSQL y medición en la VM 1).
 
+## Diseño de la web
+
+Aprobado el 2026-12-27 para todos los módulos: [docs/design/README.md](docs/design/README.md), con el logo (una S dentro de
+una G). El estilo base se aplica en un commit propio antes de la fase 7 de R3 (T451), y cada módulo nuevo lo sigue. La barra
+fina de progreso ya está hecha (T407); las tarjetas del catálogo usarán siluetas de carga. Otros países y monedas llegan con
+R13.
+
 ## Decisiones pendientes
 
 - **Inventario (R3)**: poder recuperar unidades dadas de baja por error, con su mismo código. Hoy un ajuste crea unidades
   nuevas y el código anterior no se reutiliza. No exige cambiar la base. Mejora anotada el 2026-12-27; no frena R3.
 - **R3**: la geolocalización de los establecimientos que pide RF-O-003 queda pendiente. En R2, la ubicación es
   país, provincia, ciudad y dirección. Decidido el 2026-12-24.
-- **R3**: barra fina de progreso (3 px) arriba de la página, que avance al cambiar de pantalla y termine al cargar. Se
-  hace con el catálogo, cuando haya búsquedas que tarden; hoy el cambio es casi inmediato. Las tarjetas del catálogo
-  usan las siluetas de carga de `components/ui/skeleton.tsx`. Pedido el 2026-12-24.
+- **Descuentos por hora, alta demanda y favoritos**: están en el diseño aprobado, pero ningún módulo los incluye. Se decide
+  en cuál van al planear R4. Hasta entonces la web no los muestra.
 
 ## Antes de aceptar usuarios reales
 
