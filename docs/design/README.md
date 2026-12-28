@@ -54,6 +54,8 @@ Lo que la muestra enseña y **no** entra en la fase 7:
 
 | Pieza | Cuándo |
 |---|---|
+| Buscador en píldora (decidido el 2026-12-28: en la fase 7 solo se filtra por categoría) | R4 |
+| Cantidad de opciones y sección de ciudades | Con la búsqueda de R4 |
 | Buscar por fecha, hora y personas; franja de horas de cada tarjeta; vista Agenda | R4 |
 | Descuentos, "Solo horario ocioso" y "Alta demanda" | Sin módulo todavía. Se decide al planear R4 |
 | Favoritos (corazón) | Sin módulo todavía. Se decide al planear R4 |

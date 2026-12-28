@@ -5,10 +5,13 @@ import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import {
   CatalogProblemCode,
+  isService,
+  OfferProblemCode,
   PHOTO_MAX_BYTES,
   type PhotoSize,
   type PhotoUpdate,
   PHOTOS_MAX,
+  type ResourceKind,
   type ResourcePhoto,
 } from '@spaceglobal/contracts';
 import { ProblemException, Problems } from '@spaceglobal/service-kit';
@@ -67,6 +70,14 @@ export class ResourcePhotosService {
       const photos = await tx.resourcePhoto.findMany({ where: { resourceId }, orderBy: photoOrder() });
       const photo = photos.find((p) => p.id === photoId);
       if (!photo) throw Problems.notFound();
+      // Publicada, un espacio, un equipo o un mobiliario no se queda sin foto (FR-024).
+      if (photos.length === 1 && (await this.needsPhoto(tx, resourceId))) {
+        throw new ProblemException({
+          status: 409,
+          code: OfferProblemCode.PHOTO_REQUIRED,
+          title: 'Es la única foto de una oferta publicada',
+        });
+      }
       await tx.resourcePhoto.delete({ where: { id: photoId } });
       await this.renumber(
         tx,
@@ -125,6 +136,14 @@ export class ResourcePhotosService {
     const count = await tx.resourcePhoto.count({ where: { resourceId } });
     if (count >= PHOTOS_MAX) throw limit();
     return { existing: null, order: count + 1 };
+  }
+
+  private async needsPhoto(tx: PrismaTx, resourceId: string): Promise<boolean> {
+    const resource = await tx.resource.findUnique({
+      where: { id: resourceId },
+      select: { kind: true, offer: { select: { status: true } } },
+    });
+    return resource?.offer?.status === 'PUBLISHED' && !isService(resource.kind as ResourceKind);
   }
 
   private async renumber(tx: PrismaTx, photos: Array<{ id: string; order: number }>): Promise<void> {

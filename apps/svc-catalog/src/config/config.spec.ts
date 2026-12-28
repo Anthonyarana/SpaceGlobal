@@ -7,6 +7,7 @@ const content: Record<string, string> = {
   '/s/identity': 'token-del-catalogo-ante-identidad-0123456789',
   '/s/organizations': 'token-del-catalogo-ante-organizaciones-01234',
   '/s/reservations': 'token-de-reservas-ante-el-catalogo-0123456789',
+  '/s/to-reservations': 'token-del-catalogo-ante-reservas-0123456789',
   '/s/short': 'corto',
 };
 const read = (path: string) => {
@@ -22,6 +23,7 @@ const env = {
   IDENTITY_TOKEN_FILE: '/s/identity',
   ORGANIZATIONS_TOKEN_FILE: '/s/organizations',
   RESERVATIONS_CALLER_TOKEN_FILE: '/s/reservations',
+  RESERVATIONS_TOKEN_FILE: '/s/to-reservations',
 };
 
 describe('loadConfig de svc-catalog', () => {
@@ -30,12 +32,14 @@ describe('loadConfig de svc-catalog', () => {
     expect(config.database).toMatchObject({ database: 'sg_catalog', user: 'sg_catalog_app' });
     expect(config.identity.url).toBe('http://svc-identity:3001');
     expect(config.organizations.url).toBe('http://svc-organizations:3001');
+    expect(config.reservations.url).toBe('http://svc-reservations:3001');
   });
 
   it('rechaza un token corto o el mismo token para dos servicios', () => {
     expect(() => loadConfig({ ...env, ORGANIZATIONS_TOKEN_FILE: '/s/short' }, read)).toThrow(/demasiado corto/);
     expect(() => loadConfig({ ...env, ORGANIZATIONS_TOKEN_FILE: '/s/identity' }, read)).toThrow(/distinto/);
     expect(() => loadConfig({ ...env, RESERVATIONS_CALLER_TOKEN_FILE: '/s/identity' }, read)).toThrow(/distinto/);
+    expect(() => loadConfig({ ...env, RESERVATIONS_TOKEN_FILE: '/s/identity' }, read)).toThrow(/distinto/);
   });
 
   it('nombra lo que falta, sin mostrar valores', () => {

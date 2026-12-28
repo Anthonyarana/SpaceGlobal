@@ -1,6 +1,7 @@
 // T033: Playwright contra el entorno completo (docker compose up). Teléfono y computador (FR-028).
 import { defineConfig, devices } from '@playwright/test';
 
+const LIMIT = /public-limit\.spec\.ts/;
 const baseURL = process.env['E2E_BASE_URL'] ?? 'https://localhost';
 
 export default defineConfig({
@@ -22,7 +23,9 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   projects: [
-    { name: 'computador', use: { ...devices['Desktop Chrome'] } },
-    { name: 'telefono', use: { ...devices['Pixel 7'] } },
+    { name: 'computador', use: { ...devices['Desktop Chrome'] }, testIgnore: LIMIT },
+    { name: 'telefono', use: { ...devices['Pixel 7'] }, testIgnore: LIMIT },
+    // Agota a propósito el límite de consultas: va sola, después de las demás.
+    { name: 'limite', testMatch: LIMIT, dependencies: ['computador', 'telefono'] },
   ],
 });

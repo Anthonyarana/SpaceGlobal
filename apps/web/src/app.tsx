@@ -18,6 +18,7 @@ import { LoginPage } from '@/features/account/login-page';
 import { RegisterPage } from '@/features/account/register-page';
 import { useAccountLinks } from '@/features/account/account-links';
 import { HomePage } from '@/features/home/home-page';
+import { OfferPage } from '@/features/public/offer-page';
 import { RedirectIfSession, RequireSession, WELCOME_PATH } from '@/features/account/require-session';
 import { TermsPage } from '@/features/account/terms-page';
 import { SecurityPage } from '@/features/account/security-page';
@@ -137,6 +138,8 @@ export const routes = [
     element: <Layout />,
     children: [
       { index: true, element: <HomePage /> },
+      // R3: el catálogo y cada oferta se ven sin cuenta.
+      { path: 'ofertas/:offerId', element: <OfferPage /> },
       // Con una sesión abierta, registrarse o entrar lleva a /cuenta (o a la página pedida en ?volver=).
       {
         element: <AuthLayout />,

@@ -24,3 +24,14 @@ export const catalogAccessSchema = z.strictObject({
   establishments: z.array(catalogEstablishmentSchema),
 });
 export type CatalogAccess = z.infer<typeof catalogAccessSchema>;
+
+/** Qué ofertas se pueden mostrar al público: se pregunta en cada consulta, con 100 pares como mucho (SC-005). */
+export const VISIBILITY_PAIRS_MAX = 100;
+export const catalogVisibilityQuerySchema = z.strictObject({
+  pairs: z
+    .array(z.strictObject({ companyId: z.uuid(), establishmentId: z.uuid() }))
+    .max(VISIBILITY_PAIRS_MAX),
+});
+export type CatalogVisibilityQuery = z.infer<typeof catalogVisibilityQuerySchema>;
+export const catalogVisibilitySchema = z.strictObject({ visible: z.array(catalogEstablishmentSchema) });
+export type CatalogVisibility = z.infer<typeof catalogVisibilitySchema>;

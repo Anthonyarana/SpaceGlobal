@@ -279,6 +279,22 @@ nombres en blanco o que imiten a otro), y que repetir el nombre ya guardado no s
   pesaba 7,7 MB y seis vistas a la vez agotaban la memoria del servicio (256 MB); ahora pesa 25 KB y 75 vistas llegan a
   173 MB. Quien necesite los ids, como R4, los lee en la base, no de esa lista.
 
+### Decidido al programar la fase 7 (publicar y catálogo público)
+
+- El buscador queda para R4: solo se filtra por categoría (`?type=` en la API, `?categoria=` en la dirección de la web).
+  Salón de eventos, terraza y cancha van dentro de «Salas».
+- La portada conserva la cabecera con las cuentas, muestra el catálogo y debajo deja el tablero de ejemplo hasta R4. No
+  lleva contador de opciones ni sección de ciudades.
+- La oferta se guarda y se publica sobre la versión que se abrió. Publicar guarda antes lo escrito y responde de una vez
+  todo lo que falta.
+- Una parte del catálogo revisa hasta 200 publicaciones; si todas están ocultas puede llegar vacía con `next`, y la web
+  ofrece «Ver más».
+- Las relacionadas salen solo en espacios, entre las 40 más recientes del mismo negocio en esa ciudad.
+- No se puede quitar la única foto de una oferta publicada (409 `PHOTO_REQUIRED`), salvo en servicios. Sin unidades, la
+  oferta se pausa sola.
+- El límite de Nginx tiene su recorrido en el proyecto `limite` de Playwright, que corre al final para no frenar a los demás.
+- Reservar todavía no existe: sin sesión pide entrar y vuelve a la oferta; con sesión lo dice.
+
 ## Cambios en lo que ya existe
 
 - `svc-identity`: dos tokens internos nuevos con rutas limitadas, y el aviso de privacidad nuevo (la versión que siga a la

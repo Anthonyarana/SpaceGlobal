@@ -1,0 +1,141 @@
+// R3 T446 (FR-031, FR-040): la primera pantalla. Categorías y tarjetas con lo publicado, por partes. Buscar por texto,
+// fecha u hora llega con R4: aquí no hay controles que todavía no hagan nada.
+import type { PublicType } from '@spaceglobal/contracts';
+import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router';
+import { Button } from '@/components/ui/button';
+import { LoadingBlock, Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
+import { useCatalog } from './api';
+import { Card } from './parts';
+
+/** El nombre en la dirección de cada categoría, el que usa la API y su dibujo. */
+const CATEGORIES: Array<{ slug: string; type?: PublicType; icon: string }> = [
+  { slug: 'todo', icon: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z' },
+  { slug: 'salas', type: 'rooms', icon: 'M5 21V4h14v17M3 21h18M14 12v1' },
+  { slug: 'oficinas', type: 'offices', icon: 'M4 8h16v11H4zM9 8V5h6v3M4 13h16' },
+  { slug: 'auditorios', type: 'auditoriums', icon: 'M3 5h18v7H3zM6 16h.1M12 16h.1M18 16h.1M6 20h.1M12 20h.1M18 20h.1' },
+  { slug: 'equipos', type: 'equipment', icon: 'M3 8h18v9H3zM14 12.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M6 11h4' },
+  { slug: 'mobiliario', type: 'furniture', icon: 'M7 3h10v9H7zM6 12h12v3H6zM7 15v6M17 15v6' },
+  { slug: 'personal', type: 'staff', icon: 'M8 8a4 4 0 1 0 8 0a4 4 0 1 0-8 0M4 21a8 8 0 0 1 16 0' },
+  {
+    slug: 'logistica',
+    type: 'logistics',
+    icon: 'M2 6h12v11H2zM14 10h4l4 4v3h-8M6 19a2 2 0 1 0 0-.1M18 19a2 2 0 1 0 0-.1',
+  },
+];
+
+const GRID = 'grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-4';
+
+export function CatalogSection() {
+  const { t } = useTranslation('catalog');
+  const [params, setParams] = useSearchParams();
+  const selected = CATEGORIES.find((c) => c.slug === params.get('categoria')) ?? CATEGORIES[0];
+  const query = useCatalog(selected?.type);
+  const list = useRef<HTMLUListElement>(null);
+  /** Cuántas había al pulsar «Ver más»: el foco pasa a la primera de las nuevas. */
+  const before = useRef<number | null>(null);
+
+  const cards = query.data?.flatMap((part) => part.items) ?? [];
+  useEffect(() => {
+    if (before.current === null || cards.length <= before.current) return;
+    list.current?.querySelectorAll('a')[before.current]?.focus();
+    before.current = null;
+  }, [cards.length]);
+
+  const failure = query.error ? (query.error.status === 429 ? 'tooMany' : 'unavailable') : null;
+
+  return (
+    <section aria-labelledby="catalog-title" className="mx-auto w-full max-w-7xl px-4 sm:px-6">
+      <h2 id="catalog-title" className="sr-only">
+        {t('title')}
+      </h2>
+      <div role="group" aria-label={t('categories')} className="flex gap-1 overflow-x-auto border-b p-1">
+        {CATEGORIES.map((category) => (
+          <button
+            key={category.slug}
+            type="button"
+            aria-pressed={category === selected}
+            onClick={() => {
+              before.current = null;
+              setParams(category.type ? { categoria: category.slug } : {}, { replace: true });
+            }}
+            className={cn(
+              'flex min-h-16 min-w-20 shrink-0 cursor-pointer flex-col items-center justify-center gap-1 border-b-2 border-transparent px-2 text-[13px] font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2',
+              category === selected && 'border-foreground text-foreground',
+            )}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              className="size-6"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d={category.icon} />
+            </svg>
+            {t(`types.${category.slug}`)}
+          </button>
+        ))}
+      </div>
+
+      <div className="py-6">
+        {query.isPending ? (
+          <LoadingBlock label={t('loading')}>
+            <div className={GRID}>
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} className="grid gap-2">
+                  <Skeleton className="aspect-[20/19] w-full rounded-[20px]" />
+                  <Skeleton className="h-4 w-40" />
+                  <Skeleton className="h-4 w-24" />
+                </div>
+              ))}
+            </div>
+          </LoadingBlock>
+        ) : (
+          <>
+            {cards.length > 0 ? (
+              <ul ref={list} className={GRID}>
+                {cards.map((card) => (
+                  <Card key={card.id} card={card} />
+                ))}
+              </ul>
+            ) : failure ? null : (
+              <p role="status">{t(query.hasNextPage ? 'emptyPart' : selected?.type ? 'emptyCategory' : 'empty')}</p>
+            )}
+            {failure ? (
+              <div className="mt-4 grid justify-items-start gap-3">
+                <p role="alert">{t(failure)}</p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => void (cards.length > 0 ? query.fetchNextPage() : query.refetch())}
+                >
+                  {t('retry')}
+                </Button>
+              </div>
+            ) : query.hasNextPage ? (
+              <div className="mt-8 flex justify-center">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={query.isFetchingNextPage}
+                  onClick={() => {
+                    before.current = cards.length;
+                    void query.fetchNextPage();
+                  }}
+                >
+                  {t(query.isFetchingNextPage ? 'loadingMore' : 'more')}
+                </Button>
+              </div>
+            ) : null}
+          </>
+        )}
+      </div>
+    </section>
+  );
+}

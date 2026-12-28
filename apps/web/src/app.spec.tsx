@@ -43,6 +43,11 @@ beforeEach(() => {
               ),
         );
       }
+      if (url.includes('/public/offers')) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ items: [], next: null }), { headers: { 'Content-Type': 'application/json' } }),
+        );
+      }
       // /legal-documents y demás: no hacen falta para estas pruebas.
       return Promise.resolve(new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } }));
     }),

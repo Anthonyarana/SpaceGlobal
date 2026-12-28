@@ -22,6 +22,7 @@ import { LOGGER, ProblemException, Problems } from '@spaceglobal/service-kit';
 import type { Logger } from 'pino';
 import { IdentityClient } from '../identity-client/identity-client.js';
 import { PrismaService, type PrismaTx } from '../infrastructure/persistence/prisma.service.js';
+import { logChange } from '../offers/offer.js';
 import { stockOf } from './stock.js';
 import { createUnits, lockCodes, LONG_TRANSACTION } from './unit-codes.js';
 import { UUID } from './uuid.js';
@@ -72,7 +73,8 @@ export class InventoryService {
         const done = await this.alreadyDone(tx, companyId, resourceId, input);
         if (!done) await this.apply(tx, companyId, userId, access, resource, input);
         const stock = await stockOf(tx, resource.id, resource.establishmentId);
-        return { offerPaused: await this.afterStockChange(tx, resource.id, stock), stock };
+        const owner = { companyId, resourceId: resource.id, userId };
+        return { offerPaused: await this.afterStockChange(tx, owner, stock), stock };
       }, LONG_TRANSACTION);
     } catch (error) {
       // El mismo id a la vez en otro recurso: el que llega segundo se compara con lo que quedó.
@@ -210,12 +212,20 @@ export class InventoryService {
     return found;
   }
 
-  /**
-   * Fase 7 (T438 en adelante): si no queda nada que ofrecer, aquí se pausará la oferta, en esta misma transacción y con
-   * el recurso bloqueado. Todavía no hay ofertas.
-   */
-  private afterStockChange(_tx: PrismaTx, _resourceId: string, _stock: Stock): Promise<boolean> {
-    return Promise.resolve(false);
+  /** Sin nada que ofrecer, la oferta publicada se pausa en esta misma transacción y no vuelve sola (FR-024). */
+  private async afterStockChange(
+    tx: PrismaTx,
+    owner: { companyId: string; resourceId: string; userId: string },
+    stock: Stock,
+  ): Promise<boolean> {
+    if (stock.offered > 0) return false;
+    const { count } = await tx.offer.updateMany({
+      where: { resourceId: owner.resourceId, status: 'PUBLISHED' },
+      data: { status: 'PAUSED' },
+    });
+    if (count === 0) return false;
+    await logChange(tx, { ...owner, action: 'AUTO_PAUSED' });
+    return true;
   }
 
   async history(

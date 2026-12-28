@@ -9,7 +9,7 @@ import { inject } from 'vitest';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/bootstrap.js';
 import type { AppConfig } from '../src/config/config.js';
-import { startIdentityStub, startOrganizationsStub, type StubSession } from './stubs.js';
+import { startIdentityStub, startOrganizationsStub, startReservationsStub, type StubSession } from './stubs.js';
 import { connectAs, integrationConfig } from './support.js';
 
 export const ORIGIN = 'https://localhost';
@@ -18,7 +18,9 @@ export const RESERVATIONS_TOKEN = 'token-de-reservas-ante-el-catalogo-0123456789
 export async function startCatalogApp(overrides: Partial<AppConfig> = {}) {
   const identity = await startIdentityStub();
   const organizations = await startOrganizationsStub();
+  const reservations = await startReservationsStub();
   const config = integrationConfig({
+    reservations: { url: reservations.url, token: reservations.token },
     identity: { url: identity.url, token: identity.token },
     organizations: { url: organizations.url, token: organizations.token },
     reservationsCallerToken: RESERVATIONS_TOKEN,
@@ -59,7 +61,7 @@ export async function startCatalogApp(overrides: Partial<AppConfig> = {}) {
         request(base).delete(`/companies/${companyId}/logo?version=${version}`).set('Cookie', cookie).set('Origin', ORIGIN),
       logo: (companyId: string, size = 'page') => get(`/companies/${companyId}/logo/${size}`),
       get,
-      send: (method: 'post' | 'patch' | 'delete', path: string, body?: object) =>
+      send: (method: 'post' | 'put' | 'patch' | 'delete', path: string, body?: object) =>
         request(base)[method](path).set('Cookie', cookie).set('Origin', ORIGIN).send(body),
       putImage: (path: string, image: Buffer) =>
         request(base).put(path).set('Cookie', cookie).set('Origin', ORIGIN).set('Content-Type', 'image/jpeg').send(image),
@@ -72,6 +74,7 @@ export async function startCatalogApp(overrides: Partial<AppConfig> = {}) {
     photosDir: config.photosDir,
     identity,
     organizations,
+    reservations,
     person,
     staff: (permissions: Permission[]) => person({ accountType: 'INTERNAL', permissions }),
     anonymous: () => request(base),
@@ -104,6 +107,7 @@ export async function startCatalogApp(overrides: Partial<AppConfig> = {}) {
       await app.close();
       await identity.close();
       await organizations.close();
+      await reservations.close();
     },
   };
 }

@@ -119,34 +119,34 @@ de progreso.
 ## Fase 7: publicar y catálogo público (CU-O-009)
 
 **Diseño aprobado el 2026-12-27**: [docs/design/README.md](../../docs/design/README.md). El catálogo público es la primera
-pantalla: buscador en píldora, categorías con icono y tarjetas de 4 columnas. No se muestran todavía la búsqueda por fecha y
+pantalla: categorías con icono y tarjetas de 4 columnas. No se muestran todavía el buscador, la búsqueda por fecha y
 hora, la franja de horas, la vista Agenda, los descuentos ni los favoritos: esa guía dice cuándo llega cada uno.
 
 - [x] T451 Estilo base en `apps/web`, en un commit propio antes de las demás tareas de esta fase: letra Figtree, logo, colores,
   formas de botones y tarjetas, y las tres cabeceras, sin cambiar lo que hace ninguna pantalla (FR-040)
 
-- [ ] T438 Pruebas de la oferta: falta cada requisito por separado y no publica; estados; pausar; precio y mínimo de horas;
+- [x] T438 Pruebas de la oferta: falta cada requisito por separado y no publica; estados; pausar; precio y mínimo de horas;
   en una oferta **ya publicada**, un mínimo que no cabe en el horario se rechaza; queda registrado quién y cuándo (también el logo); sin
   unidades se pausa sola (FR-020, FR-021, FR-022, FR-024, FR-042)
-- [ ] T439 Prueba **de lo que nunca sale**: con dirección, razón social, RUC, establecimiento, ids de personas y de
+- [x] T439 Prueba **de lo que nunca sale**: con dirección, razón social, RUC, establecimiento, ids de personas y de
   negocios reconocibles, ninguna respuesta pública (lista, oferta, relacionadas, fotos, errores y cabeceras) los contiene;
   y nadie cambia lo de otro negocio (FR-030, FR-031, SC-004)
-- [ ] T440 Prueba de **suspensión**: suspendido el negocio, la consulta siguiente ya no lo muestra en lista, oferta,
+- [x] T440 Prueba de **suspensión**: suspendido el negocio, la consulta siguiente ya no lo muestra en lista, oferta,
   relacionadas ni fotos; vuelve al recuperar la verificación; igual con un establecimiento desactivado; sin respuesta de
   organizaciones, 503 (FR-001, SC-005)
-- [ ] T441 Prueba de **"Ver más"**: ofertas visibles y ocultas intercaladas, más de 200 ocultas seguidas, misma fecha de
+- [x] T441 Prueba de **"Ver más"**: ofertas visibles y ocultas intercaladas, más de 200 ocultas seguidas, misma fecha de
   publicación y publicaciones nuevas entre partes: ninguna se salta ni se repite (FR-031)
-- [ ] T442 `oferta_recurso`, `registro_cambio` y rutas de guardar, publicar y pausar; pausa automática en los movimientos.
+- [x] T442 `oferta_recurso`, `registro_cambio` y rutas de guardar, publicar y pausar; pausa automática en los movimientos.
   También se registra quién pone o quita el logo: el aviso de privacidad ya lo dice y desde aquí lo ve el público
   (FR-020, FR-021, FR-022, FR-023, FR-025, FR-042)
-- [ ] T443 `/internal/catalog/visibility` en `svc-organizations`, y lista con cursor, oferta y fotos públicas en
+- [x] T443 `/internal/catalog/visibility` en `svc-organizations`, y lista con cursor, oferta y fotos públicas en
   `svc-catalog`, campo por campo (FR-031, FR-032, SC-004, SC-005)
-- [ ] T444 Límite por dirección (`limit_req`) en Nginx, con su prueba de 429 (FR-031)
-- [ ] T445 `apps/web`: formulario de la oferta (precio con impuestos, mínimo de horas, cancelación y aviso de textos) y
+- [x] T444 Límite por dirección (`limit_req`) en Nginx, con su prueba de 429 (FR-031)
+- [x] T445 `apps/web`: formulario de la oferta (precio con impuestos, mínimo de horas, cancelación y aviso de textos) y
   publicar o pausar (FR-020, FR-023, FR-025, FR-033, FR-040)
-- [ ] T446 `apps/web`: catálogo sin sesión con "Ver más", página de la oferta, logo, "Reservar" que pide entrar y vuelve, y
+- [x] T446 `apps/web`: catálogo sin sesión con "Ver más", página de la oferta, logo, "Reservar" que pide entrar y vuelve, y
   avisos si no responde organizaciones o no hay horario (FR-023, FR-025, FR-031, FR-040)
-- [ ] T447 Cierre de la fase 7
+- [x] T447 Cierre de la fase 7
 
 **Vas a ver**: publicas, lo ves en una ventana privada, suspendes el negocio desde el panel y desaparece.
 

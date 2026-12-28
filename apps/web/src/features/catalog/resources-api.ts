@@ -18,6 +18,9 @@ import {
   type MovementList,
   movementListSchema,
   movementResultSchema,
+  type Offer,
+  type OfferInput,
+  offerSchema,
   unitListSchema,
   unitSchema,
   type UnitList,
@@ -138,6 +141,33 @@ export function useRenameUnit(companyId: string, resourceId: string) {
     } finally {
       await queryClient.invalidateQueries({ queryKey: unitsKey(userId, companyId, resourceId) });
     }
+  };
+}
+
+/** Guardar, publicar y pausar. Lo que responde el servidor queda en el recurso; con un choque, lo actual. */
+export function useOfferActions(companyId: string, resourceId: string) {
+  const queryClient = useQueryClient();
+  const userId = useMe().data?.id ?? '';
+  const key = oneKey(userId, companyId, resourceId);
+  const keep = (offer: Offer) =>
+    queryClient.setQueryData<Resource>(key, (resource) => (resource ? { ...resource, offer } : resource));
+  const change = async (path: string, init: RequestInit) => {
+    try {
+      const offer = await call(`${one(companyId, resourceId)}/offer${path}`, (d) => offerSchema.parse(d), init);
+      keep(offer);
+      // La lista dice el estado de cada recurso.
+      void queryClient.invalidateQueries({ queryKey: listKey(userId, companyId), exact: true });
+      return offer;
+    } catch (error) {
+      const current = offerSchema.safeParse((error as ApiError).problem?.current);
+      if (current.success) keep(current.data);
+      throw error;
+    }
+  };
+  return {
+    save: (body: OfferInput) => change('', send('PUT', body)),
+    publish: (version: number) => change('/publish', send('POST', { version })),
+    pause: () => change('/pause', { method: 'POST' }),
   };
 }
 

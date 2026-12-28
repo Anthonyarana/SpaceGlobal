@@ -23,6 +23,8 @@ export * from './organizations/team.js';
 export * from './organizations/invitation.js';
 export * from './catalog/internal.js';
 export * from './catalog/inventory.js';
+export * from './catalog/offer.js';
+export * from './catalog/public.js';
 export * from './catalog/profile.js';
 export * from './catalog/resource.js';
 export * from './catalog/text.js';

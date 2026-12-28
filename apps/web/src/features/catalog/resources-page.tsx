@@ -9,10 +9,10 @@ import type { SceneKind } from '@/components/illustration/scene';
 import { Button } from '@/components/ui/button';
 import { LoadingBlock, Skeleton } from '@/components/ui/skeleton';
 import { useCompany } from '@/features/companies/api';
-import { Badge } from '@/components/ui/badge';
 import { BackLink } from '@/components/ui/back-link';
 import { CategoryDrawing } from './category-drawing';
 import { photoUrl, useCategories, useResources } from './resources-api';
+import { OfferStatusBadge } from './offer-section';
 
 /** El dibujo de un recurso sin foto. */
 const SCENES: Record<string, SceneKind> = {
@@ -47,7 +47,7 @@ function Card({ companyId, item, category }: { companyId: string; item: Resource
         {[category, item.establishmentName].filter(Boolean).join(' · ')}
       </p>
       <p className="flex flex-wrap items-center gap-2 text-sm">
-        <Badge>{t('draft')}</Badge>
+        <OfferStatusBadge status={item.offerStatus ?? 'DRAFT'} />
         {item.quantity === undefined ? null : (
           <span>
             {isService(item.kind)

@@ -6,6 +6,7 @@ import { PHOTO_MAX_BYTES, type PhotoSize, type Profile } from '@spaceglobal/cont
 import { Problems } from '@spaceglobal/service-kit';
 import type { Request } from 'express';
 import { PrismaService } from '../infrastructure/persistence/prisma.service.js';
+import { logChange } from '../offers/offer.js';
 import { ProfileService } from '../profile/profile.service.js';
 import { LOGO_SIZES, processImage } from './image.js';
 import { asPhotoProblem, photoProblem } from './photo-problems.js';
@@ -24,24 +25,28 @@ export class LogoService {
   ) {}
 
   /** `signal` se cancela si quien envía la foto se va. */
-  async put(companyId: string, version: number, req: Request, signal: AbortSignal): Promise<Profile> {
+  async put(companyId: string, userId: string, version: number, req: Request, signal: AbortSignal): Promise<Profile> {
     if (Number(req.headers['content-length'] ?? 0) > PHOTO_MAX_BYTES) throw photoProblem('TOO_LARGE');
     try {
-      return await receivePhoto(this.turns, req, signal, (body) => this.replace(companyId, version, body));
+      return await receivePhoto(this.turns, req, signal, (body) => this.replace(companyId, userId, version, body));
     } catch (error) {
       throw asPhotoProblem(error);
     }
   }
 
-  async remove(companyId: string, version: number): Promise<void> {
+  async remove(companyId: string, userId: string, version: number): Promise<void> {
     const current = await this.profiles.get(companyId);
     // Ya no hay logo: también cuando se repite porque se perdió la respuesta.
     if (!current.logoId) return;
-    const { count } = await this.prisma.publicProfile.updateMany({
-      where: { companyId, version },
-      data: { logoId: null, version: { increment: 1 } },
+    const removed = await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.publicProfile.updateMany({
+        where: { companyId, version },
+        data: { logoId: null, version: { increment: 1 } },
+      });
+      if (count > 0) await logChange(tx, { companyId, userId, action: 'LOGO_REMOVED' });
+      return count > 0;
     });
-    if (count === 0) throw await this.profiles.conflict(companyId);
+    if (!removed) throw await this.profiles.conflict(companyId);
     await this.discard(current.logoId);
   }
 
@@ -51,7 +56,7 @@ export class LogoService {
     return { id: logoId, read: () => this.store.open(logoId, size) };
   }
 
-  private async replace(companyId: string, version: number, body: Buffer): Promise<Profile> {
+  private async replace(companyId: string, userId: string, version: number, body: Buffer): Promise<Profile> {
     const current = await this.profiles.get(companyId);
     if (current.version !== version) throw await this.profiles.conflict(companyId);
     const images = await processImage(body, LOGO_SIZES);
@@ -60,7 +65,7 @@ export class LogoService {
     try {
       await this.store.save(logoId, images);
       // Si la base falla sin decir si guardó, los archivos quedan y los revisa la limpieza.
-      if (!(await this.point(companyId, version, logoId))) {
+      if (!(await this.point(companyId, userId, version, logoId))) {
         await this.store.remove(logoId);
         throw await this.profiles.conflict(companyId);
       }
@@ -71,21 +76,25 @@ export class LogoService {
     return { publicName: current.publicName, logoId, version: version + 1 };
   }
 
-  private async point(companyId: string, version: number, logoId: string): Promise<boolean> {
-    if (version === 0) {
-      try {
-        await this.prisma.publicProfile.create({ data: { companyId, logoId } });
+  private async point(companyId: string, userId: string, version: number, logoId: string): Promise<boolean> {
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        if (version === 0) {
+          await tx.publicProfile.create({ data: { companyId, logoId } });
+        } else {
+          const { count } = await tx.publicProfile.updateMany({
+            where: { companyId, version },
+            data: { logoId, version: { increment: 1 } },
+          });
+          if (count === 0) return false;
+        }
+        await logChange(tx, { companyId, userId, action: 'LOGO_SET' });
         return true;
-      } catch (error) {
-        if ((error as { code?: unknown }).code === 'P2002') return false;
-        throw error;
-      }
+      });
+    } catch (error) {
+      if ((error as { code?: unknown }).code === 'P2002') return false;
+      throw error;
     }
-    const { count } = await this.prisma.publicProfile.updateMany({
-      where: { companyId, version },
-      data: { logoId, version: { increment: 1 } },
-    });
-    return count === 1;
   }
 
   /** El cambio ya se guardó: si el borrado falla, lo hace la limpieza. */

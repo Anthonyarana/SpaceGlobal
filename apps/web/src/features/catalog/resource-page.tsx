@@ -18,11 +18,11 @@ import { Button } from '@/components/ui/button';
 import { LoadingBlock, SkeletonRows, SkeletonTitle } from '@/components/ui/skeleton';
 import type { ApiError } from '@/features/account/api';
 import { useCompany, useEstablishments } from '@/features/companies/api';
-import { Badge } from '@/components/ui/badge';
 import { BackLink } from '@/components/ui/back-link';
 import { BlocksSection } from './blocks-section';
 import { CategoryDrawing } from './category-drawing';
 import { InventorySection } from './inventory-section';
+import { OfferSection, OfferStatusBadge } from './offer-section';
 import { PhotosSection, usePhotoQueue } from './photos-section';
 import { UnitsSection } from './units-section';
 import { type ResourceProblem, resourceProblem } from './resource-problem';
@@ -366,7 +366,7 @@ export function ResourcePage() {
       </h1>
       {resource ? (
         <p className="flex flex-wrap items-center gap-2">
-          <Badge>{t('draft')}</Badge>
+          <OfferStatusBadge status={resource.offer?.status ?? 'DRAFT'} />
           {resource.establishment && !resource.establishment.active ? (
             <span className="text-sm text-muted-foreground">{t('inactivePlace')}</span>
           ) : null}
@@ -418,6 +418,7 @@ export function ResourcePage() {
               hasUnits={hasUnits(resource.kind)}
               canEdit={false}
             />
+            <OfferSection companyId={companyId} resource={resource} canEdit={false} />
           </>
         ) : null}
       </div>
@@ -563,6 +564,8 @@ export function ResourcePage() {
         <>
           <ScheduleSection resourceId={resource.id} canEdit />
           <BlocksSection companyId={companyId} resourceId={resource.id} hasUnits={hasUnits(resource.kind)} canEdit />
+          {/* Publicar va al final: necesita las fotos y el horario de arriba. */}
+          <OfferSection companyId={companyId} resource={resource} canEdit />
         </>
       ) : null}
       {resource ? (

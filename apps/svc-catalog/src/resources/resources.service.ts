@@ -10,6 +10,7 @@ import {
   type Category,
   hasUnits,
   isService,
+  type OfferStatus,
   type Resource,
   type ResourceInput,
   type ResourceKind,
@@ -20,6 +21,7 @@ import {
 } from '@spaceglobal/contracts';
 import { ProblemException, Problems } from '@spaceglobal/service-kit';
 import { PrismaService, type PrismaTx } from '../infrastructure/persistence/prisma.service.js';
+import { toOffer } from '../offers/offer.js';
 import { stockOf } from './stock.js';
 import { createUnits, lockCodes, LONG_TRANSACTION } from './unit-codes.js';
 import { UUID } from './uuid.js';
@@ -34,6 +36,7 @@ const INCLUDE = {
   features: { orderBy: { order: ASC } },
   photos: { orderBy: photoOrder() },
   _count: { select: { units: { where: { removedAt: null } } } },
+  offer: true,
 };
 
 /** Unidades (equipo y mobiliario) o atención simultánea (servicio y personal). Un espacio no tiene. */
@@ -77,7 +80,7 @@ export class ResourcesService {
     const rows = await this.prisma.resource.findMany({
       where: { companyId, archivedAt: null },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      include: { photos: { orderBy: photoOrder() }, _count: INCLUDE._count },
+      include: { photos: { orderBy: photoOrder() }, _count: INCLUDE._count, offer: { select: { status: true } } },
     });
     return rows.map((r) => {
       const place = access.establishments.find((e) => e.establishmentId === r.establishmentId);
@@ -91,6 +94,7 @@ export class ResourcesService {
         establishmentActive: place?.active ?? false,
         photo: first ? toPhoto(first) : null,
         photoCount: r.photos.length,
+        ...(r.offer ? { offerStatus: r.offer.status as OfferStatus } : {}),
         ...quantityOf(r),
       };
     });
@@ -133,6 +137,7 @@ export class ResourcesService {
           }
         : null,
       photos: row.photos.map(toPhoto),
+      ...(row.offer ? { offer: toOffer(row.offer) } : {}),
     };
   }
 
@@ -300,9 +305,12 @@ export class ResourcesService {
     });
     if (!row) throw Problems.notFound();
     if (row.archivedAt) return;
-    await this.prisma.resource.updateMany({
-      where: { id: resourceId, companyId, archivedAt: null },
-      data: { archivedAt: new Date(), version: { increment: 1 } },
+    await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.resource.updateMany({
+        where: { id: resourceId, companyId, archivedAt: null },
+        data: { archivedAt: new Date(), version: { increment: 1 } },
+      });
+      if (count > 0) await tx.offer.updateMany({ where: { resourceId }, data: { status: 'ARCHIVED' } });
     });
   }
 

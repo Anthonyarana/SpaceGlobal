@@ -249,6 +249,9 @@ services:
       # R3 fase 6: API interna para svc-reservations. Solo en la red de Docker.
       INTERNAL_PORT: "3001"
       RESERVATIONS_CALLER_TOKEN_FILE: /run/secrets/reservations-to-catalog-token
+      # R3 fase 7: horarios, al publicar y en la página de una oferta.
+      RESERVATIONS_URL: http://svc-reservations:3001
+      RESERVATIONS_TOKEN_FILE: /run/secrets/catalog-to-reservations-token
       # R3 T411: fotos y logos, en su propio volumen.
       PHOTOS_DIR: /data/photos
     volumes:
@@ -258,6 +261,7 @@ services:
       - catalog-to-identity-token
       - catalog-to-organizations-token
       - reservations-to-catalog-token
+      - catalog-to-reservations-token
     networks: [backend]
     # R3: 384 MB (plan.md, "Memoria": procesa fotos de hasta 25 megapíxeles, una a la vez).
     mem_limit: 384m

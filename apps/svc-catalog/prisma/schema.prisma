@@ -81,6 +81,8 @@ model Resource {
   photos   ResourcePhoto[]
   units     InventoryUnit[]
   movements InventoryMovement[]
+  offer     Offer?
+  changes   ChangeLog[]
 
   @@index([companyId, createdAt], map: "recurso_empresa_id_idx")
   @@map("recurso")
@@ -202,5 +204,45 @@ model MovementNote {
   movement InventoryMovement @relation(fields: [movementId], references: [id])
 
   @@map("nota_movimiento")
+  @@schema("catalogo")
+}
+
+/// Una por recurso (FR-021).
+model Offer {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resourceId   String    @unique(map: "oferta_recurso_recurso_id_key") @map("recurso_id") @db.Uuid
+  title        String    @map("titulo") @db.VarChar(120)
+  conditions   String?   @map("condiciones") @db.VarChar(2000)
+  price        Decimal   @map("precio") @db.Decimal(10, 2)
+  currency     String    @map("moneda") @db.Char(3)
+  minimumHours Int       @map("minimo_horas")
+  cancellation String    @map("cancelacion") @db.VarChar(10)
+  status       String    @default("DRAFT") @map("estado") @db.VarChar(10)
+  publishedAt  DateTime? @map("publicada_en") @db.Timestamptz(3)
+  version      Int       @default(1)
+  createdAt    DateTime  @default(now()) @map("creado_en") @db.Timestamptz(3)
+  updatedAt    DateTime  @default(now()) @updatedAt @map("actualizado_en") @db.Timestamptz(3)
+
+  resource Resource @relation(fields: [resourceId], references: [id])
+
+  @@map("oferta_recurso")
+  @@schema("catalogo")
+}
+
+/// Solo inserción (FR-042).
+model ChangeLog {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  companyId  String   @map("empresa_id") @db.Uuid
+  resourceId String?  @map("recurso_id") @db.Uuid
+  action     String   @map("accion") @db.VarChar(20)
+  detail     Json?    @map("detalle")
+  /// Sin clave foránea: la cuenta está en svc-identity
+  userId     String   @map("usuario_id") @db.Uuid
+  createdAt  DateTime @default(dbgenerated("clock_timestamp()")) @map("creado_en") @db.Timestamptz(6)
+
+  resource Resource? @relation(fields: [resourceId], references: [id])
+
+  @@index([companyId, createdAt], map: "registro_cambio_empresa_id_idx")
+  @@map("registro_cambio")
   @@schema("catalogo")
 }

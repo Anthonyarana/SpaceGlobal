@@ -23,6 +23,8 @@ const envSchema = z.object({
   IDENTITY_TOKEN_FILE: z.string().min(1),
   ORGANIZATIONS_URL: z.url().default('http://svc-organizations:3001'),
   ORGANIZATIONS_TOKEN_FILE: z.string().min(1),
+  RESERVATIONS_URL: z.url().default('http://svc-reservations:3001'),
+  RESERVATIONS_TOKEN_FILE: z.string().min(1),
   /** Volumen de fotos y logos. Como los documentos, no se borra. */
   PHOTOS_DIR: z.string().min(1).default('/data/photos'),
   DB_HOST: z.string().min(1),
@@ -49,6 +51,7 @@ export interface AppConfig {
   trustProxyHops: number;
   identity: Peer;
   organizations: Peer;
+  reservations: Peer;
   internalPort: number;
   /** El token con el que se presenta reservas. */
   reservationsCallerToken: string;
@@ -85,9 +88,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, read: ReadFile 
   };
   const identity = peer(e.IDENTITY_URL, e.IDENTITY_TOKEN_FILE, 'identidad');
   const organizations = peer(e.ORGANIZATIONS_URL, e.ORGANIZATIONS_TOKEN_FILE, 'organizaciones');
+  const reservations = peer(e.RESERVATIONS_URL, e.RESERVATIONS_TOKEN_FILE, 'reservas');
   const reservationsCallerToken = read(e.RESERVATIONS_CALLER_TOKEN_FILE);
   if (reservationsCallerToken.length < 32) throw new Error('El token de servicio de reservas es demasiado corto');
-  if (new Set([identity.token, organizations.token, reservationsCallerToken]).size < 3) {
+  if (new Set([identity.token, organizations.token, reservations.token, reservationsCallerToken]).size < 4) {
     throw new Error('Cada par de servicios debe usar un token distinto');
   }
   if (e.INTERNAL_PORT === e.PORT) throw new Error('INTERNAL_PORT debe ser distinto de PORT');
@@ -101,6 +105,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, read: ReadFile 
     trustProxyHops: e.TRUST_PROXY_HOPS,
     identity,
     organizations,
+    reservations,
     internalPort: e.INTERNAL_PORT,
     reservationsCallerToken,
     photosDir: e.PHOTOS_DIR,

@@ -25,6 +25,7 @@ export class InternalResourcesController {
         companyId: true,
         establishmentId: true,
         timeZone: true,
+        offer: { select: { status: true, minimumHours: true } },
         units: { where: { removedAt: null }, select: { id: true } },
       },
     });
@@ -36,9 +37,9 @@ export class InternalResourcesController {
       role: access.role,
       canEdit: access.role === 'ADMINISTRATOR' && access.verified,
       timeZone: place?.timeZone ?? resource.timeZone,
-      // Las ofertas llegan en la fase 7: hasta entonces nada está publicado.
-      published: false,
-      minimumHours: null,
+      published: resource.offer?.status === 'PUBLISHED',
+      // Reservas lo usa para no dejar un horario donde ya no quepa (FR-012).
+      minimumHours: resource.offer?.minimumHours ?? null,
       unitIds: resource.units.map((u) => u.id),
     };
   }

@@ -311,6 +311,7 @@ function MovementForm({
   /** Lo enviado cuando no se supo si se guardó. Reintentar manda exactamente eso, y el servidor no lo repite. */
   const [unsure, setUnsure] = useState<MovementInput | null>(null);
   const [saved, setSaved] = useState(false);
+  const [paused, setPaused] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState(0);
   const messageRef = useRef<HTMLDivElement>(null);
@@ -402,7 +403,8 @@ function MovementForm({
     }
     setBusy(true);
     try {
-      await actions.register(body);
+      const result = await actions.register(body);
+      setPaused(result.offerPaused);
       setUnsure(null);
       setValues(EMPTY);
       setId(crypto.randomUUID());
@@ -434,6 +436,7 @@ function MovementForm({
         {saved ? (
           <p role="status" className="rounded-md bg-soft p-3 text-sm font-medium">
             {t('saved')}
+            {paused ? <span className="block">{t('offerPaused')}</span> : null}
           </p>
         ) : null}
         {problem ? (

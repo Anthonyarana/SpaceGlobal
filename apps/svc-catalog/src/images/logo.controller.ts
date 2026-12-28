@@ -1,11 +1,17 @@
 // R3 T412: /companies/{companyId}/logo (catalog-api.yaml). Por ahora el logo solo lo ve su negocio; el público lo verá
 // en lo publicado, con su propia ruta.
 import { Controller, Delete, Get, Header, HttpCode, Param, Put, Query, Req, Res, UseGuards } from '@nestjs/common';
-import { PHOTO_SIZES, type PhotoSize, type Profile, versionQuerySchema } from '@spaceglobal/contracts';
+import {
+  PHOTO_SIZES,
+  type PhotoSize,
+  type Profile,
+  type VerifiedSession,
+  versionQuerySchema,
+} from '@spaceglobal/contracts';
 import { Problems, ZodValidationPipe } from '@spaceglobal/service-kit';
 import type { Request, Response } from 'express';
 import { ChangesCatalog, CompanyAccessGuard } from '../access/company-access.guard.js';
-import { SessionGuard } from '../identity-client/session.guard.js';
+import { CurrentSession, SessionGuard } from '../identity-client/session.guard.js';
 import { LogoService } from './logo.service.js';
 import { sendPhoto } from './send-photo.js';
 import { withUpload } from './upload.js';
@@ -21,22 +27,24 @@ export class LogoController {
   @ChangesCatalog()
   @Header('Cache-Control', 'no-store')
   put(
+    @CurrentSession() session: VerifiedSession,
     @Param('companyId') companyId: string,
     @Query(new ZodValidationPipe(versionQuerySchema)) query: { version: number },
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<Profile> {
-    return withUpload(req, res, (signal) => this.logos.put(companyId, query.version, req, signal));
+    return withUpload(req, res, (signal) => this.logos.put(companyId, session.userId, query.version, req, signal));
   }
 
   @Delete()
   @ChangesCatalog()
   @HttpCode(204)
   remove(
+    @CurrentSession() session: VerifiedSession,
     @Param('companyId') companyId: string,
     @Query(new ZodValidationPipe(versionQuerySchema)) query: { version: number },
   ): Promise<void> {
-    return this.logos.remove(companyId, query.version);
+    return this.logos.remove(companyId, session.userId, query.version);
   }
 
   @Get(':size')

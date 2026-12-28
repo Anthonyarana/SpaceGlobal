@@ -92,7 +92,22 @@ export async function startOrganizationsStub() {
   const token = 'token-del-catalogo-ante-organizaciones-01234';
   const members = new Map<string, { role: CompanyRole; verified: boolean }>();
   const places = new Map<string, CatalogEstablishment[]>();
+  /** Lo que organizaciones sabe de cada negocio para el catálogo público. */
+  const verifiedCompanies = new Set<string>();
+  /** Cuántos pares trajo cada consulta de visibilidad. */
+  const visibility: number[] = [];
   const server = await serve(token, (path, body) => {
+    if (path === '/internal/catalog/visibility') {
+      const { pairs } = body as { pairs: Array<{ companyId: string; establishmentId: string }> };
+      visibility.push(pairs.length);
+      if (pairs.length > 100) return { status: 400 };
+      const visible = pairs.flatMap(({ companyId, establishmentId }) =>
+        verifiedCompanies.has(companyId)
+          ? (places.get(companyId) ?? []).filter((p) => p.establishmentId === establishmentId && p.active)
+          : [],
+      );
+      return { status: 200, body: { visible } };
+    }
     if (path !== '/internal/catalog/access') return { status: 404 };
     const { userId, companyId } = body as { userId: string; companyId: string };
     const found = members.get(`${companyId}:${userId}`);
@@ -108,9 +123,40 @@ export async function startOrganizationsStub() {
       places.set(companyId, list);
       return list;
     },
+    visibility,
+    /** Suspende o devuelve la verificación, como haría el personal. */
+    verify(companyId: string, verified: boolean) {
+      if (verified) verifiedCompanies.add(companyId);
+      else verifiedCompanies.delete(companyId);
+      for (const [key, member] of members) if (key.startsWith(`${companyId}:`)) member.verified = verified;
+    },
     add(companyId: string, userId: string, role: CompanyRole, verified: boolean) {
+      if (verified) verifiedCompanies.add(companyId);
       members.set(`${companyId}:${userId}`, { role, verified });
     },
+    set down(value: boolean) {
+      server.state.down = value;
+    },
+  };
+}
+
+/** R3 fase 7: el resumen de horarios de svc-reservations. Sin horario puesto, el recurso no tiene tramos. */
+export async function startReservationsStub() {
+  const token = 'token-del-catalogo-ante-reservas-0123456789';
+  const schedules = new Map<string, Array<{ day: number; start: string; durationMinutes: number }>>();
+  const server = await serve(token, (path, body) => {
+    if (path !== '/internal/schedules/summary') return { status: 404 };
+    const ranges = schedules.get((body as { resourceId: string }).resourceId) ?? [];
+    return {
+      status: 200,
+      body: { ranges, longestMinutes: Math.max(0, ...ranges.map((r) => r.durationMinutes)) },
+    };
+  });
+  return {
+    token,
+    url: server.url,
+    close: server.close,
+    schedules,
     set down(value: boolean) {
       server.state.down = value;
     },

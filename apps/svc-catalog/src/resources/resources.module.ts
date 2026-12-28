@@ -1,6 +1,11 @@
 import { Module } from '@nestjs/common';
 import { InternalListener } from '@spaceglobal/service-kit';
 import { CompanyAccessGuard } from '../access/company-access.guard.js';
+import { OffersController } from '../offers/offers.controller.js';
+import { OffersService } from '../offers/offers.service.js';
+import { PublicController } from '../public/public.controller.js';
+import { PublicService } from '../public/public.service.js';
+import { ReservationsClient } from '../reservations-client/reservations-client.js';
 import { ImagesModule } from '../images/images.module.js';
 import { OrganizationsClient } from '../organizations-client/organizations-client.js';
 import { InternalResourcesController } from './internal-resources.controller.js';
@@ -21,7 +26,21 @@ import { UnitsService } from './units.service.js';
     UnitsController,
     MovementsController,
     InternalResourcesController,
+    OffersController,
+    PublicController,
   ],
-  providers: [ResourcesService, ResourcePhotosService, CompanyAccessGuard, OrganizationsClient, UnitsService, InventoryService, ReservationsTokenGuard, InternalListener],
+  providers: [
+    ResourcesService,
+    ResourcePhotosService,
+    CompanyAccessGuard,
+    OrganizationsClient,
+    UnitsService,
+    InventoryService,
+    ReservationsTokenGuard,
+    InternalListener,
+    OffersService,
+    PublicService,
+    ReservationsClient,
+  ],
 })
 export class ResourcesModule {}

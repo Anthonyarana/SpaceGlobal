@@ -1,9 +1,18 @@
 // Llamada a la API interna de otro servicio: con su token, sin seguir redirecciones y con 3 s de espera. Si no
 // responde, la petición termina en 503.
-import { currentCorrelationId, Problems } from '@spaceglobal/service-kit';
+import { currentCorrelationId, ProblemException } from '@spaceglobal/service-kit';
 import type { Logger } from 'pino';
 
 const TIMEOUT_MS = 3000;
+
+/** 503 que dice cuándo volver a intentar (catalog-api.yaml, "Unavailable"). */
+export const retryLater = () =>
+  new ProblemException({
+    status: 503,
+    code: 'SERVICE_UNAVAILABLE',
+    title: 'Servicio no disponible',
+    headers: { 'Retry-After': '5' },
+  });
 
 export async function postInternal(
   logger: Logger,
@@ -27,6 +36,6 @@ export async function postInternal(
     });
   } catch (error) {
     logger.error({ path, reason: error instanceof Error ? error.name : 'desconocido' }, `${service} no responde`);
-    throw Problems.unavailable();
+    throw retryLater();
   }
 }

@@ -8,10 +8,12 @@ paths:
     get:
       summary: Lista pública por partes, de la más reciente a la más antigua. Puede traer menos de 20 y seguir habiendo más
       security: []
-      parameters: [{ name: cursor, in: query, description: El next de la parte anterior, schema: { type: string, maxLength: 200 } }]
+      parameters:
+        - { name: cursor, in: query, description: El next de la parte anterior, schema: { type: string, maxLength: 200 } }
+        - { name: type, in: query, description: "Categoría; sin él, todo. rooms reúne sala, salón de eventos, terraza y cancha", schema: { type: string, enum: [rooms, offices, auditoriums, equipment, furniture, staff, logistics] } }
       responses:
         "200": { description: Hasta 20, content: { application/json: { schema: { $ref: "#/components/schemas/PublicList" } } } }
-        "400": { description: Cursor no válido }
+        "400": { description: Cursor o categoría no válidos }
         "429": { $ref: "#/components/responses/TooMany" }
         "503": { $ref: "#/components/responses/Unavailable" }
   /public/offers/{offerId}:
@@ -94,7 +96,7 @@ paths:
   /companies/{companyId}/resources/{resourceId}/movements:
     parameters: [{ $ref: "#/components/parameters/companyId" }, { $ref: "#/components/parameters/resourceId" }]
     get: { summary: "Historial de 20 en 20, lo más nuevo primero, con el nombre de quien lo hizo (solo quien administra)", parameters: [{ name: page, in: query, schema: { type: integer, minimum: 1 } }], responses: { "200": { description: "{ items: Movement[], total, page, pageSize }. `by` es null si identidad no respondió" }, "403": { description: Solo quien administra (FORBIDDEN_ROLE) }, "404": { description: El recurso no es del negocio } } }
-    post: { summary: Registrar un movimiento, requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/MovementInput" } } } }, responses: { "201": { description: "Registrado, o ya lo estaba con los mismos datos: { offerPaused, stock: { total, offered, elsewhere } }. offerPaused es false hasta la fase 7" }, "400": { description: "Datos que no valen, incluido un motivo sin sentido para ese tipo" }, "403": { $ref: "#/components/responses/Forbidden" }, "404": { description: "El recurso, una unidad, el destino o el id del movimiento no son de este negocio o recurso" }, "409": { description: "NOT_ENOUGH_STOCK (`current.stock`), UNIT_NOT_AVAILABLE, o MOVEMENT_MISMATCH si el id ya se registró con otros datos" }, "422": { description: "UNIT_LIMIT (más de 1000), SAME_ESTABLISHMENT, ESTABLISHMENT_INACTIVE o NO_INVENTORY (no es equipo ni mobiliario)" } } }
+    post: { summary: Registrar un movimiento, requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/MovementInput" } } } }, responses: { "201": { description: "Registrado, o ya lo estaba con los mismos datos: { offerPaused, stock: { total, offered, elsewhere } }. offerPaused es true si la oferta se pausó por quedar sin unidades" }, "400": { description: "Datos que no valen, incluido un motivo sin sentido para ese tipo" }, "403": { $ref: "#/components/responses/Forbidden" }, "404": { description: "El recurso, una unidad, el destino o el id del movimiento no son de este negocio o recurso" }, "409": { description: "NOT_ENOUGH_STOCK (`current.stock`), UNIT_NOT_AVAILABLE, o MOVEMENT_MISMATCH si el id ya se registró con otros datos" }, "422": { description: "UNIT_LIMIT (más de 1000), SAME_ESTABLISHMENT, ESTABLISHMENT_INACTIVE o NO_INVENTORY (no es equipo ni mobiliario)" } } }
   /companies/{companyId}/resources/{resourceId}/movements/{movementId}/note:
     parameters: [{ $ref: "#/components/parameters/companyId" }, { $ref: "#/components/parameters/resourceId" }, { name: movementId, in: path, required: true, schema: { type: string, format: uuid } }]
     delete: { summary: Quitar la nota; el movimiento no cambia, responses: { "204": { description: Quitada } } }
@@ -103,7 +105,7 @@ paths:
     put: { summary: Crear o cambiar la oferta, requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/OfferInput" } } } }, responses: { "200": { description: Guardada }, "409": { $ref: "#/components/responses/Conflict" }, "422": { description: "MINIMUM_DOES_NOT_FIT: publicada, y el mínimo no cabe en el horario" }, "503": { $ref: "#/components/responses/Unavailable" } } }
   /companies/{companyId}/resources/{resourceId}/offer/publish:
     parameters: [{ $ref: "#/components/parameters/companyId" }, { $ref: "#/components/parameters/resourceId" }]
-    post: { summary: Publicar, responses: { "200": { description: Publicada }, "422": { description: "Lo que falta: PHOTO, SCHEDULE, PRICE, CANCELLATION, STOCK, PUBLIC_NAME, ESTABLISHMENT o MINIMUM_DOES_NOT_FIT" }, "503": { $ref: "#/components/responses/Unavailable" } } }
+    post: { summary: Publicar la versión que se abrió, requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [version], properties: { version: { type: integer, minimum: 1 } } } } } }, responses: { "200": { description: Publicada }, "404": { description: "No hay oferta o el recurso no es de este negocio" }, "409": { $ref: "#/components/responses/Conflict" }, "422": { description: "NOT_PUBLISHABLE: errors[].field dice todo lo que falta (OFFER, PHOTO, SCHEDULE, MINIMUM_DOES_NOT_FIT, STOCK, PUBLIC_NAME, ESTABLISHMENT)" }, "503": { $ref: "#/components/responses/Unavailable" } } }
   /companies/{companyId}/resources/{resourceId}/offer/pause:
     parameters: [{ $ref: "#/components/parameters/companyId" }, { $ref: "#/components/parameters/resourceId" }]
     post: { summary: Pausar, responses: { "200": { description: Pausada } } }

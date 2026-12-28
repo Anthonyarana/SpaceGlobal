@@ -23,9 +23,13 @@ editan. Modelo previsto para todo R3: [plan.md](../../specs/004-catalog/plan.md)
 | `catalogo.movimiento_inventario` | Historial: tipo, motivo, cuántas, quién (`usuario_id`) y cuándo | Leer, insertar |
 | `catalogo.movimiento_unidad` | Qué unidades movió cada uno y dónde estaban | Leer, insertar |
 | `catalogo.nota_movimiento` | Nota opcional, aparte para poder quitarla | Leer, insertar, borrar |
+| `catalogo.oferta_recurso` | La oferta de un recurso (una por recurso): título, precio, mínimo, cancelación, estado y `version` | Leer, insertar, actualizar |
+| `catalogo.registro_cambio` | Quién guardó, cambió el precio, publicó, pausó o puso y quitó el logo, y cuándo | Leer, insertar |
 
 El código de una unidad es único por negocio sin distinguir mayúsculas (`empresa_id`, `codigo_clave`). `recurso.cantidad`
 solo se usa en servicios y personal.
+
+`registro_cambio` también es de solo inserción, con sus disparadores.
 
 El historial es de solo inserción: además de los permisos, unos disparadores rechazan editar, borrar o vaciar los
 movimientos, incluso a `sg_catalog_migrator`. Una nota se borra, pero no se edita ni se copia a otro sitio.
@@ -33,7 +37,7 @@ movimientos, incluso a `sg_catalog_migrator`. Una nota se borra, pero no se edit
 El establecimiento se guarda como id (`establecimiento_id`), con copia de su país y zona horaria.
 
 El negocio y la persona se guardan solo como ids (`empresa_id`, `usuario_id`): el negocio está en `sg_organizations` y
-la cuenta en `sg_identity`. El nombre público lo ve cualquiera cuando haya catálogo; la razón social nunca se copia aquí.
+la cuenta en `sg_identity`. El nombre público lo ve cualquiera en el catálogo; la razón social nunca se copia aquí.
 
 ## Fotos
 

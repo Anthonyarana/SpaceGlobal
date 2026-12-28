@@ -17,18 +17,6 @@
     "subtitle": "Espacios, equipos, mobiliario, personal y servicios, con descuento en sus horarios ociosos.",
     "createAccount": "Crear una cuenta",
     "login": "Iniciar sesión",
-    "places": "Un lugar para reunirte",
-    "resources": "Y lo que hace falta para montarlo",
-    "catalogSoon": "El catálogo llegará pronto. Esto es lo que podrás alquilar.",
-    "categories": {
-      "meetingRoom": "Salas de reuniones",
-      "office": "Oficinas",
-      "auditorium": "Auditorios",
-      "technology": "Equipos",
-      "furniture": "Mobiliario",
-      "staff": "Personal técnico",
-      "logistics": "Logística"
-    },
     "board": {
       "title_zero": "A las {{hour}}, ninguna opción tiene descuento",
       "title_one": "A las {{hour}}, {{count}} opción tiene descuento",

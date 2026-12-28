@@ -1,13 +1,26 @@
 // R3 T406: cliente de la API interna de svc-organizations. El catálogo no guarda quién es de un negocio ni si está
 // verificado: lo pregunta en cada petición, así una suspensión rige en la consulta siguiente (plan de R3, SC-005).
 import { Inject, Injectable } from '@nestjs/common';
-import { type CatalogAccess, catalogAccessSchema } from '@spaceglobal/contracts';
-import { LOGGER, Problems } from '@spaceglobal/service-kit';
+import {
+  type CatalogAccess,
+  catalogAccessSchema,
+  type CatalogEstablishment,
+  catalogVisibilitySchema,
+  VISIBILITY_PAIRS_MAX,
+} from '@spaceglobal/contracts';
+import { LOGGER } from '@spaceglobal/service-kit';
 import type { Logger } from 'pino';
 import { APP_CONFIG, type AppConfig } from '../config/config.js';
-import { postInternal } from '../infrastructure/http/internal-call.js';
+import { postInternal, retryLater } from '../infrastructure/http/internal-call.js';
 
 const PATH = '/internal/catalog/access';
+const VISIBILITY = '/internal/catalog/visibility';
+
+export interface Place {
+  companyId: string;
+  establishmentId: string;
+}
+export const placeKey = (p: Place) => `${p.companyId}:${p.establishmentId}`;
 
 @Injectable()
 export class OrganizationsClient {
@@ -25,6 +38,30 @@ export class OrganizationsClient {
       if (parsed.success) return parsed.data;
     }
     this.logger.error({ path: PATH, status: res.status }, 'respuesta inesperada de organizaciones');
-    throw Problems.unavailable();
+    throw retryLater();
+  }
+
+  /**
+   * Cuáles de esos lugares se pueden mostrar al público (negocio verificado y establecimiento activo), con dónde están.
+   * No se guarda la respuesta: una suspensión rige en la consulta siguiente (SC-005).
+   */
+  async visible(places: Place[]): Promise<Map<string, CatalogEstablishment>> {
+    const pairs = [...new Map(places.map((p) => [placeKey(p), p])).values()].map((p) => ({
+      companyId: p.companyId,
+      establishmentId: p.establishmentId,
+    }));
+    const found = new Map<string, CatalogEstablishment>();
+    for (let i = 0; i < pairs.length; i += VISIBILITY_PAIRS_MAX) {
+      const body = { pairs: pairs.slice(i, i + VISIBILITY_PAIRS_MAX) };
+      const res = await postInternal(this.logger, 'organizaciones', this.config.organizations, VISIBILITY, body);
+      const parsed =
+        res.status === 200 ? catalogVisibilitySchema.safeParse(await res.json().catch(() => undefined)) : null;
+      if (!parsed?.success) {
+        this.logger.error({ path: VISIBILITY, status: res.status }, 'respuesta inesperada de organizaciones');
+        throw retryLater();
+      }
+      for (const place of parsed.data.visible) found.set(placeKey(place), place);
+    }
+    return found;
   }
 }

@@ -378,7 +378,8 @@
       "needPhoto": "Elige al menos una foto.",
       "other": "No se pudo guardar. Intenta de nuevo en un momento.",
       "alreadyRegistered": "Este recurso ya se había registrado con {{quantity}} unidades y la cantidad no se cambió. Lo demás que escribiste sigue aquí: guárdalo y sube las fotos.",
-      "otherKind": "Este recurso ya se había registrado como «{{kind}}» y la clase no se cambia. Si era otra cosa, archívalo y regístralo de nuevo."
+      "otherKind": "Este recurso ya se había registrado como «{{kind}}» y la clase no se cambia. Si era otra cosa, archívalo y regístralo de nuevo.",
+      "photoRequired": "Es la única foto de una oferta publicada. Pausa la oferta o sube otra antes de quitarla."
     },
     "photos": {
       "title": "Fotos",
@@ -571,7 +572,8 @@
         "newer": "Ver movimientos más nuevos",
         "older": "Ver movimientos más antiguos",
         "page": "Página {{page}} de {{pages}}"
-      }
+      },
+      "offerPaused": "Ya no quedan unidades aquí: la oferta se pausó."
     },
     "schedule": {
       "title": "Horario semanal",
@@ -683,6 +685,77 @@
         "unsureCancel": "No sabemos si se anuló. Mira la lista: si sigue ahí, vuelve a intentarlo.",
         "otherCancel": "No se pudo anular. Intenta de nuevo en un momento.",
         "other": "No se pudo guardar. Intenta de nuevo en un momento."
+      }
+    },
+    "offer": {
+      "heading": "Oferta",
+      "status": {
+        "DRAFT": "Borrador",
+        "PUBLISHED": "Publicada",
+        "PAUSED": "Pausada"
+      },
+      "see": "Ver cómo se ve en el catálogo",
+      "none": "Este recurso todavía no tiene oferta.",
+      "warning": "Esto lo ve cualquiera, sin cuenta. No escribas teléfonos, correos, direcciones ni enlaces.",
+      "title": "Título de la oferta",
+      "titleHint": "Es el nombre que ve el público.",
+      "price": "Precio por hora (dólares)",
+      "priceHint": "Precio final, con impuestos incluidos. En equipos y mobiliario, por cada unidad.",
+      "perHour": "{{price}} por hora",
+      "minimum": "Mínimo de horas por reserva",
+      "hours_one": "{{count}} hora",
+      "hours_many": "{{count}} horas",
+      "hours_other": "{{count}} horas",
+      "cancellation": "Cancelación",
+      "cancellations": {
+        "FLEXIBLE": "Flexible",
+        "MODERATE": "Moderada",
+        "STRICT": "Estricta"
+      },
+      "refunds": {
+        "FLEXIBLE": "Se devuelve todo si cancelan con 24 horas o más; con menos, nada.",
+        "MODERATE": "Todo con 3 días o más; la mitad entre 3 días y 24 horas; con menos, nada.",
+        "STRICT": "Todo con 7 días o más; la mitad entre 7 y 3 días; con menos, nada."
+      },
+      "businessFails": "Si el negocio no cumple, se devuelve todo.",
+      "conditions": "Condiciones",
+      "conditionsLabel": "Condiciones (opcional)",
+      "save": "Guardar oferta",
+      "saveChanges": "Guardar cambios de la oferta",
+      "publish": "Publicar",
+      "pause": "Pausar",
+      "current": "Así está guardada ahora",
+      "done": {
+        "saved": "Se guardó la oferta.",
+        "published": "La oferta está publicada.",
+        "paused": "La oferta está pausada: ya no se ve en el catálogo."
+      },
+      "missingTitle": "Todavía no se puede publicar:",
+      "missing": {
+        "OFFER": "Guarda primero la oferta.",
+        "PHOTO": "Agrega al menos una foto.",
+        "SCHEDULE": "Guarda un horario.",
+        "MINIMUM_DOES_NOT_FIT": "El mínimo de horas no cabe en ningún tramo del horario.",
+        "STOCK": "No hay unidades en este establecimiento.",
+        "PUBLIC_NAME": "Elige el nombre público del negocio.",
+        "ESTABLISHMENT": "El establecimiento está desactivado."
+      },
+      "goToName": "Ir al negocio",
+      "errors": {
+        "title": "Escribe un título de 2 a 120 caracteres.",
+        "price": "Escribe un precio mayor que cero, como 12,50.",
+        "minimumHours": "Elige de 1 a 24 horas.",
+        "cancellation": "Elige una cancelación.",
+        "conditions": "Revisa las condiciones: hasta 2000 caracteres."
+      },
+      "problems": {
+        "session": "Tu sesión terminó. Entra de nuevo en otra pestaña y vuelve a intentarlo: lo escrito sigue aquí.",
+        "forbidden": "Ya no puedes cambiar esta oferta.",
+        "notFound": "No se encontró ese recurso.",
+        "conflict": "Otra persona cambió la oferta. Revisa cómo está ahora y guarda de nuevo.",
+        "minimum": "El mínimo de horas no cabe en el horario de la oferta publicada.",
+        "unavailable": "No se pudo completar ahora. Intenta de nuevo: lo escrito sigue aquí.",
+        "other": "No se pudo completar. Revisa los datos e intenta de nuevo."
       }
     }
   }

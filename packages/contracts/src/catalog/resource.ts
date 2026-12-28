@@ -2,6 +2,7 @@
 // specs/004-catalog/contracts/catalog-api.yaml. La web usa las mismas reglas que el servidor. Fase 4: equipos y
 // mobiliario (con unidades), servicios y personal (con la atención simultánea).
 import { z } from 'zod';
+import { offerSchema, offerStatusSchema } from './offer.js';
 import { publicText } from './text.js';
 
 export const RESOURCE_KINDS = ['SPACE', 'EQUIPMENT', 'FURNITURE', 'LOGISTICS', 'TECHNICAL_STAFF'] as const;
@@ -153,6 +154,8 @@ export const resourceSchema = z.object({
     })
     .nullable(),
   photos: z.array(resourcePhotoSchema),
+  /** La oferta, si ya se creó (fase 7). */
+  offer: offerSchema.optional(),
 });
 export type Resource = z.infer<typeof resourceSchema>;
 
@@ -165,6 +168,8 @@ export const resourceSummarySchema = z.object({
   establishmentActive: z.boolean(),
   photo: resourcePhotoSchema.nullable(),
   photoCount: z.int().min(0),
+  /** El estado de su oferta, si la tiene. */
+  offerStatus: offerStatusSchema.optional(),
   quantity: z.int().optional(),
 });
 export type ResourceSummary = z.infer<typeof resourceSummarySchema>;

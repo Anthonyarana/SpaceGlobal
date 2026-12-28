@@ -185,8 +185,10 @@ Como quien administra un negocio verificado, quiero registrar mis salas y locale
 - **FR-030**: Antes de publicar, quien administra MUST elegir un **nombre público** del negocio. La razón social, el RUC y
   las direcciones siguen sin verse (R2): en una persona natural, la razón social es su nombre.
 - **FR-031**: El catálogo público MUST mostrar solo lo publicado, en una lista por partes ("Ver más") y una página por
-  oferta, sin buscador ni filtros y de la más reciente a la más antigua. La página de un espacio muestra además las
-  otras ofertas del mismo negocio en esa ciudad.
+  oferta, de la más reciente a la más antigua. Se filtra por categoría (Todo, Salas, Oficinas, Auditorios, Equipos,
+  Mobiliario, Personal y Logística); «Salas» reúne sala, salón de eventos, terraza y cancha. No hay buscador ni filtros
+  de fecha u hora: llegan con R4 (decidido el 2026-12-28). La página de un espacio muestra además las otras ofertas del
+  mismo negocio en esa ciudad.
 - **FR-032**: Las fotos y el logo MUST publicarse sin los datos ocultos de la cámara, en especial la ubicación.
 - **FR-033**: Quien publica MUST ver que las fotos no deben mostrar rostros, documentos ni placas, y que ni las fotos ni los
   textos deben llevar teléfonos, correos, direcciones ni enlaces.
