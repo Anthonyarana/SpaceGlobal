@@ -68,7 +68,7 @@
   "noHours": "No pudimos cargar el horario. Intenta de nuevo más tarde.",
   "range": "de {{from}} a {{to}}",
   "rangeNextDay": "de {{from}} a {{to}} del {{day}}",
-  "zone": "Hora del lugar ({{zone}}).",
+  "zone": "Hora del lugar: {{zone}}.",
   "days": {
     "1": "Lunes",
     "2": "Martes",

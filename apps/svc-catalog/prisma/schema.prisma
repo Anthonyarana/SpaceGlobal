@@ -240,7 +240,7 @@ model ChangeLog {
   userId     String   @map("usuario_id") @db.Uuid
   createdAt  DateTime @default(dbgenerated("clock_timestamp()")) @map("creado_en") @db.Timestamptz(6)
 
-  resource Resource? @relation(fields: [resourceId], references: [id])
+  resource Resource? @relation(fields: [resourceId], references: [id], onDelete: Restrict)
 
   @@index([companyId, createdAt], map: "registro_cambio_empresa_id_idx")
   @@map("registro_cambio")

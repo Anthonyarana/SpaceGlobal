@@ -3,7 +3,7 @@
 import { endOf, hasUnits, isService, type PublicOffer } from '@spaceglobal/contracts';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useParams } from 'react-router';
+import { useLocation, useNavigate, useParams } from 'react-router';
 import { BackLink } from '@/components/ui/back-link';
 import { Button } from '@/components/ui/button';
 import { LoadingBlock, Skeleton, SkeletonRows, SkeletonTitle } from '@/components/ui/skeleton';
@@ -19,6 +19,8 @@ const H2 = 'text-xl font-semibold';
 
 function Hours({ offer }: { offer: PublicOffer }) {
   const { t } = useTranslation('catalog');
+  const places = useTranslation('companies', { keyPrefix: 'establishments.zones' }).t;
+  const zone = places(offer.timeZone as 'America/Guayaquil', { defaultValue: offer.timeZone });
   if (!offer.weeklyHours) return <p>{t('noHours')}</p>;
   return (
     <>
@@ -40,7 +42,7 @@ function Hours({ offer }: { offer: PublicOffer }) {
             );
           })}
       </ul>
-      <p className="text-sm text-muted-foreground">{t('zone', { zone: offer.timeZone })}</p>
+      <p className="text-sm text-muted-foreground">{t('zone', { zone })}</p>
     </>
   );
 }
@@ -53,7 +55,7 @@ function Booking({ offer }: { offer: PublicOffer }) {
   return (
     <aside
       aria-label={t('booking')}
-      className="grid content-start gap-3 rounded-[20px] border p-5 shadow-sm lg:sticky lg:top-4"
+      className="grid content-start gap-3 rounded-[20px] border p-5 shadow-sm lg:sticky lg:top-4 lg:order-last"
     >
       <p className="text-lg">
         <Price card={offer.card} />
@@ -107,6 +109,8 @@ function Offer({ offer }: { offer: PublicOffer }) {
         <CategoryDrawing code={card.categoryCode} className="w-full max-w-80 rounded-[20px]" />
       )}
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+        {/* En el celular, el precio y «Reservar» van antes de los detalles. */}
+        <Booking offer={offer} />
         <div className="grid min-w-0 gap-6">
           <section className={SECTION}>
             <h2 className={H2}>
@@ -166,7 +170,6 @@ function Offer({ offer }: { offer: PublicOffer }) {
             </p>
           </section>
         </div>
-        <Booking offer={offer} />
       </div>
       {offer.related.length > 0 ? (
         <section aria-labelledby="related-title" className="grid gap-4 border-t pt-6">
@@ -196,7 +199,8 @@ export function OfferPage() {
     };
   }, [title]);
 
-  const back = <BackLink to="/">{t('back')}</BackLink>;
+  const from = (useLocation().state as { from?: string } | null)?.from ?? '';
+  const back = <BackLink to={`/${from}`}>{t('back')}</BackLink>;
   if (query.isPending) {
     return (
       <div className={CONTAINER}>

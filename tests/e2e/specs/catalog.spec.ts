@@ -77,7 +77,7 @@ async function mockCatalog(page: Page) {
       const { version, ...input } = request.postDataJSON() as Offer;
       state.offer = { ...input, id: OFFER, status: offer?.status ?? 'DRAFT', version: version + 1 };
     } else if (offer) {
-      state.offer = { ...offer, status: path.endsWith('publish') ? 'PUBLISHED' : 'PAUSED', version: offer.version + 1 };
+      state.offer = { ...offer, status: path.endsWith('publish') ? 'PUBLISHED' : 'PAUSED' };
     }
     return route.fulfill({ json: state.offer });
   });
@@ -147,12 +147,13 @@ async function journey(page: Page, expectAccessible: () => Promise<void>) {
   const visitor = await context.newPage();
   const publicCatalog = await mockCatalog(visitor);
   publicCatalog.offer = state.offer;
-  await visitor.goto('/');
+  await visitor.goto('/?categoria=salas');
   await visitor.getByRole('link', { name: 'Sala Cacao para reuniones' }).press('Enter');
   await expect(visitor.getByRole('heading', { level: 1, name: 'Sala Cacao para reuniones' })).toBeVisible();
   await expect(visitor.getByRole('heading', { name: 'Sala en Quevedo' })).toBeVisible();
   await expect(visitor.getByText('Sede Centro')).toHaveCount(0);
   await expectNoSideScroll(visitor);
+  await expect(visitor.getByRole('link', { name: 'Volver al catálogo' })).toHaveAttribute('href', '/?categoria=salas');
   await visitor.getByRole('button', { name: 'Reservar' }).click();
   await expect(visitor).toHaveURL(/\/entrar\?/);
 

@@ -195,6 +195,15 @@ describe('suspensión (SC-005)', () => {
     expect(await related(far.offerId)).toEqual([]);
   });
 
+  it('de las relacionadas se muestran 8, las más recientes', async () => {
+    const { s, room, chairs } = await world();
+    const more: string[] = [];
+    for (let i = 0; i < 9; i += 1) more.unshift((await s.published({ kind: 'LOGISTICS' }, { title: `Furgón ${i}` })).offerId);
+    const { related } = (await offer(room.offerId).expect(200)).body as PublicOffer;
+    expect(related.map((c) => c.id)).toEqual(more.slice(0, 8));
+    expect(more).not.toContain(chairs.offerId);
+  });
+
   it('sin respuesta de organizaciones: 503 con Retry-After, y nada a la vista', async () => {
     const { room } = await world();
     t.organizations.down = true;

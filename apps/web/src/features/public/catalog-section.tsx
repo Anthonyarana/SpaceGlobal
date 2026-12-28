@@ -63,7 +63,7 @@ export function CatalogSection() {
             }}
             className={cn(
               'flex min-h-16 min-w-20 shrink-0 cursor-pointer flex-col items-center justify-center gap-1 border-b-2 border-transparent px-2 text-[13px] font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2',
-              category === selected && 'border-foreground text-foreground',
+              category === selected && 'border-primary text-primary hover:text-primary',
             )}
           >
             <svg

@@ -29,8 +29,9 @@ import { UUID } from '../resources/uuid.js';
 /** Se leen 40 cada vez y se revisan 200 como mucho por consulta (plan.md). */
 const BATCH = 40;
 const REVIEWED_MAX = 200;
-/** Las relacionadas de un espacio salen de las publicadas más recientes del negocio. */
-const RELATED_MAX = 40;
+/** Las relacionadas de un espacio salen de las 40 publicadas más recientes del negocio, y se muestran 8. */
+const RELATED_READ = 40;
+const RELATED_SHOWN = 8;
 
 const TYPES: Record<PublicType, { kind?: ResourceKind; categoryCode?: { in: string[] } }> = {
   rooms: { categoryCode: { in: ['ROOM', 'EVENT_HALL', 'TERRACE', 'COURT'] } },
@@ -259,7 +260,7 @@ export class PublicService {
     const rows: Row[] = await this.prisma.offer.findMany({
       where: { id: { not: offerId }, status: 'PUBLISHED', resource: { archivedAt: null, companyId } },
       orderBy: NEWEST,
-      take: RELATED_MAX,
+      take: RELATED_READ,
       select: CARD,
     });
     if (rows.length === 0) return [];
@@ -270,7 +271,7 @@ export class PublicService {
         place && place.country === city.country && place.division === city.division && place.city === city.city;
       return here ? [{ row, place }] : [];
     });
-    return this.cards(shown);
+    return this.cards(shown.slice(0, RELATED_SHOWN));
   }
 
   /** La tarjeta, campo por campo: del establecimiento solo salen país, provincia y ciudad. */

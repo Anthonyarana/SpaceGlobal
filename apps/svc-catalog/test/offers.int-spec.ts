@@ -1,8 +1,9 @@
 // R3 T438: la oferta (spec 004, FR-020 a FR-025 y FR-042) sobre PostgreSQL real. Identidad, organizaciones y reservas
 // son falsos.
 import { randomUUID } from 'node:crypto';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, inject, it, vi } from 'vitest';
 import { appClient, startCatalogApp } from './catalog-app.js';
+import { connectAs } from './support.js';
 import { missing, OFFER, offerOf, problemOf, seller, sql, WEEK } from './offers-app.js';
 
 let t: Awaited<ReturnType<typeof startCatalogApp>>;
@@ -204,6 +205,34 @@ describe('estados (FR-021)', () => {
     await s.save(resource, { minimumHours: 1 }, 1).expect(503);
     // Sin tocar el mínimo no hace falta preguntar.
     await s.save(resource, { title: 'Sala renovada' }, 1).expect(200);
+  });
+
+  it('publicada por otra persona mientras se guardaba: no entra un mínimo sin comprobar', async () => {
+    const s = await seller(t);
+    const resource = await s.register();
+    await s.save(resource).expect(200);
+    const other = await connectAs(inject('db').superuser, 'sg_catalog');
+    if (!other.ok) throw new Error(other.code);
+    try {
+      await other.client.query('BEGIN');
+      await other.client.query('SELECT 1 FROM catalogo.recurso WHERE id = $1 FOR UPDATE', [resource.id]);
+      // Lee un borrador y se queda esperando al recurso.
+      const saving = s.save(resource, { minimumHours: 24 }, 1).then((res) => res);
+      await vi.waitFor(async () => {
+        const { rows } = await other.client.query('SELECT 1 FROM pg_locks WHERE NOT granted');
+        expect(rows.length).toBeGreaterThan(0);
+      });
+      await other.client.query(
+        "UPDATE catalogo.oferta_recurso SET estado = 'PUBLISHED', publicada_en = now() WHERE recurso_id = $1",
+        [resource.id],
+      );
+      await other.client.query('COMMIT');
+      const res = await saving;
+      expect(res.status).toBe(409);
+      expect(problemOf(res).current).toMatchObject({ status: 'PUBLISHED', minimumHours: 2 });
+    } finally {
+      await other.client.end();
+    }
   });
 
   it('lo que reservas pregunta dice si está publicada y con qué mínimo', async () => {

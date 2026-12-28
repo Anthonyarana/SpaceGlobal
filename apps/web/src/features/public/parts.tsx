@@ -3,7 +3,7 @@ import { hasUnits, type PublicCard } from '@spaceglobal/contracts';
 import { cityLabel, geo } from '@spaceglobal/geo';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { Link, useLocation, type Location } from 'react-router';
 import { Initials } from '@/components/ui/initials';
 import { CategoryDrawing } from '@/features/catalog/category-drawing';
 import { cn } from '@/lib/utils';
@@ -40,7 +40,7 @@ export function Photo({
       loading="lazy"
       decoding="async"
       onError={() => setLost(true)}
-      className={cn('object-cover', className)}
+      className={cn('bg-soft object-cover', className)}
     />
   );
 }
@@ -77,6 +77,9 @@ export function Price({ card, className }: { card: PublicCard; className?: strin
 /** Toda la tarjeta lleva a la oferta. */
 export function Card({ card, heading: Heading = 'h3' }: { card: PublicCard; heading?: 'h2' | 'h3' }) {
   const { t } = useTranslation('catalog');
+  const { pathname, search, state } = useLocation() as Location<unknown>;
+  // «Volver al catálogo» regresa a la categoría que se estaba viendo, también desde una relacionada.
+  const from: unknown = pathname === '/' ? { from: search } : state;
   return (
     <li className="relative grid min-w-0 content-start gap-1 rounded-[20px] has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-4">
       {card.photo ? (
@@ -86,7 +89,7 @@ export function Card({ card, heading: Heading = 'h3' }: { card: PublicCard; head
       )}
       <Heading className="mt-2 text-base leading-snug font-semibold [overflow-wrap:anywhere]">
         {/* El enlace cubre la tarjeta entera. */}
-        <Link to={`/ofertas/${card.id}`} className="outline-none after:absolute after:inset-0">
+        <Link to={`/ofertas/${card.id}`} state={from} className="outline-none after:absolute after:inset-0">
           {card.title}
         </Link>
       </Heading>

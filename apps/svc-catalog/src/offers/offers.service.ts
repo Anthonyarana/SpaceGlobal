@@ -63,6 +63,8 @@ export class OffersService {
     const saved = await this.locked(companyId, resourceId, async (tx) => {
       const row = await tx.offer.findUnique({ where: { resourceId } });
       if ((row?.version ?? 0) !== input.version) return null;
+      // La publicaron mientras tanto: el mínimo no se comprobó con el horario.
+      if (row?.status === 'PUBLISHED' && current?.status !== 'PUBLISHED') return null;
       const offer = row
         ? await tx.offer.update({ where: { resourceId }, data: { ...fields, version: { increment: 1 } } })
         : await tx.offer.create({ data: { resourceId, ...fields } });

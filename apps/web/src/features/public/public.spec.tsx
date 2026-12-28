@@ -141,6 +141,23 @@ describe('la oferta', () => {
     expect(await text('Las reservas todavía no están disponibles.')).toBeTruthy();
   });
 
+  it('«Volver al catálogo» regresa a la categoría que se veía, también desde una relacionada', async () => {
+    server((path) =>
+      path.startsWith('/offers?')
+        ? json(200, { items: [card(1)], next: null })
+        : json(200, { ...offer, card: card(path.endsWith(id(2)) ? 2 : 1), related: [card(2)] }),
+    );
+    const router = show('/?categoria=salas');
+    fireEvent.click(await screen.findByRole('link', { name: 'Sala 1' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sala 1' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('link', { name: 'Sala 2' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sala 2' })).toBeTruthy();
+    expect(screen.getByText('Hora del lugar: Ecuador continental (America/Guayaquil).')).toBeTruthy();
+    fireEvent.click(screen.getByRole('link', { name: 'Volver al catálogo' }));
+    expect(await screen.findByRole('button', { name: 'Salas', pressed: true })).toBeTruthy();
+    expect(router.state.location.search).toBe('?categoria=salas');
+  });
+
   it('pausada o inexistente: no está disponible', async () => {
     server(() => problem(404, 'NOT_FOUND'));
     show(`/ofertas/${id(1)}`);
