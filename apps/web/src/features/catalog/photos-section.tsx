@@ -62,7 +62,7 @@ function Preview({ source, label }: { source: PreparedPhoto['preview']; label: s
   return <canvas ref={ref} role="img" aria-label={label} className="max-h-48 max-w-full rounded-lg border" />;
 }
 
-const FIELD = 'h-12 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-base';
+const FIELD = 'h-[54px] w-full min-w-0 rounded-lg border border-input bg-background px-3 text-base';
 const CARD = 'grid min-w-0 content-start gap-2 rounded-lg border p-3';
 
 function AltField({
@@ -78,7 +78,7 @@ function AltField({
 }) {
   return (
     <div className="grid gap-1">
-      <label htmlFor={id} className="text-sm font-medium">
+      <label htmlFor={id} className="text-[15px] font-semibold">
         {label}
       </label>
       <input id={id} value={value} maxLength={160} onChange={(e) => onChange(e.target.value)} className={FIELD} />
@@ -281,7 +281,7 @@ export function PhotosSection(props: PhotosSectionProps) {
         </ul>
       ) : null}
       <div className="grid gap-2">
-        <label htmlFor="resource-photos" className="text-sm font-medium">
+        <label htmlFor="resource-photos" className="text-[15px] font-semibold">
           {t('choose')}
         </label>
         <input

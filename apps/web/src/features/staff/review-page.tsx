@@ -10,7 +10,7 @@ import {
 } from '@spaceglobal/contracts';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useBeforeUnload, useBlocker, useParams } from 'react-router';
+import { useBeforeUnload, useBlocker, useParams } from 'react-router';
 import { StaffPublicName } from '@/features/catalog/staff-public-name';
 import { NotFoundPage } from '@/components/layout/not-found-page';
 import { Button } from '@/components/ui/button';
@@ -18,6 +18,7 @@ import { PrivatePageSkeleton } from '@/components/ui/skeleton';
 import { type ApiError, useMe } from '@/features/account/api';
 import { StatusBadge } from '@/features/companies/status-badge';
 import { useLocationNames } from '@/features/location/location-fields';
+import { BackLink } from '@/components/ui/back-link';
 import { Alert } from './alert';
 import { reviewDocumentUrl, useReview, useReviewAction } from './reviews-api';
 
@@ -77,7 +78,7 @@ function NoteForm({
         else area.current?.focus();
       }}
     >
-      <label htmlFor={id} className="text-sm font-medium">
+      <label htmlFor={id} className="text-[15px] font-semibold">
         {t(`reviews.note.${kind}`)}
       </label>
       <textarea
@@ -378,12 +379,12 @@ export function ReviewPage() {
   const place = placeName(shown.location);
 
   return (
-    <section aria-labelledby="review-title" className="mx-auto grid w-full max-w-3xl content-start gap-6 px-4 py-10 sm:px-6 sm:py-14">
+    <section aria-labelledby="review-title" className="mx-auto grid w-full max-w-4xl content-start gap-6 px-4 py-7 sm:px-8 sm:py-9">
       <div className="grid justify-items-start gap-2">
-        <Link to={`/interno/negocios?estado=${shown.status}`} className="py-1 text-sm underline underline-offset-4">
+        <BackLink to={`/interno/negocios?estado=${shown.status}`}>
           {t('reviews.back')}
-        </Link>
-        <h1 id="review-title" className="text-[32px] leading-[1.1] font-bold tracking-tight break-words sm:text-[40px]">
+        </BackLink>
+        <h1 id="review-title" className="text-[26px] leading-[1.15] font-semibold tracking-tight break-words sm:text-[32px]">
           {shown.legalName}
         </h1>
         <StatusBadge status={shown.status} />
@@ -419,7 +420,7 @@ export function ReviewPage() {
 
       {orphans.map(([key, note]) => (
         <div key={key} className="grid gap-2 rounded-lg bg-soft p-4">
-          <label htmlFor={`guardado-${key}`} className="text-sm font-medium">
+          <label htmlFor={`guardado-${key}`} className="text-[15px] font-semibold">
             {t('reviews.kept')}
           </label>
           <textarea

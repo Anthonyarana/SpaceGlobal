@@ -17,6 +17,7 @@ import { PrivatePageSkeleton } from '@/components/ui/skeleton';
 import { useMe } from '@/features/account/api';
 import { type LocationValue, LocationFields, useLocationNames } from '@/features/location/location-fields';
 import { cn } from '@/lib/utils';
+import { BackLink } from '@/components/ui/back-link';
 import { type HistoryTab, useHistory } from './history-api';
 import { isDay, startOfDay } from './history-dates';
 import { actionText, permissionsText, reasonText } from './history-text';
@@ -26,7 +27,7 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const ROLE = /^[A-Z][A-Z0-9_]{0,19}$/;
 const PLACE = /^[A-Z0-9]{1,8}$/;
 const FIELD =
-  'h-12 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2';
+  'h-[54px] w-full min-w-0 rounded-lg border border-input bg-background px-3 text-base font-normal focus-visible:outline-2 focus-visible:outline-offset-2';
 
 /**
  * Una fecha que se puede escribir con el teclado. Mientras se teclea el año, el navegador entrega "0002", "0020"…: eso
@@ -40,7 +41,7 @@ function DayField({ label, value, onChange }: { label: string; value: string; on
     setDraft(value);
   }
   return (
-    <label className="grid gap-1.5 text-sm font-medium">
+    <label className="grid gap-1.5 text-[15px] font-semibold">
       {label}
       <input
         type="date"
@@ -154,13 +155,13 @@ export function HistoryPage() {
   return (
     <section
       aria-labelledby="history-title"
-      className="mx-auto grid w-full max-w-3xl grid-cols-[minmax(0,1fr)] content-start gap-6 px-4 py-10 sm:px-6 sm:py-14"
+      className="mx-auto grid w-full max-w-4xl grid-cols-[minmax(0,1fr)] content-start gap-6 px-4 py-7 sm:px-8 sm:py-9"
     >
       <div className="grid justify-items-start gap-2">
-        <Link to="/interno" className="py-1 text-sm underline underline-offset-4">
+        <BackLink to="/interno">
           {t('accounts.back')}
-        </Link>
-        <h1 id="history-title" className="text-[32px] leading-[1.1] font-bold tracking-tight sm:text-[40px]">
+        </BackLink>
+        <h1 id="history-title" className="text-[26px] leading-[1.15] font-semibold tracking-tight sm:text-[32px]">
           {t('history.title')}
         </h1>
         <p className="text-muted-foreground">{t('history.intro')}</p>
@@ -182,7 +183,7 @@ export function HistoryPage() {
             <LocationFields filter value={{ country, division, city }} onChange={place} />
           </div>
         ) : null}
-        <label className="grid gap-1.5 text-sm font-medium">
+        <label className="grid gap-1.5 text-[15px] font-semibold">
           {t('history.filter.position')}
           <select
             value={role ? `cargo:${role}` : level ? `nivel:${level}` : ''}
@@ -210,7 +211,7 @@ export function HistoryPage() {
           </select>
         </label>
         {role || level ? (
-          <label className="grid gap-1.5 text-sm font-medium">
+          <label className="grid gap-1.5 text-[15px] font-semibold">
             {t('history.filter.person')}
             <select value={person} onChange={(e) => filter('persona', e.target.value)} className={FIELD}>
               <option value="">{t('history.filter.everyone')}</option>
@@ -222,7 +223,7 @@ export function HistoryPage() {
             </select>
           </label>
         ) : null}
-        <label className={cn('grid gap-1.5 text-sm font-medium', (role || level) && 'sm:col-span-2')}>
+        <label className={cn('grid gap-1.5 text-[15px] font-semibold', (role || level) && 'sm:col-span-2')}>
           {t('history.filter.action')}
           <select value={action} onChange={(e) => filter('accion', e.target.value)} className={FIELD}>
             <option value="">{t('history.filter.anyAction')}</option>
@@ -235,7 +236,7 @@ export function HistoryPage() {
         </label>
         <DayField label={t('history.filter.from')} value={from} onChange={(v) => filter('desde', v)} />
         <DayField label={t('history.filter.to')} value={to} onChange={(v) => filter('hasta', v)} />
-        <label className="flex min-h-11 items-center gap-3 text-sm font-medium sm:col-span-2">
+        <label className="flex min-h-11 items-center gap-3 sm:col-span-2">
           <input
             type="checkbox"
             checked={views}

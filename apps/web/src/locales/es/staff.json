@@ -25,6 +25,7 @@
     "yourRoles": "Tus roles",
     "noRoles": "Todavía no tienes ningún rol asignado. Pídelo al administrador general.",
     "sections": "Secciones",
+    "menu": { "home": "Inicio" },
     "account": "Mi cuenta",
     "section": {
       "accounts": {

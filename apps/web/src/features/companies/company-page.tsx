@@ -4,13 +4,14 @@ import { type Company, CompanyProblemCode } from '@spaceglobal/contracts';
 import { cityLabel, geo } from '@spaceglobal/geo';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { LoadingBlock, SkeletonRows, SkeletonTitle } from '@/components/ui/skeleton';
 import type { ApiError } from '@/features/account/api';
 import { useLocationNames } from '@/features/location/location-fields';
 import { LogoCard } from '@/features/catalog/logo-card';
 import { PublicNameCard } from '@/features/catalog/public-name-card';
+import { BackLink } from '@/components/ui/back-link';
 import { useCompany, useUpdateCompany } from './api';
 import { CompanyForm } from './company-form';
 import { VerificationPanel } from './verification-panel';
@@ -58,9 +59,9 @@ export function CompanyPage() {
   }, [name, t]);
 
   const back = (
-    <Link to="/negocios" className="justify-self-start text-sm font-semibold text-primary underline underline-offset-4">
+    <BackLink to="/negocios">
       {t('detail.back')}
-    </Link>
+    </BackLink>
   );
 
   if (company.isPending) {
@@ -78,7 +79,7 @@ export function CompanyPage() {
   if (!company.data) {
     return (
       <div className="grid gap-6">
-        <h1 className="text-[32px] leading-[1.1] font-bold tracking-tight sm:text-[40px]">{t('detail.title')}</h1>
+        <h1 className="text-[26px] leading-[1.15] font-semibold tracking-tight sm:text-[32px]">{t('detail.title')}</h1>
         <p role="alert">{t(company.error?.status === 404 ? 'detail.notFound' : 'list.unavailable')}</p>
         {back}
       </div>
@@ -89,7 +90,7 @@ export function CompanyPage() {
   return (
     <section aria-labelledby="company-title" className="grid gap-6">
       {back}
-      <h1 id="company-title" className="text-[32px] leading-[1.1] font-bold tracking-tight break-words sm:text-[40px]">
+      <h1 id="company-title" className="text-[26px] leading-[1.15] font-semibold tracking-tight break-words sm:text-[32px]">
         {data.legalName}
       </h1>
       {saved ? (
@@ -145,18 +146,6 @@ export function CompanyPage() {
                 {t('detail.edit')}
               </Button>
             ) : null}
-            <Button asChild variant="outline">
-              <Link to={`/negocios/${companyId}/verificacion`}>{t('documents.open')}</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to={`/negocios/${companyId}/establecimientos`}>{t('establishments.title')}</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to={`/negocios/${companyId}/equipo`}>{t('team.title')}</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to={`/negocios/${companyId}/recursos`}>{t('resources.title')}</Link>
-            </Button>
           </div>
           <PublicNameCard
             companyId={companyId}

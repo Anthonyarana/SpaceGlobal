@@ -108,7 +108,7 @@ function Activation({ token, opened }: { token: string | null; opened: number })
   return (
     <section aria-labelledby="activation-title" className="mx-auto grid w-full max-w-[440px] content-start gap-7 px-4 py-10 sm:py-14">
       <div className="grid gap-2">
-        <h1 id="activation-title" className="text-[32px] leading-[1.1] font-bold tracking-tight sm:text-[40px]">
+        <h1 id="activation-title" className="text-[26px] leading-[1.15] font-semibold tracking-tight sm:text-[32px]">
           {t('activation.title')}
         </h1>
         {gone ? null : <p className="text-muted-foreground">{t('activation.intro')}</p>}

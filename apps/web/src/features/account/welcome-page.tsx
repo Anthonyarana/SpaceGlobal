@@ -32,7 +32,7 @@ export function WelcomePage() {
     <div className="flex-1 bg-canvas px-4 py-8 sm:py-14">
       <section aria-labelledby="welcome-title" className="mx-auto grid max-w-3xl gap-7">
         <div className="grid gap-2">
-          <h1 id="welcome-title" className="text-[32px] leading-[1.1] font-bold tracking-tight sm:text-[40px]">
+          <h1 id="welcome-title" className="text-[26px] leading-[1.15] font-semibold tracking-tight sm:text-[32px]">
             {t('welcome.title')}
           </h1>
           <p className="text-muted-foreground">{t('welcome.intro')}</p>

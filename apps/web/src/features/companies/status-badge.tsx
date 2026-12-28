@@ -1,11 +1,18 @@
 import type { VerificationStatus } from '@spaceglobal/contracts';
 import { useTranslation } from 'react-i18next';
+import { Badge, type BadgeTone } from '@/components/ui/badge';
+
+const TONE: Record<VerificationStatus, BadgeTone> = {
+  PENDING: 'wait',
+  IN_REVIEW: 'wait',
+  OBSERVED: 'bad',
+  AWAITING_DECISION: 'wait',
+  VERIFIED: 'ok',
+  REJECTED: 'bad',
+  SUSPENDED: 'bad',
+};
 
 export function StatusBadge({ status }: { status: VerificationStatus }) {
   const { t } = useTranslation('companies');
-  return (
-    <span className="inline-block rounded-full bg-soft px-2 py-0.5 text-xs font-medium text-foreground">
-      {t(`status.${status}`)}
-    </span>
-  );
+  return <Badge tone={TONE[status]}>{t(`status.${status}`)}</Badge>;
 }

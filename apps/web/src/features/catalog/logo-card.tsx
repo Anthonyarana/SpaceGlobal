@@ -188,7 +188,7 @@ export function LogoCard({
           ) : (
             <>
               <div className="grid gap-2">
-                <label htmlFor="logo-file" className="text-sm font-medium">
+                <label htmlFor="logo-file" className="text-[15px] font-semibold">
                   {data.logoId ? t('change') : t('choose')}
                 </label>
                 <input

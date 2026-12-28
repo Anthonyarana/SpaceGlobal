@@ -4,12 +4,14 @@ import { CompanyProblemCode, type Establishment } from '@spaceglobal/contracts';
 import { cityLabel, geo } from '@spaceglobal/geo';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import type { ApiError } from '@/features/account/api';
 import { LoadingBlock, Skeleton } from '@/components/ui/skeleton';
 import { useMe } from '@/features/account/api';
 import { useLocationNames } from '@/features/location/location-fields';
+import { Badge } from '@/components/ui/badge';
+import { BackLink } from '@/components/ui/back-link';
 import { useCompany, useEstablishments, useSaveEstablishment } from './api';
 import { EstablishmentForm } from './establishment-form';
 
@@ -31,9 +33,9 @@ function EstablishmentData({ item, titleId }: { item: Establishment; titleId: st
         <h2 id={titleId} className="text-lg font-semibold break-words">
           {item.name}
         </h2>
-        <span className="rounded-full bg-soft px-2 py-0.5 text-xs font-medium text-foreground">
+        <Badge tone={item.active ? 'ok' : 'neutral'}>
           {t(item.active ? 'establishments.active' : 'establishments.inactive')}
-        </span>
+        </Badge>
       </div>
       <p className="break-words">{item.address}</p>
       <p className="text-sm text-muted-foreground break-words">{place}</p>
@@ -209,18 +211,15 @@ export function EstablishmentsPage() {
 
   return (
     <section aria-labelledby="establishments-title" className="grid grid-cols-1 gap-6">
-      <Link
-        to={`/negocios/${companyId}`}
-        className="justify-self-start text-sm font-semibold text-primary underline underline-offset-4"
-      >
+      <BackLink to={`/negocios/${companyId}`}>
         {t('establishments.back')}
-      </Link>
+      </BackLink>
       <div className="grid gap-1">
         <h1
           ref={titleRef}
           tabIndex={-1}
           id="establishments-title"
-          className="text-[32px] leading-[1.1] font-bold tracking-tight break-words outline-none sm:text-[40px]"
+          className="text-[26px] leading-[1.15] font-semibold tracking-tight break-words outline-none sm:text-[32px]"
         >
           {t('establishments.title')}
         </h1>

@@ -2,8 +2,9 @@
 // solo el estado (spec 003, FR-017, FR-025).
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import { LoadingBlock, SkeletonRows, SkeletonTitle } from '@/components/ui/skeleton';
+import { BackLink } from '@/components/ui/back-link';
 import { useCompany } from './api';
 import { DocumentsSection } from './documents-section';
 import { VerificationPanel } from './verification-panel';
@@ -19,14 +20,11 @@ export function VerificationPage() {
   }, [title]);
 
   const back = (
-    <Link
-      to={company.data ? `/negocios/${companyId}` : '/negocios'}
-      className="justify-self-start text-sm font-semibold text-primary underline underline-offset-4"
-    >
+    <BackLink to={company.data ? `/negocios/${companyId}` : '/negocios'}>
       {company.data ? t('establishments.back') : t('detail.back')}
-    </Link>
+    </BackLink>
   );
-  const heading = <h1 className="text-[32px] leading-[1.1] font-bold tracking-tight break-words sm:text-[40px]">{title}</h1>;
+  const heading = <h1 className="text-[26px] leading-[1.15] font-semibold tracking-tight break-words sm:text-[32px]">{title}</h1>;
 
   if (company.isPending) {
     return (

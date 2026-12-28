@@ -43,24 +43,26 @@ export function SkeletonRows({ rows }: { rows: number }) {
 
 /** Título principal de una página (h1). */
 export function SkeletonTitle() {
-  return <Skeleton className="h-[35px] w-64 sm:h-11 sm:w-80" />;
+  return <Skeleton className="h-[30px] w-56 sm:h-[35px] sm:w-72" />;
 }
 
-/** Página privada completa mientras se comprueba la sesión: secciones, título y una tarjeta de datos. */
+/** Página privada completa mientras se comprueba la sesión: el menú, el título y una tarjeta de datos. */
 export function PrivatePageSkeleton({ label, rows }: { label: string; rows: number }) {
   return (
-    <div className="flex-1 bg-canvas px-4 py-8 sm:py-12">
-      <LoadingBlock label={label} className="mx-auto grid max-w-4xl gap-8">
-        <div className="flex flex-wrap gap-x-6 border-b">
+    <div className="flex flex-1 flex-col">
+      <LoadingBlock label={label} className="lg:grid lg:min-h-96 lg:grid-cols-[248px_minmax(0,1fr)]">
+        <div className="flex gap-1 overflow-hidden border-b px-3 py-2 lg:flex-col lg:border-r lg:border-b-0 lg:px-3.5 lg:py-5">
           {['w-20', 'w-20', 'w-20', 'w-24'].map((width, i) => (
-            <div key={i} className="flex h-[49px] items-center">
+            <div key={i} className="flex h-11 shrink-0 items-center px-3.5">
               <Skeleton className={cn('h-4', width)} />
             </div>
           ))}
         </div>
-        <div className="grid gap-6">
-          <SkeletonTitle />
-          <SkeletonRows rows={rows} />
+        <div className="px-4 py-7 sm:px-8 sm:py-9">
+          <div className="mx-auto grid max-w-4xl gap-6">
+            <SkeletonTitle />
+            <SkeletonRows rows={rows} />
+          </div>
         </div>
       </LoadingBlock>
     </div>

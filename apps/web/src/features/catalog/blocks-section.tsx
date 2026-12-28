@@ -19,7 +19,7 @@ import { TIMES, ZoneName } from './schedule-section';
 
 const CARD = 'grid gap-4 rounded-xl border bg-background p-4 sm:p-6';
 const CONTROL =
-  'h-12 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-base aria-invalid:border-destructive focus-visible:outline-2 focus-visible:outline-offset-2';
+  'h-[54px] w-full min-w-0 rounded-lg border border-input bg-background px-3 text-base aria-invalid:border-destructive focus-visible:outline-2 focus-visible:outline-offset-2';
 /** Lo escrito es la hora del lugar: se lee y se muestra como UTC para que el navegador no la mueva. */
 const DATE = new Intl.DateTimeFormat('es-EC', {
   weekday: 'short',
@@ -229,7 +229,7 @@ export function BlocksSection({
 
   const label = (field: string, text: string) => (
     <div className="flex items-baseline">
-      <label htmlFor={`block-${field}`} className="text-sm font-medium">
+      <label htmlFor={`block-${field}`} className="text-[15px] font-semibold">
         {text}
       </label>
       <RequiredMark />
@@ -321,7 +321,7 @@ export function BlocksSection({
           )}
           {hasUnits ? (
             <fieldset className="grid min-w-0 gap-1">
-              <legend className="mb-1 text-sm font-medium">{t('which')}</legend>
+              <legend className="mb-1 text-[15px] font-semibold">{t('which')}</legend>
               <div className="flex flex-wrap gap-x-6">
                 {[false, true].map((some) => (
                   <label key={String(some)} className="flex min-h-11 items-center gap-2">

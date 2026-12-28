@@ -74,7 +74,7 @@ async function journey(page: Page, expectAccessible: () => Promise<void>) {
   expect(sent).toEqual(['PUT ?version=0', 'PUT ?version=0', 'DELETE ?version=1']);
 
   await page.goto('/cuenta');
-  await expect(page.getByText('AP', { exact: true })).toBeVisible();
+  await expect(page.locator('#main').getByText('AP', { exact: true })).toBeVisible();
   await check();
 }
 

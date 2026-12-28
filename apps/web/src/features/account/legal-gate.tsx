@@ -43,7 +43,7 @@ export function LegalGate({ pending }: { pending: Me['pendingLegal'] }) {
 
   return (
     <div className="mx-auto grid w-full max-w-xl content-start justify-items-start gap-4 px-4 py-10 sm:px-6 sm:py-14">
-      <h1 className="text-[32px] leading-[1.1] font-bold tracking-tight sm:text-[40px]">{title}</h1>
+      <h1 className="text-[26px] leading-[1.15] font-semibold tracking-tight sm:text-[32px]">{title}</h1>
       <p>{t(askTerms ? 'legalGate.termsText' : 'legalGate.privacyText')}</p>
       {accept.isError ? (
         <p role="alert" className="text-sm font-medium text-destructive">

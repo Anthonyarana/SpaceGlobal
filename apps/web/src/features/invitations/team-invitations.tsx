@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { LoadingBlock, Skeleton } from '@/components/ui/skeleton';
 import { useMe } from '@/features/account/api';
+import { Badge } from '@/components/ui/badge';
 import { useCancelInvitation, useCreateInvitation, useInvitations } from './api';
 
 export function TeamInvitations({ companyId }: { companyId: string }) {
@@ -95,14 +96,14 @@ export function TeamInvitations({ companyId }: { companyId: string }) {
       >
         <p className="text-sm text-muted-foreground">{t('team.intro')}</p>
         <div className="grid gap-1.5">
-          <label htmlFor="invitation-role" className="text-sm font-medium">
+          <label htmlFor="invitation-role" className="text-[15px] font-semibold">
             {t('team.role')}
           </label>
           <select
             id="invitation-role"
             value={role}
             onChange={(event) => setRole(event.target.value as CompanyRole)}
-            className="h-12 w-full rounded-lg border border-input bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="h-[54px] w-full rounded-lg border border-input bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2"
           >
             <option value="MEMBER">{t('team.roles.MEMBER')}</option>
             <option value="ADMINISTRATOR">{t('team.roles.ADMINISTRATOR')}</option>
@@ -113,7 +114,7 @@ export function TeamInvitations({ companyId }: { companyId: string }) {
         </Button>
         {link ? (
           <div className="grid gap-2 rounded-lg bg-soft p-3">
-            <label htmlFor="invitation-link" className="text-sm font-medium">
+            <label htmlFor="invitation-link" className="text-[15px] font-semibold">
               {t('team.link')}
             </label>
             <input
@@ -123,7 +124,7 @@ export function TeamInvitations({ companyId }: { companyId: string }) {
               value={link.url}
               onFocus={(event) => event.target.select()}
               aria-describedby="invitation-link-help"
-              className="h-12 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-sm"
+              className="h-[54px] w-full min-w-0 rounded-lg border border-input bg-background px-3 text-sm"
             />
             <p id="invitation-link-help" className="text-sm">
               {t('team.linkHelp')}
@@ -168,9 +169,9 @@ export function TeamInvitations({ companyId }: { companyId: string }) {
                     <h3 id={titleId} className="font-semibold">
                       {t(`team.roles.${invitation.role}`)}
                     </h3>
-                    <span className="rounded-full bg-soft px-2 py-0.5 text-xs font-medium text-foreground">
+                    <Badge tone={invitation.status === 'PENDING' ? 'wait' : 'neutral'}>
                       {t(`team.status.${invitation.status}`)}
-                    </span>
+                    </Badge>
                   </div>
                   <p className="text-sm text-muted-foreground break-words">
                     {t('team.createdBy', { name: who(invitation), date: date(invitation.createdAt) })}

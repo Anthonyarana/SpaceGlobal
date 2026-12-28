@@ -11,13 +11,14 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
 import { fieldMessage, zodCodeMap } from '@/components/forms/form-errors';
 import { TextField } from '@/components/forms/text-field';
 import { NotFoundPage } from '@/components/layout/not-found-page';
 import { Button } from '@/components/ui/button';
 import { PrivatePageSkeleton } from '@/components/ui/skeleton';
 import { type ApiError, useMe } from '@/features/account/api';
+import { Badge } from '@/components/ui/badge';
+import { BackLink } from '@/components/ui/back-link';
 import { Alert } from './alert';
 import { useCustomerChange, useCustomerCompanies, useCustomerSearch } from './customers-api';
 
@@ -88,9 +89,9 @@ function Account({
         <h2 id="customer-name" className="min-w-0 text-lg font-semibold break-words">
           {customer.fullName}
         </h2>
-        <span className="rounded-full bg-soft px-2 py-0.5 text-xs font-medium">
+        <Badge tone={customer.status === 'ACTIVE' ? 'ok' : 'bad'}>
           {t(`customers.status.${customer.status}`)}
-        </span>
+        </Badge>
       </div>
       <dl className="grid gap-1 text-sm">
         <div>
@@ -132,7 +133,7 @@ function Account({
           <p className="text-sm">{t(`customers.confirm.${verb}`)}</p>
           {blocked ? null : (
             <div className="grid gap-1.5">
-              <label htmlFor="block-reason" className="text-sm font-medium">
+              <label htmlFor="block-reason" className="text-[15px] font-semibold">
                 {t('accounts.reason')}
               </label>
               <select
@@ -141,7 +142,7 @@ function Account({
                 aria-invalid={missing && !reason ? true : undefined}
                 aria-describedby={missing && !reason ? 'block-reason-missing' : undefined}
                 onChange={(event) => setReason(event.target.value as BlockReason | '')}
-                className="h-12 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2"
+                className="h-[54px] w-full min-w-0 rounded-lg border border-input bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2"
               >
                 <option value="">{t('accounts.chooseReason')}</option>
                 {BLOCK_REASONS.map((code) => (
@@ -207,13 +208,13 @@ function Search() {
   return (
     <section
       aria-labelledby="customers-title"
-      className="mx-auto grid w-full max-w-3xl grid-cols-[minmax(0,1fr)] content-start gap-6 px-4 py-10 sm:px-6 sm:py-14"
+      className="mx-auto grid w-full max-w-4xl grid-cols-[minmax(0,1fr)] content-start gap-6 px-4 py-7 sm:px-8 sm:py-9"
     >
       <div className="grid justify-items-start gap-2">
-        <Link to="/interno" className="py-1 text-sm underline underline-offset-4">
+        <BackLink to="/interno">
           {t('accounts.back')}
-        </Link>
-        <h1 id="customers-title" className="text-[32px] leading-[1.1] font-bold tracking-tight sm:text-[40px]">
+        </BackLink>
+        <h1 id="customers-title" className="text-[26px] leading-[1.15] font-semibold tracking-tight sm:text-[32px]">
           {t('customers.title')}
         </h1>
         <p className="text-muted-foreground">{t('customers.intro')}</p>

@@ -2,6 +2,7 @@
 import type { LegalDocument } from '@spaceglobal/contracts';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Badge } from '@/components/ui/badge';
 import { LegalText } from './legal-text';
 
 export function PrivacyNotice({ privacy }: { privacy: LegalDocument }) {
@@ -12,7 +13,7 @@ export function PrivacyNotice({ privacy }: { privacy: LegalDocument }) {
       <h2 id={titleId} className="flex items-center gap-2 text-lg font-semibold">
         {t('register.privacyTitle')}
         {privacy.isDraft ? (
-          <span className="rounded-full bg-soft px-2 py-0.5 text-xs font-medium">{t('register.draft')}</span>
+          <Badge>{t('register.draft')}</Badge>
         ) : null}
       </h2>
       <p className="text-sm text-muted-foreground">{t('register.privacyIntro')}</p>

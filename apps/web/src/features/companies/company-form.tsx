@@ -205,7 +205,7 @@ export function CompanyForm({ company, country, submitLabel, onSubmit, onCancel,
       />
       <div className="grid gap-1.5">
         <div className="flex items-baseline">
-          <label htmlFor="taxpayerType" className="text-sm font-medium">
+          <label htmlFor="taxpayerType" className="text-[15px] font-semibold">
             {t('form.taxpayerType')}
           </label>
           <RequiredMark />
@@ -218,7 +218,7 @@ export function CompanyForm({ company, country, submitLabel, onSubmit, onCancel,
             aria-invalid={typeError ? true : undefined}
             aria-describedby={typeError ? 'taxpayerType-error' : undefined}
             className={cn(
-              'h-12 w-full appearance-none rounded-lg border border-input bg-background pr-10 pl-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2',
+              'h-[54px] w-full appearance-none rounded-lg border border-input bg-background pr-10 pl-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2',
               typeError && 'border-destructive',
             )}
             {...register('taxpayerType')}

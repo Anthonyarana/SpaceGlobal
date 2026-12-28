@@ -11,12 +11,12 @@ import type { TFunction } from 'i18next';
 import { useEffect, useRef, useState } from 'react';
 import { type FieldPath, type FieldValues, type UseFormSetError, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { type ApiError, useChangeEmail, useChangePassword, useMe } from './api';
 import { fieldMessage, zodCodeMap } from '@/components/forms/form-errors';
 import { PasswordField } from '@/components/forms/password-field';
 import { TextField } from '@/components/forms/text-field';
+import { BackLink } from '@/components/ui/back-link';
 
 /** Mensaje del aviso según el problema del servidor. */
 function failureMessage(t: TFunction<'account'>, error: ApiError): string {
@@ -224,7 +224,8 @@ export function SecurityPage() {
   return (
     <section aria-labelledby="security-title" className="grid gap-6">
       <div className="grid gap-2">
-        <h1 id="security-title" className="text-[32px] leading-[1.1] font-bold tracking-tight sm:text-[40px]">
+        <BackLink to="/cuenta">{t('security.back')}</BackLink>
+        <h1 id="security-title" className="text-[26px] leading-[1.15] font-semibold tracking-tight sm:text-[32px]">
           {t('security.title')}
         </h1>
         <p className="text-muted-foreground">{t('security.intro')}</p>
@@ -233,11 +234,6 @@ export function SecurityPage() {
             {t('security.currentEmail')} <strong className="break-words">{me.data.email}</strong>
           </p>
         ) : null}
-        <p>
-          <Link to="/cuenta" className="text-sm font-semibold text-primary underline underline-offset-4">
-            {t('security.back')}
-          </Link>
-        </p>
       </div>
       <ChangeEmailForm />
       <ChangePasswordForm />

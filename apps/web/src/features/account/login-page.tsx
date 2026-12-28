@@ -92,7 +92,7 @@ export function LoginPage() {
   return (
     <section aria-labelledby="login-title" className="mx-auto grid w-full max-w-[440px] gap-7">
       <div className="grid gap-2">
-        <h1 id="login-title" className="text-[32px] leading-[1.1] font-bold tracking-tight sm:text-[40px]">
+        <h1 id="login-title" className="text-[26px] leading-[1.15] font-semibold tracking-tight sm:text-[32px]">
           {t('login.title')}
         </h1>
         <p id="login-intro" className="text-muted-foreground">

@@ -115,7 +115,7 @@ export function changedFields(values: ResourceValues, opened: ResourceValues): A
 }
 
 const SELECT =
-  'h-12 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-base aria-invalid:border-destructive focus-visible:outline-2 focus-visible:outline-offset-2';
+  'h-[54px] w-full min-w-0 rounded-lg border border-input bg-background px-3 text-base aria-invalid:border-destructive focus-visible:outline-2 focus-visible:outline-offset-2';
 
 function Select({
   id,
@@ -136,7 +136,7 @@ function Select({
   return (
     <div className="grid gap-1.5">
       <div className="flex items-baseline">
-        <label htmlFor={id} className="text-sm font-medium">
+        <label htmlFor={id} className="text-[15px] font-semibold">
           {label}
         </label>
         <RequiredMark />
@@ -230,7 +230,7 @@ export function ResourceFields(props: ResourceFieldsProps) {
       />
       <div className="grid gap-1.5">
         <div className="flex items-baseline">
-          <label htmlFor="description" className="text-sm font-medium">
+          <label htmlFor="description" className="text-[15px] font-semibold">
             {t('description')}
           </label>
           <RequiredMark />
@@ -293,7 +293,7 @@ export function ResourceFields(props: ResourceFieldsProps) {
             error={error('floor')}
           />
           <fieldset className="grid min-w-0 gap-3">
-            <legend className="mb-2 text-sm font-medium">{t('features')}</legend>
+            <legend className="mb-2 text-[15px] font-semibold">{t('features')}</legend>
             {values.features.map((f, i) => (
               <div key={f.key} className="grid gap-2 rounded-lg border p-3">
                 <TextField

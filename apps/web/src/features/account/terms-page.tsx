@@ -19,7 +19,7 @@ export function TermsPage() {
 
   return (
     <div className="mx-auto grid w-full max-w-3xl gap-6 px-4 py-10 sm:px-6 sm:py-14">
-      <h1 className="text-[32px] leading-[1.1] font-bold tracking-tight sm:text-[40px]">{t('terms.title')}</h1>
+      <h1 className="text-[26px] leading-[1.15] font-semibold tracking-tight sm:text-[32px]">{t('terms.title')}</h1>
       {legal.isPending ? (
         <LoadingBlock label={t('register.loadingLegal')} className="grid gap-3">
           <Skeleton className="h-6 w-64 max-w-full" />

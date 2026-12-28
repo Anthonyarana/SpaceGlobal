@@ -30,7 +30,7 @@ export const PasswordField = forwardRef<HTMLInputElement, PasswordFieldProps>(fu
   return (
     <div className="grid gap-1.5">
       <div className="flex items-baseline">
-        <label htmlFor={inputId} className="text-sm font-medium">
+        <label htmlFor={inputId} className="text-[15px] font-semibold">
           {label}
         </label>
         {props.required ? <RequiredMark /> : null}
@@ -47,7 +47,7 @@ export const PasswordField = forwardRef<HTMLInputElement, PasswordFieldProps>(fu
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
           className={cn(
-            'h-12 w-full rounded-lg border border-input bg-background pr-24 pl-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2',
+            'h-[54px] w-full rounded-lg border border-input bg-background pr-24 pl-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2',
             error && 'border-destructive',
             className,
           )}

@@ -109,7 +109,7 @@ function Select({
   return (
     <div className="grid gap-1.5">
       <div className="flex items-baseline">
-        <label htmlFor={id} className="text-sm font-medium">
+        <label htmlFor={id} className="text-[15px] font-semibold">
           {label}
         </label>
         <RequiredMark />
@@ -160,7 +160,7 @@ function Choice({
 }) {
   return (
     <fieldset className="grid min-w-0 gap-1" aria-describedby={error ? `${id}-error` : undefined}>
-      <legend className="mb-1 text-sm font-medium">{legend}</legend>
+      <legend className="mb-1 text-[15px] font-semibold">{legend}</legend>
       <div className="flex flex-wrap gap-x-6">
         {options.map((option, i) => (
           <label key={option.value} className="flex min-h-11 items-center gap-2">
@@ -214,7 +214,7 @@ export function UnitPicker({
       className="grid min-w-0 gap-2 outline-none"
       aria-describedby={error ? `${id}-error` : undefined}
     >
-      <legend className="mb-1 text-sm font-medium">{t('picked', { count: picked.length })}</legend>
+      <legend className="mb-1 text-[15px] font-semibold">{t('picked', { count: picked.length })}</legend>
       {data ? (
         <ul className="grid max-h-72 min-w-0 overflow-y-auto rounded-lg border px-3">
           {data.items.map((unit) => (
@@ -513,7 +513,7 @@ function MovementForm({
         onChange={(reason) => change({ reason })}
       />
       <div className="grid gap-1.5">
-        <label htmlFor="movement-note" className="text-sm font-medium">
+        <label htmlFor="movement-note" className="text-[15px] font-semibold">
           {t('note')}
         </label>
         <p id="movement-note-hint" className="text-sm text-muted-foreground">

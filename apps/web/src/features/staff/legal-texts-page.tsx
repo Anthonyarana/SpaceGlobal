@@ -4,13 +4,14 @@
 import { LEGAL_TEXT_MAX, type LegalText as LegalTextData, type LegalTextType } from '@spaceglobal/contracts';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useBeforeUnload, useBlocker } from 'react-router';
+import { useBeforeUnload, useBlocker } from 'react-router';
 import { NotFoundPage } from '@/components/layout/not-found-page';
 import { Button } from '@/components/ui/button';
 import { ScrollX } from '@/components/ui/scroll-x';
 import { PrivatePageSkeleton } from '@/components/ui/skeleton';
 import type { ApiError } from '@/features/account/api';
 import { LegalText } from '@/features/account/legal-text';
+import { BackLink } from '@/components/ui/back-link';
 import { Alert } from './alert';
 import { useLegalChange, useLegalTexts } from './legal-api';
 import { applyFormat, type Format } from './legal-format';
@@ -81,7 +82,7 @@ function Editor({ text, edit, setEdit }: { text: LegalTextData; edit: Edit | nul
         ))}
       </div>
       <div className="grid gap-2">
-        <label htmlFor={fieldId} className="text-sm font-medium">
+        <label htmlFor={fieldId} className="text-[15px] font-semibold">
           {t(`legal.field.${text.type}`)}
         </label>
         <textarea
@@ -276,12 +277,12 @@ export function LegalTextsPage() {
   if (!texts.data) return <PrivatePageSkeleton label={t('legal.loading')} rows={6} />;
 
   return (
-    <section className="mx-auto grid w-full max-w-3xl content-start gap-6 px-4 py-10 sm:px-6 sm:py-14">
+    <section className="mx-auto grid w-full max-w-4xl content-start gap-6 px-4 py-7 sm:px-8 sm:py-9">
       <div className="grid gap-2">
-        <Link to="/interno" className="justify-self-start py-1 text-sm underline underline-offset-4">
+        <BackLink to="/interno">
           {t('accounts.back')}
-        </Link>
-        <h1 className="text-[32px] leading-[1.1] font-bold tracking-tight sm:text-[40px]">{t('legal.title')}</h1>
+        </BackLink>
+        <h1 className="text-[26px] leading-[1.15] font-semibold tracking-tight sm:text-[32px]">{t('legal.title')}</h1>
         <p className="text-muted-foreground">{t('legal.intro')}</p>
       </div>
       <ul className="grid gap-4">

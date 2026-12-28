@@ -1,11 +1,13 @@
-import { lazy, Suspense, type ReactNode } from 'react';
+import { lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Outlet, createBrowserRouter, useLocation } from 'react-router';
 import { AccountLayout } from '@/components/layout/account-layout';
 import { AuthLayout } from '@/components/layout/auth-layout';
 import { NotFoundPage } from '@/components/layout/not-found-page';
 import { RouteProgress } from '@/components/layout/route-progress';
+import { Logo } from '@/components/logo';
 import { Button } from '@/components/ui/button';
+import { Initials } from '@/components/ui/initials';
 import { PrivatePageSkeleton } from '@/components/ui/skeleton';
 import { ActivationPage } from '@/features/staff/activation-page';
 import { AccountPage } from '@/features/account/account-page';
@@ -29,6 +31,7 @@ import { EstablishmentsPage } from '@/features/companies/establishments-page';
 import { TeamPage } from '@/features/companies/team-page';
 import { VerificationPage } from '@/features/companies/verification-page';
 import { InvitationPage } from '@/features/invitations/invitation-page';
+import { cn } from '@/lib/utils';
 
 /** Con textos pendientes, en vez de la página se piden. /terminos se puede leer y /entrar recibe a quien sale. */
 const WITHOUT_GATE = ['/terminos', '/entrar'];
@@ -39,6 +42,8 @@ function Layout() {
   const me = useMe();
   const { pathname } = useLocation();
   const pending = me.data?.pendingLegal ?? [];
+  // El panel interno va en petróleo oscuro, solo para quien es personal.
+  const internal = me.data?.accountType === 'INTERNAL' && /^\/interno(\/|$)/.test(pathname);
   const gate = pending.length > 0 && !WITHOUT_GATE.includes(pathname);
   return (
     <div className="flex min-h-dvh flex-col">
@@ -49,10 +54,15 @@ function Layout() {
       >
         {t('app.skipToContent')}
       </a>
-      <header className="border-b bg-background">
-        <div className="mx-auto flex min-h-16 max-w-7xl flex-wrap items-center justify-between gap-x-1 gap-y-1 px-4 py-2 sm:px-6">
-          <Link to="/" translate="no" className="rounded-md text-[15px] font-extrabold tracking-tight whitespace-nowrap sm:text-xl">
-            {t('app.name')}
+      <header
+        className={cn(
+          'border-b',
+          internal ? 'border-deep-hover bg-deep text-primary-foreground' : 'bg-linear-to-b from-background from-45% to-canvas',
+        )}
+      >
+        <div className="flex min-h-[76px] flex-wrap items-center justify-between gap-x-1 gap-y-1 px-3 py-2 sm:px-7">
+          <Link to="/" className={cn('rounded-md', internal ? 'outline-background' : 'text-deep')}>
+            <Logo className="text-[15px] sm:text-[19px]" />
           </Link>
           {links ? (
             <nav aria-label={t('nav.label')}>
@@ -63,9 +73,14 @@ function Layout() {
                       asChild
                       size="sm"
                       variant={link.primary ? 'outline' : 'ghost'}
-                      className="px-1.5 text-[13px] sm:px-4 sm:text-base"
+                      className={cn('px-1.5 text-[13px] sm:px-4 sm:text-base', internal && 'text-foreground outline-background')}
                     >
-                      <Link to={link.to}>{link.label}</Link>
+                      <Link to={link.to}>
+                        {me.data ? (
+                          <Initials name={me.data.fullName} className="-ml-1 size-7 text-xs max-sm:hidden sm:-ml-2" />
+                        ) : null}
+                        {link.label}
+                      </Link>
                     </Button>
                   </li>
                 ))}
@@ -106,9 +121,15 @@ const CustomersPage = lazy(() =>
   import('@/features/staff/customers-page').then((m) => ({ default: m.CustomersPage })),
 );
 
-function Panel({ children }: { children: ReactNode }) {
+const StaffLayout = lazy(() => import('@/features/staff/staff-layout').then((m) => ({ default: m.StaffLayout })));
+
+function Panel() {
   const { t } = useTranslation('staff');
-  return <Suspense fallback={<PrivatePageSkeleton label={t('panel.loading')} rows={5} />}>{children}</Suspense>;
+  return (
+    <Suspense fallback={<PrivatePageSkeleton label={t('panel.loading')} rows={5} />}>
+      <StaffLayout />
+    </Suspense>
+  );
 }
 
 export const routes = [
@@ -175,67 +196,17 @@ export const routes = [
       { path: 'activar', element: <ActivationPage /> },
       {
         path: 'interno',
-        element: (
-          <Panel>
-            <PanelPage />
-          </Panel>
-        ),
-      },
-      {
-        path: 'interno/cuentas',
-        element: (
-          <Panel>
-            <AccountsPage />
-          </Panel>
-        ),
-      },
-      {
-        path: 'interno/roles',
-        element: (
-          <Panel>
-            <RolesPage />
-          </Panel>
-        ),
-      },
-      {
-        path: 'interno/textos-legales',
-        element: (
-          <Panel>
-            <LegalTextsPage />
-          </Panel>
-        ),
-      },
-      {
-        path: 'interno/clientes',
-        element: (
-          <Panel>
-            <CustomersPage />
-          </Panel>
-        ),
-      },
-      {
-        path: 'interno/historial',
-        element: (
-          <Panel>
-            <HistoryPage />
-          </Panel>
-        ),
-      },
-      {
-        path: 'interno/negocios',
-        element: (
-          <Panel>
-            <ReviewsPage />
-          </Panel>
-        ),
-      },
-      {
-        path: 'interno/negocios/:companyId',
-        element: (
-          <Panel>
-            <ReviewPage />
-          </Panel>
-        ),
+        element: <Panel />,
+        children: [
+          { index: true, element: <PanelPage /> },
+          { path: 'cuentas', element: <AccountsPage /> },
+          { path: 'roles', element: <RolesPage /> },
+          { path: 'textos-legales', element: <LegalTextsPage /> },
+          { path: 'clientes', element: <CustomersPage /> },
+          { path: 'historial', element: <HistoryPage /> },
+          { path: 'negocios', element: <ReviewsPage /> },
+          { path: 'negocios/:companyId', element: <ReviewPage /> },
+        ],
       },
       { path: '*', element: <NotFoundPage /> },
     ],

@@ -1,24 +1,12 @@
-// Marco de /registro y /entrar: el formulario y, en pantallas anchas, un panel con un dibujo que acompaña al desplazarse.
-import { useTranslation } from 'react-i18next';
-import { Outlet, useLocation } from 'react-router';
-import { Illustration } from '@/components/illustration/illustration';
+// Marco de /registro y /entrar: el formulario en una tarjeta sobre la franja celeste (T451).
+import { Outlet } from 'react-router';
 
 export function AuthLayout() {
-  const { t } = useTranslation();
-  const registering = useLocation().pathname === '/registro';
   return (
-    <div className="grid flex-1 lg:grid-cols-2">
-      <div className="px-4 py-10 sm:px-6 sm:py-14 lg:py-20">
+    <div className="flex-1 bg-linear-to-b from-brand from-[13rem] to-background to-[13rem] px-3 py-7 sm:px-6 sm:py-10">
+      <div className="mx-auto w-full max-w-[560px] rounded-2xl border bg-background px-4 py-7 shadow-card sm:p-10">
         <Outlet />
       </div>
-      <aside className="hidden bg-brand text-brand-foreground lg:block">
-        <div className="sticky top-0 flex h-[calc(100dvh-4rem)] max-h-[56rem] flex-col justify-between gap-8 p-12 xl:p-16">
-          <p className="max-w-[17ch] text-[40px] leading-[1.08] font-extrabold tracking-tight text-balance">
-            {t(registering ? 'auth.register' : 'auth.login')}
-          </p>
-          <Illustration kind="auditorium" className="min-h-0 flex-1" />
-        </div>
-      </aside>
     </div>
   );
 }

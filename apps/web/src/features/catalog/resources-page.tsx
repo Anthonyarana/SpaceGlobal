@@ -9,6 +9,8 @@ import type { SceneKind } from '@/components/illustration/scene';
 import { Button } from '@/components/ui/button';
 import { LoadingBlock, Skeleton } from '@/components/ui/skeleton';
 import { useCompany } from '@/features/companies/api';
+import { Badge } from '@/components/ui/badge';
+import { BackLink } from '@/components/ui/back-link';
 import { CategoryDrawing } from './category-drawing';
 import { photoUrl, useCategories, useResources } from './resources-api';
 
@@ -45,7 +47,7 @@ function Card({ companyId, item, category }: { companyId: string; item: Resource
         {[category, item.establishmentName].filter(Boolean).join(' · ')}
       </p>
       <p className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="rounded-full bg-soft px-2 py-0.5 text-xs font-medium">{t('draft')}</span>
+        <Badge>{t('draft')}</Badge>
         {item.quantity === undefined ? null : (
           <span>
             {isService(item.kind)
@@ -133,13 +135,10 @@ export function ResourcesPage() {
 
   return (
     <section aria-labelledby="resources-title" className="grid gap-6">
-      <Link
-        to={`/negocios/${companyId}`}
-        className="justify-self-start text-sm font-semibold text-primary underline underline-offset-4"
-      >
+      <BackLink to={`/negocios/${companyId}`}>
         {t('backToCompany')}
-      </Link>
-      <h1 id="resources-title" className="text-[32px] leading-[1.1] font-bold tracking-tight sm:text-[40px]">
+      </BackLink>
+      <h1 id="resources-title" className="text-[26px] leading-[1.15] font-semibold tracking-tight sm:text-[32px]">
         {t('title')}
       </h1>
       {archived ? (

@@ -135,7 +135,7 @@ export function UnitsSection({
         </div>
         {editing?.id === unit.id ? (
           <form noValidate onSubmit={(e) => void submit(e)} className="grid gap-2">
-            <label htmlFor="unit-code" className="text-sm font-medium">
+            <label htmlFor="unit-code" className="text-[15px] font-semibold">
               {t('newCode', { code: editing.previous })}
             </label>
             <input
@@ -146,7 +146,7 @@ export function UnitsSection({
               aria-invalid={editing.error ? true : undefined}
               aria-describedby={editing.error ? 'unit-code-error' : undefined}
               onChange={(e) => setEditing({ ...editing, code: e.target.value })}
-              className="h-12 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-base aria-invalid:border-destructive"
+              className="h-[54px] w-full min-w-0 rounded-lg border border-input bg-background px-3 text-base aria-invalid:border-destructive"
             />
             {editing.error ? (
               <p id="unit-code-error" role="alert" className="text-sm font-medium text-destructive">

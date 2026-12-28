@@ -141,6 +141,7 @@ describe('/interno/clientes', () => {
     server({ permissions: ['HISTORIAL_VER'] });
     show();
     expect(await screen.findByRole('heading', { name: /no encontrada/i })).toBeTruthy();
-    expect(calls).toEqual([]);
+    // El menú pregunta qué permite el rol; de clientes no se pide nada.
+    expect(calls.filter((c) => !c.url.endsWith('/panel'))).toEqual([]);
   });
 });

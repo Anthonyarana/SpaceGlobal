@@ -18,6 +18,8 @@ import { Button } from '@/components/ui/button';
 import { LoadingBlock, SkeletonRows, SkeletonTitle } from '@/components/ui/skeleton';
 import type { ApiError } from '@/features/account/api';
 import { useCompany, useEstablishments } from '@/features/companies/api';
+import { Badge } from '@/components/ui/badge';
+import { BackLink } from '@/components/ui/back-link';
 import { BlocksSection } from './blocks-section';
 import { CategoryDrawing } from './category-drawing';
 import { InventorySection } from './inventory-section';
@@ -37,7 +39,7 @@ import {
 } from './resource-fields';
 
 const NEW = 'nuevo';
-const TITLE = 'text-[32px] leading-[1.1] font-bold tracking-tight break-words sm:text-[40px]';
+const TITLE = 'text-[26px] leading-[1.15] font-semibold tracking-tight break-words sm:text-[32px]';
 const CARD = 'grid gap-4 rounded-xl border bg-background p-4 sm:p-6';
 
 type Done =
@@ -312,12 +314,9 @@ export function ResourcePage() {
   };
 
   const back = (
-    <Link
-      to={`/negocios/${companyId}/recursos`}
-      className="justify-self-start text-sm font-semibold text-primary underline underline-offset-4"
-    >
+    <BackLink to={`/negocios/${companyId}/recursos`}>
       {t('back')}
-    </Link>
+    </BackLink>
   );
 
   const loading = company.isPending || (!isNew && query.isPending) || establishments.isPending || categories.isPending;
@@ -367,7 +366,7 @@ export function ResourcePage() {
       </h1>
       {resource ? (
         <p className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full bg-soft px-2 py-0.5 text-xs font-medium">{t('draft')}</span>
+          <Badge>{t('draft')}</Badge>
           {resource.establishment && !resource.establishment.active ? (
             <span className="text-sm text-muted-foreground">{t('inactivePlace')}</span>
           ) : null}

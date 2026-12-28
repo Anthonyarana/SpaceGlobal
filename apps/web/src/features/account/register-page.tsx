@@ -341,7 +341,7 @@ export function RegisterPage() {
   return (
     <section aria-labelledby="register-title" className="mx-auto grid w-full max-w-[480px] gap-7">
       <div className="grid gap-2">
-        <h1 id="register-title" className="text-[32px] leading-[1.1] font-bold tracking-tight sm:text-[40px]">
+        <h1 id="register-title" className="text-[26px] leading-[1.15] font-semibold tracking-tight sm:text-[32px]">
           {t('register.title')}
         </h1>
         <p id="register-intro" className="text-muted-foreground">

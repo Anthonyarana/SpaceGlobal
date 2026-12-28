@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { PrivatePageSkeleton } from '@/components/ui/skeleton';
 import { useMe } from '@/features/account/api';
 import { StatusBadge } from '@/features/companies/status-badge';
+import { BackLink } from '@/components/ui/back-link';
 import { useReviews } from './reviews-api';
 
 const DATE = new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium', timeStyle: 'short' });
@@ -33,26 +34,26 @@ export function ReviewsPage() {
   const pages = Math.max(1, Math.ceil((reviews.data?.total ?? 0) / REVIEW_PAGE_SIZE));
 
   return (
-    <section aria-labelledby="reviews-title" className="mx-auto grid w-full max-w-3xl content-start gap-6 px-4 py-10 sm:px-6 sm:py-14">
+    <section aria-labelledby="reviews-title" className="mx-auto grid w-full max-w-4xl content-start gap-6 px-4 py-7 sm:px-8 sm:py-9">
       <div className="grid justify-items-start gap-2">
-        <Link to="/interno" className="py-1 text-sm underline underline-offset-4">
+        <BackLink to="/interno">
           {t('accounts.back')}
-        </Link>
-        <h1 id="reviews-title" className="text-[32px] leading-[1.1] font-bold tracking-tight sm:text-[40px]">
+        </BackLink>
+        <h1 id="reviews-title" className="text-[26px] leading-[1.15] font-semibold tracking-tight sm:text-[32px]">
           {t('reviews.title')}
         </h1>
         <p className="text-muted-foreground">{t('reviews.intro')}</p>
       </div>
 
       <div className="grid gap-1.5">
-        <label htmlFor="review-status" className="text-sm font-medium">
+        <label htmlFor="review-status" className="text-[15px] font-semibold">
           {t('reviews.filter')}
         </label>
         <select
           id="review-status"
           value={status}
           onChange={(event) => setParams({ estado: event.target.value })}
-          className="h-12 w-full rounded-lg border border-input bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 sm:w-72"
+          className="h-[54px] w-full rounded-lg border border-input bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 sm:w-72"
         >
           {verificationStatusSchema.options.map((option) => (
             <option key={option} value={option}>

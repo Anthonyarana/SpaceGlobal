@@ -62,7 +62,7 @@ export function CompaniesPage() {
 
   return (
     <section aria-labelledby="companies-title" className="grid gap-6">
-      <h1 id="companies-title" className="text-[32px] leading-[1.1] font-bold tracking-tight sm:text-[40px]">
+      <h1 id="companies-title" className="text-[26px] leading-[1.15] font-semibold tracking-tight sm:text-[32px]">
         {t('list.title')}
       </h1>
       {body}

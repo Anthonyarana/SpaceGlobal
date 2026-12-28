@@ -13,13 +13,14 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
 import { fieldMessage, zodCodeMap } from '@/components/forms/form-errors';
 import { TextField } from '@/components/forms/text-field';
 import { NotFoundPage } from '@/components/layout/not-found-page';
 import { Button } from '@/components/ui/button';
 import { PrivatePageSkeleton } from '@/components/ui/skeleton';
 import { type ApiError, useMe } from '@/features/account/api';
+import { Badge } from '@/components/ui/badge';
+import { BackLink } from '@/components/ui/back-link';
 import { useStaff, useStaffChange } from './accounts-api';
 import { Alert } from './alert';
 import { useRoles } from './roles-api';
@@ -68,7 +69,7 @@ function LinkNotice({ shown, onClose }: { shown: Shown; onClose: () => void }) {
         {t('accounts.link.title', { name: shown.name })}
       </h2>
       <p className="text-sm">{t('accounts.link.once')}</p>
-      <label htmlFor="activation-link" className="text-sm font-medium">
+      <label htmlFor="activation-link" className="text-[15px] font-semibold">
         {t('accounts.link.label')}
       </label>
       <input
@@ -76,7 +77,7 @@ function LinkNotice({ shown, onClose }: { shown: Shown; onClose: () => void }) {
         readOnly
         value={shown.link}
         onFocus={(event) => event.currentTarget.select()}
-        className="h-12 w-full rounded-lg border border-input bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2"
+        className="h-[54px] w-full rounded-lg border border-input bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2"
       />
       <div className="flex flex-wrap gap-3">
         <Button type="button" onClick={() => void copy()}>
@@ -204,7 +205,7 @@ function CreateForm({
         {...register('email')}
       />
       <fieldset className="grid gap-1" aria-describedby={errors.roles ? 'create-roles-error' : undefined}>
-        <legend className="mb-1 text-sm font-medium">{t('accounts.roles')}</legend>
+        <legend className="mb-1 text-[15px] font-semibold">{t('accounts.roles')}</legend>
         <RoleBoxes prefix="create" roles={roles} inputs={() => register('roles')} />
         {errors.roles ? (
           <p id="create-roles-error" className="text-sm font-medium text-destructive">
@@ -290,7 +291,7 @@ function ActionForm({
     >
       {action === 'roles' ? (
         <fieldset className="grid gap-1" aria-describedby={missing && roles.length === 0 ? `${id}-missing` : undefined}>
-          <legend className="mb-1 text-sm font-medium">{t('accounts.roles')}</legend>
+          <legend className="mb-1 text-[15px] font-semibold">{t('accounts.roles')}</legend>
           <RoleBoxes
             prefix={id}
             roles={allRoles}
@@ -310,7 +311,7 @@ function ActionForm({
       ) : action === 'deactivate' ? (
         <div className="grid gap-1.5">
           <p className="text-sm">{t('accounts.confirm.deactivate')}</p>
-          <label htmlFor={`${id}-reason`} className="text-sm font-medium">
+          <label htmlFor={`${id}-reason`} className="text-[15px] font-semibold">
             {t('accounts.reason')}
           </label>
           <select
@@ -319,7 +320,7 @@ function ActionForm({
             aria-invalid={missing && !reason ? true : undefined}
             aria-describedby={missing && !reason ? `${id}-missing` : undefined}
             onChange={(event) => setReason(event.target.value as DeactivationReason | '')}
-            className="h-12 w-full rounded-lg border border-input bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="h-[54px] w-full rounded-lg border border-input bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2"
           >
             <option value="">{t('accounts.chooseReason')}</option>
             {DEACTIVATION_REASONS.map((code) => (
@@ -384,7 +385,7 @@ function Account({
           </h3>
           <p className="text-sm break-all text-muted-foreground">{account.email}</p>
         </div>
-        <span className="rounded-full bg-soft px-2 py-0.5 text-xs font-medium">{t(`accounts.status.${account.status}`)}</span>
+        <Badge tone={account.status === 'ACTIVE' ? 'ok' : 'neutral'}>{t(`accounts.status.${account.status}`)}</Badge>
       </div>
       <dl className="grid gap-1 text-sm">
         <div>
@@ -481,13 +482,11 @@ export function AccountsPage() {
   return (
     <section
       aria-labelledby="accounts-title"
-      className="mx-auto grid w-full max-w-3xl content-start gap-6 px-4 py-10 sm:px-6 sm:py-14"
+      className="mx-auto grid w-full max-w-4xl content-start gap-6 px-4 py-7 sm:px-8 sm:py-9"
     >
       <div className="grid justify-items-start gap-2">
-        <Button asChild variant="link" className="h-auto px-0">
-          <Link to="/interno">{t('accounts.back')}</Link>
-        </Button>
-        <h1 id="accounts-title" className="text-[32px] leading-[1.1] font-bold tracking-tight sm:text-[40px]">
+        <BackLink to="/interno">{t('accounts.back')}</BackLink>
+        <h1 id="accounts-title" className="text-[26px] leading-[1.15] font-semibold tracking-tight sm:text-[32px]">
           {t('accounts.title')}
         </h1>
         <p className="text-muted-foreground">{t('accounts.intro')}</p>

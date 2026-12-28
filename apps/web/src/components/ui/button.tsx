@@ -4,12 +4,12 @@ import type { ComponentProps } from 'react';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-base font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-50',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-base font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-50',
   {
     variants: {
       variant: {
         default: 'bg-primary text-primary-foreground hover:bg-primary-hover',
-        outline: 'border border-input bg-background hover:bg-muted',
+        outline: 'border border-primary bg-background text-primary hover:bg-canvas',
         ghost: 'hover:bg-muted',
         /* Sobre el celeste de la portada. */
         deep: 'bg-deep text-primary-foreground outline-deep hover:bg-deep-hover',

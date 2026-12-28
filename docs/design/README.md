@@ -16,6 +16,21 @@ Aprobado por Anthony el 2026-12-27. Vale para todos los módulos. Las muestras n
 | Tablas | En celular, cada fila pasa a ser una ficha con sus etiquetas. Sin desplazamiento lateral, salvo agendas y mapas de horas |
 | Estados | Siempre icono y texto, no solo color |
 
+## Guía visual: el artefacto R4
+
+Decidido por Anthony el 2026-12-28 para que toda la web se vea igual. Los diseños nuevos y las pantallas ya programadas
+se comparan con el artefacto "SG360 R4 Reservaciones". En la web, las piezas compartidas ya siguen ese estilo:
+
+| Pieza | Dónde está |
+|---|---|
+| Etiqueta de estado, con icono, texto y color | `components/ui/badge.tsx`. Verde solo si ya está bien; celeste si espera; rojo si hay que corregir |
+| "Volver a…", encima del título | `components/ui/back-link.tsx` |
+| Botones: relleno petróleo, o borde y letra petróleo | `components/ui/button.tsx` |
+| Campos de 54 px, con su nombre en 15 px y seminegrita | `components/forms/` |
+| Títulos de página | 26 px en celular y 32 px en pantallas anchas |
+
+No repetir a mano esas piezas en una pantalla nueva. Lo que el artefacto marca "Por decidir" no se programa hasta decidirlo.
+
 ## Tres cabeceras
 
 | Parte | Cómo se distingue |

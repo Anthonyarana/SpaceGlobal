@@ -174,7 +174,7 @@ export function EstablishmentForm({ establishment, country, onSubmit, onCancel, 
       />
       <div className="grid grid-cols-1 gap-1.5">
         <div className="flex items-baseline">
-          <label htmlFor="timeZone" className="text-sm font-medium">
+          <label htmlFor="timeZone" className="text-[15px] font-semibold">
             {t('establishments.timeZone')}
           </label>
           <RequiredMark />
@@ -189,7 +189,7 @@ export function EstablishmentForm({ establishment, country, onSubmit, onCancel, 
             required
             aria-invalid={errors.timeZone ? true : undefined}
             aria-describedby={errors.timeZone ? 'timeZone-hint timeZone-error' : 'timeZone-hint'}
-            className="h-12 w-full min-w-0 appearance-none rounded-lg border border-input bg-background pr-10 pl-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 aria-invalid:border-destructive"
+            className="h-[54px] w-full min-w-0 appearance-none rounded-lg border border-input bg-background pr-10 pl-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 aria-invalid:border-destructive"
             {...register('timeZone')}
           >
             <option value="">{t('form.choose')}</option>

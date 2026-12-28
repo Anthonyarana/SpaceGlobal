@@ -277,7 +277,7 @@ function Answer({ token, broken, opened }: { token: string | null; broken: boole
   return (
     <div className="flex-1 bg-canvas px-4 py-8 sm:py-14">
       <section aria-labelledby="invitation-title" className="mx-auto grid w-full max-w-[480px] gap-6">
-        <h1 id="invitation-title" className="text-[32px] leading-[1.1] font-bold tracking-tight sm:text-[40px]">
+        <h1 id="invitation-title" className="text-[26px] leading-[1.15] font-semibold tracking-tight sm:text-[32px]">
           {t('page.title')}
         </h1>
         <div className="grid gap-5 rounded-xl border bg-background p-4 sm:p-6">

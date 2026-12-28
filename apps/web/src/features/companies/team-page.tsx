@@ -3,10 +3,12 @@
 import { CompanyProblemCode, type Member } from '@spaceglobal/contracts';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { LoadingBlock, Skeleton } from '@/components/ui/skeleton';
 import { TeamInvitations } from '@/features/invitations/team-invitations';
+import { Badge } from '@/components/ui/badge';
+import { BackLink } from '@/components/ui/back-link';
 import { useCompany, useMembers, useTeamAction, type TeamAction } from './api';
 
 /** Pide confirmar antes de retirar o salir. El foco entra en la pregunta para que se lea. */
@@ -146,9 +148,9 @@ export function TeamPage() {
                     {nameOf(member)}
                   </h2>
                   {member.isMe ? <span className="text-sm text-muted-foreground">{t('team.you')}</span> : null}
-                  <span className="rounded-full bg-soft px-2 py-0.5 text-xs font-medium text-foreground">
+                  <Badge>
                     {t(`team.roles.${member.role}`)}
-                  </span>
+                  </Badge>
                 </div>
                 {isAdmin && member.email ? <p className="break-all">{member.email}</p> : null}
                 {isAdmin && !member.isMe ? (
@@ -219,14 +221,11 @@ export function TeamPage() {
 
   return (
     <section aria-labelledby="team-title" className="grid grid-cols-1 gap-6">
-      <Link
-        to={`/negocios/${companyId}`}
-        className="justify-self-start text-sm font-semibold text-primary underline underline-offset-4"
-      >
+      <BackLink to={`/negocios/${companyId}`}>
         {t('establishments.back')}
-      </Link>
+      </BackLink>
       <div className="grid gap-1">
-        <h1 id="team-title" className="text-[32px] leading-[1.1] font-bold tracking-tight sm:text-[40px]">
+        <h1 id="team-title" className="text-[26px] leading-[1.15] font-semibold tracking-tight sm:text-[32px]">
           {t('team.title')}
         </h1>
         {company.data ? (

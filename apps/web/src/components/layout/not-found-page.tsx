@@ -6,7 +6,7 @@ export function NotFoundPage() {
   const { t } = useTranslation();
   return (
     <section aria-labelledby="nf-title" className="mx-auto w-full max-w-3xl px-4 py-14">
-      <h1 id="nf-title" className="text-[32px] leading-tight font-bold tracking-tight">
+      <h1 id="nf-title" className="text-[26px] leading-[1.15] font-semibold tracking-tight sm:text-[32px]">
         {t('notFound.title')}
       </h1>
       <Button asChild variant="link" className="mt-4 px-0">

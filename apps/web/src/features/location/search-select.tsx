@@ -67,7 +67,7 @@ export function SearchSelect({
   return (
     <div className="grid min-w-0 grid-cols-1 gap-1.5">
       <div className="flex items-baseline">
-        <label id={`${id}-label`} htmlFor={id} className="text-sm font-medium">
+        <label id={`${id}-label`} htmlFor={id} className="text-[15px] font-semibold">
           {label}
         </label>
         {required ? <RequiredMark /> : null}
@@ -91,7 +91,7 @@ export function SearchSelect({
             aria-labelledby={`${id}-label ${id}-value`}
             disabled={disabled}
             className={cn(
-              'flex h-12 w-full items-center justify-between gap-2 rounded-lg border border-input bg-background px-3 text-left text-base focus-visible:outline-2 focus-visible:outline-offset-2 disabled:border-border disabled:bg-muted',
+              'flex h-[54px] w-full items-center justify-between gap-2 rounded-lg border border-input bg-background px-3 text-left text-base focus-visible:outline-2 focus-visible:outline-offset-2 disabled:border-border disabled:bg-muted',
               error && 'border-destructive',
             )}
           >

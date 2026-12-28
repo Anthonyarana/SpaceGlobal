@@ -11,12 +11,13 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
 import { TextField } from '@/components/forms/text-field';
 import { NotFoundPage } from '@/components/layout/not-found-page';
 import { Button } from '@/components/ui/button';
 import { PrivatePageSkeleton } from '@/components/ui/skeleton';
 import type { ApiError } from '@/features/account/api';
+import { Badge } from '@/components/ui/badge';
+import { BackLink } from '@/components/ui/back-link';
 import { Alert } from './alert';
 import { useRoleChange, useRoles } from './roles-api';
 
@@ -125,7 +126,7 @@ function RoleForm({
         {...register('description')}
       />
       <div className="grid gap-1.5">
-        <label htmlFor={`${prefix}-level`} className="text-sm font-medium">
+        <label htmlFor={`${prefix}-level`} className="text-[15px] font-semibold">
           {t('roles.field.level')}
         </label>
         <select
@@ -150,7 +151,7 @@ function RoleForm({
         ) : null}
       </div>
       <fieldset className="grid gap-1" aria-describedby={errors.permissions ? `${prefix}-permissions-error` : undefined}>
-        <legend className="mb-1 text-sm font-medium">{t('roles.field.permissions')}</legend>
+        <legend className="mb-1 text-[15px] font-semibold">{t('roles.field.permissions')}</legend>
         {ASSIGNABLE_PERMISSIONS.map((code) => (
           <div key={code} className="flex min-h-11 items-center gap-3">
             <input
@@ -285,9 +286,9 @@ function RoleCard({
           </h3>
           {role.description ? <p className="text-sm break-words text-muted-foreground">{role.description}</p> : null}
         </div>
-        <span className="rounded-full bg-soft px-2 py-0.5 text-xs font-medium">
+        <Badge tone={role.active ? 'ok' : 'neutral'}>
           {t(role.active ? 'roles.status.active' : 'roles.status.inactive')}
-        </span>
+        </Badge>
       </div>
       <dl className="grid gap-1 text-sm">
         <div>
@@ -377,13 +378,11 @@ export function RolesPage() {
   return (
     <section
       aria-labelledby="roles-title"
-      className="mx-auto grid w-full max-w-3xl content-start gap-6 px-4 py-10 sm:px-6 sm:py-14"
+      className="mx-auto grid w-full max-w-4xl content-start gap-6 px-4 py-7 sm:px-8 sm:py-9"
     >
       <div className="grid justify-items-start gap-2">
-        <Button asChild variant="link" className="h-auto px-0">
-          <Link to="/interno">{t('accounts.back')}</Link>
-        </Button>
-        <h1 id="roles-title" className="text-[32px] leading-[1.1] font-bold tracking-tight sm:text-[40px]">
+        <BackLink to="/interno">{t('accounts.back')}</BackLink>
+        <h1 id="roles-title" className="text-[26px] leading-[1.15] font-semibold tracking-tight sm:text-[32px]">
           {t('roles.title')}
         </h1>
         <p className="text-muted-foreground">{t('roles.intro')}</p>

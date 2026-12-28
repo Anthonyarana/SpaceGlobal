@@ -22,7 +22,7 @@ import { useSaveSchedule, useSchedule } from './reservations-api';
 
 const CARD = 'grid gap-4 rounded-xl border bg-background p-4 sm:p-6';
 const CONTROL =
-  'h-12 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2';
+  'h-[54px] w-full min-w-0 rounded-lg border border-input bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2';
 const DAYS = [1, 2, 3, 4, 5, 6, 7] as const;
 export const TIMES = Array.from({ length: DAY_MINUTES / 30 }, (_, i) => timeOf(i * 30));
 
@@ -187,7 +187,7 @@ function Editor({ resourceId, schedule }: { resourceId: string; schedule: Schedu
     options: Array<{ value: string; label: string }>,
   ) => (
     <div className="grid gap-1.5">
-      <label htmlFor={`${name}-${row.key}`} className="text-sm font-medium">
+      <label htmlFor={`${name}-${row.key}`} className="text-[15px] font-semibold">
         {t(name)}
         <span className="sr-only"> {t('ofRange', { n: index + 1 })}</span>
       </label>

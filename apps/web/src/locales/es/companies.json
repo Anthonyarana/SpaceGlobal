@@ -184,6 +184,10 @@
       "default": "Escribe la dirección (de 5 a 300 caracteres)."
     }
   },
+  "menu": {
+    "label": "Secciones del negocio",
+    "details": "Datos del negocio"
+  },
   "documents": {
     "open": "Verificación",
     "pageTitle": "Verificación del negocio",

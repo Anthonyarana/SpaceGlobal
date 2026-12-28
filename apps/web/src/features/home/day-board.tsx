@@ -99,7 +99,7 @@ export function DayBoard() {
         </ul>
       </div>
       <div className={cn(ROW, 'pt-1 pb-1.5 max-md:grid-cols-1')}>
-        <label htmlFor={id} className="text-sm font-medium max-md:mb-1">
+        <label htmlFor={id} className="text-[15px] font-semibold max-md:mb-1">
           {t('home.board.slider')}
         </label>
         <div>

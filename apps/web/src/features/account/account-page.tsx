@@ -23,6 +23,7 @@ import { type ApiError, useConsents, useMe, useUpdateMe } from './api';
 import { fieldMessage, zodCodeMap } from '@/components/forms/form-errors';
 import { LogoutButton } from './login-page';
 import { TextField } from '@/components/forms/text-field';
+import { Badge } from '@/components/ui/badge';
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -324,9 +325,9 @@ export function AccountPage() {
           <Row label={t('account.fullName')}>{data.fullName}</Row>
           <Row label={t('account.email')}>
             <span className="mr-2">{data.email}</span>
-            <span className="inline-block rounded-full bg-soft px-2 py-0.5 text-xs font-medium">
+            <Badge tone={data.emailConfirmed ? 'ok' : 'wait'}>
               {data.emailConfirmed ? t('account.emailConfirmed') : t('account.emailUnconfirmed')}
-            </span>
+            </Badge>
           </Row>
           <Row label={t('account.phone')}>{data.phone ?? t('account.noPhone')}</Row>
           <Row label={t('account.locale')}>
@@ -383,7 +384,7 @@ export function AccountPage() {
     <section aria-labelledby="account-title" className="grid gap-6">
       <div className="flex items-center gap-4">
         {me.data ? <Initials name={me.data.fullName} className="size-14 text-xl" /> : null}
-        <h1 id="account-title" className="text-[32px] leading-[1.1] font-bold tracking-tight sm:text-[40px]">
+        <h1 id="account-title" className="text-[26px] leading-[1.15] font-semibold tracking-tight sm:text-[32px]">
           {t('account.title')}
         </h1>
       </div>

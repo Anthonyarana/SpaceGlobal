@@ -61,7 +61,7 @@ function Title() {
     document.title = `${t('panel.title')} · SpaceGlobal 360`;
   }, [t]);
   return (
-    <h1 id="panel-title" className="text-[32px] leading-[1.1] font-bold tracking-tight sm:text-[40px]">
+    <h1 id="panel-title" className="text-[26px] leading-[1.15] font-semibold tracking-tight sm:text-[32px]">
       {t('panel.title')}
     </h1>
   );
@@ -92,7 +92,7 @@ export function PanelPage() {
   const businesses = permissions.includes('NEGOCIOS_VER') || permissions.includes('CUENTAS_ADMINISTRAR');
 
   return (
-    <section aria-labelledby="panel-title" className="mx-auto grid w-full max-w-3xl content-start gap-8 px-4 py-10 sm:px-6 sm:py-14">
+    <section aria-labelledby="panel-title" className="mx-auto grid w-full max-w-4xl content-start gap-8 px-4 py-7 sm:px-8 sm:py-9">
       <div className="grid gap-2">
         <Title />
         <p className="text-muted-foreground">{t('panel.intro')}</p>
