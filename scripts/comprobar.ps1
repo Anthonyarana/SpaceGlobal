@@ -73,7 +73,13 @@ if ($hayDocker) {
     $null = Paso 'integracion-catalogo' 'pnpm nx run svc-catalog:integration'
     $null = Paso 'integracion-reservas' 'pnpm nx run svc-reservations:integration'
     $arriba = $false
-    if (Paso 'imagenes' 'docker compose build') { $arriba = Paso 'arranque' 'docker compose up -d' }
+    # Una por una: todas a la vez compilan cinco servicios juntos y una PC sin memoria de sobra se queda trabada.
+    $servicios = ((docker compose config --format json) -join "`n" | ConvertFrom-Json).services.PSObject.Properties
+    $imagenes = $true
+    foreach ($servicio in ($servicios | Where-Object { $_.Value.build })) {
+        if ($imagenes) { $imagenes = Paso "imagen-$($servicio.Name)" "docker compose build $($servicio.Name)" }
+    }
+    if ($imagenes) { $arriba = Paso 'arranque' 'docker compose up -d' }
     else { Omitir 'arranque' 'fallaron las imágenes' }
     # Espera (hasta 90 s) a que ningún contenedor siga arrancando.
     for ($i = 0; $arriba -and $i -lt 18 -and ((docker compose ps --format '{{.Health}}') -contains 'starting'); $i++) { Start-Sleep 5 }

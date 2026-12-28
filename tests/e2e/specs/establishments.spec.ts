@@ -78,6 +78,8 @@ async function scenario(page: Page, check: () => Promise<void>) {
 }
 
 test.describe('Establecimientos', () => {
+  // En una PC lenta, registrar la cuenta y el negocio pasa del minuto.
+  test.slow();
   test('Quito y Puerto Ayora con su zona horaria, desactivar y reactivar', async ({ page, expectAccessible }) => {
     await scenario(page, async () => {
       await expectAccessible();
