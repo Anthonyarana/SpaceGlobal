@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '@/i18n';
-import type { PublicOffer } from '@spaceglobal/contracts';
+import { addMinutes, type PublicOffer } from '@spaceglobal/contracts';
 import { OfferPage } from './offer-page';
 
 const ID = '0193f3a8-6b5e-7cc2-9a65-000000000001';
@@ -44,7 +44,7 @@ const offer: PublicOffer = {
 const json = (body: object) =>
   new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
 
-function show(reason?: string) {
+function show(reason?: string, allDay = false) {
   const asked: URL[] = [];
   vi.stubGlobal('fetch', (input: RequestInfo | URL) => {
     const url = new URL(input as string, 'http://localhost');
@@ -59,6 +59,10 @@ function show(reason?: string) {
         slot('14:30', 'OFF_PEAK'),
         slot('15:00', 'TAKEN'),
       ];
+      if (allDay) {
+        const start = (i: number) => addMinutes(`${date}T00:00`, i * 30);
+        slots.splice(0, slots.length, ...Array.from({ length: 96 }, (_, i) => ({ start: start(i), state: 'FREE' })));
+      }
       return Promise.resolve(json({ timeZone: offer.timeZone, minimumHours: 1, slots }));
     }
     if (url.pathname.endsWith('/quote')) {
@@ -107,6 +111,35 @@ describe('las horas y el total en la ficha', () => {
     const quoted = asked.filter((u) => u.pathname.endsWith('/quote')).at(-1)!;
     expect(quoted.searchParams.get('from')).toMatch(/T13:00$/);
     expect(quoted.searchParams.get('to')).toMatch(/T15:00$/);
+  });
+
+  it('abierto todo el día: las del día siguiente salen al marcar una hora, hasta 24 horas después', async () => {
+    show(undefined, true);
+    fireEvent.click(await slot('22:00 Libre'));
+    expect(screen.getByRole('heading', { name: 'Al día siguiente' })).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: / (Libre|Elegida)$/ })).toHaveLength(48 + 44);
+    fireEvent.click(screen.getAllByRole('button', { name: '01:30 Libre' }).at(-1)!);
+    expect(await screen.findByText('De 22:00 a 02:00 del día siguiente')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Al día siguiente' })).toBeTruthy();
+    // Un horario que termina el mismo día las esconde otra vez.
+    fireEvent.click(screen.getAllByRole('button', { name: '10:00 Libre' })[0]!);
+    fireEvent.click(screen.getAllByRole('button', { name: '11:00 Libre' })[0]!);
+    expect(screen.queryByRole('heading', { name: 'Al día siguiente' })).toBeNull();
+  });
+
+  it('una fecha a medio escribir no se borra; al salir dice entre qué días se puede', async () => {
+    const asked = show();
+    expect(await slot('13:00 Libre')).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Al día siguiente' })).toBeNull();
+    const field = screen.getByLabelText<HTMLInputElement>('Otra fecha');
+    const before = asked.length;
+    fireEvent.change(field, { target: { value: '0002-01-15' } });
+    expect(field.value).toBe('0002-01-15');
+    expect(asked).toHaveLength(before);
+    fireEvent.blur(field);
+    expect(screen.getByRole('alert').textContent).toMatch(/^Elige un día del /);
+    fireEvent.click(screen.getAllByRole('button', { pressed: false })[0]!);
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('dice qué regla no se cumple', async () => {

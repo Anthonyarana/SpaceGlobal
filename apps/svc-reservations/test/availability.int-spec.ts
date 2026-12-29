@@ -101,6 +101,9 @@ describe('POST /internal/availability', () => {
     const res = await ask([s.target, empty], `${date}T10:00`, `${date}T11:00`);
     expect((res.body as Availability).resources.map((r) => r.slots.length)).toEqual([2, 0]);
     expect((await ask(Array.from({ length: 101 }, () => empty), `${date}T10:00`, `${date}T11:00`)).status).toBe(400);
+    // De más de dos días, o al revés, no se hace la cuenta.
+    expect((await ask([empty], `${date}T10:00`, `${day(13)}T10:00`)).status).toBe(400);
+    expect((await ask([empty], `${date}T10:00`, `${date}T10:00`)).status).toBe(400);
     expect((await ask([{ ...empty, timeZone: 'Marte/Base' }], `${date}T10:00`, `${date}T11:00`)).status).toBe(400);
   });
 

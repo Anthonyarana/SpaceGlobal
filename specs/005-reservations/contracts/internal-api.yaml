@@ -9,7 +9,7 @@ paths:
   /reservations/internal/changes/finish:
     post: { summary: "{ changeId, applied }: sube la versión y quita la veda; repetible", responses: { "204": { description: Hecho } } }
   /reservations/internal/availability:
-    post: { summary: "catalog: { resources: 1..100 de { resourceId, companyId, timeZone }, from, to } en hora del lugar. Por recurso: { resourceId, slots: [{ start, reason?: TOO_SOON | TOO_FAR | BLOCKED }] } solo en horario de atención, y busy: [{ from, to, unitIds }] de los bloqueos de unidades. El catálogo descuenta", responses: { "200": { description: "{ resources }" } } }
+    post: { summary: "catalog: { resources: 1..100 de { resourceId, companyId, timeZone }, from, to } en hora del lugar, hasta 48 h (si no, 400). Por recurso: { resourceId, slots: [{ start, reason?: TOO_SOON | TOO_FAR | BLOCKED }] } solo en horario de atención, y busy: [{ from, to, unitIds }] de los bloqueos de unidades. El catálogo descuenta", responses: { "200": { description: "{ resources }" } } }
   /catalog/internal/offers/bookable:
     post: { summary: "reservations: oferta actual si está publicada y visible (precio, descuento, mínimo, cancelación, condiciones, título, clase, unidades, aforo, ids, zona, país) y si un negocio tiene nombre público", responses: { "200": { description: Oferta }, "404": { description: No reservable } } }
   /organizations/internal/catalog/places:

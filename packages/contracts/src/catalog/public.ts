@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { cancellationSchema, moneySchema } from './offer.js';
 import { discountSchema, priceLineSchema } from './price.js';
 import { resourceKindSchema } from './resource.js';
+import { isPeriod } from '../reservations/availability.js';
 import { localDateTimeSchema } from '../reservations/schedule.js';
 
 export const PUBLIC_PAGE_SIZE = 20;
@@ -127,11 +128,7 @@ export type PublicAvailability = z.infer<typeof publicAvailabilitySchema>;
 
 export const quoteRequestSchema = z
   .strictObject({ from: localDateTimeSchema, to: localDateTimeSchema, quantity: searchQuantitySchema.optional() })
-  .superRefine((query, context) => {
-    // Más de 48 horas no se calcula: el máximo que se puede reservar son 24.
-    const minutes = (Date.parse(`${query.to}:00Z`) - Date.parse(`${query.from}:00Z`)) / 60_000;
-    if (!(minutes > 0 && minutes <= 48 * 60)) context.addIssue({ code: 'custom', path: ['to'], message: 'PERIOD' });
-  });
+  .refine((query) => isPeriod(query.from, query.to), { path: ['to'], message: 'PERIOD' });
 export type QuoteRequest = z.infer<typeof quoteRequestSchema>;
 
 /** La primera regla que no se cumple. */

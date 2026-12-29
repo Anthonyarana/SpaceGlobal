@@ -5,6 +5,7 @@ import {
   BOOKING_DAYS_MAX,
   hasUnits,
   isService,
+  MINIMUM_HOURS_MAX,
   type PublicOffer,
   type SlotState,
 } from '@spaceglobal/contracts';
@@ -30,6 +31,8 @@ const todayIn = (timeZone: string) =>
   new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 const dateText = (date: string, options: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat('es-EC', { ...options, timeZone: 'UTC' }).format(new Date(`${date}T12:00:00Z`));
+
+const long = (date: string) => dateText(date, { weekday: 'long', day: 'numeric', month: 'long' });
 
 export function useChoice(offer: PublicOffer) {
   const today = todayIn(offer.timeZone);
@@ -70,12 +73,22 @@ export function Picker({ offer, today, choice, setChoice }: Props) {
       next.push(slot);
     }
   }
-  const shown = [...day, ...next];
+  // Las del día siguiente salen mientras se elige la última hora, o si el horario llega hasta ellas, y solo hasta 24 horas
+  // después: siempre a la vista, en un lugar abierto todo el día, eran otras 48 y dos veces cada hora.
+  const crosses = !!choice.anchor || (!!choice.to && choice.to > `${nextDate}T00:00`);
+  const limit = choice.from && crosses ? addMinutes(choice.from, MINIMUM_HOURS_MAX * 60) : '';
+  const later = next.filter((s) => s.start < limit);
+  const shown = [...day, ...later];
 
+  const last = addDays(today, BOOKING_DAYS_MAX);
+  const inRange = (value: string) => value >= today && value <= last;
+  // Lo que se va escribiendo en «Otra fecha»: con el teclado, a medio escribir pasa por fechas que no valen.
+  const [typed, setTyped] = useState(date);
+  const [outOfRange, setOutOfRange] = useState(false);
   const goTo = (value: string) => {
-    if (value >= today && value <= addDays(today, BOOKING_DAYS_MAX)) {
-      setChoice({ ...choice, date: value, anchor: null, from: null, to: null });
-    }
+    setTyped(value);
+    setOutOfRange(false);
+    if (inRange(value) && value !== date) setChoice({ ...choice, date: value, anchor: null, from: null, to: null });
   };
   /** El primer toque marca el comienzo; el segundo, el final, si todo lo del medio está libre. */
   const pick = (start: string) => {
@@ -114,15 +127,6 @@ export function Picker({ offer, today, choice, setChoice }: Props) {
     </ul>
   );
 
-  const long = (value: string) => dateText(value, { weekday: 'long', day: 'numeric', month: 'long' });
-  const chosen =
-    choice.from && choice.to
-      ? t(choice.from.slice(0, 10) === choice.to.slice(0, 10) ? 'chosen' : 'chosenNextDay', {
-          from: choice.from.slice(11),
-          to: choice.to.slice(11),
-        })
-      : '';
-
   return (
     <section aria-labelledby="pick-title" className="grid min-w-0 gap-4 border-b pb-6">
       <div className="grid gap-1">
@@ -137,12 +141,13 @@ export function Picker({ offer, today, choice, setChoice }: Props) {
             key={value}
             type="button"
             aria-pressed={value === date}
-            aria-label={long(value)}
             onClick={() => goTo(value)}
             className={`grid min-h-14 content-center rounded-lg border focus-visible:outline-2 focus-visible:outline-offset-2 ${value === date ? STYLES.PICKED : STYLES.FREE}`}
           >
-            <span className="text-xs">{dateText(value, { weekday: 'short' })}</span>
-            <span className="text-lg font-semibold">{Number(value.slice(8))}</span>
+            {/* El nombre del botón lleva lo que se ve: quien lo pide con la voz dice «mié 30». */}
+            <span className="text-xs">{dateText(value, { weekday: 'short' })}</span>{' '}
+            <span className="text-lg font-semibold">{Number(value.slice(8))}</span>{' '}
+            <span className="sr-only">{dateText(value, { month: 'long' })}</span>
           </button>
         ))}
       </div>
@@ -151,11 +156,14 @@ export function Picker({ offer, today, choice, setChoice }: Props) {
           {t('otherDate')}
           <input
             type="date"
-            value={date}
+            value={typed}
             min={today}
-            max={addDays(today, BOOKING_DAYS_MAX)}
+            max={last}
             onChange={(e) => goTo(e.target.value)}
-            className="h-11 rounded-lg border border-input bg-background px-3 text-base font-normal"
+            onBlur={() => setOutOfRange(!inRange(typed))}
+            aria-invalid={outOfRange || undefined}
+            aria-describedby={outOfRange ? 'pick-date-error' : undefined}
+            className="h-11 rounded-lg border border-input bg-background px-3 text-base font-normal aria-invalid:border-destructive"
           />
         </label>
         {byQuantity ? (
@@ -188,6 +196,11 @@ export function Picker({ offer, today, choice, setChoice }: Props) {
           </div>
         ) : null}
       </div>
+      {outOfRange ? (
+        <p id="pick-date-error" role="alert" className="text-sm font-medium text-destructive">
+          {t('dateRange', { first: long(today), last: long(last) })}
+        </p>
+      ) : null}
       {query.isPending ? (
         <LoadingBlock label={t('loading')} className="grid gap-2">
           <Skeleton className="h-12 w-full" />
@@ -206,18 +219,15 @@ export function Picker({ offer, today, choice, setChoice }: Props) {
         <>
           <h3 className="sr-only">{t('slots', { date: long(date) })}</h3>
           {grid(day)}
-          {next.length > 0 ? (
+          {later.length > 0 ? (
             <>
               <h3 className="font-semibold">{t('nextDay')}</h3>
-              {grid(next)}
+              {grid(later)}
             </>
           ) : null}
-          {shown.every((s) => s.state === 'TAKEN') ? <p role="status">{t('full')}</p> : null}
+          {day.every((s) => s.state === 'TAKEN') ? <p role="status">{t('full')}</p> : null}
         </>
       )}
-      <p aria-live="polite" className="font-semibold empty:hidden">
-        {chosen}
-      </p>
       {offer.discount ? (
         <p className="flex items-center gap-2 text-sm">
           <span aria-hidden="true" className="size-4 shrink-0 rounded bg-idle" />
@@ -228,11 +238,36 @@ export function Picker({ offer, today, choice, setChoice }: Props) {
   );
 }
 
-export function Total({ offer, choice }: { offer: PublicOffer; choice: Choice }) {
+/** La región viva está siempre: un lector de pantalla solo anuncia lo que cambia dentro de una que ya existía. */
+export function Total(props: { offer: PublicOffer; choice: Choice }) {
+  const { t } = useTranslation('catalog');
+  const { from, to } = props.choice;
+  return (
+    <div aria-live="polite" className="grid gap-2">
+      {from && to ? (
+        <>
+          <p className="font-semibold">
+            <span className="block first-letter:uppercase">{long(from.slice(0, 10))}</span>
+            <span className="block">
+              {t(from.slice(0, 10) === to.slice(0, 10) ? 'pick.chosen' : 'pick.chosenNextDay', {
+                from: from.slice(11),
+                to: to.slice(11),
+              })}
+            </span>
+          </p>
+          <Amount {...props} />
+        </>
+      ) : (
+        <p className="text-sm text-muted-foreground">{t('total.pick')}</p>
+      )}
+    </div>
+  );
+}
+
+function Amount({ offer, choice }: { offer: PublicOffer; choice: Choice }) {
   const { t } = useTranslation('catalog', { keyPrefix: 'total' });
   const quantity = offer.space || choice.quantity === 1 ? undefined : choice.quantity;
   const query = useQuote(offer.card.id, choice.from, choice.to, quantity);
-  if (!choice.from) return <p className="text-sm text-muted-foreground">{t('pick')}</p>;
   if (query.isPending) {
     return (
       <LoadingBlock label={t('loading')}>
@@ -244,7 +279,7 @@ export function Total({ offer, choice }: { offer: PublicOffer; choice: Choice })
   const quote = query.data;
   const amount = (value: string) => money({ amount: value, currency: 'USD' });
   return (
-    <div className="grid gap-2 border-y py-3" aria-live="polite">
+    <div className="grid gap-2 border-y py-3">
       <dl className="grid gap-1">
         {quote.breakdown.map((line) => (
           <div key={line.discountPercent} className="flex justify-between gap-3 text-sm">
@@ -261,7 +296,7 @@ export function Total({ offer, choice }: { offer: PublicOffer; choice: Choice })
         </div>
       </dl>
       {quote.reason ? (
-        <p role="status" className="rounded-md border border-destructive bg-destructive-soft p-3 text-sm">
+        <p className="rounded-md border border-destructive bg-destructive-soft p-3 text-sm">
           {t(`reasons.${quote.reason}`, { count: offer.minimumHours })}
         </p>
       ) : null}

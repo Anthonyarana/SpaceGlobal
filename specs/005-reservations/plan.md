@@ -233,6 +233,11 @@ Hasta la fase 6 no hay reservas confirmadas. Antes de la fase 9, suspender un ne
 - El tiempo libre se guarda, pero no afecta todavía: solo cuenta entre reservas (fase 4A).
 - En la ficha no hay un horario elegido de entrada; además de los 7 días del diseño hay «Otra fecha», hasta 90 días.
   «Reservar» sigue como antes hasta la fase 4A. Los extras y «guardamos 15 minutos» del diseño no entran.
+- Al revisar: las unidades tienen que estar libres **de principio a fin**. La cuadrícula mira cada media hora por separado,
+  así que un horario de horas «Libre» puede responder `TAKEN`. Las fases 3 y 4A cuentan igual.
+- Al revisar: las horas del día siguiente salen mientras se elige la última hora o si el horario llega hasta ellas, y solo
+  hasta 24 horas después. El total dice también el día y las horas. «Otra fecha» se puede escribir con el teclado.
+- Al revisar: reservas tampoco calcula periodos de más de dos días (400).
 
 ## Memoria
 

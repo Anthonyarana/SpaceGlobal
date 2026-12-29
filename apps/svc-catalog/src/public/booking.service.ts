@@ -28,12 +28,14 @@ import { UUID } from '../resources/uuid.js';
 
 type Schedule = Availability['resources'][number];
 
-/** Cuántas quedan libres en esa media hora, de las que se ofrecen. */
-function freeAt(found: Schedule, offered: ReadonlySet<string> | null, total: number, start: string): number {
+/**
+ * Cuántas de las que se ofrecen están libres de principio a fin. Una reserva se lleva las mismas unidades todo el
+ * periodo: no vale una libre la primera hora y otra la segunda.
+ */
+function freeBetween(found: Schedule, offered: ReadonlySet<string> | null, total: number, from: string, to: string): number {
   if (!offered) return total;
-  const end = addMinutes(start, SLOT_MINUTES);
   const busy = new Set(
-    found.busy.filter((b) => b.from < end && b.to > start).flatMap((b) => b.unitIds.filter((id) => offered.has(id))),
+    found.busy.filter((b) => b.from < to && b.to > from).flatMap((b) => b.unitIds.filter((id) => offered.has(id))),
   );
   return offered.size - busy.size;
 }
@@ -57,7 +59,7 @@ export class BookingService {
       minimumHours: offer.minimumHours,
       slots: found.slots.map(({ start, reason }) => {
         const state: SlotState =
-          reason || freeAt(found, offer.unitIds, offer.total, start) < wanted
+          reason || freeBetween(found, offer.unitIds, offer.total, start, addMinutes(start, SLOT_MINUTES)) < wanted
             ? 'TAKEN'
             : isDiscounted(offer.discount, start)
               ? 'OFF_PEAK'
@@ -97,8 +99,8 @@ export class BookingService {
     if (first === 'TOO_SOON' || first === 'TOO_FAR') return first;
     if (wanted > offer.total) return 'QUANTITY';
     const need = offer.isSpace ? 1 : wanted;
-    const taken = slots.some((s) => open.get(s) === 'BLOCKED' || freeAt(found, offer.unitIds, offer.total, s) < need);
-    return taken ? 'TAKEN' : null;
+    const blocked = slots.some((s) => open.get(s) === 'BLOCKED');
+    return blocked || freeBetween(found, offer.unitIds, offer.total, from, to) < need ? 'TAKEN' : null;
   }
 
   private async ask(

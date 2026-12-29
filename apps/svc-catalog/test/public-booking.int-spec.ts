@@ -90,6 +90,22 @@ describe('GET /public/offers/{offerId}/availability', () => {
     expect(await total(chairs.offerId, at('12:00'), at('13:00'), '&quantity=5')).toMatchObject({ available: true, total: '50.00' });
   });
 
+  it('las mismas unidades de principio a fin: no vale una libre la primera hora y otra la segunda', async () => {
+    const s = await seller(t);
+    const chairs = await s.published({ kind: 'FURNITURE', quantity: 2 }, TEN);
+    const [a, b] = await sql<{ id: string }>('SELECT id FROM catalogo.unidad_inventario WHERE recurso_id = $1', [chairs.id]);
+    t.reservations.busy.set(chairs.id, [
+      { from: at('10:00'), to: at('11:00'), unitIds: [a!.id] },
+      { from: at('11:00'), to: at('12:00'), unitIds: [b!.id] },
+    ]);
+    // Cada media hora tiene una libre, pero ninguna silla está libre las dos horas.
+    const found = await grid(chairs.offerId);
+    expect([stateAt(found, at('10:30')), stateAt(found, at('11:00'))]).toEqual(['FREE', 'FREE']);
+    expect(await total(chairs.offerId, at('10:00'), at('12:00'))).toMatchObject({ available: false, reason: 'TAKEN' });
+    expect((await total(chairs.offerId, at('10:00'), at('11:00'))).available).toBe(true);
+    expect((await total(chairs.offerId, at('11:00'), at('12:30'))).available).toBe(true);
+  });
+
   it('pide la fecha; una oferta sin publicar, en pausa o de un negocio suspendido responde 404', async () => {
     const s = await seller(t);
     const room = await s.published({}, TEN);

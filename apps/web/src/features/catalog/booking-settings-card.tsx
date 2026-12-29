@@ -1,7 +1,7 @@
 // R4 T513 (FR-022, FR-023, FR-040): en el negocio, cuánto antes se puede reservar y el tiempo libre entre reservas. Se
 // guarda sobre la versión que se abrió; si otra persona cambió algo, se muestra lo actual y lo escrito sigue ahí.
 import { type BookingSettings, bookingSettingsInputSchema, GAP_MINUTES, ReservationProblemCode } from '@spaceglobal/contracts';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TextField } from '@/components/forms/text-field';
 import { Button } from '@/components/ui/button';
@@ -31,15 +31,24 @@ function Form({
 }: {
   settings: BookingSettings;
   save: (body: BookingSettings) => Promise<BookingSettings>;
-  reload: () => Promise<unknown>;
+  /** Las reglas de ahora, o `undefined` si no se pudieron pedir. */
+  reload: () => Promise<BookingSettings | undefined>;
 }) {
   const { t, notice, gap } = useTexts();
   const [hours, setHours] = useState(String(settings.noticeHours));
   const [minutes, setMinutes] = useState(String(settings.gapMinutes));
+  // La versión que se abrió; después de un choque, la que se mostró en el aviso. Si los datos se vuelven a pedir por otra
+  // cosa, no cambia: guardar pisaría sin avisar lo que puso otra persona.
+  const [opened, setOpened] = useState(settings);
   const [invalid, setInvalid] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
+  const messageRef = useRef<HTMLDivElement>(null);
+  // Al guardar o fallar, el foco pasa al aviso.
+  useEffect(() => {
+    if (saved || problem) messageRef.current?.focus();
+  }, [saved, problem]);
 
   const submit = async () => {
     setProblem(null);
@@ -47,18 +56,19 @@ function Form({
     const parsed = bookingSettingsInputSchema.safeParse({
       noticeHours: /^\s*\d+\s*$/.test(hours) ? Number(hours) : 0,
       gapMinutes: Number(minutes),
-      version: settings.version,
+      version: opened.version,
     });
     setInvalid(!parsed.success);
     if (!parsed.success) return document.getElementById('booking-notice')?.focus();
     setBusy(true);
     try {
-      await save(parsed.data);
+      setOpened(await save(parsed.data));
       setSaved(true);
     } catch (error) {
       const found = problemOf(error as ApiError);
-      if (found === 'conflict') await reload();
-      setProblem(found);
+      const current = found === 'conflict' ? await reload() : undefined;
+      if (current) setOpened(current);
+      setProblem(found === 'conflict' && !current ? 'unavailable' : found);
     } finally {
       setBusy(false);
     }
@@ -73,19 +83,21 @@ function Form({
         void submit();
       }}
     >
-      {saved ? (
-        <p role="status" className="rounded-md bg-soft p-3 text-sm font-medium">
-          {t('saved')}
-        </p>
-      ) : null}
-      {problem ? (
-        <div role="alert" className="rounded-md border border-destructive bg-destructive-soft p-3 text-sm">
-          <p>{t(`problems.${problem}`)}</p>
-          {problem === 'conflict' ? (
-            <p>{t('current', { notice: notice(settings.noticeHours), gap: gap(settings.gapMinutes) })}</p>
-          ) : null}
-        </div>
-      ) : null}
+      <div ref={messageRef} tabIndex={-1} className="outline-none empty:hidden">
+        {saved ? (
+          <p role="status" className="rounded-md bg-soft p-3 text-sm font-medium">
+            {t('saved')}
+          </p>
+        ) : null}
+        {problem ? (
+          <div role="alert" className="rounded-md border border-destructive bg-destructive-soft p-3 text-sm">
+            <p>{t(`problems.${problem}`)}</p>
+            {problem === 'conflict' ? (
+              <p>{t('current', { notice: notice(opened.noticeHours), gap: gap(opened.gapMinutes) })}</p>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
       <TextField
         id="booking-notice"
         label={t('notice')}
@@ -94,7 +106,10 @@ function Form({
         autoComplete="off"
         hint={t('noticeHint')}
         value={hours}
-        onChange={(e) => setHours(e.target.value)}
+        onChange={(e) => {
+          setSaved(false);
+          setHours(e.target.value);
+        }}
         error={invalid ? t('errors.notice') : undefined}
       />
       <div className="grid gap-1.5">
@@ -105,7 +120,10 @@ function Form({
           id="booking-gap"
           className="h-[54px] w-full rounded-lg border border-input bg-background px-3 text-base"
           value={minutes}
-          onChange={(e) => setMinutes(e.target.value)}
+          onChange={(e) => {
+            setSaved(false);
+            setMinutes(e.target.value);
+          }}
         >
           {GAP_MINUTES.map((value) => (
             <option key={value} value={value}>
@@ -153,7 +171,10 @@ export function BookingSettingsCard({
           </Button>
         </div>
       ) : canManage && verified ? (
-        <Form settings={data} save={save} reload={() => query.refetch()} />
+        <Form settings={data} save={save} reload={async () => {
+            const again = await query.refetch();
+            return again.isError ? undefined : again.data;
+          }} />
       ) : (
         <>
           <p>{t('current', { notice: notice(data.noticeHours), gap: gap(data.gapMinutes) })}</p>

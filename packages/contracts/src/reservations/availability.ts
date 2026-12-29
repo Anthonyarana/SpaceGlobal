@@ -1,6 +1,7 @@
 // R4 fase 2: lo que reservas responde al catálogo sobre un periodo (internal-api.yaml) y los ajustes del negocio
 // (reservations-api.yaml).
 import { z } from 'zod';
+import { DAY_MINUTES, minutesBetween } from './local.js';
 import { localDateTimeSchema, SLOT_MINUTES } from './schedule.js';
 
 export const NOTICE_HOURS_MIN = 2;
@@ -22,14 +23,23 @@ export const bookingSettingsInputSchema = z.strictObject({
 export type BookingSettings = z.infer<typeof bookingSettingsInputSchema>;
 export const bookingSettingsSchema = bookingSettingsInputSchema;
 
-export const availabilityQuerySchema = z.strictObject({
-  resources: z
-    .array(z.strictObject({ resourceId: z.uuid(), companyId: z.uuid(), timeZone: z.string().min(1).max(64) }))
-    .min(1)
-    .max(AVAILABILITY_RESOURCES_MAX),
-  from: localDateTimeSchema,
-  to: localDateTimeSchema,
-});
+/** De más de dos días no se hace la cuenta: serían demasiadas medias horas. */
+export const AVAILABILITY_MINUTES_MAX = 2 * DAY_MINUTES;
+export const isPeriod = (from: string, to: string) => {
+  const minutes = minutesBetween(from, to);
+  return minutes > 0 && minutes <= AVAILABILITY_MINUTES_MAX;
+};
+
+export const availabilityQuerySchema = z
+  .strictObject({
+    resources: z
+      .array(z.strictObject({ resourceId: z.uuid(), companyId: z.uuid(), timeZone: z.string().min(1).max(64) }))
+      .min(1)
+      .max(AVAILABILITY_RESOURCES_MAX),
+    from: localDateTimeSchema,
+    to: localDateTimeSchema,
+  })
+  .refine((query) => isPeriod(query.from, query.to), { path: ['to'], message: 'PERIOD' });
 export type AvailabilityQuery = z.infer<typeof availabilityQuerySchema>;
 
 /** Por qué no se puede usar esa media hora en todo el recurso. */

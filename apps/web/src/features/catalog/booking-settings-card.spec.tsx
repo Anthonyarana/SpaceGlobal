@@ -15,11 +15,13 @@ afterEach(() => {
 const json = (status: number, body: object) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
-function show(canManage = true, conflict = false) {
+function show(canManage = true, conflict = false, downAfterConflict = false) {
   const sent: unknown[] = [];
   let current = { noticeHours: 24, gapMinutes: 0, version: 0 };
   vi.stubGlobal('fetch', (_: RequestInfo | URL, init?: RequestInit) => {
-    if (!init?.method || init.method === 'GET') return Promise.resolve(json(200, current));
+    if (!init?.method || init.method === 'GET') {
+      return Promise.resolve(downAfterConflict && sent.length > 0 ? json(503, {}) : json(200, current));
+    }
     const body = JSON.parse(init.body as string) as typeof current;
     sent.push(body);
     if (conflict && sent.length === 1) {
@@ -38,7 +40,12 @@ function show(canManage = true, conflict = false) {
       <BookingSettingsCard companyId={ID} canManage={canManage} verified />
     </QueryClientProvider>,
   );
-  return sent;
+  return Object.assign(sent, {
+    refetch: () => client.refetchQueries(),
+    change: (next: typeof current) => {
+      current = next;
+    },
+  });
 }
 
 const save = () => fireEvent.click(screen.getByRole('button', { name: 'Guardar reglas' }));
@@ -50,12 +57,12 @@ describe('reglas para reservar', () => {
     fireEvent.change(notice, { target: { value: '1' } });
     save();
     expect(await screen.findByText('Escribe un número entero de 2 a 168.')).toBeTruthy();
-    expect(sent).toEqual([]);
+    expect([...sent]).toEqual([]);
     fireEvent.change(notice, { target: { value: '4' } });
     fireEvent.change(screen.getByLabelText('Tiempo libre entre reservas'), { target: { value: '30' } });
     save();
     expect(await screen.findByText('Se guardaron las reglas.')).toBeTruthy();
-    expect(sent).toEqual([{ noticeHours: 4, gapMinutes: 30, version: 0 }]);
+    expect([...sent]).toEqual([{ noticeHours: 4, gapMinutes: 30, version: 0 }]);
   });
 
   it('con un choque dice cómo están, conserva lo escrito y guarda sobre la versión nueva', async () => {
@@ -65,9 +72,29 @@ describe('reglas para reservar', () => {
     save();
     expect(await screen.findByText(/anticipación 48 horas; tiempo libre: 60 minutos/)).toBeTruthy();
     expect(notice.value).toBe('5');
+    expect(document.activeElement?.contains(screen.getByRole('alert'))).toBe(true);
     save();
     expect(await screen.findByText('Se guardaron las reglas.')).toBeTruthy();
     expect(sent.at(-1)).toEqual({ noticeHours: 5, gapMinutes: 0, version: 3 });
+  });
+
+  it('si con el choque no se pueden pedir las de ahora, no enseña las viejas como si fueran las actuales', async () => {
+    show(true, true, true);
+    fireEvent.change(await screen.findByLabelText(/^Anticipación mínima/), { target: { value: '5' } });
+    save();
+    expect(await screen.findByText(/No se pudo completar ahora/)).toBeTruthy();
+    expect(screen.queryByText(/Así están guardadas ahora/)).toBeNull();
+  });
+
+  it('guarda sobre la versión que se abrió, aunque los datos se hayan vuelto a pedir', async () => {
+    const sent = show();
+    const notice = await screen.findByLabelText<HTMLInputElement>(/^Anticipación mínima/);
+    sent.change({ noticeHours: 72, gapMinutes: 0, version: 4 });
+    await sent.refetch();
+    fireEvent.change(notice, { target: { value: '5' } });
+    save();
+    expect(await screen.findByText('Se guardaron las reglas.')).toBeTruthy();
+    expect(sent[0]).toMatchObject({ version: 0 });
   });
 
   it('un miembro solo las lee', async () => {
