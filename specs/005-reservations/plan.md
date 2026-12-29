@@ -216,6 +216,24 @@ Hasta la fase 6 no hay reservas confirmadas. Antes de la fase 9, suspender un ne
   de pantalla se le dice cuántas opciones hay a la vista. Una ciudad que no existe en la dirección se ignora.
 - Al revisar: con 5000 mobiliarios de 100 unidades, el filtro de cantidad más costoso (sin coincidencias) tarda unos 0,1 s.
 
+## Decidido al programar la fase 2
+
+- La función de precio es `priceOf` (`packages/contracts/src/catalog/price.ts`): cuenta en doscientosavos de centavo, con
+  enteros, y redondea una vez. En el desglose, la línea sin descuento se redondea y la de descuento es el resto del total.
+- Una franja de descuento que pasa de la medianoche es del día en que empieza. «Desde» y «Hasta» iguales son 24 horas.
+- La cuadrícula solo lista las medias horas de atención del día pedido y del siguiente. «Ocupada» es: bloqueada, sin
+  unidades suficientes, antes de la anticipación o después de 90 días. Una hora del reloj que no existe (cambio de horario)
+  no se lista.
+- La cotización siempre trae el total; si no se puede, `available: false` y la primera regla que falla: mínimo, 24 horas,
+  horario, anticipación o 90 días (se cuentan al comienzo), cantidad, ocupado. Más de 48 horas responde 400.
+- En un espacio la cantidad son personas: no cambia el precio y no puede pasar del aforo.
+- Reservas responde al catálogo las medias horas y los periodos con unidades bloqueadas; el catálogo descuenta.
+- `booker` devuelve por ahora solo el papel en el negocio que ofrece y si está verificado. La fase de reservar a nombre del
+  negocio le suma lo demás.
+- El tiempo libre se guarda, pero no afecta todavía: solo cuenta entre reservas (fase 4A).
+- En la ficha no hay un horario elegido de entrada; además de los 7 días del diseño hay «Otra fecha», hasta 90 días.
+  «Reservar» sigue como antes hasta la fase 4A. Los extras y «guardamos 15 minutos» del diseño no entran.
+
 ## Memoria
 
 `svc-reservations` y `svc-finance`: 256 MB. `svc-catalog`: 384 MB. `redis-events`: 128 MB, sin expulsar datos y guardando

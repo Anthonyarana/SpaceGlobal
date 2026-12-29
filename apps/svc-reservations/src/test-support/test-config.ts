@@ -12,6 +12,7 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     trustProxyHops: 1,
     identity: { url: 'http://127.0.0.1:9', token: 'token-de-reservas-ante-identidad-0123456789' },
     catalog: { url: 'http://127.0.0.1:9', token: 'token-de-reservas-ante-el-catalogo-0123456789' },
+    organizations: { url: 'http://127.0.0.1:9', token: 'token-de-reservas-ante-organizaciones-012345' },
     catalogCallerToken: 'token-del-catalogo-ante-reservas-0123456789',
     database: {
       host: '127.0.0.1',

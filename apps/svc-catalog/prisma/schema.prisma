@@ -217,6 +217,11 @@ model Offer {
   currency     String    @map("moneda") @db.Char(3)
   minimumHours Int       @map("minimo_horas")
   cancellation String    @map("cancelacion") @db.VarChar(10)
+  /// R4: descuento de hora ociosa; los cuatro o ninguno (lo exige la base).
+  discountPercent  Int?  @map("descuento_porcentaje") @db.SmallInt
+  discountDays     Int[] @default([]) @map("descuento_dias") @db.SmallInt
+  discountStart    Int?  @map("descuento_inicio") @db.SmallInt
+  discountDuration Int?  @map("descuento_duracion") @db.SmallInt
   status       String    @default("DRAFT") @map("estado") @db.VarChar(10)
   publishedAt  DateTime? @map("publicada_en") @db.Timestamptz(3)
   version      Int       @default(1)

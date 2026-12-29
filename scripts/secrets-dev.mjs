@@ -62,6 +62,12 @@ const secrets = [
   { name: 'reservations-to-identity-token', create: password, description: 'token de svc-reservations ante svc-identity' },
   { name: 'reservations-to-catalog-token', create: password, description: 'token de svc-reservations ante svc-catalog' },
   { name: 'catalog-to-reservations-token', create: password, description: 'token de svc-catalog ante svc-reservations' },
+  // R4: reservas pregunta el papel de una persona en un negocio.
+  {
+    name: 'reservations-to-organizations-token',
+    create: password,
+    description: 'token de svc-reservations ante svc-organizations',
+  },
 ];
 
 /** Un archivo. Si Docker arrancó cuando faltaba, dejó en su lugar una carpeta vacía: eso no es una clave. */

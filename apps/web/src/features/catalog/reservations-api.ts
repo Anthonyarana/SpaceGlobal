@@ -2,6 +2,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   type BlockInput,
+  type BookingSettings,
+  bookingSettingsSchema,
   type BlockList,
   blockListSchema,
   blockSchema,
@@ -80,6 +82,29 @@ export function useBlockActions(resourceId: string) {
       } finally {
         await refresh();
       }
+    },
+  };
+}
+
+/** R4: anticipación y tiempo libre, uno por negocio. */
+export function useBookingSettings(companyId: string) {
+  const queryClient = useQueryClient();
+  const userId = useMe().data?.id ?? '';
+  const key = ['reservations', userId, 'settings', companyId];
+  const path = `/companies/${encodeURIComponent(companyId)}/booking-settings`;
+  const parse = (d: unknown) => bookingSettingsSchema.parse(d);
+  const query = useQuery<BookingSettings, ApiError>({
+    queryKey: key,
+    queryFn: () => request(path, parse, {}, RESERVATIONS_API),
+    enabled: userId !== '',
+    retry,
+  });
+  return {
+    query,
+    save: async (body: BookingSettings) => {
+      const saved = await request(path, parse, { method: 'PUT', body: JSON.stringify(body) }, RESERVATIONS_API);
+      queryClient.setQueryData(key, saved);
+      return saved;
     },
   };
 }

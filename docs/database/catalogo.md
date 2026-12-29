@@ -23,7 +23,7 @@ editan. Modelo previsto para todo R3: [plan.md](../../specs/004-catalog/plan.md)
 | `catalogo.movimiento_inventario` | Historial: tipo, motivo, cuántas, quién (`usuario_id`) y cuándo | Leer, insertar |
 | `catalogo.movimiento_unidad` | Qué unidades movió cada uno y dónde estaban | Leer, insertar |
 | `catalogo.nota_movimiento` | Nota opcional, aparte para poder quitarla | Leer, insertar, borrar |
-| `catalogo.oferta_recurso` | La oferta de un recurso (una por recurso): título, precio, mínimo, cancelación, estado y `version` | Leer, insertar, actualizar |
+| `catalogo.oferta_recurso` | La oferta de un recurso (una por recurso): título, precio, mínimo, cancelación, estado, `version` y el descuento de hora ociosa (`descuento_porcentaje`, `_dias`, `_inicio`, `_duracion`: los cuatro o ninguno) | Leer, insertar, actualizar |
 | `catalogo.registro_cambio` | Quién guardó, cambió el precio, publicó, pausó o puso y quitó el logo, y cuándo | Leer, insertar |
 
 El código de una unidad es único por negocio sin distinguir mayúsculas (`empresa_id`, `codigo_clave`). `recurso.cantidad`

@@ -122,5 +122,52 @@
     "foundMore_many": "{{count}} opciones encontradas y hay más.",
     "foundMore_other": "{{count}} opciones encontradas y hay más.",
     "empty": "No hay nada con esos datos. Prueba otra ciudad, menos personas u otro precio."
+  },
+  "pick": {
+    "title": "Elige el horario",
+    "intro": "Se reserva cada 30 minutos. Marca la primera media hora y luego la última.",
+    "days": "Día",
+    "otherDate": "Otra fecha",
+    "quantity": "Cantidad",
+    "quantityHint": "De 1 a {{max}}.",
+    "less": "Menos",
+    "more": "Más",
+    "slots": "Horas del {{date}}",
+    "nextDay": "Al día siguiente",
+    "states": {
+      "FREE": "Libre",
+      "OFF_PEAK": "Descuento",
+      "TAKEN": "Ocupada",
+      "PICKED": "Elegida"
+    },
+    "chosen": "De {{from}} a {{to}}",
+    "chosenNextDay": "De {{from}} a {{to}} del día siguiente",
+    "none": "Ese día no hay horas de atención. Prueba otro.",
+    "full": "Ese día ya no queda nada libre. Prueba otro.",
+    "offPeak": "Hora ociosa: {{percent}} % menos",
+    "loading": "Cargando las horas",
+    "retry": "Reintentar",
+    "unavailable": "No se pudo consultar las horas. Intenta de nuevo."
+  },
+  "total": {
+    "pick": "Elige un horario para ver el total.",
+    "loading": "Calculando el total",
+    "line_one": "{{count}} hora",
+    "line_many": "{{count}} horas",
+    "line_other": "{{count}} horas",
+    "discounted": "con {{percent}} % de descuento",
+    "label": "Total con impuestos",
+    "unavailable": "No se pudo calcular el total. Intenta de nuevo.",
+    "reasons": {
+      "MINIMUM_HOURS_one": "Elige al menos {{count}} hora seguida.",
+      "MINIMUM_HOURS_many": "Elige al menos {{count}} horas seguidas.",
+      "MINIMUM_HOURS_other": "Elige al menos {{count}} horas seguidas.",
+      "MAXIMUM_HOURS": "Como máximo se reservan 24 horas seguidas.",
+      "CLOSED": "El lugar no atiende en todo ese horario.",
+      "TOO_SOON": "Ese horario empieza demasiado pronto: el negocio pide más anticipación.",
+      "TOO_FAR": "Solo se reserva con un máximo de 90 días de anticipación.",
+      "TAKEN": "Alguna media hora de ese horario está ocupada.",
+      "QUANTITY": "No hay tanta cantidad en esta oferta."
+    }
   }
 }

@@ -5,12 +5,16 @@ import {
   CANCELLATIONS,
   CatalogProblemCode,
   CONDITIONS_MAX,
+  DISCOUNT_MAX,
+  DISCOUNT_MIN,
+  minutesOf,
   MINIMUM_HOURS_MAX,
   type Offer,
   offerInputSchema,
   OfferProblemCode,
   type PublishRequirement,
   type Resource,
+  timeOf,
 } from '@spaceglobal/contracts';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -28,6 +32,10 @@ const CONTROL =
   'w-full min-w-0 rounded-lg border border-input bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 aria-invalid:border-destructive';
 
 const HOURS = Array.from({ length: MINIMUM_HOURS_MAX }, (_, i) => String(i + 1));
+const TIMES = Array.from({ length: 48 }, (_, i) => timeOf(i * 30));
+const WEEKDAYS = ['1', '2', '3', '4', '5', '6', '7'] as const;
+/** La hora en que termina una franja; si pasa de la medianoche, la del día siguiente. */
+const untilOf = (start: string, durationMinutes: number) => timeOf((minutesOf(start) + durationMinutes) % 1440);
 
 interface Values {
   title: string;
@@ -35,6 +43,12 @@ interface Values {
   minimumHours: string;
   cancellation: Cancellation | '';
   conditions: string;
+  discount: boolean;
+  percent: string;
+  /** Los días marcados, juntos y en orden: "135". */
+  days: string;
+  from: string;
+  to: string;
 }
 type Field = keyof Values;
 
@@ -44,6 +58,11 @@ const toValues = (offer: Offer | undefined): Values => ({
   minimumHours: String(offer?.minimumHours ?? 1),
   cancellation: offer?.cancellation ?? '',
   conditions: offer?.conditions ?? '',
+  discount: !!offer?.discount,
+  percent: offer?.discount ? String(offer.discount.percent) : '',
+  days: offer?.discount?.days.join('') ?? '',
+  from: offer?.discount?.start ?? '14:00',
+  to: offer?.discount ? untilOf(offer.discount.start, offer.discount.durationMinutes) : '16:00',
 });
 
 const differences = (a: Values, b: Values) => (Object.keys(a) as Field[]).filter((key) => a[key] !== b[key]);
@@ -61,9 +80,22 @@ function parse(values: Values, version: number) {
     price: { amount: amountOf(values.price), currency: 'USD' },
     minimumHours: Number(values.minimumHours),
     cancellation: values.cancellation,
+    // Sin descuento no se envía: el servidor lo quita.
+    ...(values.discount
+      ? {
+          discount: {
+            percent: /^\s*\d+\s*$/.test(values.percent) ? Number(values.percent) : 0,
+            days: [...values.days].map(Number),
+            start: values.from,
+            // La misma hora de inicio y fin son 24 horas.
+            durationMinutes: (minutesOf(values.to) - minutesOf(values.from) + 1440) % 1440 || 1440,
+          },
+        }
+      : {}),
     version,
   });
-  const errors = parsed.success ? [] : [...new Set(parsed.error.issues.map((issue) => issue.path[0] as Field))];
+  const fieldOf = (path: PropertyKey[]) => (path[0] === 'discount' ? path[1] : path[0]) as Field;
+  const errors = parsed.success ? [] : [...new Set(parsed.error.issues.map((issue) => fieldOf(issue.path)))];
   return { input: parsed.data, errors };
 }
 
@@ -94,6 +126,17 @@ function Saved({ offer }: { offer: Offer }) {
     [t('minimum'), t('hours', { count: offer.minimumHours })],
     [t('cancellation'), t(`cancellations.${offer.cancellation}`)],
     ...(offer.conditions ? [[t('conditions'), offer.conditions] as [string, string]] : []),
+    [
+      t('discount.legend'),
+      offer.discount
+        ? t('discount.summary', {
+            percent: offer.discount.percent,
+            from: offer.discount.start,
+            to: untilOf(offer.discount.start, offer.discount.durationMinutes),
+            days: offer.discount.days.map((d) => t(`days.${String(d) as '1'}`)).join(', '),
+          })
+        : t('discount.none'),
+    ],
   ];
   return (
     <dl>
@@ -332,6 +375,85 @@ function Editor({ companyId, resource }: { companyId: string; resource: Resource
           </p>
         ) : null}
       </div>
+      <fieldset className="grid gap-3">
+        <legend className="mb-1.5 text-[15px] font-semibold">{t('discount.legend')}</legend>
+        <label className="flex min-h-11 cursor-pointer items-center gap-3">
+          <input
+            type="checkbox"
+            checked={form.values.discount}
+            onChange={(e) => change({ discount: e.target.checked })}
+            className="size-4 shrink-0 accent-primary"
+          />
+          {t('discount.use')}
+        </label>
+        {form.values.discount ? (
+          <>
+            <TextField
+              id="offer-percent"
+              label={t('discount.percent')}
+              required
+              inputMode="numeric"
+              autoComplete="off"
+              hint={t('discount.percentHint')}
+              min={DISCOUNT_MIN}
+              max={DISCOUNT_MAX}
+              value={form.values.percent}
+              onChange={(e) => change({ percent: e.target.value })}
+              error={error('percent')}
+            />
+            <div
+              id="offer-days"
+              tabIndex={-1}
+              role="group"
+              aria-label={t('discount.days')}
+              aria-describedby={errors.includes('days') ? 'offer-days-error' : undefined}
+              className="flex flex-wrap gap-2"
+            >
+              {WEEKDAYS.map((day) => (
+                <label key={day} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3">
+                  <input
+                    type="checkbox"
+                    checked={form.values.days.includes(day)}
+                    onChange={(e) => {
+                      const kept = WEEKDAYS.filter((d) => (d === day ? e.target.checked : form.values.days.includes(d)));
+                      change({ days: kept.join('') });
+                    }}
+                    className="size-4 shrink-0 accent-primary"
+                  />
+                  {t(`days.${day}`)}
+                </label>
+              ))}
+            </div>
+            {errors.includes('days') ? (
+              <p id="offer-days-error" className="text-sm font-medium text-destructive">
+                {t('errors.days')}
+              </p>
+            ) : null}
+            <div className="grid grid-cols-2 gap-3">
+              {(['from', 'to'] as const).map((key) => (
+                <div key={key} className="grid gap-1.5">
+                  <label htmlFor={`offer-${key}`} className="text-[15px] font-semibold">
+                    {t(`discount.${key}`)}
+                  </label>
+                  <select
+                    id={`offer-${key}`}
+                    className={`${CONTROL} h-[54px]`}
+                    value={form.values[key]}
+                    onChange={(e) => change({ [key]: e.target.value })}
+                  >
+                    {TIMES.map((time) => (
+                      <option key={time} value={time}>
+                        {time}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ))}
+            </div>
+            <p className="text-sm text-muted-foreground">{t('discount.toHint')}</p>
+          </>
+        ) : null}
+      </fieldset>
       <div className="flex flex-wrap gap-3">
         <Button type="submit" variant={published ? 'default' : 'outline'} disabled={busy}>
           {t(published ? 'saveChanges' : 'save')}

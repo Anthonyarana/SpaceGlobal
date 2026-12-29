@@ -25,3 +25,13 @@ export const scheduleSummarySchema = z.strictObject({
   longestMinutes: z.int().min(0).max(WEEK_MINUTES),
 });
 export type ScheduleSummary = z.infer<typeof scheduleSummarySchema>;
+
+/** R4: reservas pregunta a organizaciones qué es una persona en un negocio. */
+export const bookerQuerySchema = z.strictObject({ userId: z.uuid(), offeringCompanyId: z.uuid() });
+export type BookerQuery = z.infer<typeof bookerQuerySchema>;
+
+export const bookerSchema = z.strictObject({
+  /** `role` es `null` si la persona no es del negocio, o si el negocio no existe. */
+  offering: z.strictObject({ role: roleSchema.nullable(), verified: z.boolean() }),
+});
+export type Booker = z.infer<typeof bookerSchema>;

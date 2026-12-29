@@ -176,3 +176,28 @@ describe('la oferta de un recurso', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 });
+
+describe('el descuento de hora ociosa (R4)', () => {
+  it('se envía con su porcentaje, días y franja, y no se envía si no hay días', async () => {
+    const state = server();
+    show(offer());
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Ofrecer descuento en unas horas' }));
+    write(/^Descuento \(%\)/, '30');
+    press('Guardar oferta');
+    expect(await text('Marca al menos un día.')).toBeTruthy();
+    expect(state.sent).toEqual([]);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Miércoles' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Lunes' }));
+    write('Desde', '22:00');
+    write('Hasta', '01:00');
+    press('Guardar oferta');
+    await text('Se guardó la oferta.');
+    expect(state.sent[0]?.body.discount).toEqual({ percent: 30, days: [1, 3], start: '22:00', durationMinutes: 180 });
+  });
+
+  it('quien solo mira lo lee en palabras', () => {
+    server();
+    show(offer({ discount: { percent: 30, days: [1, 3], start: '14:00', durationMinutes: 120 } }), false);
+    expect(screen.getByText('30 % de 14:00 a 16:00: Lunes, Miércoles')).toBeTruthy();
+  });
+});

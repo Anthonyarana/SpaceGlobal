@@ -175,6 +175,8 @@ services:
       # R3: API interna para svc-catalog. Solo en la red de Docker: no se publica ni pasa por el gateway.
       INTERNAL_PORT: "3001"
       CATALOG_TOKEN_FILE: /run/secrets/catalog-to-organizations-token
+      # R4: svc-reservations pregunta quién es administradora, con su propio token.
+      RESERVATIONS_TOKEN_FILE: /run/secrets/reservations-to-organizations-token
     volumes:
       - documentos:/data/documents
     secrets:
@@ -185,6 +187,7 @@ services:
       - organizations-files-key
       - organizations-to-identity-token
       - catalog-to-organizations-token
+      - reservations-to-organizations-token
     networks: [backend]
     mem_limit: 256m
     memswap_limit: 256m
@@ -324,6 +327,8 @@ services:
       IDENTITY_TOKEN_FILE: /run/secrets/reservations-to-identity-token
       CATALOG_URL: http://svc-catalog:3001
       CATALOG_TOKEN_FILE: /run/secrets/reservations-to-catalog-token
+      ORGANIZATIONS_URL: http://svc-organizations:3001
+      ORGANIZATIONS_TOKEN_FILE: /run/secrets/reservations-to-organizations-token
       # API interna para svc-catalog (resumen de horarios). Solo en la red de Docker.
       INTERNAL_PORT: "3001"
       CATALOG_CALLER_TOKEN_FILE: /run/secrets/catalog-to-reservations-token
@@ -331,6 +336,7 @@ services:
       - reservations-app-password
       - reservations-to-identity-token
       - reservations-to-catalog-token
+      - reservations-to-organizations-token
       - catalog-to-reservations-token
     networks: [backend]
     # R3: 256 MB (plan.md, "Memoria").
@@ -442,6 +448,8 @@ secrets:
     file: ./.secrets/reservations-to-catalog-token
   catalog-to-reservations-token:
     file: ./.secrets/catalog-to-reservations-token
+  reservations-to-organizations-token:
+    file: ./.secrets/reservations-to-organizations-token
   tls-cert:
     file: ./.secrets/tls/localhost.crt
   tls-key:

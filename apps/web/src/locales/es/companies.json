@@ -746,7 +746,9 @@
         "price": "Escribe un precio mayor que cero, como 12,50.",
         "minimumHours": "Elige de 1 a 24 horas.",
         "cancellation": "Elige una cancelación.",
-        "conditions": "Revisa las condiciones: hasta 2000 caracteres."
+        "conditions": "Revisa las condiciones: hasta 2000 caracteres.",
+        "percent": "Escribe un descuento entero de 5 a 50.",
+        "days": "Marca al menos un día."
       },
       "problems": {
         "session": "Tu sesión terminó. Entra de nuevo en otra pestaña y vuelve a intentarlo: lo escrito sigue aquí.",
@@ -756,7 +758,57 @@
         "minimum": "El mínimo de horas no cabe en el horario de la oferta publicada.",
         "unavailable": "No se pudo completar ahora. Intenta de nuevo: lo escrito sigue aquí.",
         "other": "No se pudo completar. Revisa los datos e intenta de nuevo."
+      },
+      "discount": {
+        "legend": "Descuento de hora ociosa",
+        "use": "Ofrecer descuento en unas horas",
+        "percent": "Descuento (%)",
+        "percentHint": "De 5 a 50.",
+        "days": "Días",
+        "from": "Desde",
+        "to": "Hasta",
+        "toHint": "Si termina antes de la hora de inicio, sigue al día siguiente.",
+        "none": "Sin descuento",
+        "summary": "{{percent}} % de {{from}} a {{to}}: {{days}}"
+      },
+      "days": {
+        "1": "Lunes",
+        "2": "Martes",
+        "3": "Miércoles",
+        "4": "Jueves",
+        "5": "Viernes",
+        "6": "Sábado",
+        "7": "Domingo"
       }
+    }
+  },
+  "bookingSettings": {
+    "heading": "Reglas para reservar",
+    "intro": "Valen para todos los recursos del negocio y solo para las reservas nuevas.",
+    "notice": "Anticipación mínima (horas)",
+    "noticeHint": "De 2 horas a 168 (7 días).",
+    "gap": "Tiempo libre entre reservas",
+    "gapNone": "Sin tiempo libre",
+    "minutes_one": "{{count}} minuto",
+    "minutes_many": "{{count}} minutos",
+    "minutes_other": "{{count}} minutos",
+    "hours_one": "{{count}} hora",
+    "hours_many": "{{count}} horas",
+    "hours_other": "{{count}} horas",
+    "save": "Guardar reglas",
+    "saved": "Se guardaron las reglas.",
+    "current": "Así están guardadas ahora: anticipación {{notice}}; tiempo libre: {{gap}}.",
+    "loading": "Cargando las reglas",
+    "retry": "Reintentar",
+    "unverified": "Se pueden cambiar cuando el negocio esté verificado.",
+    "errors": {
+      "notice": "Escribe un número entero de 2 a 168."
+    },
+    "problems": {
+      "session": "Tu sesión terminó. Entra de nuevo en otra pestaña y vuelve a intentarlo: lo escrito sigue aquí.",
+      "forbidden": "Ya no puedes cambiar estas reglas.",
+      "conflict": "Otra persona cambió las reglas. Revisa cómo están ahora y guarda de nuevo.",
+      "unavailable": "No se pudo completar ahora. Intenta de nuevo: lo escrito sigue aquí."
     }
   }
 }

@@ -93,3 +93,23 @@ export async function startCatalogStub() {
     },
   };
 }
+
+export async function startOrganizationsStub() {
+  const token = 'token-de-reservas-ante-organizaciones-012345';
+  const members = new Map<string, { role: 'ADMINISTRATOR' | 'MEMBER'; verified: boolean }>();
+  const server = await serve(token, (path, body) => {
+    if (path !== '/internal/reservations/booker') return { status: 404 };
+    const { userId, offeringCompanyId } = body as { userId: string; offeringCompanyId: string };
+    const found = members.get(`${offeringCompanyId}:${userId}`);
+    return { status: 200, body: { offering: found ?? { role: null, verified: false } } };
+  });
+  return {
+    token,
+    url: server.url,
+    close: server.close,
+    members,
+    set down(value: boolean) {
+      server.state.down = value;
+    },
+  };
+}

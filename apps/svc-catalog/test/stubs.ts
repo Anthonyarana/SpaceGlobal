@@ -2,7 +2,14 @@
 // su token como los reales, que se prueban en sus propios servicios.
 import { createServer, type IncomingMessage } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import type { CatalogEstablishment, CompanyRole } from '@spaceglobal/contracts';
+import {
+  type AvailabilityQuery,
+  type CatalogEstablishment,
+  type CompanyRole,
+  halfHoursBetween,
+  isOpen,
+  type SlotReason,
+} from '@spaceglobal/contracts';
 
 export interface StubSession {
   userId: string;
@@ -159,7 +166,24 @@ export async function startOrganizationsStub() {
 export async function startReservationsStub() {
   const token = 'token-del-catalogo-ante-reservas-0123456789';
   const schedules = new Map<string, Array<{ day: number; start: string; durationMinutes: number }>>();
+  /** `${recurso}:${media hora}` → por qué no se puede usar. */
+  const reasons = new Map<string, SlotReason>();
+  const busy = new Map<string, Array<{ from: string; to: string; unitIds: string[] }>>();
   const server = await serve(token, (path, body) => {
+    if (path === '/internal/availability') {
+      const { resources, from, to } = body as AvailabilityQuery;
+      const answer = resources.map(({ resourceId }) => ({
+        resourceId,
+        slots: halfHoursBetween(from, to)
+          .filter((start) => isOpen(schedules.get(resourceId) ?? [], start))
+          .map((start) => {
+            const reason = reasons.get(`${resourceId}:${start}`);
+            return { start, ...(reason ? { reason } : {}) };
+          }),
+        busy: (busy.get(resourceId) ?? []).filter((b) => b.from < to && b.to > from),
+      }));
+      return { status: 200, body: { resources: answer } };
+    }
     if (path !== '/internal/schedules/summary') return { status: 404 };
     const ranges = schedules.get((body as { resourceId: string }).resourceId) ?? [];
     return {
@@ -172,6 +196,8 @@ export async function startReservationsStub() {
     url: server.url,
     close: server.close,
     schedules,
+    reasons,
+    busy,
     set down(value: boolean) {
       server.state.down = value;
     },

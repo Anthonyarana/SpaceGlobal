@@ -1,6 +1,7 @@
 import { type DynamicModule, type MiddlewareConsumer, Module, type NestModule } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { CorrelationIdMiddleware, ProblemFilter } from '@spaceglobal/service-kit';
+import { BookingModule } from './booking/booking.module.js';
 import type { AppConfig } from './config/config.js';
 import { ConfigModule } from './config/config.module.js';
 import { HealthModule } from './health/health.module.js';
@@ -15,7 +16,7 @@ export class AppModule implements NestModule {
   static forRoot(config?: AppConfig): DynamicModule {
     return {
       module: AppModule,
-      imports: [ConfigModule.forRoot(config), PersistenceModule, HealthModule, IdentityClientModule, SchedulesModule],
+      imports: [ConfigModule.forRoot(config), PersistenceModule, HealthModule, IdentityClientModule, SchedulesModule, BookingModule],
       providers: [
         { provide: APP_FILTER, useClass: ProblemFilter },
         { provide: APP_GUARD, useClass: OriginGuard },

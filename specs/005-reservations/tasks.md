@@ -42,22 +42,22 @@ editan migraciones aplicadas. Antes de probar una fase marcada **con migración*
 
 ## Fase 2: disponibilidad y precio (con migración)
 
-- [ ] T507 Pruebas de la función de precio en `packages/contracts`: media hora a media hora, descuento solo en sus días y
+- [x] T507 Pruebas de la función de precio en `packages/contracts`: media hora a media hora, descuento solo en sus días y
   franja, cruce de medianoche y de día, cantidad, un solo redondeo, el desglose suma el total, nunca supera el precio
   publicado; el ejemplo de $17 (FR-005, FR-006)
-- [ ] T508 Pruebas de la cuadrícula y la cotización: libre, con descuento y ocupada; horario, bloqueos, mínimo, 24 h,
+- [x] T508 Pruebas de la cuadrícula y la cotización: libre, con descuento y ocupada; horario, bloqueos, mínimo, 24 h,
   anticipación y 90 días en la zona del lugar, Galápagos incluida; no publicada 404 (FR-002, FR-003, FR-004, SC-005)
-- [ ] T509 Pruebas de ajustes y descuento: 2 h a 7 días; 0 a 2 h de 30 en 30; 3 % y 60 % se rechazan; solo una
+- [x] T509 Pruebas de ajustes y descuento: 2 h a 7 días; 0 a 2 h de 30 en 30; 3 % y 60 % se rechazan; solo una
   administradora de un negocio verificado cambia (`booker` lo dice); `version` vieja 409 (FR-022, FR-023)
-- [ ] T510 Función de precio; columnas de descuento en `oferta_recurso`; `reservas.ajuste_negocio` (FR-005, FR-022, FR-023)
-- [ ] T511 Llamada de reservas a organizaciones para saber el papel, con su token (pieza nueva) y las rutas
+- [x] T510 Función de precio; columnas de descuento en `oferta_recurso`; `reservas.ajuste_negocio` (FR-005, FR-022, FR-023)
+- [x] T511 Llamada de reservas a organizaciones para saber el papel, con su token (pieza nueva) y las rutas
   `booking-settings` (FR-023)
-- [ ] T512 `/reservations/internal/availability` para un recurso y, en el catálogo, `availability` y `quote` públicas con
+- [x] T512 `/reservations/internal/availability` para un recurso y, en el catálogo, `availability` y `quote` públicas con
   límite en Nginx (FR-002, FR-003, FR-004, FR-007)
-- [ ] T513 `apps/web`: en la oferta, el descuento; en el negocio, anticipación y tiempo libre; en la ficha, días, cuadrícula
+- [x] T513 `apps/web`: en la oferta, el descuento; en el negocio, anticipación y tiempo libre; en la ficha, días, cuadrícula
   (con texto además de color; amarillo solo la hora ociosa), total y desglose, y qué regla no se cumple (FR-004, FR-005,
   FR-022, FR-023, FR-040)
-- [ ] T514 Cierre de la fase 2
+- [x] T514 Cierre de la fase 2
 
 **Antes de probar**: copia, `pnpm secrets:dev` y reconstruir.
 **Vas a ver**: pones 30 % de 14 a 16, eliges de 13 a 15 en una sala de $10 y ves $17 con su desglose.

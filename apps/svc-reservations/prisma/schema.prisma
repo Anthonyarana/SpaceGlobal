@@ -74,3 +74,17 @@ model BlockUnit {
   @@map("bloqueo_unidad")
   @@schema("reservas")
 }
+
+/// R4: anticipación y tiempo libre, uno por negocio.
+model BusinessSettings {
+  /// Sin clave foránea: el negocio está en svc-organizations
+  companyId   String   @id @map("empresa_id") @db.Uuid
+  noticeHours Int      @map("anticipacion_horas") @db.SmallInt
+  gapMinutes  Int      @map("tiempo_libre_minutos") @db.SmallInt
+  version     Int
+  updatedBy   String   @map("actualizado_por") @db.Uuid
+  updatedAt   DateTime @default(now()) @updatedAt @map("actualizado_en") @db.Timestamptz(6)
+
+  @@map("ajuste_negocio")
+  @@schema("reservas")
+}

@@ -38,7 +38,7 @@ paths:
         - { name: to, in: query, required: true, schema: { type: string } }
         - { name: quantity, in: query, schema: { type: integer, minimum: 1 } }
       responses:
-        "200": { description: "{ total, currency, breakdown, available, reason? }" }
+        "200": { description: "{ total, currency, breakdown: [{ hours, discountPercent, amount }], available, reason?: MINIMUM_HOURS | MAXIMUM_HOURS | CLOSED | TOO_SOON | TOO_FAR | TAKEN | QUANTITY }. to hasta 48 h después de from" }
         "404": { description: No publicada o no visible }
   /companies/{companyId}/resources/{resourceId}/offer:
     put:

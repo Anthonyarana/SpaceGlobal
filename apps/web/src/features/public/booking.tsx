@@ -1,0 +1,270 @@
+// R4 T513 (FR-002 a FR-006, FR-040): en la ficha, el día, la cuadrícula de medias horas, el total y su desglose, o qué
+// regla no se cumple. Cada hora dice con texto cómo está, además del color; el amarillo es solo para la hora ociosa.
+import {
+  addMinutes,
+  BOOKING_DAYS_MAX,
+  hasUnits,
+  isService,
+  type PublicOffer,
+  type SlotState,
+} from '@spaceglobal/contracts';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/ui/button';
+import { LoadingBlock, Skeleton, SkeletonRows } from '@/components/ui/skeleton';
+import { useAvailability, useQuote } from './api';
+import { money } from './money';
+
+export interface Choice {
+  date: string;
+  quantity: number;
+  /** La primera media hora marcada, mientras se elige la última. */
+  anchor: string | null;
+  from: string | null;
+  to: string | null;
+}
+
+const addDays = (date: string, days: number) => addMinutes(`${date}T00:00`, days * 1440).slice(0, 10);
+/** El día que marca hoy el reloj del lugar. */
+const todayIn = (timeZone: string) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const dateText = (date: string, options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat('es-EC', { ...options, timeZone: 'UTC' }).format(new Date(`${date}T12:00:00Z`));
+
+export function useChoice(offer: PublicOffer) {
+  const today = todayIn(offer.timeZone);
+  const state = useState<Choice>(() => ({
+    date: addDays(today, 1),
+    quantity: 1,
+    anchor: null,
+    from: null,
+    to: null,
+  }));
+  return { today, choice: state[0], setChoice: state[1] };
+}
+
+type Props = { offer: PublicOffer } & ReturnType<typeof useChoice>;
+
+const STYLES: Record<SlotState | 'PICKED', string> = {
+  FREE: 'border-input bg-background hover:bg-soft',
+  OFF_PEAK: 'border-idle bg-idle text-brand-foreground',
+  TAKEN: 'border-border bg-muted text-muted-foreground',
+  PICKED: 'border-primary bg-primary text-primary-foreground',
+};
+
+export function Picker({ offer, today, choice, setChoice }: Props) {
+  const { t } = useTranslation('catalog', { keyPrefix: 'pick' });
+  const { card, space } = offer;
+  const { date, quantity } = choice;
+  const byQuantity = !space && (hasUnits(card.kind) || isService(card.kind)) && offer.quantity > 1;
+  const query = useAvailability(card.id, date, byQuantity ? quantity : undefined);
+
+  const nextDate = addDays(date, 1);
+  const all = query.data?.slots ?? [];
+  const day = all.filter((s) => s.start.startsWith(date));
+  // Lo que sigue pasada la medianoche, sin huecos.
+  const next: typeof day = [];
+  if (day.at(-1)?.start === `${date}T23:30`) {
+    for (const slot of all.filter((s) => s.start.startsWith(nextDate))) {
+      if (slot.start !== addMinutes(`${nextDate}T00:00`, next.length * 30)) break;
+      next.push(slot);
+    }
+  }
+  const shown = [...day, ...next];
+
+  const goTo = (value: string) => {
+    if (value >= today && value <= addDays(today, BOOKING_DAYS_MAX)) {
+      setChoice({ ...choice, date: value, anchor: null, from: null, to: null });
+    }
+  };
+  /** El primer toque marca el comienzo; el segundo, el final, si todo lo del medio está libre. */
+  const pick = (start: string) => {
+    const end = addMinutes(start, 30);
+    const { anchor } = choice;
+    if (anchor && start >= anchor) {
+      const between = shown.filter((s) => s.start >= anchor && s.start <= start);
+      const whole =
+        between.every((s, i) => s.state !== 'TAKEN' && s.start === addMinutes(anchor, i * 30)) &&
+        between.at(-1)?.start === start;
+      if (whole) return setChoice({ ...choice, anchor: null, from: anchor, to: end });
+    }
+    setChoice({ ...choice, anchor: start, from: start, to: end });
+  };
+
+  const grid = (slots: typeof day) => (
+    <ul className="grid grid-cols-[repeat(auto-fill,minmax(84px,1fr))] gap-2">
+      {slots.map((slot) => {
+        const picked = !!choice.from && !!choice.to && slot.start >= choice.from && slot.start < choice.to;
+        const state = picked ? 'PICKED' : slot.state;
+        return (
+          <li key={slot.start}>
+            <button
+              type="button"
+              disabled={slot.state === 'TAKEN'}
+              aria-pressed={picked}
+              onClick={() => pick(slot.start)}
+              className={`grid min-h-12 w-full content-center rounded-lg border px-1 py-1 text-center focus-visible:outline-2 focus-visible:outline-offset-2 ${STYLES[state]}`}
+            >
+              <span className="font-semibold tabular-nums">{slot.start.slice(11)}</span>{' '}
+              <span className="text-xs font-medium">{t(`states.${state}`)}</span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+
+  const long = (value: string) => dateText(value, { weekday: 'long', day: 'numeric', month: 'long' });
+  const chosen =
+    choice.from && choice.to
+      ? t(choice.from.slice(0, 10) === choice.to.slice(0, 10) ? 'chosen' : 'chosenNextDay', {
+          from: choice.from.slice(11),
+          to: choice.to.slice(11),
+        })
+      : '';
+
+  return (
+    <section aria-labelledby="pick-title" className="grid min-w-0 gap-4 border-b pb-6">
+      <div className="grid gap-1">
+        <h2 id="pick-title" className="text-xl font-semibold">
+          {t('title')}
+        </h2>
+        <p className="text-sm text-muted-foreground">{t('intro')}</p>
+      </div>
+      <div role="group" aria-label={t('days')} className="grid grid-cols-4 gap-2 sm:grid-cols-7">
+        {Array.from({ length: 7 }, (_, i) => addDays(today, i)).map((value) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={value === date}
+            aria-label={long(value)}
+            onClick={() => goTo(value)}
+            className={`grid min-h-14 content-center rounded-lg border focus-visible:outline-2 focus-visible:outline-offset-2 ${value === date ? STYLES.PICKED : STYLES.FREE}`}
+          >
+            <span className="text-xs">{dateText(value, { weekday: 'short' })}</span>
+            <span className="text-lg font-semibold">{Number(value.slice(8))}</span>
+          </button>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-end gap-4">
+        <label className="grid gap-1.5 text-[15px] font-semibold">
+          {t('otherDate')}
+          <input
+            type="date"
+            value={date}
+            min={today}
+            max={addDays(today, BOOKING_DAYS_MAX)}
+            onChange={(e) => goTo(e.target.value)}
+            className="h-11 rounded-lg border border-input bg-background px-3 text-base font-normal"
+          />
+        </label>
+        {byQuantity ? (
+          <div role="group" aria-label={t('quantity')} className="grid gap-1.5">
+            <span className="text-[15px] font-semibold">{t('quantity')}</span>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                aria-label={t('less')}
+                disabled={quantity <= 1}
+                onClick={() => setChoice({ ...choice, quantity: quantity - 1 })}
+              >
+                −
+              </Button>
+              <span aria-live="polite" className="min-w-8 text-center text-lg font-semibold">
+                {quantity}
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                aria-label={t('more')}
+                disabled={quantity >= offer.quantity}
+                onClick={() => setChoice({ ...choice, quantity: quantity + 1 })}
+              >
+                +
+              </Button>
+              <span className="text-sm text-muted-foreground">{t('quantityHint', { max: offer.quantity })}</span>
+            </div>
+          </div>
+        ) : null}
+      </div>
+      {query.isPending ? (
+        <LoadingBlock label={t('loading')} className="grid gap-2">
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
+        </LoadingBlock>
+      ) : query.isError ? (
+        <div className="grid justify-items-start gap-2">
+          <p role="alert">{t('unavailable')}</p>
+          <Button type="button" variant="outline" onClick={() => void query.refetch()}>
+            {t('retry')}
+          </Button>
+        </div>
+      ) : day.length === 0 ? (
+        <p role="status">{t('none')}</p>
+      ) : (
+        <>
+          <h3 className="sr-only">{t('slots', { date: long(date) })}</h3>
+          {grid(day)}
+          {next.length > 0 ? (
+            <>
+              <h3 className="font-semibold">{t('nextDay')}</h3>
+              {grid(next)}
+            </>
+          ) : null}
+          {shown.every((s) => s.state === 'TAKEN') ? <p role="status">{t('full')}</p> : null}
+        </>
+      )}
+      <p aria-live="polite" className="font-semibold empty:hidden">
+        {chosen}
+      </p>
+      {offer.discount ? (
+        <p className="flex items-center gap-2 text-sm">
+          <span aria-hidden="true" className="size-4 shrink-0 rounded bg-idle" />
+          {t('offPeak', { percent: offer.discount.percent })}
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
+export function Total({ offer, choice }: { offer: PublicOffer; choice: Choice }) {
+  const { t } = useTranslation('catalog', { keyPrefix: 'total' });
+  const quantity = offer.space || choice.quantity === 1 ? undefined : choice.quantity;
+  const query = useQuote(offer.card.id, choice.from, choice.to, quantity);
+  if (!choice.from) return <p className="text-sm text-muted-foreground">{t('pick')}</p>;
+  if (query.isPending) {
+    return (
+      <LoadingBlock label={t('loading')}>
+        <SkeletonRows rows={2} />
+      </LoadingBlock>
+    );
+  }
+  if (query.isError) return <p role="alert">{t('unavailable')}</p>;
+  const quote = query.data;
+  const amount = (value: string) => money({ amount: value, currency: 'USD' });
+  return (
+    <div className="grid gap-2 border-y py-3" aria-live="polite">
+      <dl className="grid gap-1">
+        {quote.breakdown.map((line) => (
+          <div key={line.discountPercent} className="flex justify-between gap-3 text-sm">
+            <dt>
+              {t('line', { count: line.hours })}
+              {line.discountPercent > 0 ? ` ${t('discounted', { percent: line.discountPercent })}` : ''}
+            </dt>
+            <dd className="tabular-nums">{amount(line.amount)}</dd>
+          </div>
+        ))}
+        <div className="flex justify-between gap-3 text-lg font-semibold">
+          <dt>{t('label')}</dt>
+          <dd className="tabular-nums">{amount(quote.total)}</dd>
+        </div>
+      </dl>
+      {quote.reason ? (
+        <p role="status" className="rounded-md border border-destructive bg-destructive-soft p-3 text-sm">
+          {t(`reasons.${quote.reason}`, { count: offer.minimumHours })}
+        </p>
+      ) : null}
+    </div>
+  );
+}

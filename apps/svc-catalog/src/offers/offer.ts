@@ -1,5 +1,5 @@
 // R3 T442: lo que comparten las rutas de la oferta, el recurso y el inventario.
-import type { Cancellation, Offer, OfferStatus } from '@spaceglobal/contracts';
+import { type Cancellation, type Discount, type Offer, type OfferStatus, timeOf } from '@spaceglobal/contracts';
 import type { PrismaTx } from '../infrastructure/persistence/prisma.service.js';
 
 interface OfferRow {
@@ -9,8 +9,20 @@ interface OfferRow {
   price: { toFixed(places: number): string };
   minimumHours: number;
   cancellation: string;
+  discountPercent: number | null;
+  discountDays: number[];
+  discountStart: number | null;
+  discountDuration: number | null;
   status: string;
   version: number;
+}
+
+export function toDiscount(
+  row: Pick<OfferRow, 'discountPercent' | 'discountDays' | 'discountStart' | 'discountDuration'>,
+): Discount | null {
+  const { discountPercent: percent, discountDays: days, discountStart: start, discountDuration: duration } = row;
+  if (percent == null || start == null || duration == null) return null;
+  return { percent, days: [...days].sort((a, b) => a - b), start: timeOf(start), durationMinutes: duration };
 }
 
 export const toOffer = (row: OfferRow): Offer => ({
@@ -20,6 +32,7 @@ export const toOffer = (row: OfferRow): Offer => ({
   price: { amount: row.price.toFixed(2), currency: 'USD' },
   minimumHours: row.minimumHours,
   cancellation: row.cancellation as Cancellation,
+  ...(toDiscount(row) ? { discount: toDiscount(row)! } : {}),
   status: row.status as OfferStatus,
   version: row.version,
 });

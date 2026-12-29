@@ -7,6 +7,7 @@ const content: Record<string, string> = {
   '/s/identity': 'token-de-reservas-ante-identidad-0123456789',
   '/s/catalog': 'token-de-reservas-ante-el-catalogo-0123456789',
   '/s/caller': 'token-del-catalogo-ante-reservas-0123456789',
+  '/s/organizations': 'token-de-reservas-ante-organizaciones-012345',
   '/s/short': 'corto',
 };
 const read = (path: string) => {
@@ -22,6 +23,7 @@ const env = {
   IDENTITY_TOKEN_FILE: '/s/identity',
   CATALOG_TOKEN_FILE: '/s/catalog',
   CATALOG_CALLER_TOKEN_FILE: '/s/caller',
+  ORGANIZATIONS_TOKEN_FILE: '/s/organizations',
 };
 
 describe('loadConfig de svc-reservations', () => {
@@ -30,6 +32,7 @@ describe('loadConfig de svc-reservations', () => {
     expect(config.database).toMatchObject({ database: 'sg_reservations', user: 'sg_reservations_app' });
     expect(config.identity.url).toBe('http://svc-identity:3001');
     expect(config.catalog.url).toBe('http://svc-catalog:3001');
+    expect(config.organizations.url).toBe('http://svc-organizations:3001');
     expect(config.internalPort).toBe(3001);
   });
 
@@ -37,6 +40,7 @@ describe('loadConfig de svc-reservations', () => {
     expect(() => loadConfig({ ...env, CATALOG_TOKEN_FILE: '/s/short' }, read)).toThrow(/demasiado corto/);
     expect(() => loadConfig({ ...env, CATALOG_CALLER_TOKEN_FILE: '/s/short' }, read)).toThrow(/demasiado corto/);
     expect(() => loadConfig({ ...env, CATALOG_CALLER_TOKEN_FILE: '/s/catalog' }, read)).toThrow(/distinto/);
+    expect(() => loadConfig({ ...env, ORGANIZATIONS_TOKEN_FILE: '/s/catalog' }, read)).toThrow(/distinto/);
   });
 
   it('nombra lo que falta, sin mostrar valores', () => {

@@ -2,10 +2,9 @@
 // La web usa las mismas reglas que el servidor. Las horas son las del reloj del lugar: aquí no hay zonas horarias.
 import { z } from 'zod';
 import { QUANTITY_MAX } from '../catalog/resource.js';
+import { DAY_MINUTES, minutesOf, SLOT_MINUTES, WEEK_MINUTES } from './local.js';
 
-export const SLOT_MINUTES = 30;
-export const DAY_MINUTES = 1440;
-export const WEEK_MINUTES = 7 * DAY_MINUTES;
+export { DAY_MINUTES, minutesOf, SLOT_MINUTES, WEEK_MINUTES };
 export const RANGES_MAX = 50;
 /** Bloqueos sin terminar de un recurso, a la vez. */
 export const BLOCKS_MAX = 200;
@@ -47,7 +46,6 @@ export const scheduleSchema = z.strictObject({
 });
 export type Schedule = z.infer<typeof scheduleSchema>;
 
-export const minutesOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
 export const timeOf = (minutes: number) =>
   `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 

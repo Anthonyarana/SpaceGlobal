@@ -20,6 +20,7 @@ describe('todas las rutas marcadas tienen SessionGuard', () => {
       [...m.controllers.values()].map((c) => c.metatype as Type),
     );
     expect(controllers.map((c) => c.name)).toContain('SchedulesController');
+    expect(controllers.map((c) => c.name)).toContain('SettingsController');
     expect(unguardedRoutes(controllers, SessionGuard)).toEqual([]);
     await moduleRef.close();
   });

@@ -106,6 +106,12 @@ async function mockCatalog(page: Page) {
           json: { type: 'about:blank', title: 'x', status: 404, code: 'NOT_FOUND', correlationId: randomUUID() },
         }),
   );
+  // R4: las horas de la ficha.
+  await page.route(/\/api\/catalog\/public\/offers\/[0-9a-f-]{36}\/availability\?/, (route) => {
+    const date = new URL(route.request().url()).searchParams.get('date');
+    const slots = ['09:00', '09:30', '10:00'].map((time, i) => ({ start: `${date}T${time}`, state: i ? 'FREE' : 'TAKEN' }));
+    return route.fulfill({ json: { timeZone: 'America/Guayaquil', minimumHours: 1, slots } });
+  });
   return state;
 }
 

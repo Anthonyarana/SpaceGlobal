@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { LoadingBlock, SkeletonRows, SkeletonTitle } from '@/components/ui/skeleton';
 import type { ApiError } from '@/features/account/api';
 import { useLocationNames } from '@/features/location/location-fields';
+import { BookingSettingsCard } from '@/features/catalog/booking-settings-card';
 import { LogoCard } from '@/features/catalog/logo-card';
 import { PublicNameCard } from '@/features/catalog/public-name-card';
 import { BackLink } from '@/components/ui/back-link';
@@ -155,6 +156,11 @@ export function CompanyPage() {
           <LogoCard
             companyId={companyId}
             name={data.legalName}
+            canManage={data.myRole === 'ADMINISTRATOR'}
+            verified={data.verificationStatus === 'VERIFIED'}
+          />
+          <BookingSettingsCard
+            companyId={companyId}
             canManage={data.myRole === 'ADMINISTRATOR'}
             verified={data.verificationStatus === 'VERIFIED'}
           />

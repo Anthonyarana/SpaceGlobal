@@ -1,5 +1,6 @@
 // R3 fase 7: la oferta de un recurso (FR-020 a FR-025). Contrato: specs/004-catalog/contracts/catalog-api.yaml.
 import { z } from 'zod';
+import { discountSchema } from './price.js';
 import { publicText } from './text.js';
 
 export const OFFER_TITLE_MAX = 120;
@@ -29,6 +30,8 @@ export const offerInputSchema = z.strictObject({
   price: moneySchema,
   minimumHours: z.int().min(1).max(MINIMUM_HOURS_MAX),
   cancellation: cancellationSchema,
+  /** R4: descuento de hora ociosa; sin él o `null`, no hay. */
+  discount: discountSchema.nullish(),
   /** La versión que se abrió; 0 si el recurso todavía no tiene oferta. */
   version: z.int().min(0),
 });
@@ -45,6 +48,7 @@ export const offerSchema = z.object({
   price: z.object({ amount: z.string(), currency: z.literal('USD') }),
   minimumHours: z.int(),
   cancellation: cancellationSchema,
+  discount: discountSchema.optional(),
   status: offerStatusSchema,
   version: z.int().min(1),
 });

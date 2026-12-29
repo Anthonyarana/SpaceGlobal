@@ -17,6 +17,7 @@ import {
   type ResourceKind,
 } from '@spaceglobal/contracts';
 import { LOGGER, Problems } from '@spaceglobal/service-kit';
+import { toDiscount } from '../offers/offer.js';
 import type { Logger } from 'pino';
 import { Prisma } from '../generated/prisma/client.js';
 import { PHOTO_STORE, type PhotoStore } from '../images/photo-store.js';
@@ -203,6 +204,10 @@ export class PublicService {
             conditions: true,
             minimumHours: true,
             cancellation: true,
+            discountPercent: true,
+            discountDays: true,
+            discountStart: true,
+            discountDuration: true,
             resource: {
               select: {
                 ...CARD.resource.select,
@@ -225,12 +230,14 @@ export class PublicService {
     const quantity = hasUnits(resource.kind as ResourceKind)
       ? (await stockOf(this.prisma, resource.id, resource.establishmentId)).offered
       : (resource.quantity ?? 1);
+    const discount = toDiscount(found);
     return publicOfferSchema.parse({
       card,
       description: resource.description,
       ...(found.conditions != null ? { conditions: found.conditions } : {}),
       minimumHours: found.minimumHours,
       cancellation: found.cancellation,
+      ...(discount ? { discount } : {}),
       timeZone: place.timeZone,
       quantity,
       ...(space

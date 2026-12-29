@@ -23,6 +23,8 @@ const envSchema = z.object({
   IDENTITY_TOKEN_FILE: z.string().min(1),
   CATALOG_URL: z.url().default('http://svc-catalog:3001'),
   CATALOG_TOKEN_FILE: z.string().min(1),
+  ORGANIZATIONS_URL: z.url().default('http://svc-organizations:3001'),
+  ORGANIZATIONS_TOKEN_FILE: z.string().min(1),
   DB_HOST: z.string().min(1),
   DB_PORT: z.coerce.number().int().default(5432),
   DB_NAME: z.string().min(1).default('sg_reservations'),
@@ -47,6 +49,7 @@ export interface AppConfig {
   trustProxyHops: number;
   identity: Peer;
   catalog: Peer;
+  organizations: Peer;
   internalPort: number;
   /** El token con el que se presenta el catálogo al pedir el resumen de horarios. */
   catalogCallerToken: string;
@@ -82,9 +85,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, read: ReadFile 
   };
   const identity = peer(e.IDENTITY_URL, e.IDENTITY_TOKEN_FILE, 'identidad');
   const catalog = peer(e.CATALOG_URL, e.CATALOG_TOKEN_FILE, 'el catálogo');
+  const organizations = peer(e.ORGANIZATIONS_URL, e.ORGANIZATIONS_TOKEN_FILE, 'organizaciones');
   const catalogCallerToken = read(e.CATALOG_CALLER_TOKEN_FILE);
   if (catalogCallerToken.length < 32) throw new Error('El token de servicio del catálogo es demasiado corto');
-  if (new Set([identity.token, catalog.token, catalogCallerToken]).size < 3) {
+  if (new Set([identity.token, catalog.token, organizations.token, catalogCallerToken]).size < 4) {
     throw new Error('Cada par de servicios debe usar un token distinto');
   }
   if (e.INTERNAL_PORT === e.PORT) throw new Error('INTERNAL_PORT debe ser distinto de PORT');
@@ -98,6 +102,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, read: ReadFile 
     trustProxyHops: e.TRUST_PROXY_HOPS,
     identity,
     catalog,
+    organizations,
     internalPort: e.INTERNAL_PORT,
     catalogCallerToken,
     database: {

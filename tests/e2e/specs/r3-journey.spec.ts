@@ -2,12 +2,26 @@
 // negocio, ponerle nombre y logo, registrar un espacio con fotos y horario, publicarlo, verlo sin cuenta y suspender el
 // negocio para que desaparezca. Cada pantalla con axe y sin desplazamiento de lado, en un celular de 320 px y en un
 // computador. Que los textos salgan de los archivos de idioma lo comprueba apps/web/src/i18n-keys.spec.ts.
+// R4 fase 2: con las reglas para reservar, el descuento, las horas y el total (sala de $10, 30 % de 14 a 16: de 13 a 15
+// son $17).
 import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
 import { expect, test } from '../support/axe.js';
 import { phonePhoto } from '../support/photo.js';
 import { choose, createAccount, expectNoSideScroll, registerBusinessAndOpenTeam } from '../support/team.js';
 import { isLocal, setVerification } from '../support/verification.js';
+
+/** Marca de 13:00 a 15:00 de un día con anticipación de sobra y comprueba el total. */
+async function pickHours(page: Page) {
+  const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Guayaquil' }).format(Date.now() + 3 * 86_400_000);
+  await page.getByLabel('Otra fecha').fill(date);
+  // La primera de cada nombre es la del día elegido: debajo siguen las del día siguiente.
+  await page.getByRole('button', { name: '13:00 Libre' }).first().click();
+  await page.getByRole('button', { name: '14:30 Descuento' }).first().click();
+  await expect(page.getByText('De 13:00 a 15:00')).toBeVisible();
+  await expect(page.getByText('1 hora con 30 % de descuento')).toBeVisible();
+  await expect(page.getByRole('definition').filter({ hasText: '17,00' })).toBeVisible();
+}
 
 async function journey(page: Page, expectAccessible: () => Promise<void>) {
   const check = async () => {
@@ -51,6 +65,11 @@ async function journey(page: Page, expectAccessible: () => Promise<void>) {
     await logo.getByLabel('Elegir logo').setInputFiles({ name: 'logo.jpg', mimeType: 'image/jpeg', buffer: picture });
     await logo.getByRole('button', { name: 'Guardar logo' }).click();
     await expect(logo.getByText('Se guardó el logo.')).toBeVisible();
+    const rules = page.getByRole('region', { name: 'Reglas para reservar' });
+    await rules.getByLabel(/^Anticipación mínima/).fill('4');
+    await rules.getByLabel('Tiempo libre entre reservas').selectOption('30');
+    await rules.getByRole('button', { name: 'Guardar reglas' }).click();
+    await expect(rules.getByText('Se guardaron las reglas.')).toBeVisible();
     await check();
 
     // El espacio, con sus fotos.
@@ -75,8 +94,13 @@ async function journey(page: Page, expectAccessible: () => Promise<void>) {
     await schedule.getByRole('button', { name: 'Guardar horario' }).click();
     await expect(schedule.getByText('Horario guardado.')).toBeVisible();
     await page.getByLabel(/^Título de la oferta/).fill(title);
-    await page.getByLabel(/^Precio por hora/).fill('12,50');
+    await page.getByLabel(/^Precio por hora/).fill('10');
     await page.getByRole('radio', { name: /Flexible/ }).check();
+    await page.getByRole('checkbox', { name: 'Ofrecer descuento en unas horas' }).check();
+    await page.getByLabel(/^Descuento \(%\)/).fill('30');
+    for (const day of ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']) {
+      await page.getByRole('checkbox', { name: day, exact: true }).check();
+    }
     await page.getByRole('button', { name: 'Publicar' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'La oferta está publicada.' })).toBeVisible();
     resourceUrl = page.url();
@@ -126,6 +150,7 @@ async function journey(page: Page, expectAccessible: () => Promise<void>) {
     for (const hidden of ['Calle Que No Debe Verse', 'Sede reservada', 'Eventos de Prueba', 'Sala interna']) {
       await expect(visitor.getByText(hidden)).toHaveCount(0);
     }
+    await pickHours(visitor);
     await expectNoSideScroll(visitor);
     const address = visitor.url();
     await visitor.getByRole('button', { name: 'Reservar' }).click();
@@ -136,6 +161,7 @@ async function journey(page: Page, expectAccessible: () => Promise<void>) {
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
     await page.getByRole('button', { name: 'Reservar' }).click();
     await expect(page.getByText('Las reservas todavía no están disponibles.')).toBeVisible();
+    await pickHours(page);
     await check();
     await page.goto('/');
     await expect(page.getByRole('link', { name: title })).toBeVisible();
@@ -162,6 +188,14 @@ async function journey(page: Page, expectAccessible: () => Promise<void>) {
           const paused = await page.request.post(offer, { headers: { Origin: new URL(page.url()).origin } });
           // «soft»: un fallo aquí no tapa el del recorrido.
           expect.soft(paused.ok(), 'la oferta del recorrido queda pausada').toBe(true);
+          // Tampoco queda un horario guardado.
+          const hours = `/api/reservations/resources/${resourceId}/schedule`;
+          const { version } = (await (await page.request.get(hours)).json()) as { version: number };
+          const emptied = await page.request.put(hours, {
+            headers: { Origin: new URL(page.url()).origin },
+            data: { ranges: [], version },
+          });
+          expect.soft(emptied.ok(), 'el horario del recorrido queda vacío').toBe(true);
         }
         setVerification(companyId, 'SUSPENDIDA');
       } catch {

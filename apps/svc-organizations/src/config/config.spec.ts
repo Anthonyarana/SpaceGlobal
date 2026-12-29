@@ -14,6 +14,7 @@ function files(overrides: Record<string, string> = {}) {
     '/run/secrets/organizations-to-identity-token': key(),
     '/run/secrets/catalog-to-organizations-token': randomBytes(32).toString('base64url'),
     '/run/secrets/organizations-files-key': key(),
+    '/run/secrets/reservations-to-organizations-token': randomBytes(32).toString('base64url'),
     ...overrides,
   };
   return (path: string) => {
@@ -33,6 +34,7 @@ const env = {
   ORIGIN_KEY_FILE: '/run/secrets/organizations-origin-key',
   IDENTITY_TOKEN_FILE: '/run/secrets/organizations-to-identity-token',
   CATALOG_TOKEN_FILE: '/run/secrets/catalog-to-organizations-token',
+  RESERVATIONS_TOKEN_FILE: '/run/secrets/reservations-to-organizations-token',
   FILES_KEY_FILE: '/run/secrets/organizations-files-key',
 };
 

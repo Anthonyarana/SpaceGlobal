@@ -4,6 +4,7 @@ import { CompanyAccessGuard } from '../access/company-access.guard.js';
 import { OffersController } from '../offers/offers.controller.js';
 import { OffersService } from '../offers/offers.service.js';
 import { PublicController } from '../public/public.controller.js';
+import { BookingService } from '../public/booking.service.js';
 import { PublicService } from '../public/public.service.js';
 import { ReservationsClient } from '../reservations-client/reservations-client.js';
 import { ImagesModule } from '../images/images.module.js';
@@ -40,6 +41,7 @@ import { UnitsService } from './units.service.js';
     InternalListener,
     OffersService,
     PublicService,
+    BookingService,
     ReservationsClient,
   ],
 })

@@ -4,6 +4,7 @@ import { Injectable } from '@nestjs/common';
 import {
   type CatalogAccess,
   CatalogProblemCode,
+  minutesOf,
   hasUnits,
   isService,
   type Offer,
@@ -51,6 +52,10 @@ export class OffersService {
       currency: input.price.currency,
       minimumHours: input.minimumHours,
       cancellation: input.cancellation,
+      discountPercent: input.discount?.percent ?? null,
+      discountDays: input.discount ? [...input.discount.days].sort((a, b) => a - b) : [],
+      discountStart: input.discount ? minutesOf(input.discount.start) : null,
+      discountDuration: input.discount?.durationMinutes ?? null,
     };
     // Ya está así: también cuando se repite porque se perdió la respuesta.
     if (current && same(current, input)) return current;
@@ -181,12 +186,23 @@ export class OffersService {
   }
 }
 
+function sameDiscount(current: Offer['discount'], input: OfferInput['discount']): boolean {
+  if (!current || !input) return !current && !input;
+  return (
+    current.percent === input.percent &&
+    current.start === input.start &&
+    current.durationMinutes === input.durationMinutes &&
+    current.days.join() === [...input.days].sort((a, b) => a - b).join()
+  );
+}
+
 function same(current: Offer, input: OfferInput): boolean {
   return (
     current.title === input.title &&
     current.conditions === input.conditions &&
     Number(current.price.amount) === Number(input.price.amount) &&
     current.minimumHours === input.minimumHours &&
-    current.cancellation === input.cancellation
+    current.cancellation === input.cancellation &&
+    sameDiscount(current.discount, input.discount)
   );
 }

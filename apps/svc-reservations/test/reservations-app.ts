@@ -8,7 +8,7 @@ import request from 'supertest';
 import { inject } from 'vitest';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/bootstrap.js';
-import { startCatalogStub, startIdentityStub, type StubSession } from './stubs.js';
+import { startCatalogStub, startIdentityStub, startOrganizationsStub, type StubSession } from './stubs.js';
 import { connectAs, integrationConfig } from './support.js';
 
 export const ORIGIN = 'https://localhost';
@@ -17,9 +17,11 @@ export const CATALOG_TOKEN = 'token-del-catalogo-ante-reservas-0123456789';
 export async function startReservationsApp() {
   const identity = await startIdentityStub();
   const catalog = await startCatalogStub();
+  const organizations = await startOrganizationsStub();
   const config = integrationConfig({
     identity: { url: identity.url, token: identity.token },
     catalog: { url: catalog.url, token: catalog.token },
+    organizations: { url: organizations.url, token: organizations.token },
     catalogCallerToken: CATALOG_TOKEN,
   });
   const moduleRef = await Test.createTestingModule({ imports: [AppModule.forRoot(config)] }).compile();
@@ -47,13 +49,26 @@ export async function startReservationsApp() {
       blocks: (resourceId: string) => get(`/resources/${resourceId}/blocks`),
       block: (resourceId: string, body: object) => send('post', `/resources/${resourceId}/blocks`, body),
       cancelBlock: (resourceId: string, blockId: string) => send('delete', `/resources/${resourceId}/blocks/${blockId}`),
+      settings: (companyId: string) => get(`/companies/${companyId}/booking-settings`),
+      putSettings: (companyId: string, body: object, origin?: string) =>
+        send('put', `/companies/${companyId}/booking-settings`, body, origin),
     };
   };
 
   return {
     identity,
     catalog,
+    organizations,
     person,
+    /** Un negocio con quien administra y un miembro, como los conoce organizaciones. */
+    business({ verified = true } = {}) {
+      const companyId = randomUUID();
+      const admin = person();
+      const member = person();
+      organizations.members.set(`${companyId}:${admin.userId}`, { role: 'ADMINISTRATOR', verified });
+      organizations.members.set(`${companyId}:${member.userId}`, { role: 'MEMBER', verified });
+      return { companyId, admin, member };
+    },
     anonymous: () => request(base),
     public: () => request(base),
     internal: () => request(internal),
@@ -86,6 +101,7 @@ export async function startReservationsApp() {
       await app.close();
       await identity.close();
       await catalog.close();
+      await organizations.close();
     },
   };
 }

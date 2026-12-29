@@ -2,7 +2,9 @@
 // la lista no sale. Nunca lleva dirección, establecimiento, razón social, RUC ni ids de personas o de negocios.
 import { z } from 'zod';
 import { cancellationSchema, moneySchema } from './offer.js';
+import { discountSchema, priceLineSchema } from './price.js';
 import { resourceKindSchema } from './resource.js';
+import { localDateTimeSchema } from '../reservations/schedule.js';
 
 export const PUBLIC_PAGE_SIZE = 20;
 
@@ -84,6 +86,7 @@ export const publicOfferSchema = z.strictObject({
   conditions: z.string().optional(),
   minimumHours: z.int(),
   cancellation: cancellationSchema,
+  discount: discountSchema.optional(),
   timeZone: z.string(),
   quantity: z.int(),
   space: z
@@ -103,3 +106,51 @@ export const publicOfferSchema = z.strictObject({
   related: z.array(publicCardSchema),
 });
 export type PublicOffer = z.infer<typeof publicOfferSchema>;
+
+/** R4 (FR-002 a FR-004): la cuadrícula de un día y el total de un periodo, en hora del lugar. */
+export const availabilityRequestSchema = z.strictObject({
+  date: z.string().refine((v) => localDateTimeSchema.safeParse(`${v}T00:00`).success),
+  quantity: searchQuantitySchema.optional(),
+});
+export type AvailabilityRequest = z.infer<typeof availabilityRequestSchema>;
+
+export const SLOT_STATES = ['FREE', 'OFF_PEAK', 'TAKEN'] as const;
+export type SlotState = (typeof SLOT_STATES)[number];
+
+export const publicAvailabilitySchema = z.strictObject({
+  timeZone: z.string(),
+  minimumHours: z.int(),
+  /** Las medias horas de atención del día pedido y del siguiente, para cruzar la medianoche. */
+  slots: z.array(z.strictObject({ start: z.string(), state: z.enum(SLOT_STATES) })),
+});
+export type PublicAvailability = z.infer<typeof publicAvailabilitySchema>;
+
+export const quoteRequestSchema = z
+  .strictObject({ from: localDateTimeSchema, to: localDateTimeSchema, quantity: searchQuantitySchema.optional() })
+  .superRefine((query, context) => {
+    // Más de 48 horas no se calcula: el máximo que se puede reservar son 24.
+    const minutes = (Date.parse(`${query.to}:00Z`) - Date.parse(`${query.from}:00Z`)) / 60_000;
+    if (!(minutes > 0 && minutes <= 48 * 60)) context.addIssue({ code: 'custom', path: ['to'], message: 'PERIOD' });
+  });
+export type QuoteRequest = z.infer<typeof quoteRequestSchema>;
+
+/** La primera regla que no se cumple. */
+export const QUOTE_REASONS = [
+  'MINIMUM_HOURS',
+  'MAXIMUM_HOURS',
+  'CLOSED',
+  'TOO_SOON',
+  'TOO_FAR',
+  'TAKEN',
+  'QUANTITY',
+] as const;
+export type QuoteReason = (typeof QUOTE_REASONS)[number];
+
+export const quoteSchema = z.strictObject({
+  total: z.string(),
+  currency: z.literal('USD'),
+  breakdown: z.array(priceLineSchema),
+  available: z.boolean(),
+  reason: z.enum(QUOTE_REASONS).optional(),
+});
+export type Quote = z.infer<typeof quoteSchema>;

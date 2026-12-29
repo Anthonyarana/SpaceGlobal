@@ -11,6 +11,7 @@ import { useMe } from '@/features/account/api';
 import { loginPathFor } from '@/features/account/require-session';
 import { CategoryDrawing } from '@/features/catalog/category-drawing';
 import { usePublicOffer } from './api';
+import { Picker, Total, useChoice } from './booking';
 import { Business, Card, Photo, Price, townOf } from './parts';
 
 const CONTAINER = 'mx-auto grid w-full max-w-5xl content-start gap-6 px-4 py-6 sm:px-6';
@@ -47,7 +48,7 @@ function Hours({ offer }: { offer: PublicOffer }) {
   );
 }
 
-function Booking({ offer }: { offer: PublicOffer }) {
+function Booking({ offer, children }: { offer: PublicOffer; children: React.ReactNode }) {
   const { t } = useTranslation('catalog');
   const me = useMe();
   const navigate = useNavigate();
@@ -55,13 +56,14 @@ function Booking({ offer }: { offer: PublicOffer }) {
   return (
     <aside
       aria-label={t('booking')}
-      className="grid content-start gap-3 rounded-[20px] border p-5 shadow-sm lg:sticky lg:top-4 lg:order-last"
+      className="grid content-start gap-3 self-start rounded-[20px] border p-5 shadow-sm lg:sticky lg:top-4 lg:col-start-2 lg:row-span-2 lg:row-start-1"
     >
       <p className="text-lg">
         <Price card={offer.card} />
       </p>
       <p className="text-sm text-muted-foreground">{t('withTaxes')}</p>
       <p className="text-sm">{t('minimum', { count: offer.minimumHours })}</p>
+      {children}
       <Button
         type="button"
         size="lg"
@@ -84,6 +86,7 @@ function Offer({ offer }: { offer: PublicOffer }) {
   const { t } = useTranslation('catalog');
   const { card, space } = offer;
   const town = townOf(card);
+  const picking = useChoice(offer);
   return (
     <>
       <div className="grid gap-1">
@@ -109,8 +112,11 @@ function Offer({ offer }: { offer: PublicOffer }) {
         <CategoryDrawing code={card.categoryCode} className="w-full max-w-80 rounded-[20px]" />
       )}
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
-        {/* En el celular, el precio y «Reservar» van antes de los detalles. */}
-        <Booking offer={offer} />
+        {/* En el celular: las horas, después el total y «Reservar», y al final los detalles. */}
+        <Picker offer={offer} {...picking} />
+        <Booking offer={offer}>
+          <Total offer={offer} choice={picking.choice} />
+        </Booking>
         <div className="grid min-w-0 gap-6">
           <section className={SECTION}>
             <h2 className={H2}>
