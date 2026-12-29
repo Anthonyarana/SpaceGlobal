@@ -9,7 +9,7 @@ paths:
   /reservations/internal/changes/finish:
     post: { summary: "{ changeId, applied }: sube la versión y quita la veda; repetible", responses: { "204": { description: Hecho } } }
   /reservations/internal/availability:
-    post: { summary: "catalog: hasta 100 recursos { resourceId, companyId, stock, quantity } y un periodo; responde cuáles están libres. También la cuadrícula de un recurso", responses: { "200": { description: Libres o medias horas } } }
+    post: { summary: "catalog: hasta 100 recursos { resourceId, companyId, timeZone, places? } y un periodo en hora del lugar; por recurso responde si se puede (horario, anticipación, 90 días, bloqueo) y { busyUnitIds } o { busyPlaces }. El catálogo descuenta. También la cuadrícula de un recurso", responses: { "200": { description: Ocupación o medias horas } } }
   /catalog/internal/offers/bookable:
     post: { summary: "reservations: oferta actual si está publicada y visible (precio, descuento, mínimo, cancelación, condiciones, título, clase, unidades, aforo, ids, zona, país) y si un negocio tiene nombre público", responses: { "200": { description: Oferta }, "404": { description: No reservable } } }
   /organizations/internal/catalog/places:
@@ -23,8 +23,10 @@ paths:
   /finance/internal/charges:
     post:
       summary: "reservations: cobro simulado. Un solo cobro aprobado por reserva"
-      description: "{ bookingId, amount, currency, country, timeZone, simulate }. Repetir devuelve el resultado guardado."
-      responses: { "200": { description: "{ status: APPROVED | REJECTED }" } }
+      description: "{ attemptId, bookingId, amount, currency, country, timeZone, simulate }. Repetir el mismo attemptId devuelve su resultado; tras un rechazo se usa otro."
+      responses: { "200": { description: "{ status: APPROVED | REJECTED }" }, "409": { description: "CLOSED: la reserva ya se soltó" } }
+  /finance/internal/charges/{bookingId}/close:
+    post: { summary: "reservations: antes de soltar una reserva con un pago en curso. Repetible", parameters: [{ name: bookingId, in: path, required: true, schema: { type: string, format: uuid } }], responses: { "200": { description: "{ status: APPROVED } si ya se había cobrado; si no, { status: CLOSED } y no admite más cobros" } } }
   /finance/internal/charges/{bookingId}:
     get: { summary: "Comprobar pago", parameters: [{ name: bookingId, in: path, required: true, schema: { type: string, format: uuid } }], responses: { "200": { description: Estado }, "404": { description: No hubo cobro } } }
   /identity/internal/users/display:

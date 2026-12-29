@@ -9,7 +9,7 @@ events:
     producer: svc-organizations
     consumer: svc-reservations
     data: { companyId: uuid }
-    effect: Anula las reservas recibidas que no empezaron y suelta las guardadas
+    effect: Anula las reservas recibidas que no empezaron y suelta las guardadas, solo las creadas antes de `occurredAt`
   booking.refund-due:
     version: 1
     stream: spaceglobal.reservations

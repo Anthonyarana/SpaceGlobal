@@ -16,13 +16,13 @@ paths:
       responses:
         "201": { description: "Booking HELD" }
         "403": { description: "INTERNAL_ACCOUNT, COMPANY_SUSPENDED, OWN_COMPANY o NOT_AUTHORIZED_FOR_COMPANY" }
-        "409": { description: "TAKEN, PRICE_CHANGED (con la cotización nueva) o HOLD_ACTIVE" }
+        "409": { description: "TAKEN, PRICE_CHANGED (con la cotización nueva) o PAYMENT_IN_PROGRESS (el horario anterior se está pagando). Si no, el guardado anterior se suelta solo" }
         "422": { description: "OUT_OF_SCHEDULE, TOO_SOON, TOO_FAR, BELOW_MINIMUM, OVER_CAPACITY, OUT_OF_STOCK, NOT_BOOKABLE o PUBLIC_NAME_REQUIRED" }
         "429": { description: "HOLD_LIMIT, con retryAfterSeconds" }
         "503": { description: No se pudo consultar otro servicio; no se guardó nada }
     get:
       summary: Mis reservas y las del negocio que puedo ver
-      parameters: [{ name: when, in: query, schema: { enum: [upcoming, past] } }, { name: cursor, in: query, schema: { type: string } }]
+      parameters: [{ name: when, in: query, schema: { enum: [upcoming, past] } }, { name: companyId, in: query, description: Solo las hechas a nombre de ese negocio, schema: { type: string, format: uuid } }, { name: cursor, in: query, schema: { type: string } }]
       responses: { "200": { description: "Lista de Booking, 20 por parte" } }
   /bookings/{bookingId}:
     parameters: [{ $ref: "#/components/parameters/bookingId" }]
@@ -31,10 +31,10 @@ paths:
     parameters: [{ $ref: "#/components/parameters/bookingId" }]
     post:
       summary: Pago simulado
-      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [acceptedRules, simulate], properties: { acceptedRules: { const: true }, simulate: { enum: [APPROVE, REJECT] } } } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [attemptId, acceptedRules, simulate], properties: { attemptId: { type: string, format: uuid, description: Uno por intento; lo crea el navegador }, acceptedRules: { const: true }, simulate: { enum: [APPROVE, REJECT] } } } } } }
       responses:
         "200": { description: "CONFIRMED; repetir devuelve lo mismo" }
-        "402": { description: "PAYMENT_REJECTED; sigue guardada" }
+        "402": { description: "PAYMENT_REJECTED; sigue guardada y se puede intentar otra vez" }
         "409": { description: "EXPIRED, o NOT_BOOKABLE si dejó de poder confirmarse" }
         "503": { description: "No se sabe aún; consultar el detalle (comprobar pago)" }
   /companies/{companyId}/received:
@@ -70,6 +70,8 @@ components:
         status: { enum: [HELD, EXPIRED, CONFIRMED, COMPLETED, ANNULLED] }
         expiresAt: { type: string, format: date-time }
         title: { type: string }
+        bookedBy: { type: string, description: Nombre; en las del negocio y en las recibidas }
+        onBehalfOf: { type: string, description: Nombre público del negocio que reservó }
         from: { type: string, format: date-time }
         to: { type: string, format: date-time }
         timeZone: { type: string }

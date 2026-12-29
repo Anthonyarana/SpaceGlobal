@@ -1,7 +1,7 @@
 # Implementation Plan: Reservas (R4)
 
 **Branch**: `005-reservations` | **Date**: 2026-12-28 | **Spec**: [spec.md](./spec.md) (aprobada, `5f1ea8a`)
-**Estado**: por revisar.
+**Estado**: aprobado por Anthony Arana el 2026-12-28, con las correcciones de la revisión.
 
 ## Resumen
 
@@ -29,11 +29,16 @@ Aplicaciones: de 1344 a **1600 MB**, más 128 MB de Redis (en la constitución v
    cuáles están libres (horario, bloqueos, reservas, guardados, tiempo libre, anticipación, 90 días y existencias).
 4. Junta 20 libres o revisa 200, como en R3, y muestra "Ver más". El cursor es total e id.
 
+Cada recurso va con **su zona horaria**: la misma hora del reloj es otro instante en Galápagos. En lo que tiene unidades con
+código, reservas responde **qué unidades están ocupadas** y el catálogo las descuenta de las que ofrece hoy. Restar solo
+cantidades contaría dos veces una unidad bloqueada que luego se trasladó o se dio de baja.
+
 Así como mucho hay 2 tandas y nunca se cargan las 5000 ofertas. El cálculo del precio es **una función** en
 `packages/contracts`; una prueba compara el SQL con ella. El total se redondea una sola vez, al final.
 
 **Se descarta**: que reservas guarde una copia de las ofertas (puede quedar vieja), y traer todo y ordenar en memoria.
-**Límites**: una parte puede llegar vacía con "Ver más" si casi todo está ocupado; si alguien cambia un precio entre dos
+**Límites**: una parte puede llegar vacía si casi todo está ocupado; la web pide sola la siguiente, hasta 5 seguidas, antes de
+mostrar "Ver más". Si alguien cambia un precio entre dos
 páginas, esa oferta puede saltarse. Si reservas no responde, la búsqueda con fecha dice "no disponible por un momento"; sin
 fecha sigue funcionando. Mismos límites de Nginx que R3. Se mide con 5000 ofertas y muchas reservas (SC-003).
 
@@ -47,16 +52,22 @@ EXCLUDE USING gist (unidad_id WITH =, periodo WITH &&) WHERE (activa)
 
 - **Con código** (equipos y mobiliario): una fila por unidad; se eligen las libres de número más bajo.
 - **Sin código**: cada lugar recibe un id fijo calculado del recurso y su número. Un espacio tiene 1; un servicio o
-  personal, tantos como su cantidad simultánea. La misma restricción sirve para todo.
+  personal, tantos como su cantidad simultánea. La misma restricción sirve para todo. Al bajar la cantidad, lo reservado en
+  un lugar que desaparece pasa a otro libre, como las unidades.
 - **Tiempo libre**: el período guardado es inicio a fin **más el tiempo libre** que tenía el negocio al reservar. Vale
   también para la reserva que llega antes. Cambiar el ajuste no toca las reservas hechas.
 - **Bloqueos**: un disparador en la base, con turno por recurso, rechaza una reserva sobre un bloqueo y un bloqueo sobre
   una reserva. El tiempo libre no cuenta contra bloqueos ni horario.
 - **Vencidos**: la restricción no mira el reloj. Un guardado vencido se pasa a "Vencida" en la base antes de guardar otro
   encima, y además cada 30 s. Las consultas ya lo tratan como libre.
-- **Por persona**: índice único (un solo guardado activo) y conteo bajo turno (10 por hora).
+- **Por persona**: índice único (un solo guardado activo) y conteo bajo turno (10 por hora). Guardar otro horario suelta el
+  anterior en la misma transacción; si no se consigue el nuevo, el anterior se conserva.
+- **Orden de los turnos**: guardar, confirmar, anular, vencer, bloquear, cambiar el horario y `prepare` toman los turnos
+  siempre en el mismo orden: persona, negocio, establecimiento, recurso. Los de negocio y establecimiento son compartidos al
+  reservar, para que dos salas distintas no se esperen, y exclusivos en `prepare`. Así dos operaciones a la vez no se traban.
 
-Pruebas: 50 a la vez sobre lo mismo (SC-001), existencias mayores que 1, cruce de medianoche y bloqueo contra guardado.
+Pruebas: 50 a la vez sobre lo mismo (SC-001), existencias mayores que 1, unidades cruzadas en distinto orden, cruce de
+medianoche y bloqueo contra guardado.
 
 **Se descarta**: restricción sobre el recurso (no sirve con varias unidades), contar existencias sin restricción (falla con
 dos a la vez), Redis como candado (IV lo prohíbe) y meter los bloqueos en la misma tabla (habría que repetir cada bloqueo
@@ -74,7 +85,8 @@ en hasta 1000 unidades).
 3. Al guardar o confirmar, reservas lee la versión **antes** de preguntar datos a otros servicios y la comprueba dentro de
    la transacción. Si cambió o hay veda, se repite.
 
-Así dos cambios a la vez no se cruzan. Si el otro servicio se cae a medias, la veda vence sola. Si reservas no responde, el
+El otro servicio guarda en menos de 15 s o abandona: nunca después de que venza la veda. Así dos cambios a la vez no se
+cruzan. Si el otro servicio se cae a medias, la veda vence sola. Si reservas no responde, el
 cambio **no se hace** (503). Los bloqueos y el horario están en la misma base: basta el turno por recurso.
 
 | Cambio | Resultado con reservas sin terminar |
@@ -96,8 +108,12 @@ Cada cambio deja una fila en el historial; nada se borra.
   unidades) y a organizaciones si la persona puede reservar. Congela precio, desglose, comisión 10 %, cancelación,
   condiciones, tiempo libre, moneda, país y zona.
 - **Pagar**: marca "pago en curso" (el barrido no la vence), pide el cobro a `svc-finance` y confirma con un cambio de
-  estado condicionado, volviendo a comprobar FR-012. La clave es el id de la reserva: un solo cobro aprobado (SC-002).
+  estado condicionado, volviendo a comprobar FR-012. Cada intento lleva su propio id, creado en el navegador:
+  repetir **el mismo intento** devuelve su resultado, y tras un rechazo se puede probar con otro. Finanzas admite un solo cobro aprobado por reserva, con un índice único (SC-002).
 - **Respuesta perdida**: "comprobar pago" y el barrido preguntan a finanzas y terminan el trabajo.
+- **Antes de soltar** un horario con un pago en curso, reservas **cierra el cobro** en finanzas: si ya estaba aprobado,
+  confirma; si no, queda cerrado y un cobro que llegue tarde se rechaza. Preguntar solo "¿se cobró?" no basta: el cobro
+  podría llegar un segundo después. Si finanzas no responde, el horario sigue apartado y se reintenta.
 - **Cobrado y ya no se puede confirmar**: se anota la devolución (RN-013).
 - La pasarela es simulada, detrás de una interfaz; permite probar aprobado y rechazado. Nunca pide tarjeta.
 
@@ -108,7 +124,8 @@ Cada cambio deja una fila en el historial; nada se borra.
 1. `svc-organizations` pide a reservas la veda del negocio (la del punto 3) y guarda **en la misma transacción** la
    suspensión y el aviso en `evento_outbox`.
 2. Un relevo publica cada 2 s en Redis Streams `company.suspended.v1` (solo ids, sin datos personales).
-3. Reservas lo consume una sola vez (tabla de eventos procesados), anula las que no empezaron y pide las devoluciones por
+3. Reservas lo consume una sola vez (tabla de eventos procesados), anula las que no empezaron **y se hicieron antes de la
+   suspensión** (`occurredAt`; un aviso atrasado no toca las hechas después de reactivar) y pide las devoluciones por
    su propio `evento_outbox`; finanzas devuelve una sola vez por cobro.
 
 Desde la suspensión no se confirma: confirmar pregunta si sigue verificado y comprueba la versión del negocio. Si la veda
@@ -125,7 +142,8 @@ Antes de confirmar, el panel pide a reservas **solo el número** que se anulará
 - **Descuento**: un porcentaje (5–50), unos días y **una franja** (inicio y duración). Columnas en `oferta_recurso`.
 - **Ajustes del negocio** (anticipación y tiempo libre): `reservas.ajuste_negocio`.
 - **A nombre de un negocio**: columna nueva `puede_reservar` en `miembro`. Si el negocio no tiene nombre público, **una
-  administradora lo escribe** antes de su primera reserva. Se comprueba en cada petición: quien sale deja de ver al momento.
+  administradora lo escribe** antes de su primera reserva. Hoy el catálogo solo se lo permite a un negocio verificado: se abre
+  también a los pendientes, con las mismas reglas y límites (no a los suspendidos). Se comprueba en cada petición: quien sale deja de ver al momento.
 - **Dirección**: no se copia. Se pide a organizaciones solo si la reserva es tuya y está Confirmada o Completada.
 - **Nombre y correo de quien reserva**: se piden a identidad al mostrar "Reservas recibidas", con registro de acceso. En
   `reservas` solo hay ids. Aviso de privacidad nuevo.
@@ -151,13 +169,16 @@ Contratos: [reservations-api.yaml](./contracts/reservations-api.yaml), [catalog-
 |---|---|
 | Catálogo | La portada gana el buscador en píldora y pierde el tablero de ejemplo; filtros nuevos; ficha con horas y precio; descuento en la oferta |
 | Inventario y recursos | Los cambios del punto 3 preguntan antes a reservas; si está caída, no se guardan |
+| Nombre público | Un negocio pendiente también puede ponerlo |
 | Negocios | Lo mismo al desactivar un establecimiento o cambiar su zona; permiso de reservar en Equipo |
 | Panel | Al suspender dice cuántas reservas se anulan |
 | Horarios y bloqueos | Rechazan lo que choque con una reserva |
 
 **Cómo se protege tu base**: solo migraciones nuevas, que agregan (ninguna aplicada se edita ni se borra nada) y dejan
 funcionar la versión anterior. `pnpm db:init:finance` crea solo la base nueva. Antes de cada fase con migraciones, una copia
-con `pg_dumpall` a `out/` (fuera de Git: tiene datos cifrados). Nunca `down -v`. Las pruebas pesadas usan una copia aparte.
+con `pg_dumpall` a `out/` (fuera de Git: tiene datos cifrados). Nunca `down -v`. El volumen `eventos` se suma a los
+que no se borran (`compose.yaml`, README). Las pruebas pesadas usan una copia aparte: `measure-r3.mjs` se niega a correr si ve
+volúmenes que no conoce, así que cada volumen o imagen nueva se agrega ahí, en `comprobar.ps1` y en CI en la misma fase.
 
 ## Fases
 
@@ -204,3 +225,4 @@ se resuelve antes de repartir servicios entre máquinas.
 2. Si se da de baja una unidad apartada y hay otra libre, la reserva cambia de unidad.
 3. El descuento vale en unos días y una sola franja.
 4. Un negocio sin nombre público lo escribe antes de su primera reserva.
+5. Los pagos van en un servicio propio, `svc-finance`, desde R4.

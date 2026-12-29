@@ -49,6 +49,9 @@ Al revisar (aprobado por Anthony):
 - Q: ¿Alguien puede guardar el mismo horario una y otra vez sin pagar? → A: Máximo 10 horarios guardados por hora y persona.
 - Q: ¿Y las reservas de un negocio que vuelve a "Pendiente" por corregir su RUC? → A: Se mantienen; no entran nuevas. Solo se
   anulan al suspenderlo.
+- Q: ¿Si se da de baja una unidad apartada y hay otra libre? → A: La reserva pasa sola a la otra y el cambio se hace.
+- Q: ¿Cuántas franjas de descuento? → A: Una por oferta, en los días que elija.
+- Q: ¿Un negocio sin nombre público puede reservar? → A: Una administradora lo escribe antes de su primera reserva.
 - Q: ¿Y quien se equivoca al reservar? → A: En R4 no se cancela. R4B va antes de aceptar usuarios reales (`ROADMAP.md`).
 
 ## Quién hace qué
@@ -136,7 +139,7 @@ Como administradora, quiero definir descuento, anticipación y tiempo libre, sin
 2. **Given** 1 hora de tiempo libre y una reserva hasta las 12:00, **When** alguien pide desde las 12:30, **Then** se
    rechaza; desde las 13:00, se acepta. Al revés también: con una reserva desde las 12:00, otra puede terminar hasta las 11:00.
 3. **Given** una reserva futura, **When** bloqueo ese horario, doy de baja las unidades reservadas o archivo el recurso,
-   **Then** se rechaza y veo qué reservas estorban.
+   **Then** se rechaza y veo qué reservas estorban; si otra unidad libre puede reemplazar a la que doy de baja, se acepta.
 4. **Given** un negocio con 3 reservas futuras, **When** el personal va a suspenderlo, **Then** ve antes de confirmar que se
    anularán 3 y que no se recuperan; al confirmar, quedan "Anuladas", con devolución total simulada, y cada cliente lo ve en
    su reserva.
@@ -197,16 +200,18 @@ Como administradora, quiero definir descuento, anticipación y tiempo libre, sin
 ### Negocios
 
 - **FR-020**: Reservan a nombre de un negocio sus administradoras y los miembros autorizados por ellas. Puede un negocio
-  pendiente de verificación; uno suspendido, no. Quien sale o es retirado pierde la autorización y deja de ver, desde su
+  pendiente de verificación; uno suspendido, no. Antes de su primera reserva necesita nombre público. Quien sale o es retirado pierde la autorización y deja de ver, desde su
   siguiente acción, las reservas hechas a nombre del negocio (R2, SC-006).
 - **FR-021**: Quien pertenece al negocio que ofrece MUST NOT poder reservarlo.
-- **FR-022**: Descuento opcional por oferta: del 5 % al 50 %, con los días de la semana y las horas en que vale.
+- **FR-022**: Descuento opcional por oferta: del 5 % al 50 %, con los días de la semana y **una** franja de
+  horas en que vale.
 - **FR-023**: Anticipación mínima por negocio: de 2 horas a 7 días (24 horas si no se cambia). Tiempo libre por negocio: de
   0 a 2 horas, en pasos de 30 minutos (0 si no se cambia). Los cambios valen para reservas nuevas.
 - **FR-024**: Con reservas confirmadas o guardadas sin terminar, MUST rechazarse: bloquear ese horario o quitarlo del horario
   semanal, dar de baja, trasladar o reducir lo que está reservado, bajar el aforo por debajo de las personas reservadas,
   pasar el recurso a otro establecimiento, archivarlo, y desactivar su establecimiento o cambiarle la zona horaria. Se muestran
-  las reservas que estorban. Solo cuentan las que no han terminado. Pausar la oferta sí se puede: no entran nuevas y las hechas se cumplen.
+  las reservas que estorban. Solo cuentan las que no han terminado. Si hay otra unidad libre
+  en todo ese período, la reserva pasa a ella, queda en su historial y el cambio sí se hace. Pausar la oferta sí se puede: no entran nuevas y las hechas se cumplen.
 - **FR-025**: Al suspender un negocio, sus reservas recibidas que no han empezado MUST anularse, con devolución total
   simulada y el aviso "El negocio no está disponible" (sin el motivo de la suspensión). Reactivarlo no las recupera. Antes
   de confirmar, el panel dice cuántas se anularán, sin mostrar sus datos. Desde la suspensión no se confirma ninguna, y las
