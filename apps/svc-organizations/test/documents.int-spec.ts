@@ -4,6 +4,8 @@ import { readdir, readFile, utimes, writeFile } from 'node:fs/promises';
 import http from 'node:http';
 import path from 'node:path';
 import request from 'supertest';
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { CompanyCrypto } from '../src/companies/company-crypto.js';
 import { CleanupService } from '../src/infrastructure/persistence/cleanup.service.js';
@@ -421,7 +423,18 @@ describe('documentos de un negocio', () => {
     const b = await business();
     const content = Buffer.concat([samplePdf(), Buffer.alloc(4 * 1024 * 1024), samplePdf()]);
     expect((await b.upload('RUC', content)).status).toBe(200);
-    const before = process.memoryUsage().arrayBuffers;
+    // Solo lo que sigue en uso: en un PC cargado Node tarda en soltar los trozos ya enviados, y eso no es lo que se mide.
+    setFlagsFromString('--expose-gc');
+    const collect = runInNewContext('gc') as () => void;
+    const inUse = async () => {
+      // Los trozos se sueltan aparte, un momento después de la limpieza: hace falta más de una.
+      for (let i = 0; i < 3; i += 1) {
+        collect();
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      return process.memoryUsage().arrayBuffers;
+    };
+    const before = await inUse();
     // Quien descarga recibe el comienzo y deja de leer.
     const slow = await Promise.all(
       Array.from(
@@ -434,11 +447,15 @@ describe('documentos de un negocio', () => {
           }),
       ),
     );
-    expect(slow.map((res) => res.headers['content-length'])).toEqual(slow.map(() => String(content.length)));
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    // Con el archivo entero en memoria serían más de 80 MB.
-    expect(process.memoryUsage().arrayBuffers - before).toBeLessThan(40 * 1024 * 1024);
-    for (const res of slow) res.destroy();
+    try {
+      expect(slow.map((res) => res.headers['content-length'])).toEqual(slow.map(() => String(content.length)));
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      // Por trozos son unos 4 MB; con el archivo entero en memoria, entre 37 y 57.
+      expect((await inUse()) - before).toBeLessThan(20 * 1024 * 1024);
+    } finally {
+      // Si algo falla, una descarga abierta no deja cerrar la aplicación.
+      for (const res of slow) res.destroy();
+    }
     expect((await b.view('RUC')).body).toEqual(content);
   });
 
