@@ -5,16 +5,45 @@
 // R4 fase 2: con las reglas para reservar, el descuento, las horas y el total (sala de $10, 30 % de 14 a 16: de 13 a 15
 // son $17).
 // R4 fase 3: se busca ese horario por fecha, la tarjeta trae el total y la ficha se abre con él ya elegido.
+// R4 fase 4A: dos personas lo quieren a la vez: a una se le guarda 15 minutos y la otra lo sabe. Quien entra para
+// reservar conserva lo elegido, y lo guardado ya no sale al buscar.
 import { randomUUID } from 'node:crypto';
-import type { Page } from '@playwright/test';
-import { expect, test } from '../support/axe.js';
+import type { APIRequestContext, Page } from '@playwright/test';
+import { expectAccessibleOn as axeOn, expect, test } from '../support/axe.js';
 import { phonePhoto } from '../support/photo.js';
 import { choose, createAccount, expectNoSideScroll, registerBusinessAndOpenTeam } from '../support/team.js';
-import { isLocal, setVerification } from '../support/verification.js';
+import { expireHolds, isLocal, setVerification } from '../support/verification.js';
 
 /** Un día con anticipación de sobra. */
 const bookingDay = () =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Guayaquil' }).format(Date.now() + 3 * 86_400_000);
+
+const PASSWORD = 'caballo correcto batería grapa';
+
+/** Una cuenta de cliente inventada, por la API y sin abrir sesión en ningún navegador. */
+async function newCustomer(request: APIRequestContext, origin: string, email: string) {
+  const docs = (await (await request.get('/api/identity/legal-documents')).json()) as Array<{ id: string; type: string }>;
+  const id = (type: string) => docs.find((d) => d.type === type)?.id;
+  const res = await request.post('/api/identity/accounts', {
+    headers: { Origin: origin },
+    data: {
+      fullName: 'Luis Mora',
+      email,
+      password: PASSWORD,
+      location: { country: 'EC' },
+      isAdult: true,
+      termsDocumentId: id('TERMS'),
+      privacyDocumentId: id('PRIVACY'),
+    },
+  });
+  expect(res.status(), 'cuenta de prueba creada').toBe(201);
+}
+
+async function signIn(page: Page, email: string) {
+  await page.getByLabel('Correo electrónico').fill(email);
+  await page.getByLabel('Contraseña', { exact: true }).fill(PASSWORD);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+}
 
 async function expectTotal(page: Page) {
   await expect(page.getByText('De 13:00 a 15:00')).toBeVisible();
@@ -31,7 +60,7 @@ async function pickHours(page: Page) {
   await expectTotal(page);
 }
 
-async function journey(page: Page, expectAccessible: () => Promise<void>) {
+async function journey(page: Page, expectAccessible: () => Promise<void>, request: APIRequestContext) {
   const check = async () => {
     await expectAccessible();
     await expectNoSideScroll(page);
@@ -177,8 +206,11 @@ async function journey(page: Page, expectAccessible: () => Promise<void>) {
     await page.getByRole('link', { name: 'Ver cómo se ve en el catálogo' }).click();
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
     await page.getByRole('button', { name: 'Reservar' }).click();
-    await expect(page.getByText('Las reservas todavía no están disponibles.')).toBeVisible();
+    await expect(page.getByText('Elige primero un horario.')).toBeVisible();
     await pickHours(page);
+    // Quien ofrece no se reserva a sí mismo.
+    await page.getByRole('button', { name: 'Reservar' }).click();
+    await expect(page.getByText('No puedes reservar lo que ofrece tu propio negocio.')).toBeVisible();
     await check();
     await page.goto('/');
     await expect(page.getByRole('link', { name: title })).toBeVisible();
@@ -186,6 +218,50 @@ async function journey(page: Page, expectAccessible: () => Promise<void>) {
     await page.goto(`/${dated}`);
     await expect(page.getByRole('link', { name: title })).toBeVisible();
     await check();
+
+    // Dos personas quieren las mismas horas. La primera venía sin sesión: entra y sigue con lo que había elegido.
+    const origin = new URL(page.url()).origin;
+    const first = `reserva.${tag}@ejemplo.com`;
+    const second = `tarde.${tag}@ejemplo.com`;
+    await newCustomer(request, origin, first);
+    await newCustomer(request, origin, second);
+    await signIn(visitor, first);
+    await expect(visitor).toHaveURL(address);
+    await expectTotal(visitor);
+    const other = await context.browser()!.newContext({
+      viewport: page.viewportSize(),
+      ignoreHTTPSErrors: true,
+      baseURL: origin,
+      locale: 'es-EC',
+    });
+    const late = await other.newPage();
+    await late.goto(`/entrar?volver=${encodeURIComponent(address.slice(origin.length))}`);
+    await signIn(late, second);
+    await expectTotal(late);
+
+    await visitor.getByRole('button', { name: 'Reservar' }).click();
+    const kept = visitor.getByRole('heading', { name: 'Tu horario está guardado' });
+    await expect(kept).toBeVisible();
+    await expect(kept.locator('..')).toBeFocused();
+    await expect(visitor.getByText(/^Te quedan 1[45]:\d\d minutos\.$/)).toBeVisible();
+    await expect(visitor.getByRole('definition').filter({ hasText: '17,00' })).toBeVisible();
+    await expectNoSideScroll(visitor);
+    await axeOn(visitor);
+
+    // La segunda lo veía libre: al tocar «Reservar» se entera, y se le ofrecen otras horas.
+    await late.getByRole('button', { name: 'Reservar' }).click();
+    const taken = late.getByText('Alguien tomó ese horario antes. No se te cobró nada.');
+    await expect(taken).toBeVisible();
+    await expect(taken.locator('..')).toBeFocused();
+    await expect(late.getByRole('button', { name: '14:30 Ocupada' }).first()).toBeDisabled();
+    await expectNoSideScroll(late);
+    await axeOn(late);
+    await other.close();
+    // Lo guardado ya no sale al buscar ese horario.
+    await visitor.goto(`/${dated}`);
+    await expect(visitor.getByRole('status').filter({ hasText: 'Cargando el catálogo' })).toHaveCount(0);
+    await expect(visitor.getByRole('search', { name: 'Buscador' })).toBeVisible();
+    await expect(visitor.getByRole('link', { name: title })).toHaveCount(0);
 
     // Suspendido, desaparece en la consulta siguiente (SC-005).
     setVerification(companyId, 'SUSPENDIDA');
@@ -203,6 +279,7 @@ async function journey(page: Page, expectAccessible: () => Promise<void>) {
       try {
         const resourceId = /recursos\/([0-9a-f-]{36})/.exec(resourceUrl)?.[1];
         if (resourceId) {
+          expect.soft(expireHolds(resourceId), 'no queda nada guardado').not.toBeNaN();
           setVerification(companyId, 'VERIFICADA');
           const offer = `/api/catalog/companies/${companyId}/resources/${resourceId}/offer/pause`;
           const paused = await page.request.post(offer, { headers: { Origin: new URL(page.url()).origin } });
@@ -229,14 +306,14 @@ test.describe('R3 completo, con los servicios reales', () => {
   test.skip(({ baseURL }) => !isLocal(baseURL ?? 'https://localhost'), 'Solo contra la base local');
   test.slow();
 
-  test('publicar, verlo sin cuenta y suspender', async ({ page, expectAccessible }) => {
-    await journey(page, expectAccessible);
+  test('publicar, verlo sin cuenta, guardar un horario y suspender', async ({ page, expectAccessible, request }) => {
+    await journey(page, expectAccessible, request);
   });
 
   test.describe('en un celular angosto (320 px)', () => {
     test.use({ viewport: { width: 320, height: 640 } });
-    test('cabe y es accesible', async ({ page, expectAccessible }) => {
-      await journey(page, expectAccessible);
+    test('cabe y es accesible', async ({ page, expectAccessible, request }) => {
+      await journey(page, expectAccessible, request);
     });
   });
 });

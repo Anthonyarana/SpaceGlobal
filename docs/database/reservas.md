@@ -1,7 +1,7 @@
 # Base de datos `sg_reservations`
 
 Dueño: `svc-reservations`. La verdad son las migraciones de `apps/svc-reservations/prisma/migrations/`; las ya aplicadas
-no se editan. Modelo previsto: [plan.md](../../specs/004-catalog/plan.md).
+no se editan. Modelo previsto: [plan.md](../../specs/004-catalog/plan.md) y, desde R4, [plan.md](../../specs/005-reservations/plan.md).
 
 ## Roles
 
@@ -17,6 +17,18 @@ no se editan. Modelo previsto: [plan.md](../../specs/004-catalog/plan.md).
 | `reservas.bloqueo` | Periodo bloqueado, tipo y quién; no se borra, se anula | Leer, insertar, actualizar solo `anulado_por` y `anulado_en` |
 | `reservas.bloqueo_unidad` | Unidades de un bloqueo; sin filas es todo el recurso | Leer, insertar |
 | `reservas.ajuste_negocio` | Anticipación (2 a 168 horas) y tiempo libre (0 a 120 minutos) de cada negocio, con `version`; sin fila valen 24 horas y sin tiempo libre | Leer, insertar, actualizar |
+| `reservas.reserva` | Horario guardado o reservado con lo que valía entonces: precio, desglose, total, comisión, cancelación, condiciones, tiempo libre, moneda, país y zona | Leer, insertar, actualizar solo `estado` y `vence_en` |
+| `reservas.reserva_historial` | Cada estado por el que pasó | Leer, insertar |
+| `reservas.asignacion_recurso` | Una fila por unidad o lugar apartado, con su periodo (incluye el tiempo libre) y si sigue activa | Leer, insertar, actualizar solo `activa` |
+| `reservas.control` | Cambios en curso o recientes de un recurso, establecimiento o negocio | Leer, insertar, actualizar |
+
+## Lo que la base impide sola (R4)
+
+- Dos asignaciones activas de la misma unidad con periodos que se cruzan (`asignacion_recurso_sin_cruce`, extensión
+  `btree_gist` en el esquema `reservas`).
+- Reservar lo bloqueado y bloquear lo reservado (disparadores, con el mismo turno por recurso que usa el servicio). Un
+  guardado vencido no cuenta.
+- Una reserva que pasa a Vencida o Anulada deja de apartar (`reserva_libera`).
 
 El horario son horas del reloj del lugar, sin zona. El inicio y el fin de un bloqueo son instantes (UTC). El recurso, las
 unidades y las personas se guardan solo como ids: están en `sg_catalog` y `sg_identity`.

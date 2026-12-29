@@ -1,5 +1,5 @@
-// R3 T446: /ofertas/:id, sin cuenta (FR-023, FR-025, FR-031, FR-040). Reservar llega con R4: hoy pide entrar y vuelve,
-// y a quien ya entró le dice que todavía no se puede.
+// R3 T446: /ofertas/:id, sin cuenta (FR-023, FR-025, FR-031, FR-040). R4 T525: «Reservar» guarda el horario 15 minutos;
+// sin sesión pide entrar y vuelve con lo elegido.
 import { endOf, hasUnits, isService, type PublicOffer } from '@spaceglobal/contracts';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,8 +10,9 @@ import { LoadingBlock, Skeleton, SkeletonRows, SkeletonTitle } from '@/component
 import { useMe } from '@/features/account/api';
 import { loginPathFor } from '@/features/account/require-session';
 import { CategoryDrawing } from '@/features/catalog/category-drawing';
-import { usePublicOffer } from './api';
-import { Picker, Total, useChoice } from './booking';
+import { usePublicOffer, useQuote } from './api';
+import { type Choice, Picker, Total, useChoice } from './booking';
+import { HeldView, RefusalNotice, useHold } from './hold';
 import { Business, Card, Photo, Price, townOf } from './parts';
 
 const CONTAINER = 'mx-auto grid w-full max-w-5xl content-start gap-6 px-4 py-6 sm:px-6';
@@ -48,13 +49,49 @@ function Hours({ offer }: { offer: PublicOffer }) {
   );
 }
 
-function Booking({ offer, children }: { offer: PublicOffer; children: React.ReactNode }) {
+/** Lo elegido, como viaja en la dirección: así vuelve igual después de entrar. */
+function withChoice(search: string, { from, to, quantity }: Choice) {
+  const params = new URLSearchParams(search);
+  if (from && to) {
+    params.set('fecha', from.slice(0, 10));
+    params.set('desde', from.slice(11));
+    params.set('hasta', to.slice(11));
+  }
+  if (quantity > 1) params.set('personas', String(quantity));
+  return params.size > 0 ? `?${params.toString()}` : '';
+}
+
+function Booking({
+  offer,
+  choice,
+  setChoice,
+  hold,
+  children,
+}: {
+  offer: PublicOffer;
+  choice: Choice;
+  setChoice: (choice: Choice) => void;
+  hold: ReturnType<typeof useHold>;
+  children: React.ReactNode;
+}) {
   const { t } = useTranslation('catalog');
   const me = useMe();
   const navigate = useNavigate();
-  // Lo que se buscaba sigue en la dirección al volver de entrar.
   const { search } = useLocation();
-  const [soon, setSoon] = useState(false);
+  const [missing, setMissing] = useState(false);
+  const { from, to, quantity } = choice;
+  // El mismo total que se muestra arriba: es el que la persona vio.
+  const quote = useQuote(offer.card.id, from, to, offer.space || quantity === 1 ? undefined : quantity);
+  const book = () => {
+    if (!me.data) {
+      const returnTo = `/ofertas/${offer.card.id}${withChoice(search, choice)}`;
+      void navigate(loginPathFor(returnTo), { state: { notice: 'needSession' } });
+      return;
+    }
+    setMissing(!from || !to);
+    // Lo que no cumple una regla ya lo dice el total.
+    if (from && to && quote.data?.available) hold.save({ from, to, quantity, expectedTotal: quote.data.total });
+  };
   return (
     <aside
       aria-label={t('booking')}
@@ -66,19 +103,19 @@ function Booking({ offer, children }: { offer: PublicOffer; children: React.Reac
       <p className="text-sm text-muted-foreground">{t('withTaxes')}</p>
       <p className="text-sm">{t('minimum', { count: offer.minimumHours })}</p>
       {children}
+      {hold.refusal ? (
+        <RefusalNotice key={hold.refusal} refusal={hold.refusal} offer={offer} choice={choice} setChoice={setChoice} />
+      ) : null}
       <Button
         type="button"
         size="lg"
-        disabled={me.isPending}
-        onClick={() => {
-          if (me.data) setSoon(true);
-          else void navigate(loginPathFor(`/ofertas/${offer.card.id}${search}`), { state: { notice: 'needSession' } });
-        }}
+        disabled={me.isPending || hold.saving || (!!me.data && !!from && !!to && !quote.data?.available)}
+        onClick={book}
       >
-        {t('book')}
+        {t(hold.saving ? 'hold.saving' : 'book')}
       </Button>
       <p role="status" className="text-sm font-medium empty:hidden">
-        {soon ? t('soon') : ''}
+        {missing && !(from && to) ? t('hold.choose') : ''}
       </p>
     </aside>
   );
@@ -89,6 +126,22 @@ function Offer({ offer }: { offer: PublicOffer }) {
   const { card, space } = offer;
   const town = townOf(card);
   const picking = useChoice(offer);
+  const hold = useHold(card.id);
+  const { held } = hold;
+  if (held) {
+    return (
+      <>
+        <h1 className="text-[26px] leading-[1.15] font-semibold tracking-tight [overflow-wrap:anywhere]">{card.title}</h1>
+        <HeldView
+          offer={offer}
+          held={held}
+          saving={hold.saving}
+          onAgain={() => hold.save(held.wanted)}
+          onBack={hold.leave}
+        />
+      </>
+    );
+  }
   return (
     <>
       <div className="grid gap-1">
@@ -116,7 +169,7 @@ function Offer({ offer }: { offer: PublicOffer }) {
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
         {/* En el celular: las horas, después el total y «Reservar», y al final los detalles. */}
         <Picker offer={offer} {...picking} />
-        <Booking offer={offer}>
+        <Booking offer={offer} {...picking} hold={hold}>
           <Total offer={offer} choice={picking.choice} />
         </Booking>
         <div className="grid min-w-0 gap-6">

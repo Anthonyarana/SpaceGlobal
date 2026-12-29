@@ -203,7 +203,7 @@ async function journey(page: Page, expectAccessible: () => Promise<void>) {
   await page.getByRole('link', { name: 'Ver cómo se ve en el catálogo' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Sala Cacao para reuniones' })).toBeVisible();
   await page.getByRole('button', { name: 'Reservar' }).click();
-  await expect(page.getByText('Las reservas todavía no están disponibles.')).toBeVisible();
+  await expect(page.getByText('Elige primero un horario.')).toBeVisible();
   await check();
   await page.goto('/');
   await expect(page.getByRole('link', { name: 'Sala Cacao para reuniones' })).toBeVisible();

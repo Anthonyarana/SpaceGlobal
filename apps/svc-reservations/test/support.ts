@@ -16,7 +16,7 @@ export function integrationConfig(overrides: Partial<AppConfig> = {}): AppConfig
       user: db.app.user,
       password: db.app.password,
       ssl: false,
-      max: 3,
+      max: 10,
     },
     ...overrides,
   });

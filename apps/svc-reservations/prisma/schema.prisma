@@ -88,3 +88,81 @@ model BusinessSettings {
   @@map("ajuste_negocio")
   @@schema("reservas")
 }
+
+/// R4: un horario guardado o reservado. Lo que valía al guardar queda aquí.
+model Booking {
+  /// Lo crea el navegador
+  id                 String    @id @db.Uuid
+  resourceId         String    @map("recurso_id") @db.Uuid
+  offerId            String    @map("oferta_id") @db.Uuid
+  companyId          String    @map("empresa_id") @db.Uuid
+  establishmentId    String    @map("establecimiento_id") @db.Uuid
+  userId             String    @map("usuario_id") @db.Uuid
+  requesterCompanyId String?   @map("empresa_solicitante_id") @db.Uuid
+  status             String    @map("estado") @db.VarChar(10)
+  title              String    @map("titulo") @db.VarChar(120)
+  startsAt           DateTime  @map("inicio") @db.Timestamptz(6)
+  endsAt             DateTime  @map("fin") @db.Timestamptz(6)
+  quantity           Int       @map("cantidad")
+  hourlyPrice        Decimal   @map("precio_hora") @db.Decimal(10, 2)
+  discount           Json?     @map("descuento")
+  total              Decimal   @db.Decimal(18, 2)
+  breakdown          Json      @map("desglose")
+  currency           String    @map("moneda") @db.Char(3)
+  commissionPercent  Decimal   @default(10) @map("comision_porcentaje") @db.Decimal(5, 2)
+  cancellation       String    @map("cancelacion") @db.VarChar(10)
+  conditions         String?   @map("condiciones") @db.VarChar(2000)
+  gapMinutes         Int       @map("tiempo_libre_minutos") @db.SmallInt
+  country            String    @map("pais") @db.Char(2)
+  timeZone           String    @map("zona_horaria") @db.VarChar(64)
+  expiresAt          DateTime? @map("vence_en") @db.Timestamptz(6)
+  createdAt          DateTime  @default(now()) @map("creada_en") @db.Timestamptz(6)
+
+  history     BookingHistory[]
+  assignments Assignment[]
+
+  @@index([resourceId, endsAt], map: "reserva_recurso_id_fin_idx")
+  @@index([status, expiresAt], map: "reserva_estado_vence_en_idx")
+  @@map("reserva")
+  @@schema("reservas")
+}
+
+/// Solo se agrega.
+model BookingHistory {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  bookingId String   @map("reserva_id") @db.Uuid
+  status    String   @map("estado") @db.VarChar(10)
+  at        DateTime @default(dbgenerated("clock_timestamp()")) @map("en") @db.Timestamptz(6)
+
+  booking Booking @relation(fields: [bookingId], references: [id])
+
+  @@index([bookingId], map: "reserva_historial_reserva_id_idx")
+  @@map("reserva_historial")
+  @@schema("reservas")
+}
+
+/// Cambios en curso o recientes de un recurso, establecimiento o negocio.
+model Control {
+  scopeId    String    @id @map("ambito_id") @db.Uuid
+  version    Int
+  closedUntil DateTime? @map("vedado_hasta") @db.Timestamptz(6)
+  changedAt  DateTime  @default(now()) @map("cambiado_en") @db.Timestamptz(6)
+
+  @@map("control")
+  @@schema("reservas")
+}
+
+/// Una unidad (o un lugar) apartada. El periodo incluye el tiempo libre; la restricción de exclusión está en la migración.
+model Assignment {
+  bookingId  String                   @map("reserva_id") @db.Uuid
+  resourceId String                   @map("recurso_id") @db.Uuid
+  unitId     String                   @map("unidad_id") @db.Uuid
+  period     Unsupported("tstzrange") @map("periodo")
+  active     Boolean                  @default(true) @map("activa")
+
+  booking Booking @relation(fields: [bookingId], references: [id])
+
+  @@id([bookingId, unitId], map: "asignacion_recurso_pkey")
+  @@map("asignacion_recurso")
+  @@schema("reservas")
+}

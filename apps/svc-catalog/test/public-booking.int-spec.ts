@@ -1,9 +1,9 @@
 // R4 T508 y T509: el descuento en la oferta, la cuadrícula y el total (FR-002 a FR-006, FR-022). Reservas es falso aquí:
 // lo que ella calcula se prueba en svc-reservations.
 import { randomUUID } from 'node:crypto';
-import type { PublicAvailability, PublicOffer, Quote } from '@spaceglobal/contracts';
+import { type BookableOffer, placeIds, type PublicAvailability, type PublicOffer, type Quote } from '@spaceglobal/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { startCatalogApp } from './catalog-app.js';
+import { RESERVATIONS_TOKEN, startCatalogApp } from './catalog-app.js';
 import { type App, offerOf, seller, sql } from './offers-app.js';
 
 let t: App;
@@ -181,5 +181,38 @@ describe('GET /public/offers/{offerId}/quote', () => {
       await quote(room.offerId, from, to).expect(400);
     }
     await t.anonymous().get(`/public/offers/${room.offerId}/quote?from=${at('10:00')}`).expect(400);
+  });
+});
+
+// R4 T523: lo que reservas pide antes de guardar un horario.
+describe('POST /internal/offers/bookable', () => {
+  const ask = (offerId: string, token = RESERVATIONS_TOKEN) =>
+    t.internal().post('/internal/offers/bookable').set('Authorization', `Bearer ${token}`).send({ offerId });
+
+  it('da lo que vale ahora, con el único lugar de un espacio', async () => {
+    const s = await seller(t);
+    const room = await s.published({}, { ...TEN, discount: DISCOUNT, conditions: 'Sin comida.' });
+    const found = (await ask(room.offerId).expect(200)).body as BookableOffer;
+    expect(found).toMatchObject({
+      offerId: room.offerId,
+      resourceId: room.id,
+      price: '10.00',
+      discount: DISCOUNT,
+      minimumHours: 1,
+      cancellation: 'FLEXIBLE',
+      conditions: 'Sin comida.',
+      isSpace: true,
+      unitIds: placeIds(room.id, 1),
+      country: 'EC',
+    });
+  });
+
+  it('pide el token de reservas, y lo que no se ve no existe', async () => {
+    const s = await seller(t);
+    const room = await s.published({}, TEN);
+    await ask(room.offerId, 'otro').expect(403);
+    await ask(randomUUID()).expect(404);
+    await sql("UPDATE catalogo.oferta_recurso SET estado = 'PAUSED' WHERE id = $1", [room.offerId]);
+    await ask(room.offerId).expect(404);
   });
 });

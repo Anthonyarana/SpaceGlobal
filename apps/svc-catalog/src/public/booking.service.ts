@@ -4,14 +4,19 @@ import { Injectable } from '@nestjs/common';
 import {
   addMinutes,
   type AvailabilityRequest,
+  type BookableOffer,
+  broken,
   DAY_MINUTES,
+  freeUnits,
   hasUnits,
   isDiscounted,
+  placeIds,
   priceOf,
   type PublicAvailability,
   type Quote,
   type QuoteRequest,
   type ResourceKind,
+  type ResourceSchedule,
   SLOT_MINUTES,
   type SlotState,
 } from '@spaceglobal/contracts';
@@ -21,7 +26,6 @@ import { toDiscount } from '../offers/offer.js';
 import { OrganizationsClient, placeKey } from '../organizations-client/organizations-client.js';
 import { ReservationsClient } from '../reservations-client/reservations-client.js';
 import { UUID } from '../resources/uuid.js';
-import { broken, freeBetween, type Schedule } from './rules.js';
 
 @Injectable()
 export class BookingService {
@@ -42,7 +46,7 @@ export class BookingService {
       minimumHours: offer.minimumHours,
       slots: found.slots.map(({ start, reason }) => {
         const state: SlotState =
-          reason || freeBetween(found, offer, start, addMinutes(start, SLOT_MINUTES)) < wanted
+          reason || freeUnits(found, offer, start, addMinutes(start, SLOT_MINUTES)).length < (offer.isSpace ? 1 : wanted)
             ? 'TAKEN'
             : isDiscounted(offer.discount, start)
               ? 'OFF_PEAK'
@@ -63,11 +67,17 @@ export class BookingService {
     return { ...price, currency: 'USD', available: !reason, ...(reason ? { reason } : {}) };
   }
 
+  /** R4: lo que reservas necesita para guardar un horario de esta oferta. Lo que no se ve no existe. */
+  async bookable(offerId: string): Promise<BookableOffer> {
+    const { unitIds, ...offer } = await this.published(offerId);
+    return { ...offer, unitIds: [...unitIds] };
+  }
+
   private async ask(
     offer: { resourceId: string; companyId: string; timeZone: string },
     from: string,
     to: string,
-  ): Promise<Schedule> {
+  ): Promise<ResourceSchedule> {
     const { resourceId, companyId, timeZone } = offer;
     const [found] = await this.reservations.availability({ resources: [{ resourceId, companyId, timeZone }], from, to });
     return found ?? { resourceId, slots: [], busy: [] };
@@ -86,18 +96,26 @@ export class BookingService {
     const place = (await this.organizations.visible([resource])).get(placeKey(resource));
     if (!place) throw Problems.notFound();
     const kind = resource.kind as ResourceKind;
-    const unitIds = hasUnits(kind)
-      ? new Set(
-          (
+    const isSpace = !!resource.space;
+    // En orden de número: reservas toma las primeras libres.
+    const unitIds = new Set(
+      hasUnits(kind)
+        ? (
             await this.prisma.inventoryUnit.findMany({
               where: { resourceId: resource.id, establishmentId: resource.establishmentId, removedAt: null },
+              orderBy: { number: 'asc' },
               select: { id: true },
             })
-          ).map((u) => u.id),
-        )
-      : null;
-    const isSpace = !!resource.space;
+          ).map((u) => u.id)
+        : placeIds(resource.id, isSpace ? 1 : (resource.quantity ?? 1)),
+    );
     return {
+      offerId: found.id,
+      establishmentId: resource.establishmentId,
+      title: found.title,
+      cancellation: found.cancellation as BookableOffer['cancellation'],
+      conditions: found.conditions,
+      country: place.country,
       resourceId: resource.id,
       companyId: resource.companyId,
       timeZone: place.timeZone,
@@ -107,7 +125,7 @@ export class BookingService {
       isSpace,
       unitIds,
       /** Personas en un espacio; unidades ofrecidas o quienes atienden a la vez en lo demás. */
-      total: isSpace ? resource.space!.capacity : (unitIds?.size ?? resource.quantity ?? 1),
+      total: isSpace ? resource.space!.capacity : unitIds.size,
     };
   }
 }

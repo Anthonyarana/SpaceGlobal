@@ -217,11 +217,11 @@ describe('la oferta', () => {
     expect(decodeURIComponent(router.state.location.search)).toContain(`/ofertas/${id(1)}`);
   });
 
-  it('con sesión dice que las reservas todavía no están disponibles', async () => {
+  it('con sesión y sin horario elegido, «Reservar» pide elegirlo', async () => {
     server(() => json(200, offer));
     show(`/ofertas/${id(1)}`, { id: id(7) });
     fireEvent.click(await screen.findByRole('button', { name: 'Reservar' }));
-    expect(await text('Las reservas todavía no están disponibles.')).toBeTruthy();
+    expect(await text('Elige primero un horario.')).toBeTruthy();
   });
 
   it('«Volver al catálogo» regresa a la categoría que se veía, también desde una relacionada', async () => {

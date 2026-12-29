@@ -44,11 +44,26 @@ const offer: PublicOffer = {
 const json = (body: object) =>
   new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
 
-function show(reason?: string, allDay = false) {
+interface Setup {
+  me?: object | null;
+  search?: string;
+  /** Lo que responde cada POST /bookings, en orden. */
+  answers?: Array<{ status: number; body: object }>;
+}
+
+const sent: Array<Record<string, unknown>> = [];
+
+function show(reason?: string, allDay = false, { me = null, search = '', answers = [] }: Setup = {}) {
   const asked: URL[] = [];
-  vi.stubGlobal('fetch', (input: RequestInfo | URL) => {
+  sent.length = 0;
+  vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(input as string, 'http://localhost');
     asked.push(url);
+    if (url.pathname.endsWith('/bookings')) {
+      sent.push(JSON.parse(init!.body as string) as Record<string, unknown>);
+      const { status, body } = answers.shift()!;
+      return Promise.resolve(new Response(JSON.stringify(body), { status }));
+    }
     if (url.pathname.endsWith('/availability')) {
       const date = url.searchParams.get('date')!;
       const slot = (time: string, state: string) => ({ start: `${date}T${time}`, state });
@@ -82,11 +97,15 @@ function show(reason?: string, allDay = false) {
     return Promise.resolve(json(offer));
   });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  client.setQueryData(['identity', 'me'], null);
+  client.setQueryData(['identity', 'me'], me);
   client.setQueryDefaults(['identity', 'me'], { staleTime: Infinity });
-  const router = createMemoryRouter([{ path: '/ofertas/:offerId', element: <OfferPage /> }], {
-    initialEntries: [`/ofertas/${ID}`],
-  });
+  router = createMemoryRouter(
+    [
+      { path: '/ofertas/:offerId', element: <OfferPage /> },
+      { path: '/entrar', element: <p>Entrar</p> },
+    ],
+    { initialEntries: [`/ofertas/${ID}${search}`] },
+  );
   render(
     <QueryClientProvider client={client}>
       <RouterProvider router={router} />
@@ -95,6 +114,7 @@ function show(reason?: string, allDay = false) {
   return asked;
 }
 
+let router: ReturnType<typeof createMemoryRouter>;
 const slot = (name: string) => screen.findByRole('button', { name });
 
 describe('las horas y el total en la ficha', () => {
@@ -146,5 +166,94 @@ describe('las horas y el total en la ficha', () => {
     show('TOO_SOON');
     fireEvent.click(await slot('13:00 Libre'));
     expect(await screen.findByText(/el negocio pide más anticipación/)).toBeTruthy();
+  });
+});
+
+// R4 T525: guardar el horario 15 minutos.
+describe('«Reservar»', () => {
+  const ME = { id: ID, accountType: 'CUSTOMER' };
+  const booking = (extra: object = {}) => ({
+    id: ID,
+    status: 'HELD',
+    expiresAt: new Date(Date.now() + 900_000).toISOString(),
+    expiresInSeconds: 900,
+    title: 'Sala Cacao',
+    from: new Date().toISOString(),
+    to: new Date().toISOString(),
+    timeZone: offer.timeZone,
+    quantity: 3,
+    total: '17.00',
+    currency: 'USD',
+    breakdown: [{ hours: 2, discountPercent: 0, amount: '17.00' }],
+    cancellation: 'FLEXIBLE',
+    ...extra,
+  });
+  const problem = (status: number, code: string) => ({
+    status,
+    body: { type: `/problems/${code}`, title: code, status, code, correlationId: ID },
+  });
+  const pickAndBook = async () => {
+    fireEvent.click(await slot('13:00 Libre'));
+    fireEvent.click(await slot('13:30 Libre'));
+    await screen.findByText('Total con impuestos');
+    fireEvent.click(screen.getByRole('button', { name: 'Reservar' }));
+  };
+
+  it('sin sesión pide entrar y la dirección de vuelta lleva la fecha, las horas y las personas', async () => {
+    show();
+    fireEvent.click(await slot('13:00 Libre'));
+    fireEvent.change(screen.getByLabelText('Personas'), { target: { value: '3' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Reservar' }));
+    await screen.findByText('Entrar');
+    const back = new URL(new URLSearchParams(router.state.location.search).get('volver')!, 'http://x');
+    expect(back.pathname).toBe(`/ofertas/${ID}`);
+    expect(back.searchParams.get('desde')).toBe('13:00');
+    expect(back.searchParams.get('hasta')).toBe('13:30');
+    expect(back.searchParams.get('personas')).toBe('3');
+    expect(back.searchParams.get('fecha')).toMatch(/^\d{4}-\d\d-\d\d$/);
+  });
+
+  it('guarda lo elegido con el total visto; el aviso recibe el foco y el tiempo no está en una región viva', async () => {
+    show(undefined, false, { me: ME, answers: [{ status: 201, body: booking() }] });
+    await pickAndBook();
+    const title = await screen.findByRole('heading', { name: 'Tu horario está guardado' });
+    expect(document.activeElement).toBe(title.parentElement);
+    expect(sent[0]).toMatchObject({ offerId: ID, quantity: 1, expectedTotal: '17.00' });
+    const left = screen.getByText('15:00');
+    expect(left.closest('[aria-live], [role="status"], [role="alert"], [role="timer"]')).toBeNull();
+    expect(screen.getByText(/todavía no está disponible/)).toBeTruthy();
+  });
+
+  it('si alguien se adelantó lo dice, pone el foco en el aviso y ofrece otras horas', async () => {
+    show(undefined, true, { me: ME, answers: [problem(409, 'TAKEN')] });
+    fireEvent.click(await slot('13:00 Libre'));
+    await screen.findByText('Total con impuestos');
+    fireEvent.click(screen.getByRole('button', { name: 'Reservar' }));
+    const notice = await screen.findByText('Alguien tomó ese horario antes. No se te cobró nada.');
+    expect(document.activeElement).toBe(notice.parentElement);
+    fireEvent.click(screen.getByRole('button', { name: '13:30 a 14:00' }));
+    expect(screen.getByText('De 13:30 a 14:00')).toBeTruthy();
+  });
+
+  it('si el servidor no responde, repetir envía el mismo id', async () => {
+    show(undefined, false, {
+      me: ME,
+      answers: [problem(503, 'SERVICE_UNAVAILABLE'), { status: 201, body: booking() }],
+    });
+    await pickAndBook();
+    await screen.findByText(/No pudimos guardar el horario/);
+    fireEvent.click(screen.getByRole('button', { name: 'Reservar' }));
+    await screen.findByRole('heading', { name: 'Tu horario está guardado' });
+    expect(sent[1]!.id).toBe(sent[0]!.id);
+  });
+
+  it('vencido, lo dice y permite guardar otra vez con otro id', async () => {
+    const expired = { status: 201, body: booking({ status: 'EXPIRED', expiresAt: undefined, expiresInSeconds: undefined }) };
+    show(undefined, false, { me: ME, answers: [expired, { status: 201, body: booking() }] });
+    await pickAndBook();
+    await screen.findByRole('heading', { name: 'Se acabaron los 15 minutos' });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar el horario otra vez' }));
+    await screen.findByRole('heading', { name: 'Tu horario está guardado' });
+    expect(sent[1]!.id).not.toBe(sent[0]!.id);
   });
 });

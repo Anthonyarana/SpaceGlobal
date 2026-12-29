@@ -1,0 +1,275 @@
+// R4 T525 (FR-010, FR-014, FR-040): «Reservar» guarda el horario 15 minutos. El tiempo que falta se dice con texto que
+// cambia cada segundo pero no se anuncia cada segundo, y el foco pasa a cada aviso. El pago llega en la fase 5.
+import {
+  addMinutes,
+  type Booking,
+  bookingSchema,
+  HOLD_MINUTES,
+  hasUnits,
+  minutesBetween,
+  type PublicOffer,
+} from '@spaceglobal/contracts';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/ui/button';
+import { ApiError, request } from '@/features/account/api';
+import { RESERVATIONS_API } from '@/features/catalog/reservations-api';
+import { useAvailability } from './api';
+import type { Choice } from './booking';
+import { longDate } from './dates';
+import { money } from './money';
+
+export interface Wanted {
+  from: string;
+  to: string;
+  quantity: number;
+  expectedTotal: string;
+}
+
+export interface Held {
+  booking: Booking;
+  wanted: Wanted;
+  /** Cuándo se acaba, según el reloj de este aparato contado desde lo que dijo el servidor. */
+  until: number;
+}
+
+/** Los errores que la pantalla sabe decir; cualquier otro es «no se pudo guardar». */
+const REFUSALS = [
+  'TAKEN',
+  'PRICE_CHANGED',
+  'INTERNAL_ACCOUNT',
+  'OWN_COMPANY',
+  'NOT_BOOKABLE',
+  'OUT_OF_SCHEDULE',
+  'TOO_SOON',
+  'TOO_FAR',
+  'BELOW_MINIMUM',
+  'OVER_CAPACITY',
+  'OUT_OF_STOCK',
+  'SERVICE_UNAVAILABLE',
+] as const;
+export type Refusal = (typeof REFUSALS)[number] | 'FAILED';
+
+/** Guardar y lo que pasó. El mismo pedido lleva el mismo id: repetirlo tras un corte no guarda dos veces. */
+export function useHold(offerId: string) {
+  const client = useQueryClient();
+  const [held, setHeld] = useState<Held | null>(null);
+  const [refusal, setRefusal] = useState<Refusal | null>(null);
+  const attempt = useRef({ key: '', id: '' });
+  const mutation = useMutation({
+    mutationFn: (wanted: Wanted) => {
+      const key = JSON.stringify(wanted);
+      if (attempt.current.key !== key) attempt.current = { key, id: crypto.randomUUID() };
+      const body = JSON.stringify({ id: attempt.current.id, offerId, ...wanted });
+      return request('/bookings', (d) => bookingSchema.parse(d), { method: 'POST', body }, RESERVATIONS_API);
+    },
+    onMutate: () => setRefusal(null),
+    onSuccess: (booking, wanted) => {
+      attempt.current = { key: '', id: '' };
+      setHeld({ booking, wanted, until: Date.now() + (booking.expiresInSeconds ?? 0) * 1000 });
+    },
+    onError: (error) => {
+      const code = error instanceof ApiError ? error.code : '';
+      setHeld(null);
+      setRefusal(REFUSALS.find((known) => known === code) ?? 'FAILED');
+    },
+    // Lo que estaba libre pudo cambiar, haya salido bien o no.
+    onSettled: () =>
+      Promise.all(
+        ['availability', 'quote'].map((what) => client.invalidateQueries({ queryKey: ['public', what, offerId] })),
+      ),
+  });
+  return {
+    held,
+    refusal,
+    saving: mutation.isPending,
+    save: (wanted: Wanted) => mutation.mutate(wanted),
+    leave: () => {
+      setHeld(null);
+      setRefusal(null);
+    },
+  };
+}
+
+/** Recibe el foco al aparecer. */
+function Notice({ children, className = '' }: { children: ReactNode; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => ref.current?.focus(), []);
+  return (
+    <div ref={ref} tabIndex={-1} className={`grid gap-2 rounded-lg border p-3 focus-visible:outline-2 ${className}`}>
+      {children}
+    </div>
+  );
+}
+
+/** Hasta tres periodos del mismo largo y el mismo día que la cuadrícula muestra libres, los más cercanos. */
+function nearby(slots: Array<{ start: string; state: string }>, from: string, to: string) {
+  const free = new Set(slots.filter((s) => s.state !== 'TAKEN').map((s) => s.start));
+  const length = minutesBetween(from, to);
+  const starts = slots
+    .map((s) => s.start)
+    .filter((start) => start.startsWith(from.slice(0, 10)) && start !== from)
+    .filter((start) => Array.from({ length: length / 30 }, (_, i) => addMinutes(start, i * 30)).every((s) => free.has(s)));
+  return starts
+    .sort((a, b) => Math.abs(minutesBetween(from, a)) - Math.abs(minutesBetween(from, b)))
+    .slice(0, 3)
+    .sort()
+    .map((start) => ({ from: start, to: addMinutes(start, length) }));
+}
+
+export function RefusalNotice({
+  refusal,
+  offer,
+  choice,
+  setChoice,
+}: {
+  refusal: Refusal;
+  offer: PublicOffer;
+  choice: Choice;
+  setChoice: (choice: Choice) => void;
+}) {
+  const { t } = useTranslation('catalog', { keyPrefix: 'hold' });
+  const quantity = !offer.space && choice.quantity > 1 ? choice.quantity : undefined;
+  const grid = useAvailability(offer.card.id, choice.date, quantity);
+  const others =
+    refusal === 'TAKEN' && choice.from && choice.to && grid.data ? nearby(grid.data.slots, choice.from, choice.to) : [];
+  return (
+    <Notice className="border-destructive bg-destructive-soft text-sm">
+      <p className="font-semibold">{t(`refusals.${refusal}`)}</p>
+      {others.length > 0 ? (
+        <>
+          <p>{t('nearby')}</p>
+          <div className="flex flex-wrap gap-2">
+            {others.map(({ from, to }) => (
+              <Button
+                key={from}
+                type="button"
+                variant="outline"
+                onClick={() => setChoice({ ...choice, anchor: null, from, to })}
+              >
+                {t('range', { from: from.slice(11), to: to.slice(11) })}
+              </Button>
+            ))}
+          </div>
+        </>
+      ) : null}
+    </Notice>
+  );
+}
+
+const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+
+function useSecondsLeft(until: number) {
+  const left = () => Math.max(0, Math.ceil((until - Date.now()) / 1000));
+  const [seconds, setSeconds] = useState(left);
+  useEffect(() => {
+    // Se calcula contra la hora de fin: una pestaña dormida no atrasa la cuenta.
+    const timer = setInterval(() => setSeconds(Math.max(0, Math.ceil((until - Date.now()) / 1000))), 500);
+    return () => clearInterval(timer);
+  }, [until]);
+  return seconds;
+}
+
+export function HeldView({
+  offer,
+  held,
+  saving,
+  onAgain,
+  onBack,
+}: {
+  offer: PublicOffer;
+  held: Held;
+  saving: boolean;
+  onAgain: () => void;
+  onBack: () => void;
+}) {
+  const { t } = useTranslation('catalog', { keyPrefix: 'hold' });
+  const total = useTranslation('catalog', { keyPrefix: 'total' }).t;
+  const terms = useTranslation('catalog').t;
+  const { booking, wanted } = held;
+  const seconds = useSecondsLeft(held.until);
+  const expired = booking.status !== 'HELD' || seconds === 0;
+  const amount = (value: string) => money({ amount: value, currency: 'USD' });
+  const { from, to } = wanted;
+
+  if (expired) {
+    return (
+      <section aria-labelledby="held-title" className="grid max-w-2xl gap-4">
+        <Notice key="expired" className="border-destructive bg-destructive-soft">
+          <h2 id="held-title" className="text-xl font-semibold">
+            {t('expiredTitle', { minutes: HOLD_MINUTES })}
+          </h2>
+          <p>{t('expired', { from: from.slice(11), to: to.slice(11) })}</p>
+        </Notice>
+        <div className="flex flex-wrap gap-3">
+          <Button type="button" disabled={saving} onClick={onAgain}>
+            {t(saving ? 'saving' : 'again')}
+          </Button>
+          <Button type="button" variant="outline" onClick={onBack}>
+            {t('other')}
+          </Button>
+        </div>
+      </section>
+    );
+  }
+
+  const rows: Array<[string, string]> = [
+    [t('date'), longDate(from.slice(0, 10))],
+    [
+      t('time'),
+      terms(from.slice(0, 10) === to.slice(0, 10) ? 'pick.chosen' : 'pick.chosenNextDay', {
+        from: from.slice(11),
+        to: to.slice(11),
+      }),
+    ],
+    [t(offer.space ? 'people' : hasUnits(offer.card.kind) ? 'units' : 'services'), String(booking.quantity)],
+  ];
+  return (
+    <section aria-labelledby="held-title" className="grid max-w-2xl gap-4">
+      <Notice key="held" className="border-primary bg-soft">
+        <h2 id="held-title" className="text-xl font-semibold">
+          {t('title')}
+        </h2>
+        <p>{t('kept')}</p>
+        <p>
+          {t('left')} <span className="text-lg font-semibold tabular-nums">{clock(seconds)}</span> {t('minutes')}
+        </p>
+      </Notice>
+      {/* Solo cambia una vez: al entrar en el último minuto. */}
+      <p aria-live="polite" className="sr-only">
+        {seconds <= 60 ? t('lastMinute') : ''}
+      </p>
+      <dl className="grid gap-1 border-y py-3">
+        {rows.map(([label, value]) => (
+          <div key={label} className="flex flex-wrap justify-between gap-x-3">
+            <dt className="text-muted-foreground">{label}</dt>
+            <dd className="font-medium first-letter:uppercase">{value}</dd>
+          </div>
+        ))}
+        {booking.breakdown.map((line) => (
+          <div key={line.discountPercent} className="flex justify-between gap-3 text-sm">
+            <dt>
+              {total('line', { count: line.hours })}
+              {line.discountPercent > 0 ? ` ${total('discounted', { percent: line.discountPercent })}` : ''}
+            </dt>
+            <dd className="tabular-nums">{amount(line.amount)}</dd>
+          </div>
+        ))}
+        <div className="flex justify-between gap-3 text-lg font-semibold">
+          <dt>{total('label')}</dt>
+          <dd className="tabular-nums">{amount(booking.total)}</dd>
+        </div>
+      </dl>
+      <p>
+        <span className="font-semibold">{terms(`cancellations.${booking.cancellation}`)}.</span>{' '}
+        {terms(`refunds.${booking.cancellation}`)}
+      </p>
+      {booking.conditions ? <p className="whitespace-pre-line [overflow-wrap:anywhere]">{booking.conditions}</p> : null}
+      <p className="rounded-lg border p-3">{t('noPayment')}</p>
+      <Button type="button" variant="outline" className="justify-self-start" onClick={onBack}>
+        {t('back')}
+      </Button>
+    </section>
+  );
+}

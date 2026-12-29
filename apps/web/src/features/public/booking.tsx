@@ -36,10 +36,11 @@ export function useChoice(offer: PublicOffer) {
     const searched = readFilters(params);
     const period = periodOf(searched);
     const usable = !!period && searched.date >= today && searched.date <= addDays(today, BOOKING_DAYS_MAX);
+    const most = offer.space ? offer.space.capacity : offer.quantity;
     return {
       date: usable ? searched.date : addDays(today, 1),
-      // En un espacio son las personas: no se pide aquí.
-      quantity: usable && !offer.space ? Math.min(Number(searched.quantity || 1), Math.max(1, offer.quantity)) : 1,
+      // En un espacio son las personas.
+      quantity: Math.min(Number(searched.quantity || 1), Math.max(1, most)),
       anchor: null,
       from: usable ? period.from : null,
       to: usable ? period.to : null,
@@ -63,6 +64,8 @@ export function Picker({ offer, today, choice, setChoice }: Props) {
   const { date, quantity } = choice;
   const byQuantity = !space && (hasUnits(card.kind) || isService(card.kind)) && offer.quantity > 1;
   const query = useAvailability(card.id, date, byQuantity ? quantity : undefined);
+  // Las personas de un espacio no cambian qué horas están libres, pero se guardan con la reserva.
+  const [people, setPeople] = useState(String(quantity));
 
   const nextDate = addDays(date, 1);
   const all = query.data?.slots ?? [];
@@ -109,7 +112,9 @@ export function Picker({ offer, today, choice, setChoice }: Props) {
   const grid = (slots: typeof day) => (
     <ul className="grid grid-cols-[repeat(auto-fill,minmax(84px,1fr))] gap-2">
       {slots.map((slot) => {
-        const picked = !!choice.from && !!choice.to && slot.start >= choice.from && slot.start < choice.to;
+        // Lo que otra persona tomó deja de verse elegido: dice «Ocupada».
+        const picked =
+          slot.state !== 'TAKEN' && !!choice.from && !!choice.to && slot.start >= choice.from && slot.start < choice.to;
         const state = picked ? 'PICKED' : slot.state;
         return (
           <li key={slot.start}>
@@ -195,6 +200,34 @@ export function Picker({ offer, today, choice, setChoice }: Props) {
               </Button>
               <span className="text-sm text-muted-foreground">{t('quantityHint', { max: offer.quantity })}</span>
             </div>
+          </div>
+        ) : null}
+        {space && space.capacity > 1 ? (
+          <div className="grid gap-1.5">
+            <label htmlFor="pick-people" className="text-[15px] font-semibold">
+              {t('people')}
+            </label>
+            <input
+              id="pick-people"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={space.capacity}
+              value={people}
+              onChange={(e) => {
+                setPeople(e.target.value);
+                const value = Number(e.target.value);
+                if (Number.isInteger(value) && value >= 1 && value <= space.capacity) {
+                  setChoice({ ...choice, quantity: value });
+                }
+              }}
+              onBlur={() => setPeople(String(quantity))}
+              aria-describedby="pick-people-hint"
+              className="h-11 w-24 rounded-lg border border-input bg-background px-3 text-base font-normal"
+            />
+            <span id="pick-people-hint" className="text-sm text-muted-foreground">
+              {t('peopleHint', { max: space.capacity })}
+            </span>
           </div>
         ) : null}
       </div>

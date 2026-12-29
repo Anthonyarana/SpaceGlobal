@@ -7,16 +7,18 @@ paths:
   /bookings:
     post:
       summary: Guardar un horario 15 minutos
+      description: "Desde la fase 4A. `onBehalfOfCompanyId`, COMPANY_SUSPENDED, NOT_AUTHORIZED_FOR_COMPANY y PUBLIC_NAME_REQUIRED llegan en la 7; HOLD_LIMIT, PAYMENT_IN_PROGRESS y soltar el guardado anterior, en la 4B y la 6A. Un negocio suspendido responde hoy NOT_BOOKABLE."
       requestBody:
         required: true
-        content: { application/json: { schema: { type: object, additionalProperties: false, required: [id, offerId, from, to, quantity], properties: {
+        content: { application/json: { schema: { type: object, additionalProperties: false, required: [id, offerId, from, to, quantity, expectedTotal], properties: {
           id: { type: string, format: uuid, description: Lo crea el navegador; repetir no crea otra }, offerId: { type: string, format: uuid },
           from: { type: string }, to: { type: string }, quantity: { type: integer, minimum: 1, description: Personas en un espacio; unidades en lo demás },
           onBehalfOfCompanyId: { type: string, format: uuid }, expectedTotal: { type: string } } } } }
       responses:
-        "201": { description: "Booking HELD" }
+        "201": { description: "Booking HELD. Repetir el mismo id con los mismos datos devuelve la misma" }
+        "404": { description: Ese id es de otra persona }
         "403": { description: "INTERNAL_ACCOUNT, COMPANY_SUSPENDED, OWN_COMPANY o NOT_AUTHORIZED_FOR_COMPANY" }
-        "409": { description: "TAKEN, PRICE_CHANGED (con la cotización nueva) o PAYMENT_IN_PROGRESS (el horario anterior se está pagando). Si no, el guardado anterior se suelta solo" }
+        "409": { description: "TAKEN, BOOKING_MISMATCH (mismo id con otros datos), PRICE_CHANGED (con la cotización nueva) o PAYMENT_IN_PROGRESS (el horario anterior se está pagando). Si no, el guardado anterior se suelta solo" }
         "422": { description: "OUT_OF_SCHEDULE, TOO_SOON, TOO_FAR, BELOW_MINIMUM, OVER_CAPACITY, OUT_OF_STOCK, NOT_BOOKABLE o PUBLIC_NAME_REQUIRED" }
         "429": { description: "HOLD_LIMIT, con retryAfterSeconds" }
         "503": { description: No se pudo consultar otro servicio; no se guardó nada }
@@ -69,6 +71,7 @@ components:
         id: { type: string, format: uuid }
         status: { enum: [HELD, EXPIRED, CONFIRMED, COMPLETED, ANNULLED] }
         expiresAt: { type: string, format: date-time }
+        expiresInSeconds: { type: integer, description: Segundos que faltan según la base; solo en HELD }
         title: { type: string }
         bookedBy: { type: string, description: Nombre; en las del negocio y en las recibidas }
         onBehalfOf: { type: string, description: Nombre público del negocio que reservó }

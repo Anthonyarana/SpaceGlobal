@@ -96,7 +96,6 @@
   "minimum_many": "Se reserva como mínimo {{count}} horas.",
   "minimum_other": "Se reserva como mínimo {{count}} horas.",
   "book": "Reservar",
-  "soon": "Las reservas todavía no están disponibles.",
   "related": "Más de {{business}} en esta ciudad",
   "search": {
     "title": "Buscador",
@@ -153,6 +152,8 @@
     "dateRange": "Elige un día del {{first}} al {{last}}.",
     "quantity": "Cantidad",
     "quantityHint": "De 1 a {{max}}.",
+    "people": "Personas",
+    "peopleHint": "Caben hasta {{max}}.",
     "less": "Menos",
     "more": "Más",
     "slots": "Horas del {{date}}",
@@ -191,6 +192,43 @@
       "TOO_FAR": "Solo se reserva con un máximo de 90 días de anticipación.",
       "TAKEN": "No está libre de principio a fin en ese horario. Prueba otra hora.",
       "QUANTITY": "No hay tanta cantidad en esta oferta."
+    }
+  },
+  "hold": {
+    "title": "Tu horario está guardado",
+    "kept": "Guardamos este horario para ti: nadie más puede reservarlo mientras tanto.",
+    "left": "Te quedan",
+    "minutes": "minutos.",
+    "lastMinute": "Queda menos de un minuto.",
+    "date": "Fecha",
+    "time": "Horario",
+    "people": "Personas",
+    "units": "Unidades",
+    "services": "Servicios a la vez",
+    "noPayment": "Confirmar y pagar todavía no está disponible. No se te cobra nada.",
+    "back": "Volver a la oferta",
+    "expiredTitle": "Se acabaron los {{minutes}} minutos",
+    "expired": "Soltamos el horario de {{from}} a {{to}} para que otra persona lo pueda tomar. No se te cobró nada.",
+    "again": "Guardar el horario otra vez",
+    "other": "Elegir otro horario",
+    "saving": "Guardando",
+    "choose": "Elige primero un horario.",
+    "nearby": "Prueba con otra hora del mismo día:",
+    "range": "{{from}} a {{to}}",
+    "refusals": {
+      "TAKEN": "Alguien tomó ese horario antes. No se te cobró nada.",
+      "PRICE_CHANGED": "El total cambió desde que lo viste. Revisa el nuevo total y toca «Reservar» otra vez.",
+      "INTERNAL_ACCOUNT": "Las cuentas internas no pueden reservar.",
+      "OWN_COMPANY": "No puedes reservar lo que ofrece tu propio negocio.",
+      "NOT_BOOKABLE": "Esta oferta ya no se puede reservar.",
+      "OUT_OF_SCHEDULE": "El lugar no atiende en todo ese horario. Elige otro.",
+      "TOO_SOON": "Ese horario empieza demasiado pronto: el negocio pide más anticipación.",
+      "TOO_FAR": "Solo se reserva con un máximo de 90 días de anticipación.",
+      "BELOW_MINIMUM": "Es menos que el mínimo de horas de esta oferta.",
+      "OVER_CAPACITY": "Son más personas de las que caben.",
+      "OUT_OF_STOCK": "No hay tanta cantidad en esta oferta.",
+      "SERVICE_UNAVAILABLE": "No pudimos guardar el horario. Espera un momento y toca «Reservar» otra vez.",
+      "FAILED": "No pudimos guardar el horario. Toca «Reservar» otra vez: no se guardará dos veces."
     }
   }
 }

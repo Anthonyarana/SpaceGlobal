@@ -1,6 +1,8 @@
 // R3: llamadas entre servicios (specs/004-catalog/contracts/internal-api.yaml). Los dos lados validan con esto.
 import { z } from 'zod';
 import { roleSchema } from '../organizations/company.js';
+import { cancellationSchema } from './offer.js';
+import { discountSchema } from './price.js';
 
 export const catalogAccessQuerySchema = z.strictObject({ userId: z.uuid(), companyId: z.uuid() });
 export type CatalogAccessQuery = z.infer<typeof catalogAccessQuerySchema>;
@@ -45,3 +47,27 @@ export const catalogPlacesQuerySchema = z.strictObject({
 export type CatalogPlacesQuery = z.infer<typeof catalogPlacesQuerySchema>;
 export const catalogPlacesSchema = z.strictObject({ establishmentIds: z.array(z.uuid()) });
 export type CatalogPlaces = z.infer<typeof catalogPlacesSchema>;
+
+/** R4: reservas pide al catálogo la oferta que se puede guardar ahora. */
+export const bookableOfferQuerySchema = z.strictObject({ offerId: z.uuid() });
+export type BookableOfferQuery = z.infer<typeof bookableOfferQuerySchema>;
+export const bookableOfferSchema = z.strictObject({
+  offerId: z.uuid(),
+  resourceId: z.uuid(),
+  companyId: z.uuid(),
+  establishmentId: z.uuid(),
+  title: z.string(),
+  price: z.string().regex(/^\d{1,8}\.\d{2}$/),
+  discount: discountSchema.nullable(),
+  minimumHours: z.int().min(1).max(24),
+  cancellation: cancellationSchema,
+  conditions: z.string().nullable(),
+  isSpace: z.boolean(),
+  /** Unidades que se ofrecen, por su número; en lo que no tiene código, sus lugares. */
+  unitIds: z.array(z.uuid()),
+  /** Aforo en un espacio; en lo demás, cuántas se ofrecen. */
+  total: z.int().min(0),
+  country: z.string().length(2),
+  timeZone: z.string(),
+});
+export type BookableOffer = z.infer<typeof bookableOfferSchema>;

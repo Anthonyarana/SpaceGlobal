@@ -71,31 +71,33 @@ editan migraciones aplicadas. Antes de probar una fase marcada **con migración*
 - [x] T516 `availability` para hasta 100 recursos y el total y orden en SQL en el catálogo (FR-001, FR-002, FR-005)
 - [x] T517 `apps/web`: fecha y horas en el buscador, total en cada tarjeta, "termina al día siguiente", sugerencia cuando no
   hay nada y hasta 5 partes vacías seguidas antes de "Ver más" (FR-001, FR-007, FR-040)
-- [ ] T518 `measure-r3.mjs`: 5000 ofertas en la copia aparte; búsqueda con fecha y cuadrícula en menos de 2 s (p95) y
+- [x] T518 `measure-r3.mjs`: 5000 ofertas en la copia aparte; búsqueda con fecha y cuadrícula en menos de 2 s (p95) y
   memoria bajo el 85 %. Se repite en T566 con muchas reservas (SC-003). *Guion listo y tiempos medidos sin Docker
-  (2026-12-29); falta medir en el PC, con memoria*
+  (2026-12-29). Medición en el PC, 2026-12-29: **CUMPLE**; búsqueda con fecha 142 ms, cuadrícula
+  45 ms (p95), memoria más alta 69,1 %*
 - [x] T519 Cierre de la fase 3
 
 **Vas a ver**: bloqueas una sala y deja de salir al buscar esa hora; las demás salen de la más barata a la más cara.
 
 ## Fase 4A: guardar 15 minutos sin dobles (con migración)
 
-- [ ] T520 Pruebas **primero, en PostgreSQL real**: **50 a la vez sobre el mismo horario guardan exactamente uno**, repetido
+- [x] T520 Pruebas **primero, en PostgreSQL real**: **50 a la vez sobre el mismo horario guardan exactamente uno**, repetido
   varias veces; 5 proyectores y dos pedidos de 3 a la vez; unidades cruzadas en distinto orden sin trabarse; la base rechaza
   el cruce aunque se salte el servicio; bloqueo y guardado a la vez, entra uno; tiempo libre por delante y por detrás;
   medianoche (FR-002, FR-011, SC-001)
-- [ ] T521 Pruebas de guardar: vence a los 15 min y queda "Vencida"; la consulta ya lo trata como libre; repetir el mismo id
+- [x] T521 Pruebas de guardar: vence a los 15 min y queda "Vencida"; la consulta ya lo trata como libre; repetir el mismo id
   no crea otro; precio cambiado `PRICE_CHANGED`; aforo y existencias; propio negocio, cuenta interna y negocio suspendido
   rechazados; anticipación y 90 días; sin otro servicio 503 sin guardar; lo guardado no cambia si cambia la oferta o el
   ajuste (FR-004, FR-010, FR-014, FR-016, FR-020, FR-021)
-- [ ] T522 Migración: `reserva`, `reserva_historial` (solo inserción), `control`, `asignacion_recurso` con `btree_gist` y la
+- [x] T522 Migración: `reserva`, `reserva_historial` (solo inserción), `control`, `asignacion_recurso` con `btree_gist` y la
   exclusión, disparadores contra bloqueos y permisos por tabla (FR-011, FR-016, FR-030)
-- [ ] T523 `/catalog/internal/offers/bookable` y `/organizations/internal/reservations/booker` (FR-012, FR-021)
-- [ ] T524 `POST /bookings`: turnos en el orden del plan, ids fijos para lo que no tiene código, datos congelados, y barrido
+- [x] T523 `/catalog/internal/offers/bookable` y `/organizations/internal/reservations/booker` (FR-012, FR-021)
+- [x] T524 `POST /bookings`: turnos en el orden del plan, ids fijos para lo que no tiene código, datos congelados, y barrido
   cada 30 s que vence en PostgreSQL (FR-002, FR-010, FR-011, FR-016)
-- [ ] T525 `apps/web`: "Reservar" pide entrar, guarda, muestra el tiempo que falta, y si alguien lo tomó lo dice y ofrece
+- [x] T525 `apps/web`: "Reservar" pide entrar, guarda, muestra el tiempo que falta, y si alguien lo tomó lo dice y ofrece
   otros horarios; la cuadrícula lo muestra ocupado (FR-010, FR-014, FR-040)
-- [ ] T526 Cierre de la fase 4A
+- [x] T526 Cierre de la fase 4A. *Recorridos con axe y pruebas en PostgreSQL real pasados en la nube (2026-12-29); falta
+  probarlo en el PC con `scripts/comprobar.ps1`, que además hace la comprobación de diferencias de Prisma*
 
 **Antes de probar**: copia y reconstruir.
 **Vas a ver**: dos navegadores eligen la misma hora y pulsan "Reservar": entra uno; al otro se le avisa.

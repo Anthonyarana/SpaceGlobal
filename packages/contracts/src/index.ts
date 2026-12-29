@@ -30,6 +30,8 @@ export * from './catalog/profile.js';
 export * from './catalog/resource.js';
 export * from './catalog/text.js';
 export * from './reservations/availability.js';
+export * from './reservations/booking.js';
 export * from './reservations/internal.js';
 export * from './reservations/local.js';
+export * from './reservations/rules.js';
 export * from './reservations/schedule.js';

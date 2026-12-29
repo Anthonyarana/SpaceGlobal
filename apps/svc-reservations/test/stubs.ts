@@ -2,7 +2,7 @@
 // token como los reales, que se prueban en sus propios servicios.
 import { createServer, type IncomingMessage } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import type { ResourceAccess } from '@spaceglobal/contracts';
+import type { BookableOffer, ResourceAccess } from '@spaceglobal/contracts';
 
 export interface StubSession {
   userId: string;
@@ -20,7 +20,7 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
 
 type Answer = { status: number; body?: unknown };
 
-async function serve(token: string, handle: (path: string, body: unknown) => Answer) {
+async function serve(token: string, handle: (path: string, body: unknown) => Answer | Promise<Answer>) {
   const state = { down: false };
   const server = createServer((req, res) => {
     void (async () => {
@@ -29,7 +29,7 @@ async function serve(token: string, handle: (path: string, body: unknown) => Ans
         ? { status: 503 }
         : req.headers.authorization !== `Bearer ${token}`
           ? { status: 403 }
-          : handle(req.url ?? '', body);
+          : await handle(req.url ?? '', body);
       res.writeHead(answer.status, { 'Content-Type': 'application/json' });
       res.end(answer.body === undefined ? '' : JSON.stringify(answer.body));
     })();
@@ -77,7 +77,16 @@ export async function startCatalogStub() {
   const token = 'token-de-reservas-ante-el-catalogo-0123456789';
   /** Lo que el catálogo respondería, por persona y recurso. */
   const resources = new Map<string, ResourceAccess>();
-  const server = await serve(token, (path, body) => {
+  /** R4: las ofertas que hoy se pueden guardar. Sin ella, 404 como una pausada o de un negocio suspendido. */
+  const offers = new Map<string, BookableOffer>();
+  /** Para hacer algo mientras reservas espera la respuesta. */
+  const hooks: { beforeOffer?: () => Promise<void> } = {};
+  const server = await serve(token, async (path, body) => {
+    if (path === '/internal/offers/bookable') {
+      await hooks.beforeOffer?.();
+      const offer = offers.get((body as { offerId: string }).offerId);
+      return offer ? { status: 200, body: offer } : { status: 404 };
+    }
     if (path !== '/internal/resources/access') return { status: 404 };
     const { userId, resourceId } = body as { userId: string; resourceId: string };
     const found = resources.get(`${resourceId}:${userId}`);
@@ -88,6 +97,8 @@ export async function startCatalogStub() {
     url: server.url,
     close: server.close,
     resources,
+    offers,
+    hooks,
     set down(value: boolean) {
       server.state.down = value;
     },

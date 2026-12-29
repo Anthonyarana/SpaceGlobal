@@ -258,6 +258,25 @@ Hasta la fase 6 no hay reservas confirmadas. Antes de la fase 9, suspender un ne
 - Al revisar: una fecha a medio escribir se avisa en vez de ignorarse; «Ver más» que no trae nada lo dice y recibe el foco;
   las horas con decimales van con coma; «Libres el…» no sale cuando no hay nada.
 
+## Decidido al programar la fase 4A
+
+- La regla de «se puede reservar» pasó a `packages/contracts/src/reservations/rules.ts`; la usan la cuadrícula, la
+  cotización, la búsqueda (catálogo) y el guardado (reservas). No hay otra copia.
+- Los lugares de lo que no tiene código salen del id del recurso y su número (`placeIds`). Catálogo y reservas usan los mismos.
+- Reservas descuenta lo guardado dentro de `availability`: cada reserva sin vencer ocupa desde su inicio menos el tiempo
+  libre actual hasta su fin más el que tenía al reservar. Los bloqueos no llevan tiempo libre.
+- `POST /bookings` pregunta al catálogo y a organizaciones **antes** de abrir la transacción. Dentro toma los turnos,
+  vuelve a calcular y guarda. Si en `control` hubo un cambio mientras preguntaba, repite (3 veces; después, 503). Se
+  compara la hora `cambiado_en`, no el número de versión; `prepare` y `finish` llegan en la fase 5.
+- `expectedTotal` es obligatorio. Repetir el id con los mismos datos devuelve la misma reserva; con otros,
+  `BOOKING_MISMATCH`; si es de otra persona, 404.
+- La respuesta trae `expiresInSeconds`, para que la cuenta no dependa del reloj del aparato.
+- La base impide el cruce con `EXCLUDE` sobre `asignacion_recurso` y con disparadores contra los bloqueos.
+- Bloquear lo reservado responde `BOOKED` sin la lista; la lista y el rechazo al cambiar el horario son de la fase 4B.
+- Pendiente hasta su fase: recargar la página pierde el aviso de lo guardado (4B, "Mis reservas"); bajar la cantidad o
+  quitar unidades con reservas todavía no se comprueba (5).
+- En la ficha de un espacio para más de una persona se puede indicar «Personas».
+
 ## Memoria
 
 `svc-reservations` y `svc-finance`: 256 MB. `svc-catalog`: 384 MB. `redis-events`: 128 MB, sin expulsar datos y guardando

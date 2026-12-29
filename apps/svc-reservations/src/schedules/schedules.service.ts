@@ -14,6 +14,7 @@ import {
   timeOf,
 } from '@spaceglobal/contracts';
 import { ProblemException } from '@spaceglobal/service-kit';
+import { lockResource } from '../booking/turns.js';
 import { PrismaService, type PrismaTx } from '../infrastructure/persistence/prisma.service.js';
 
 async function rangesOf(db: PrismaService | PrismaTx, resourceId: string): Promise<ScheduleRange[]> {
@@ -42,6 +43,8 @@ export class SchedulesService {
     const ranges = normalizeRanges(input.ranges);
     const { timeZone } = access;
     return this.prisma.$transaction(async (tx) => {
+      // El mismo turno que quien guarda un horario: nadie reserva sobre un horario a medio cambiar.
+      await lockResource(tx, resourceId);
       // La fila del recurso, creada si falta y bloqueada: dos guardados a la vez van uno tras otro.
       await tx.schedule.createMany({ data: { resourceId, version: 0, updatedBy: userId }, skipDuplicates: true });
       const [row] = await tx.$queryRaw<Array<{ version: number }>>`

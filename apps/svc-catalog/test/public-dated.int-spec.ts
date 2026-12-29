@@ -2,7 +2,7 @@
 // de precio; solo sale lo que la ficha cotiza como disponible. Reservas es falso aquí: lo que ella calcula (zonas,
 // anticipación, bloqueos) se prueba en svc-reservations.
 import { randomUUID } from 'node:crypto';
-import { type Discount, priceOf, type PublicList, type Quote } from '@spaceglobal/contracts';
+import { placeIds, type Discount, priceOf, type PublicList, type Quote } from '@spaceglobal/contracts';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { startCatalogApp } from './catalog-app.js';
 import { type App, seller, sql } from './offers-app.js';
@@ -160,6 +160,17 @@ describe('solo lo que se puede reservar', () => {
     t.reservations.busy.set(chairs.id, [{ ...PERIOD, unitIds: [units[0]!] }]);
     expect(await found({ ...PERIOD, quantity: '2' })).toEqual([chairs.offerId]);
     expect(await found({ ...PERIOD, quantity: '3' })).toEqual([]);
+  });
+
+  it('un espacio o un servicio con todos sus lugares apartados no sale', async () => {
+    const business = await seller(t);
+    const room = await business.published({}, money('10.00'));
+    t.reservations.busy.set(room.id, [{ ...PERIOD, unitIds: placeIds(room.id, 1) }]);
+    expect(await found(PERIOD)).not.toContain(room.offerId);
+    const quoted = await t.anonymous().get(`/public/offers/${room.offerId}/quote?${new URLSearchParams(PERIOD).toString()}`);
+    expect(quoted.body).toMatchObject({ available: false, reason: 'TAKEN' });
+    t.reservations.busy.delete(room.id);
+    expect(await found(PERIOD)).toContain(room.offerId);
   });
 
   it('junto con los otros filtros, y sin lo suspendido', async () => {

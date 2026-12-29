@@ -21,6 +21,8 @@ import {
   type ResourceKind,
   SLOT_MINUTES,
   weekMinute,
+  broken,
+  placeIds,
 } from '@spaceglobal/contracts';
 import { LOGGER, Problems } from '@spaceglobal/service-kit';
 import { toDiscount } from '../offers/offer.js';
@@ -33,7 +35,6 @@ import { ReservationsClient } from '../reservations-client/reservations-client.j
 import { photoOrder } from '../resources/resources.service.js';
 import { stockOf } from '../resources/stock.js';
 import { UUID } from '../resources/uuid.js';
-import { broken } from './rules.js';
 
 /** Se leen 40 cada vez y se revisan 200 como mucho por consulta (plan.md). */
 const BATCH = 40;
@@ -281,16 +282,16 @@ export class PublicService {
       const found = bySchedule.get(id);
       if (!found) return false;
       // Las que se ofrecen hoy: las de su establecimiento.
-      const unitIds = hasUnits(kind as ResourceKind)
-        ? new Set(
-            units.filter((u) => u.resourceId === id && u.establishmentId === establishmentId).map((u) => u.id),
-          )
-        : null;
+      const unitIds = new Set(
+        hasUnits(kind as ResourceKind)
+          ? units.filter((u) => u.resourceId === id && u.establishmentId === establishmentId).map((u) => u.id)
+          : placeIds(id, space ? 1 : (simultaneous ?? 1)),
+      );
       const offer = {
         minimumHours: row.minimumHours,
         isSpace: !!space,
         unitIds,
-        total: space ? space.capacity : (unitIds?.size ?? simultaneous ?? 1),
+        total: space ? space.capacity : unitIds.size,
       };
       return !broken(offer, found, from, to, quantity ?? 1);
     });

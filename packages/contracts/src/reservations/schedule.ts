@@ -21,6 +21,21 @@ export const ReservationProblemCode = {
   BLOCK_LIMIT: 'BLOCK_LIMIT',
   /** El id ya se usó para un bloqueo distinto. */
   BLOCK_MISMATCH: 'BLOCK_MISMATCH',
+  /** R4: ya hay una reserva o un horario guardado ahí. */
+  BOOKED: 'BOOKED',
+  // Guardar un horario.
+  INTERNAL_ACCOUNT: 'INTERNAL_ACCOUNT',
+  OWN_COMPANY: 'OWN_COMPANY',
+  TAKEN: 'TAKEN',
+  PRICE_CHANGED: 'PRICE_CHANGED',
+  BOOKING_MISMATCH: 'BOOKING_MISMATCH',
+  NOT_BOOKABLE: 'NOT_BOOKABLE',
+  OUT_OF_SCHEDULE: 'OUT_OF_SCHEDULE',
+  TOO_SOON: 'TOO_SOON',
+  TOO_FAR: 'TOO_FAR',
+  BELOW_MINIMUM: 'BELOW_MINIMUM',
+  OVER_CAPACITY: 'OVER_CAPACITY',
+  OUT_OF_STOCK: 'OUT_OF_STOCK',
 } as const;
 
 const TIME = /^([01][0-9]|2[0-3]):(00|30)$/;

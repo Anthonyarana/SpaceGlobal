@@ -12,6 +12,7 @@ import {
 } from '@spaceglobal/contracts';
 import { ProblemException, Problems } from '@spaceglobal/service-kit';
 import { UUID } from '../access/resource-access.guard.js';
+import { isCrossing, lockResource } from '../booking/turns.js';
 import { PrismaService, type PrismaTx } from '../infrastructure/persistence/prisma.service.js';
 import { toInstant, toLocal } from './local-time.js';
 
@@ -92,9 +93,9 @@ export class BlocksService {
     if (unitIds.some((id) => !own.has(id))) {
       throw unprocessable(ReservationProblemCode.UNIT_NOT_IN_RESOURCE, 'Alguna unidad no es de este recurso');
     }
-    return this.prisma.$transaction(async (tx) => {
+    const saving = this.prisma.$transaction(async (tx) => {
       // Uno a la vez por recurso: así el tope se cumple y dos envíos iguales no chocan.
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${resourceId.toLowerCase()}, 0))`;
+      await lockResource(tx, resourceId);
       const meanwhile = await repeated(tx, resourceId, input, timeZone);
       if (meanwhile) return meanwhile;
       const active = await tx.block.count({ where: { resourceId, cancelledAt: null, endsAt: { gt: new Date() } } });
@@ -107,7 +108,18 @@ export class BlocksService {
       if (unitIds.length > 0) {
         await tx.blockUnit.createMany({ data: unitIds.map((unitId) => ({ blockId: row.id, unitId })) });
       }
+      // La base comprueba aquí que no haya una reserva: así el rechazo llega antes de confirmar.
+      await tx.$executeRaw`SET CONSTRAINTS ALL IMMEDIATE`;
       return toBlock(row, unitIds.length, timeZone);
+    });
+    return saving.catch((error: unknown) => {
+      if (!isCrossing(error)) throw error;
+      // La lista de las reservas que estorban llega en la fase 4B.
+      throw new ProblemException({
+        status: 409,
+        code: ReservationProblemCode.BOOKED,
+        title: 'Ya hay una reserva o un horario guardado en ese periodo',
+      });
     });
   }
 
