@@ -106,6 +106,18 @@ async function journey(page: Page, expectAccessible: () => Promise<void>) {
     await expect(link).toBeVisible();
     await expect(loading).toHaveCount(0);
     await expectNoSideScroll(visitor);
+    // R4: el buscador encuentra lo publicado por su ciudad y precio, y con un máximo más bajo no sale.
+    const search = visitor.getByRole('search', { name: 'Buscador' });
+    await choose(visitor, /^Ciudad/, 'Distrito Metropolitano de Quito', 'quito');
+    await visitor.getByRole('button', { name: 'Salas', exact: true }).click();
+    await search.getByLabel('Personas o unidades').fill('8');
+    await search.getByRole('button', { name: 'Buscar' }).click();
+    await expect(link).toBeVisible();
+    await search.getByLabel('Hasta $ por hora').fill('1');
+    await search.getByRole('button', { name: 'Buscar' }).click();
+    await expect(link).toHaveCount(0);
+    await search.getByRole('button', { name: 'Quitar filtros' }).click();
+    await expect(link).toBeVisible();
     await link.press('Enter');
     await expect(visitor.getByRole('heading', { level: 1, name: title })).toBeVisible();
     await expect(visitor.getByText(publicName)).toBeVisible();

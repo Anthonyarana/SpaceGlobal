@@ -13,7 +13,7 @@ paths:
   /catalog/internal/offers/bookable:
     post: { summary: "reservations: oferta actual si está publicada y visible (precio, descuento, mínimo, cancelación, condiciones, título, clase, unidades, aforo, ids, zona, país) y si un negocio tiene nombre público", responses: { "200": { description: Oferta }, "404": { description: No reservable } } }
   /organizations/internal/catalog/places:
-    post: { summary: "catalog: establecimientos activos y verificados de una ciudad", responses: { "200": { description: "{ establishmentIds }" } } }
+    post: { summary: "catalog: { country, division, city } -> establecimientos activos y verificados de esa ciudad", responses: { "200": { description: "{ establishmentIds }" } } }
   /organizations/internal/reservations/booker:
     post: { summary: "reservations: { userId, offeringCompanyId, onBehalfOfCompanyId? } -> puede reservar, papel, si cada negocio está verificado y motivo; también qué negocios puede ver", responses: { "200": { description: Permisos } } }
   /organizations/internal/reservations/address:

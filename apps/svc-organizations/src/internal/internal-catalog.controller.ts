@@ -6,6 +6,9 @@ import {
   type CatalogAccess,
   type CatalogAccessQuery,
   catalogAccessQuerySchema,
+  type CatalogPlaces,
+  type CatalogPlacesQuery,
+  catalogPlacesQuerySchema,
   type CatalogVisibility,
   type CatalogVisibilityQuery,
   catalogVisibilityQuerySchema,
@@ -47,6 +50,29 @@ export class InternalCatalogController {
         timeZone: e.timeZone,
       })),
     };
+  }
+
+  /**
+   * R4 T502: los establecimientos que se pueden mostrar en una ciudad, para filtrar el catálogo. La ciudad solo la sabe
+   * este servicio.
+   */
+  @Post('places')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async places(
+    @Body(new ZodValidationPipe(catalogPlacesQuerySchema)) { country, division, city }: CatalogPlacesQuery,
+  ): Promise<CatalogPlaces> {
+    const here = await this.prisma.establishment.findMany({
+      where: { active: true, countryCode: country, divisionCode: division, cityCode: city },
+      select: { id: true, companyId: true },
+    });
+    if (here.length === 0) return { establishmentIds: [] };
+    const verified = await this.prisma.verificationFile.findMany({
+      where: { companyId: { in: here.map((e) => e.companyId) }, status: 'VERIFICADA' },
+      select: { companyId: true },
+    });
+    const ids = new Set(verified.map((v) => v.companyId));
+    return { establishmentIds: here.filter((e) => ids.has(e.companyId)).map((e) => e.id) };
   }
 
   /**

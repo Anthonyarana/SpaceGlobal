@@ -31,6 +31,8 @@ export interface SearchSelectProps {
   hint?: string | undefined;
   error?: string | undefined;
   buttonRef?: React.Ref<HTMLButtonElement> | undefined;
+  /** Ajustes de forma del botón, p. ej. la píldora del buscador. */
+  buttonClassName?: string | undefined;
 }
 
 export function SearchSelect({
@@ -49,6 +51,7 @@ export function SearchSelect({
   hint,
   error,
   buttonRef,
+  buttonClassName,
 }: SearchSelectProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -93,6 +96,7 @@ export function SearchSelect({
             className={cn(
               'flex h-[54px] w-full items-center justify-between gap-2 rounded-lg border border-input bg-background px-3 text-left text-base focus-visible:outline-2 focus-visible:outline-offset-2 disabled:border-border disabled:bg-muted',
               error && 'border-destructive',
+              buttonClassName,
             )}
           >
             <span id={`${id}-value`} className={cn('truncate', !selected && 'text-muted-foreground')}>

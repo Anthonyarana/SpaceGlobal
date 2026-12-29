@@ -17,26 +17,6 @@
     "subtitle": "Espacios, equipos, mobiliario, personal y servicios, con descuento en sus horarios ociosos.",
     "createAccount": "Crear una cuenta",
     "login": "Iniciar sesión",
-    "board": {
-      "title_zero": "A las {{hour}}, ninguna opción tiene descuento",
-      "title_one": "A las {{hour}}, {{count}} opción tiene descuento",
-      "title_many": "A las {{hour}}, {{count}} opciones tienen descuento",
-      "title_other": "A las {{hour}}, {{count}} opciones tienen descuento",
-      "note": "Ejemplo con datos inventados. Precios por hora.",
-      "legend": "Significado de los colores",
-      "slider": "Mueve la hora",
-      "sliderValue": "De {{from}} a {{to}}",
-      "run": "{{state}} de {{from}} a {{to}}",
-      "states": {
-        "idle": "Ociosa",
-        "free": "Libre",
-        "demand": "Alta demanda",
-        "busy": "Ocupada"
-      },
-      "normalPrice": "Precio normal:",
-      "highDemand": "alta demanda",
-      "perHour": "por hora"
-    },
     "offer": {
       "title": "¿Tienes un espacio o un equipo sin usar?",
       "text": "Con la misma cuenta podrás ofrecerlo en sus horas libres.",

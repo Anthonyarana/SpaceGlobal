@@ -53,6 +53,9 @@ No tiene tablas propias. Lee `oferta_recurso` (publicadas, de la más reciente a
 guarda aquí: se pregunta a `svc-organizations` en cada consulta, y el horario a `svc-reservations`. Medido con 20 025
 ofertas inventadas (ADR 0011).
 
+Desde R4 (fase 1) el catálogo público filtra en SQL por categoría, establecimiento (los de una ciudad los da organizaciones),
+precio por hora y capacidad o cantidad. No agrega tablas ni columnas. Copia de la base: [copia-de-la-base.md](./copia-de-la-base.md).
+
 ## Crear la base en una PC que ya tenía datos
 
 `pnpm db:init:catalog`. Se puede repetir sin daño y no toca `pgdata` ni las otras bases.

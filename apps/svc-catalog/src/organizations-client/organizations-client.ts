@@ -5,6 +5,8 @@ import {
   type CatalogAccess,
   catalogAccessSchema,
   type CatalogEstablishment,
+  type CatalogPlacesQuery,
+  catalogPlacesSchema,
   catalogVisibilitySchema,
   VISIBILITY_PAIRS_MAX,
 } from '@spaceglobal/contracts';
@@ -15,6 +17,7 @@ import { postInternal, retryLater } from '../infrastructure/http/internal-call.j
 
 const PATH = '/internal/catalog/access';
 const VISIBILITY = '/internal/catalog/visibility';
+const PLACES = '/internal/catalog/places';
 
 export interface Place {
   companyId: string;
@@ -39,6 +42,17 @@ export class OrganizationsClient {
     }
     this.logger.error({ path: PATH, status: res.status }, 'respuesta inesperada de organizaciones');
     throw retryLater();
+  }
+
+  /** Los establecimientos visibles de una ciudad (R4, FR-001). */
+  async places(query: CatalogPlacesQuery): Promise<string[]> {
+    const res = await postInternal(this.logger, 'organizaciones', this.config.organizations, PLACES, query);
+    const parsed = res.status === 200 ? catalogPlacesSchema.safeParse(await res.json().catch(() => undefined)) : null;
+    if (!parsed?.success) {
+      this.logger.error({ path: PLACES, status: res.status }, 'respuesta inesperada de organizaciones');
+      throw retryLater();
+    }
+    return parsed.data.establishmentIds;
   }
 
   /**

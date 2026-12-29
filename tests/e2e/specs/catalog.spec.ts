@@ -109,6 +109,32 @@ async function mockCatalog(page: Page) {
   return state;
 }
 
+/** R4 T503: el buscador contra el servidor real, solo con el teclado. No publica ni reserva nada. */
+async function searchWithKeyboard(page: Page, check: () => Promise<void>) {
+  const search = page.getByRole('search', { name: 'Buscador' });
+  const city = search.getByRole('combobox', { name: /^Ciudad/ });
+  await city.press('Enter');
+  await page.getByPlaceholder('Buscar ciudad').fill('quevedo');
+  await page.getByRole('option', { name: /^Quevedo/ }).waitFor();
+  await page.keyboard.press('Enter');
+  await expect(city).toContainText('Quevedo');
+  // Un máximo menor que el mínimo se avisa en el campo y no se busca.
+  await search.getByLabel('Desde $ por hora').fill('5');
+  await search.getByLabel('Hasta $ por hora').fill('0,01');
+  await search.getByLabel('Hasta $ por hora').press('Enter');
+  await expect(search.getByText('El máximo no puede ser menor que el mínimo.')).toBeVisible();
+  await check();
+  await search.getByLabel('Desde $ por hora').fill('');
+  await search.getByRole('button', { name: 'Buscar' }).press('Enter');
+  await expect(page).toHaveURL(/categoria=logistica&ciudad=EC\.12\.1205&max=0\.01$/);
+  await expect(page.getByText(/No hay nada con esos datos/)).toBeVisible();
+  await check();
+  await search.getByRole('button', { name: 'Quitar filtros' }).press('Enter');
+  await expect(page).toHaveURL(/\?categoria=logistica$/);
+  await expect(search.getByRole('button', { name: 'Quitar filtros' })).toHaveCount(0);
+  await expect(city).toBeFocused();
+}
+
 async function journey(page: Page, expectAccessible: () => Promise<void>) {
   const check = async () => {
     await expectAccessible();
@@ -120,8 +146,8 @@ async function journey(page: Page, expectAccessible: () => Promise<void>) {
   await page.getByRole('button', { name: 'Logística' }).press('Enter');
   await expect(page).toHaveURL(/\?categoria=logistica$/);
   await expect(page.getByRole('button', { name: 'Logística' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('searchbox')).toHaveCount(0);
   await check();
+  await searchWithKeyboard(page, check);
 
   await page.goto('/registro');
   await createAccount(page, 'Ana Pérez', `catalogo.${randomUUID().slice(0, 8)}@ejemplo.com`);

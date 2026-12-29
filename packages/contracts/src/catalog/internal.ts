@@ -35,3 +35,13 @@ export const catalogVisibilityQuerySchema = z.strictObject({
 export type CatalogVisibilityQuery = z.infer<typeof catalogVisibilityQuerySchema>;
 export const catalogVisibilitySchema = z.strictObject({ visible: z.array(catalogEstablishmentSchema) });
 export type CatalogVisibility = z.infer<typeof catalogVisibilitySchema>;
+
+/** R4 (FR-001): los establecimientos activos de negocios verificados en una ciudad. Solo sus ids. */
+export const catalogPlacesQuerySchema = z.strictObject({
+  country: z.string().regex(/^[A-Z]{2}$/),
+  division: z.string().regex(/^[A-Z0-9-]{1,8}$/),
+  city: z.string().regex(/^[A-Z0-9-]{1,8}$/),
+});
+export type CatalogPlacesQuery = z.infer<typeof catalogPlacesQuerySchema>;
+export const catalogPlacesSchema = z.strictObject({ establishmentIds: z.array(z.uuid()) });
+export type CatalogPlaces = z.infer<typeof catalogPlacesSchema>;

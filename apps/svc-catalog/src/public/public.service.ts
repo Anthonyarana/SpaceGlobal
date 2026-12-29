@@ -18,6 +18,7 @@ import {
 } from '@spaceglobal/contracts';
 import { LOGGER, Problems } from '@spaceglobal/service-kit';
 import type { Logger } from 'pino';
+import { Prisma } from '../generated/prisma/client.js';
 import { PHOTO_STORE, type PhotoStore } from '../images/photo-store.js';
 import { PrismaService } from '../infrastructure/persistence/prisma.service.js';
 import { OrganizationsClient, placeKey } from '../organizations-client/organizations-client.js';
@@ -29,6 +30,8 @@ import { UUID } from '../resources/uuid.js';
 /** Se leen 40 cada vez y se revisan 200 como mucho por consulta (plan.md). */
 const BATCH = 40;
 const REVIEWED_MAX = 200;
+/** En estas clases la cantidad son las unidades que quedan en el establecimiento del recurso. */
+const UNIT_KINDS: ResourceKind[] = ['EQUIPMENT', 'FURNITURE'];
 /** Las relacionadas de un espacio salen de las 40 publicadas más recientes del negocio, y se muestran 8. */
 const RELATED_READ = 40;
 const RELATED_SHOWN = 8;
@@ -92,10 +95,36 @@ function decode(text: string): Cursor {
   return { at: date, id };
 }
 
-const after = (cursor: Cursor | null) =>
-  cursor ? { OR: [{ publishedAt: { lt: cursor.at } }, { publishedAt: cursor.at, id: { lt: cursor.id } }] } : {};
-
 const NEWEST = [{ publishedAt: 'desc' as const }, { id: 'desc' as const }];
+
+/** R4 (FR-001): los filtros, todos en SQL. */
+function matching(
+  { type, quantity, minPrice, maxPrice }: Omit<PublicListQuery, 'cursor'>,
+  establishmentIds: string[] | null,
+): Prisma.Sql {
+  const all = [Prisma.sql`o.estado = 'PUBLISHED'`, Prisma.sql`r.archivado_en IS NULL`];
+  if (type) {
+    const { kind, categoryCode } = TYPES[type];
+    if (kind) all.push(Prisma.sql`r.clase = ${kind}`);
+    if (categoryCode) all.push(Prisma.sql`r.categoria_codigo IN (${Prisma.join(categoryCode.in)})`);
+  }
+  if (establishmentIds) all.push(Prisma.sql`r.establecimiento_id = ANY(${establishmentIds}::uuid[])`);
+  if (minPrice !== undefined) all.push(Prisma.sql`o.precio >= ${minPrice}::numeric`);
+  if (maxPrice !== undefined) all.push(Prisma.sql`o.precio <= ${maxPrice}::numeric`);
+  if (quantity !== undefined) {
+    // Aforo en un espacio; unidades no retiradas en su establecimiento; en lo demás, cuántos atienden a la vez.
+    all.push(Prisma.sql`CASE
+      WHEN r.clase = 'SPACE' THEN
+        (SELECT e.aforo FROM catalogo.espacio_detalle e WHERE e.recurso_id = r.id) >= ${quantity}
+      WHEN r.clase IN (${Prisma.join(UNIT_KINDS)}) THEN
+        (SELECT count(*) FROM catalogo.unidad_inventario u
+          WHERE u.recurso_id = r.id AND u.establecimiento_id = r.establecimiento_id AND u.retirado_en IS NULL)
+          >= ${quantity}
+      ELSE coalesce(r.cantidad, 1) >= ${quantity}
+    END`);
+  }
+  return Prisma.join(all, ' AND ');
+}
 
 @Injectable()
 export class PublicService {
@@ -110,22 +139,18 @@ export class PublicService {
     @Inject(LOGGER) private readonly logger: Logger,
   ) {}
 
-  async list({ cursor, type }: PublicListQuery): Promise<PublicList> {
-    const where = {
-      status: 'PUBLISHED',
-      resource: { archivedAt: null, ...(type ? TYPES[type] : {}) },
-    };
+  async list({ cursor, ...filters }: PublicListQuery): Promise<PublicList> {
+    const { country, division, city } = filters;
+    const establishmentIds =
+      country && division && city ? await this.organizations.places({ country, division, city }) : null;
+    if (establishmentIds?.length === 0) return publicListSchema.parse({ items: [], next: null });
+    const where = matching(filters, establishmentIds);
     let position = cursor ? decode(cursor) : null;
     let last: Row | null = null;
     let reviewed = 0;
     const shown: Array<{ row: Row; place: CatalogEstablishment }> = [];
     while (shown.length < PUBLIC_PAGE_SIZE && reviewed < REVIEWED_MAX) {
-      const rows: Row[] = await this.prisma.offer.findMany({
-        where: { AND: [where, after(position)] },
-        orderBy: NEWEST,
-        take: Math.min(BATCH, REVIEWED_MAX - reviewed),
-        select: CARD,
-      });
+      const rows = await this.read(where, position, Math.min(BATCH, REVIEWED_MAX - reviewed));
       if (rows.length === 0) {
         last = null;
         break;
@@ -140,10 +165,33 @@ export class PublicService {
         if (shown.length === PUBLIC_PAGE_SIZE) break;
       }
     }
-    const more = last
-      ? await this.prisma.offer.findFirst({ where: { AND: [where, after(position)] }, select: { id: true } })
-      : null;
+    const more = last ? (await this.matchingIds(where, position, 1)).length > 0 : false;
     return publicListSchema.parse({ items: await this.cards(shown), next: more && last ? encode(last) : null });
+  }
+
+  /** Las ofertas que cumplen los filtros, de la más reciente a la más antigua, desde el cursor. */
+  private async matchingIds(where: Prisma.Sql, cursor: Cursor | null, take: number): Promise<string[]> {
+    const from = cursor
+      ? Prisma.sql`AND (o.publicada_en < ${cursor.at.toISOString()}::timestamptz
+          OR (o.publicada_en = ${cursor.at.toISOString()}::timestamptz AND o.id < ${cursor.id}::uuid))`
+      : Prisma.empty;
+    const rows = await this.prisma.$queryRaw<Array<{ id: string }>>`
+      SELECT o.id FROM catalogo.oferta_recurso o JOIN catalogo.recurso r ON r.id = o.recurso_id
+       WHERE ${where} ${from}
+       ORDER BY o.publicada_en DESC, o.id DESC
+       LIMIT ${take}`;
+    return rows.map((r) => r.id);
+  }
+
+  private async read(where: Prisma.Sql, cursor: Cursor | null, take: number): Promise<Row[]> {
+    const ids = await this.matchingIds(where, cursor, take);
+    if (ids.length === 0) return [];
+    const rows: Row[] = await this.prisma.offer.findMany({
+      where: { id: { in: ids } },
+      orderBy: NEWEST,
+      select: CARD,
+    });
+    return rows;
   }
 
   async offer(offerId: string): Promise<PublicOffer> {

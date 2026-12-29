@@ -96,7 +96,20 @@ export async function startOrganizationsStub() {
   const verifiedCompanies = new Set<string>();
   /** Cuántos pares trajo cada consulta de visibilidad. */
   const visibility: number[] = [];
+  const placesAsked: Array<{ country: string; division: string; city: string }> = [];
   const server = await serve(token, (path, body) => {
+    if (path === '/internal/catalog/places') {
+      const query = body as { country: string; division: string; city: string };
+      placesAsked.push(query);
+      const establishmentIds = [...places.entries()].flatMap(([companyId, list]) =>
+        verifiedCompanies.has(companyId)
+          ? list
+              .filter((p) => p.active && p.country === query.country && p.division === query.division && p.city === query.city)
+              .map((p) => p.establishmentId)
+          : [],
+      );
+      return { status: 200, body: { establishmentIds } };
+    }
     if (path === '/internal/catalog/visibility') {
       const { pairs } = body as { pairs: Array<{ companyId: string; establishmentId: string }> };
       visibility.push(pairs.length);
@@ -124,6 +137,8 @@ export async function startOrganizationsStub() {
       return list;
     },
     visibility,
+    /** Las ciudades por las que se preguntó. */
+    placesAsked,
     /** Suspende o devuelve la verificación, como haría el personal. */
     verify(companyId: string, verified: boolean) {
       if (verified) verifiedCompanies.add(companyId);

@@ -18,10 +18,39 @@ export const PUBLIC_TYPES = [
 ] as const;
 export type PublicType = (typeof PUBLIC_TYPES)[number];
 
-export const publicListQuerySchema = z.strictObject({
-  cursor: z.string().min(1).max(200).optional(),
-  type: z.enum(PUBLIC_TYPES).optional(),
-});
+/** Lo máximo que se puede pedir de personas o unidades: el aforo más grande que se puede registrar. */
+export const SEARCH_QUANTITY_MAX = 100_000;
+
+const code = z.string().regex(/^[A-Z0-9-]{1,8}$/);
+/** Un precio por hora escrito en la dirección: "10" o "10.50". */
+export const searchPriceSchema = z.string().regex(/^\d{1,8}(\.\d{1,2})?$/);
+export const searchQuantitySchema = z
+  .string()
+  .regex(/^[1-9]\d{0,5}$/)
+  .transform(Number)
+  .pipe(z.int().max(SEARCH_QUANTITY_MAX));
+
+/** R4 (FR-001): todos los filtros son opcionales; país, provincia y ciudad van juntos. */
+export const publicListQuerySchema = z
+  .strictObject({
+    cursor: z.string().min(1).max(200).optional(),
+    type: z.enum(PUBLIC_TYPES).optional(),
+    country: z.string().regex(/^[A-Z]{2}$/).optional(),
+    division: code.optional(),
+    city: code.optional(),
+    /** Personas en un espacio; unidades o quienes atienden a la vez en lo demás. */
+    quantity: searchQuantitySchema.optional(),
+    /** Precio por hora publicado, con los extremos incluidos. */
+    minPrice: searchPriceSchema.optional(),
+    maxPrice: searchPriceSchema.optional(),
+  })
+  .superRefine((query, context) => {
+    const place = [query.country, query.division, query.city].filter((v) => v !== undefined).length;
+    if (place !== 0 && place !== 3) context.addIssue({ code: 'custom', path: ['city'], message: 'PLACE_INCOMPLETE' });
+    if (query.minPrice !== undefined && query.maxPrice !== undefined && Number(query.minPrice) > Number(query.maxPrice)) {
+      context.addIssue({ code: 'custom', path: ['maxPrice'], message: 'PRICE_RANGE' });
+    }
+  });
 export type PublicListQuery = z.infer<typeof publicListQuerySchema>;
 
 const photo = z.strictObject({ id: z.uuid(), altText: z.string() });

@@ -20,3 +20,5 @@ docs
 .dockerignore
 # País ficticio de las pruebas del catálogo (R2 T116): nunca entra en una imagen.
 packages/geo/test
+# Aqui queda la copia de la base (pnpm db:backup): no entra a ninguna imagen.
+out

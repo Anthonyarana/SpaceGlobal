@@ -15,6 +15,7 @@
     "db:init:organizations": "docker compose up -d --wait postgres && docker compose exec -T -u postgres postgres bash /docker-entrypoint-initdb.d/20-init-organizations.sh",
     "db:init:catalog": "docker compose up -d --wait postgres && docker compose exec -T -u postgres postgres bash /docker-entrypoint-initdb.d/30-init-catalog.sh",
     "db:init:reservations": "docker compose up -d --wait postgres && docker compose exec -T -u postgres postgres bash /docker-entrypoint-initdb.d/40-init-reservations.sh",
+    "db:backup": "node scripts/backup-db.mjs",
     "lint": "nx run-many -t lint",
     "typecheck": "nx run-many -t typecheck",
     "test": "nx run-many -t test",

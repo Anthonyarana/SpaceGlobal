@@ -97,5 +97,24 @@
   "minimum_other": "Se reserva como mínimo {{count}} horas.",
   "book": "Reservar",
   "soon": "Las reservas todavía no están disponibles.",
-  "related": "Más de {{business}} en esta ciudad"
+  "related": "Más de {{business}} en esta ciudad",
+  "search": {
+    "title": "Buscador",
+    "place": "Ciudad",
+    "allPlaces": "Todo Ecuador",
+    "placeSearch": "Buscar ciudad",
+    "noPlaces": "Ninguna ciudad coincide.",
+    "quantity": "Personas o unidades",
+    "quantityHint": "Cualquiera",
+    "minPrice": "Desde $ por hora",
+    "minPriceHint": "Sin mínimo",
+    "maxPrice": "Hasta $ por hora",
+    "maxPriceHint": "Sin máximo",
+    "submit": "Buscar",
+    "clear": "Quitar filtros",
+    "quantityError": "Escribe un número entero desde 1.",
+    "priceError": "Escribe un precio, por ejemplo 12,50.",
+    "rangeError": "El máximo no puede ser menor que el mínimo.",
+    "empty": "No hay nada con esos datos. Prueba otra ciudad, menos personas u otro precio."
+  }
 }

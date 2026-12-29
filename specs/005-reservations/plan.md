@@ -202,6 +202,17 @@ Cada una termina con pruebas, commit y algo que ves en `https://localhost`.
 
 Hasta la fase 6 no hay reservas confirmadas. Antes de la fase 9, suspender un negocio todavía no anula sus reservas.
 
+## Decidido al programar la fase 1
+
+- El buscador va en la portada, entre la cabecera celeste y las categorías. Se busca con el botón «Buscar» o Enter, y los
+  filtros quedan en la dirección (`?ciudad=EC.12.1205&personas=8&min=5&max=20`) junto a `categoria`.
+- La ciudad es una sola lista con buscador («Todo Ecuador» por defecto); a la API viajan país, provincia y ciudad.
+- «Personas o unidades»: aforo en un espacio; unidades no retiradas en su establecimiento en equipos y mobiliario;
+  cantidad en personal y logística.
+- El catálogo elige los ids de oferta con una consulta SQL (filtros, orden y cursor) y después lee las tarjetas. La ciudad
+  la pregunta a organizaciones en cada consulta (`/internal/catalog/places`).
+- «Cantidad de opciones» y la sección de ciudades de `docs/design/README.md` no entran: ninguna tarea las pide.
+
 ## Memoria
 
 `svc-reservations` y `svc-finance`: 256 MB. `svc-catalog`: 384 MB. `redis-events`: 128 MB, sin expulsar datos y guardando

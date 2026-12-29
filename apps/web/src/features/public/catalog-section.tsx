@@ -1,5 +1,5 @@
-// R3 T446 (FR-031, FR-040): la primera pantalla. Categorías y tarjetas con lo publicado, por partes. Buscar por texto,
-// fecha u hora llega con R4: aquí no hay controles que todavía no hagan nada.
+// R3 T446 y R4 T503 (FR-007, FR-040): la primera pantalla. Buscador, categorías y tarjetas con lo publicado, por partes.
+// La fecha y la hora llegan después: aquí no hay controles que todavía no hagan nada.
 import type { PublicType } from '@spaceglobal/contracts';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +9,8 @@ import { LoadingBlock, Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { useCatalog } from './api';
 import { Card } from './parts';
+import { hasFilters, NO_FILTERS, readFilters, writeFilters } from './search';
+import { focusSearch, SearchBar } from './search-bar';
 
 /** El nombre en la dirección de cada categoría, el que usa la API y su dibujo. */
 const CATEGORIES: Array<{ slug: string; type?: PublicType; icon: string }> = [
@@ -32,7 +34,9 @@ export function CatalogSection() {
   const { t } = useTranslation('catalog');
   const [params, setParams] = useSearchParams();
   const selected = CATEGORIES.find((c) => c.slug === params.get('categoria')) ?? CATEGORIES[0];
-  const query = useCatalog(selected?.type);
+  const filters = readFilters(params);
+  const filtered = hasFilters(filters);
+  const query = useCatalog(selected?.type, filters);
   const list = useRef<HTMLUListElement>(null);
   /** Cuántas había al pulsar «Ver más»: el foco pasa a la primera de las nuevas. */
   const before = useRef<number | null>(null);
@@ -44,6 +48,11 @@ export function CatalogSection() {
     before.current = null;
   }, [cards.length]);
 
+  const search = (next: typeof filters) => {
+    before.current = null;
+    setParams(writeFilters(params, next), { replace: true });
+  };
+
   const failure = query.error ? (query.error.status === 429 ? 'tooMany' : 'unavailable') : null;
 
   return (
@@ -51,6 +60,9 @@ export function CatalogSection() {
       <h2 id="catalog-title" className="sr-only">
         {t('title')}
       </h2>
+      <div className="pt-5 pb-3">
+        <SearchBar filters={filters} onSearch={search} />
+      </div>
       <div role="group" aria-label={t('categories')} className="flex gap-1 overflow-x-auto border-b p-1">
         {CATEGORIES.map((category) => (
           <button
@@ -59,7 +71,10 @@ export function CatalogSection() {
             aria-pressed={category === selected}
             onClick={() => {
               before.current = null;
-              setParams(category.type ? { categoria: category.slug } : {}, { replace: true });
+              const next = new URLSearchParams(params);
+              if (category.type) next.set('categoria', category.slug);
+              else next.delete('categoria');
+              setParams(next, { replace: true });
             }}
             className={cn(
               'flex min-h-16 min-w-20 shrink-0 cursor-pointer flex-col items-center justify-center gap-1 border-b-2 border-transparent px-2 text-[13px] font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2',
@@ -104,7 +119,21 @@ export function CatalogSection() {
                   <Card key={card.id} card={card} />
                 ))}
               </ul>
-            ) : failure ? null : (
+            ) : failure ? null : filtered && !query.hasNextPage ? (
+              <div className="grid justify-items-start gap-3">
+                <p role="status">{t('search.empty')}</p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    search(NO_FILTERS);
+                    focusSearch();
+                  }}
+                >
+                  {t('search.clear')}
+                </Button>
+              </div>
+            ) : (
               <p role="status">{t(query.hasNextPage ? 'emptyPart' : selected?.type ? 'emptyCategory' : 'empty')}</p>
             )}
             {failure ? (

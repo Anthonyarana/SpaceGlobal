@@ -105,8 +105,8 @@ describe('el catálogo', () => {
     expect(await text('Todavía no hay nada publicado en esta categoría.')).toBeTruthy();
     expect(router.state.location.search).toBe('?categoria=equipos');
     expect(asked).toEqual(['/offers', '/offers?cursor=sigue', '/offers?type=equipment']);
-    // No hay buscador ni filtros de fecha u hora todavía (R4).
-    expect(screen.queryByRole('textbox')).toBeNull();
+    // El buscador no tiene fecha ni hora todavía (R4).
+    expect(screen.queryByLabelText(/fecha|hora de|desde las/i)).toBeNull();
   });
 
   it('con demasiadas consultas lo dice y deja reintentar; una foto perdida se avisa', async () => {
@@ -118,6 +118,66 @@ describe('el catálogo', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
     fireEvent.error(await screen.findByRole('img', { name: 'Sala 1 por dentro' }));
     expect(screen.getByText('Foto no disponible')).toBeTruthy();
+  });
+});
+
+describe('el buscador', () => {
+  const type = (label: string, value: string) =>
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  const search = () => fireEvent.click(screen.getByRole('button', { name: 'Buscar' }));
+
+  it('busca con los filtros, los deja en la dirección junto a la categoría y los quita', async () => {
+    const asked = server((path) =>
+      path.includes('maxPrice=1&') || path.endsWith('maxPrice=1')
+        ? json(200, { items: [], next: null })
+        : json(200, { items: [card(1)], next: null }),
+    );
+    const router = show('/?categoria=salas');
+    await screen.findByRole('link', { name: 'Sala 1' });
+    expect(screen.queryByRole('button', { name: 'Quitar filtros' })).toBeNull();
+    type('Personas o unidades', ' 8 ');
+    type('Desde $ por hora', '0,50');
+    type('Hasta $ por hora', '1');
+    search();
+    expect(await text(/No hay nada con esos datos/)).toBeTruthy();
+    expect(router.state.location.search).toBe('?categoria=salas&personas=8&min=0.50&max=1');
+    expect(asked.at(-1)).toBe('/offers?type=rooms&quantity=8&minPrice=0.50&maxPrice=1');
+    // Cambiar de categoría no borra lo buscado.
+    fireEvent.click(screen.getByRole('button', { name: 'Todo' }));
+    await waitFor(() => expect(router.state.location.search).toBe('?personas=8&min=0.50&max=1'));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Quitar filtros' })[0] as HTMLElement);
+    expect(await screen.findByRole('link', { name: 'Sala 1' })).toBeTruthy();
+    expect(router.state.location.search).toBe('');
+    expect(screen.getByLabelText<HTMLInputElement>('Personas o unidades').value).toBe('');
+    // El botón usado ya no está: el foco queda en el buscador.
+    expect(document.activeElement).toBe(screen.getByRole('combobox', { name: /Ciudad/ }));
+  });
+
+  it('por ciudad: se elige de una lista y viaja con su país y provincia', async () => {
+    const asked = server(() => json(200, { items: [card(1)], next: null }));
+    const router = show('/');
+    await screen.findByRole('link', { name: 'Sala 1' });
+    fireEvent.click(screen.getByRole('combobox', { name: /Ciudad/ }));
+    fireEvent.change(screen.getByPlaceholderText('Buscar ciudad'), { target: { value: 'quevedo' } });
+    fireEvent.click(await screen.findByRole('option', { name: /^Quevedo/ }));
+    search();
+    await waitFor(() => expect(asked.at(-1)).toBe('/offers?country=EC&division=12&city=1205'));
+    expect(router.state.location.search).toBe('?ciudad=EC.12.1205');
+  });
+
+  it('avisa lo que está mal escrito y no busca; lo raro en la dirección se ignora', async () => {
+    const asked = server(() => json(200, { items: [card(1)], next: null }));
+    show('/?personas=abc&min=20&max=10&ciudad=Quevedo');
+    await screen.findByRole('link', { name: 'Sala 1' });
+    expect(asked).toEqual(['/offers']);
+    type('Personas o unidades', '0');
+    type('Desde $ por hora', '20');
+    type('Hasta $ por hora', '10');
+    search();
+    expect(screen.getByText('Escribe un número entero desde 1.')).toBeTruthy();
+    expect(screen.getByText('El máximo no puede ser menor que el mínimo.')).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByLabelText('Personas o unidades'));
+    expect(asked).toEqual(['/offers']);
   });
 });
 

@@ -1,11 +1,10 @@
-// Portada. Arriba, el catálogo con lo publicado. El tablero de abajo usa datos inventados hasta R4, y así lo dice.
+// Portada. Arriba, el buscador y el catálogo con lo publicado.
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { useAccountLinks } from '@/features/account/account-links';
 import { CatalogSection } from '@/features/public/catalog-section';
 import { cn } from '@/lib/utils';
-import { DayBoard } from './day-board';
 
 const CONTAINER = 'mx-auto w-full max-w-7xl px-4 sm:px-6';
 
@@ -38,11 +37,9 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* La primera pantalla es el catálogo (docs/design/README.md). El tablero sigue siendo un ejemplo hasta R4. */}
-      <CatalogSection />
-
-      <div className={cn(CONTAINER, 'pt-6 pb-20')}>
-        <DayBoard />
+      {/* La primera pantalla es el catálogo (docs/design/README.md). */}
+      <div className="pb-20">
+        <CatalogSection />
       </div>
 
       <section aria-labelledby="offer-title" className="bg-deep text-primary-foreground">

@@ -8,6 +8,7 @@ coverage/
 apps/svc-identity/src/generated/
 apps/svc-organizations/src/generated/
 apps/svc-catalog/src/generated/
+apps/svc-reservations/src/generated/
 
 # Nx
 .nx/cache/

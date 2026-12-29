@@ -24,19 +24,19 @@ editan migraciones aplicadas. Antes de probar una fase marcada **con migración*
 
 ## Fase 1: buscador sin fecha
 
-- [ ] T501 Pruebas en `svc-organizations` y `svc-catalog`: `/internal/catalog/places` da solo establecimientos activos y
+- [x] T501 Pruebas en `svc-organizations` y `svc-catalog`: `/internal/catalog/places` da solo establecimientos activos y
   verificados; filtros por ciudad, categoría, capacidad o cantidad y rango de precio, solos y juntos; filtros inválidos 400;
   un suspendido no sale; "Ver más" no salta ni repite; sin organizaciones, 503 (FR-001)
-- [ ] T502 `/internal/catalog/places` y los filtros en `GET /public/offers`, en SQL, con el límite de R3 y sus contratos en
+- [x] T502 `/internal/catalog/places` y los filtros en `GET /public/offers`, en SQL, con el límite de R3 y sus contratos en
   `packages/contracts` (FR-001, FR-007)
-- [ ] T503 `apps/web`: buscador en píldora en la portada, sin fecha todavía, con resultados reales y aviso si no hay nada;
+- [x] T503 `apps/web`: buscador en píldora en la portada, sin fecha todavía, con resultados reales y aviso si no hay nada;
   se quita el tablero de ejemplo (FR-007, FR-040)
-- [ ] T504 Sacar de Git los generados de Prisma de `svc-reservations` **sin borrarlos del disco** (`git rm --cached`) y
+- [x] T504 Sacar de Git los generados de Prisma de `svc-reservations` **sin borrarlos del disco** (`git rm --cached`) y
   agregarlos a `.gitignore` (arreglo de R3)
-- [ ] T505 Guía y script de la copia de la base (`pg_dumpall` a `out/`, fuera de Git) sin mostrar claves, y **comprobar que se
+- [x] T505 Guía y script de la copia de la base (`pg_dumpall` a `out/`, fuera de Git) sin mostrar claves, y **comprobar que se
   restaura** en un PostgreSQL temporal con volumen propio: mismas bases y mismo número de filas por tabla. La copia lleva
   datos cifrados y huellas de contraseñas: no se comparte (arreglo previo a las migraciones)
-- [ ] T506 Cierre de la fase 1
+- [x] T506 Cierre de la fase 1
 
 **Vas a ver**: en la portada eliges Quevedo y "Salas" y salen solo esas; con un precio máximo bajo, ninguna.
 

@@ -17,7 +17,7 @@ paths:
         - { name: cursor, in: query, schema: { type: string } }
       responses:
         "200": { description: "Como en R3; con fecha, cada tarjeta trae `total`" }
-        "400": { description: Filtros inválidos o incompletos }
+        "400": { description: "Filtros inválidos o incompletos: country, division y city van juntos; quantity entero de 1 a 100000; precios con 2 decimales como máximo y minPrice <= maxPrice; parámetros desconocidos" }
         "503": { description: No se pudo consultar negocios o reservas }
   /public/offers/{offerId}/availability:
     get:

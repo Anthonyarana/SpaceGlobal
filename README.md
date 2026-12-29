@@ -48,6 +48,8 @@ Si la base local ya tenía datos de una versión anterior, PostgreSQL no crea so
 y se puede repetir: `pnpm db:init:organizations`, `pnpm db:init:catalog` y
 `pnpm db:init:reservations`. `comprobar.ps1` avisa si falta alguna.
 
+Copia de la base, con comprobación de que se restaura: `pnpm db:backup` ([guía](docs/database/copia-de-la-base.md)).
+
 ## Primer administrador general (panel interno)
 
 Con el entorno levantado, una sola vez:

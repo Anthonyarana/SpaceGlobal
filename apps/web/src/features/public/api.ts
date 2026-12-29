@@ -10,16 +10,22 @@ import {
 } from '@spaceglobal/contracts';
 import { type ApiError, request } from '@/features/account/api';
 import { CATALOG_API, retry } from '@/features/catalog/api';
+import { type Filters, toApiQuery } from './search';
 
 export const publicPhotoUrl = (photoId: string, size: PhotoSize = 'list') =>
   `${CATALOG_API}/public/photos/${encodeURIComponent(photoId)}/${size}`;
 
-export function useCatalog(type: PublicType | undefined) {
+export function useCatalog(type: PublicType | undefined, filters: Filters) {
+  const search = toApiQuery(filters);
   return useInfiniteQuery<PublicList, ApiError, PublicList[], unknown[], string | null>({
-    queryKey: ['public', 'offers', type ?? 'all'],
+    queryKey: ['public', 'offers', type ?? 'all', search],
     initialPageParam: null,
     queryFn: ({ pageParam }) => {
-      const query = new URLSearchParams({ ...(type ? { type } : {}), ...(pageParam ? { cursor: pageParam } : {}) });
+      const query = new URLSearchParams({
+        ...(type ? { type } : {}),
+        ...search,
+        ...(pageParam ? { cursor: pageParam } : {}),
+      });
       const path = `/public/offers${query.size > 0 ? `?${query.toString()}` : ''}`;
       return request(path, (d) => publicListSchema.parse(d), {}, CATALOG_API);
     },
