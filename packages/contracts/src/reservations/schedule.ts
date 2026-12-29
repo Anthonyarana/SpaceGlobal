@@ -30,6 +30,8 @@ export const ReservationProblemCode = {
   PRICE_CHANGED: 'PRICE_CHANGED',
   BOOKING_MISMATCH: 'BOOKING_MISMATCH',
   NOT_BOOKABLE: 'NOT_BOOKABLE',
+  /** Ya guardó 10 veces en una hora. */
+  HOLD_LIMIT: 'HOLD_LIMIT',
   OUT_OF_SCHEDULE: 'OUT_OF_SCHEDULE',
   TOO_SOON: 'TOO_SOON',
   TOO_FAR: 'TOO_FAR',
@@ -128,6 +130,15 @@ export function longestStretch(ranges: readonly ScheduleRange[]): number {
   if (merged === 'always') return WEEK_MINUTES;
   return Math.min(WEEK_MINUTES, Math.max(0, ...merged.map((s) => s.length)));
 }
+
+/** Con BOOKED: lo reservado que estorba, en hora del lugar. Sin datos de quien reservó (eso es de la fase 8). */
+export const blockingSchema = z.strictObject({
+  bookings: z.array(z.strictObject({ id: z.uuid(), from: z.string(), to: z.string(), quantity: z.int().min(1) })),
+  /** Cuántas son en total: la lista trae las primeras. */
+  total: z.int().min(1),
+});
+export type Blocking = z.infer<typeof blockingSchema>;
+export const BLOCKING_LIST_MAX = 50;
 
 /** Fecha y hora del reloj del lugar, sin zona: "2027-03-01T09:30". */
 const LOCAL = /^20\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T([01]\d|2[0-3]):(00|30)$/;

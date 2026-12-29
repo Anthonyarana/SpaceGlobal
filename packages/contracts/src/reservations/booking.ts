@@ -7,6 +7,9 @@ import { localDateTimeSchema } from './schedule.js';
 
 export const HOLD_MINUTES = 15;
 export const COMMISSION_PERCENT = 10;
+/** Cuántas veces puede guardar una persona en una hora (FR-010). */
+export const HOLDS_PER_HOUR = 10;
+export const BOOKINGS_PAGE = 20;
 export const BOOKING_STATUSES = ['HELD', 'EXPIRED', 'CONFIRMED', 'COMPLETED', 'ANNULLED'] as const;
 export type BookingStatus = (typeof BOOKING_STATUSES)[number];
 
@@ -35,10 +38,13 @@ export type BookingInput = z.infer<typeof bookingInputSchema>;
 
 export const bookingSchema = z.strictObject({
   id: z.uuid(),
+  offerId: z.uuid(),
   status: z.enum(BOOKING_STATUSES),
   /** Solo mientras está guardada: hasta cuándo, y cuánto falta según el reloj de la base. */
   expiresAt: z.iso.datetime().optional(),
   expiresInSeconds: z.int().min(0).optional(),
+  /** Solo mientras está guardada: el tiempo libre del negocio al guardar, en minutos. */
+  gapMinutes: z.int().min(0).optional(),
   title: z.string(),
   from: z.iso.datetime(),
   to: z.iso.datetime(),
@@ -51,3 +57,23 @@ export const bookingSchema = z.strictObject({
   conditions: z.string().optional(),
 });
 export type Booking = z.infer<typeof bookingSchema>;
+
+/** «Mis reservas»: próximas (guardadas sin vencer o confirmadas sin terminar) o pasadas (todo lo demás). */
+export const BOOKING_LISTS = ['upcoming', 'past'] as const;
+export type BookingListName = (typeof BOOKING_LISTS)[number];
+export const bookingListQuerySchema = z.strictObject({
+  when: z.enum(BOOKING_LISTS).default('upcoming'),
+  cursor: z.string().max(200).optional(),
+});
+export type BookingListQuery = z.infer<typeof bookingListQuerySchema>;
+export const bookingListSchema = z.strictObject({ items: z.array(bookingSchema), nextCursor: z.string().optional() });
+export type BookingList = z.infer<typeof bookingListSchema>;
+
+export const bookingDetailSchema = bookingSchema.extend({
+  history: z.array(z.strictObject({ status: z.enum(BOOKING_STATUSES), at: z.iso.datetime() })),
+});
+export type BookingDetail = z.infer<typeof bookingDetailSchema>;
+
+/** El horario guardado de la persona, si tiene uno. */
+export const currentBookingSchema = z.strictObject({ booking: bookingSchema.nullable() });
+export type CurrentBooking = z.infer<typeof currentBookingSchema>;

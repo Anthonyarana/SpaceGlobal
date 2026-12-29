@@ -162,7 +162,8 @@
       "FREE": "Libre",
       "OFF_PEAK": "Descuento",
       "TAKEN": "Ocupada",
-      "PICKED": "Elegida"
+      "PICKED": "Elegida",
+      "MINE": "Tu horario"
     },
     "chosen": "De {{from}} a {{to}}",
     "chosenNextDay": "De {{from}} a {{to}} del día siguiente",
@@ -213,7 +214,7 @@
     "other": "Elegir otro horario",
     "saving": "Guardando",
     "choose": "Elige primero un horario.",
-    "mine": "Tienes guardado el {{date}}, de {{from}} a {{to}}. Esas horas pueden salir ocupadas.",
+    "mine": "Tienes guardado el {{date}}, de {{from}} a {{to}}. Ese horario es tuyo: si guardas otro, este se suelta.",
     "see": "Ver mi horario guardado",
     "nearby": "Prueba con otra hora del mismo día:",
     "range": "{{from}} a {{to}}",
@@ -230,7 +231,43 @@
       "OVER_CAPACITY": "Son más personas de las que caben.",
       "OUT_OF_STOCK": "No hay tanta cantidad en esta oferta.",
       "SERVICE_UNAVAILABLE": "No pudimos guardar el horario. Espera un momento y toca «Reservar» otra vez.",
-      "FAILED": "No pudimos guardar el horario. Toca «Reservar» otra vez: no se guardará dos veces."
+      "FAILED": "No pudimos guardar el horario. Toca «Reservar» otra vez: no se guardará dos veces.",
+      "HOLD_LIMIT_one": "Ya guardaste 10 horarios en la última hora. Podrás guardar otro en {{count}} minuto.",
+      "HOLD_LIMIT_many": "Ya guardaste 10 horarios en la última hora. Podrás guardar otro en {{count}} minutos.",
+      "HOLD_LIMIT_other": "Ya guardaste 10 horarios en la última hora. Podrás guardar otro en {{count}} minutos."
+    },
+    "other_offer": "Ya tienes guardado un horario en {{title}}. Si guardas otro, ese se suelta.",
+    "seeOther": "Ver ese horario",
+    "list": "Ver Mis reservas"
+  },
+  "bookings": {
+    "title": "Mis reservas",
+    "which": "Qué reservas ver",
+    "upcoming": "Próximas",
+    "past": "Pasadas",
+    "loading": "Cargando tus reservas",
+    "unavailable": "No se pudieron cargar tus reservas. Intenta de nuevo.",
+    "retry": "Reintentar",
+    "empty": "Todavía no hay reservas",
+    "emptyHint": "Cuando reserves, lo verás en esta lista.",
+    "search": "Buscar un espacio",
+    "nothing": "Nada por aquí todavía.",
+    "more": "Ver más",
+    "loadingMore": "Cargando más",
+    "loadingOne": "Cargando la reserva",
+    "unavailableOne": "No se pudo cargar la reserva. Intenta de nuevo.",
+    "goneTitle": "No encontramos esa reserva",
+    "gone": "Puede que el enlace esté mal escrito o que sea de otra cuenta.",
+    "kept": "Guardamos este horario para ti.",
+    "when": "Cuándo",
+    "history": "Historial",
+    "seeOffer": "Ver la oferta",
+    "status": {
+      "HELD": "Guardada",
+      "EXPIRED": "Vencida",
+      "CONFIRMED": "Confirmada",
+      "COMPLETED": "Completada",
+      "ANNULLED": "Anulada"
     }
   }
 }

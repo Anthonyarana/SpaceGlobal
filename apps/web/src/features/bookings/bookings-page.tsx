@@ -1,0 +1,140 @@
+// R4 T530 (FR-030, FR-031, FR-040): «Mis reservas», próximas y pasadas. Lo guardado dice cuánto falta, sin anunciarlo
+// cada segundo; al acabarse se lee «Vencida» sin recargar.
+import { BOOKING_LISTS, type Booking, type BookingListName } from '@spaceglobal/contracts';
+import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link, useSearchParams } from 'react-router';
+import { Button } from '@/components/ui/button';
+import { LoadingBlock, SkeletonRows } from '@/components/ui/skeleton';
+import { longDate } from '@/features/public/dates';
+import { money } from '@/features/public/money';
+import { useBookings } from './api';
+import { StatusBadge } from './status';
+import { clock, localOf, useSecondsLeft } from './time';
+
+const PAST = 'pasadas';
+
+/** La hora en que se acaba, contada en este aparato desde cuando llegó la respuesta. */
+const untilOf = (booking: Booking, readAt: number) => readAt + (booking.expiresInSeconds ?? 0) * 1000;
+
+function Row({ booking, readAt }: { booking: Booking; readAt: number }) {
+  const { t } = useTranslation('catalog');
+  const seconds = useSecondsLeft(untilOf(booking, readAt));
+  const held = booking.status === 'HELD' && seconds > 0;
+  const status = booking.status === 'HELD' && !held ? 'EXPIRED' : booking.status;
+  const from = localOf(booking.from, booking.timeZone);
+  const to = localOf(booking.to, booking.timeZone);
+  return (
+    <li className="relative grid gap-1.5 rounded-xl border bg-background p-4 hover:bg-soft">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <h2 className="min-w-0 font-semibold [overflow-wrap:anywhere]">
+          {/* Toda la tarjeta lleva al detalle. */}
+          <Link to={`/cuenta/reservas/${booking.id}`} className="underline-offset-4 after:absolute after:inset-0 hover:underline">
+            {booking.title}
+          </Link>
+        </h2>
+        <StatusBadge status={status} />
+      </div>
+      <p className="text-sm first-letter:uppercase">{longDate(from.slice(0, 10))}</p>
+      <p className="text-sm">
+        {t(from.slice(0, 10) === to.slice(0, 10) ? 'pick.chosen' : 'pick.chosenNextDay', {
+          from: from.slice(11),
+          to: to.slice(11),
+        })}
+      </p>
+      {held ? (
+        <p className="text-sm">
+          {t('hold.left')} <span className="font-semibold tabular-nums">{clock(seconds)}</span> {t('hold.minutes')}
+        </p>
+      ) : null}
+      <p className="font-semibold tabular-nums">{money({ amount: booking.total, currency: booking.currency })}</p>
+    </li>
+  );
+}
+
+function List({ when }: { when: BookingListName }) {
+  const { t } = useTranslation('catalog', { keyPrefix: 'bookings' });
+  const query = useBookings(when);
+  if (query.isPending) {
+    return (
+      <LoadingBlock label={t('loading')}>
+        <SkeletonRows rows={3} />
+      </LoadingBlock>
+    );
+  }
+  if (!query.data) {
+    return (
+      <div className="grid justify-items-start gap-2">
+        <p role="alert">{t('unavailable')}</p>
+        <Button type="button" variant="outline" onClick={() => void query.refetch()}>
+          {t('retry')}
+        </Button>
+      </div>
+    );
+  }
+  if (query.data.length === 0) {
+    return when === 'past' ? (
+      <p>{t('nothing')}</p>
+    ) : (
+      <div className="grid justify-items-start gap-2 rounded-xl border bg-background p-5">
+        <p className="font-semibold">{t('empty')}</p>
+        <p className="text-sm text-muted-foreground">{t('emptyHint')}</p>
+        <Button asChild>
+          <Link to="/">{t('search')}</Link>
+        </Button>
+      </div>
+    );
+  }
+  return (
+    <>
+      <ul className="grid gap-3">
+        {query.data.map((booking) => (
+          <Row key={booking.id} booking={booking} readAt={query.dataUpdatedAt} />
+        ))}
+      </ul>
+      {query.isFetchNextPageError ? <p role="alert">{t('unavailable')}</p> : null}
+      {query.hasNextPage ? (
+        <Button
+          type="button"
+          variant="outline"
+          className="justify-self-center"
+          disabled={query.isFetchingNextPage}
+          onClick={() => void query.fetchNextPage()}
+        >
+          {t(query.isFetchingNextPage ? 'loadingMore' : 'more')}
+        </Button>
+      ) : null}
+    </>
+  );
+}
+
+export function BookingsPage() {
+  const { t } = useTranslation('catalog', { keyPrefix: 'bookings' });
+  const [params, setParams] = useSearchParams();
+  const when: BookingListName = params.get('lista') === PAST ? 'past' : 'upcoming';
+  useEffect(() => {
+    document.title = `${t('title')} · SpaceGlobal 360`;
+    return () => {
+      document.title = 'SpaceGlobal 360';
+    };
+  }, [t]);
+  return (
+    <div className="grid gap-5">
+      <h1 className="text-[26px] leading-[1.15] font-semibold tracking-tight">{t('title')}</h1>
+      <div role="group" aria-label={t('which')} className="flex flex-wrap gap-2">
+        {BOOKING_LISTS.map((list) => (
+          <Button
+            key={list}
+            type="button"
+            variant={list === when ? 'default' : 'outline'}
+            aria-pressed={list === when}
+            onClick={() => setParams(list === 'past' ? { lista: PAST } : {}, { replace: true })}
+          >
+            {t(list)}
+          </Button>
+        ))}
+      </div>
+      <List key={when} when={when} />
+    </div>
+  );
+}

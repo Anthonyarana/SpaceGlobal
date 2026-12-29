@@ -1,13 +1,13 @@
 openapi: 3.1.0
-info: { title: svc-reservations, version: 0.2.0, description: "R4. Se suma a specs/004-catalog/contracts/reservations-api.yaml (horario y bloqueos). Detrás del gateway en /api/reservations." }
+info: { title: svc-reservations, version: 0.3.0, description: "R4. Se suma a specs/004-catalog/contracts/reservations-api.yaml (horario y bloqueos). Detrás del gateway en /api/reservations." }
 x-reglas:
   - Sesión por cookie. Lo ajeno responde 404. Instantes en UTC; `from` y `to` de entrada, en hora del lugar.
-  - PUT horario y POST bloqueo responden además 409 BOOKED, con las reservas que estorban en `bookings`.
+  - "PUT horario y POST bloqueo responden además 409 BOOKED, con las reservas que estorban en `current`: { bookings: [{ id, from, to (hora del lugar), quantity }] (hasta 50), total }."
 paths:
   /bookings:
     post:
       summary: Guardar un horario 15 minutos
-      description: "Desde la fase 4A. `onBehalfOfCompanyId`, COMPANY_SUSPENDED, NOT_AUTHORIZED_FOR_COMPANY y PUBLIC_NAME_REQUIRED llegan en la 7; HOLD_LIMIT, PAYMENT_IN_PROGRESS y soltar el guardado anterior, en la 4B y la 6A. Un negocio suspendido responde hoy NOT_BOOKABLE."
+      description: "Desde la fase 4A. `onBehalfOfCompanyId`, COMPANY_SUSPENDED, NOT_AUTHORIZED_FOR_COMPANY y PUBLIC_NAME_REQUIRED llegan en la 7; Desde la 4B, un solo guardado por persona: pedir otro suelta el anterior solo si se consigue el nuevo, y HOLD_LIMIT pasadas 10 veces en una hora. PAYMENT_IN_PROGRESS llega en la 6A. Un negocio suspendido responde hoy NOT_BOOKABLE."
       requestBody:
         required: true
         content: { application/json: { schema: { type: object, additionalProperties: false, required: [id, offerId, from, to, quantity, expectedTotal], properties: {
@@ -15,17 +15,19 @@ paths:
           from: { type: string }, to: { type: string }, quantity: { type: integer, minimum: 1, description: Personas en un espacio; unidades en lo demás },
           onBehalfOfCompanyId: { type: string, format: uuid }, expectedTotal: { type: string } } } } }
       responses:
-        "201": { description: "Booking HELD. Repetir el mismo id con los mismos datos devuelve la misma" }
+        "201": { description: "Booking HELD. Repetir el mismo id con los mismos datos devuelve la misma; pedir lo que ya tiene guardado devuelve ese, sin reiniciar su tiempo" }
         "404": { description: Ese id es de otra persona }
         "403": { description: "INTERNAL_ACCOUNT, COMPANY_SUSPENDED, OWN_COMPANY o NOT_AUTHORIZED_FOR_COMPANY" }
         "409": { description: "TAKEN, BOOKING_MISMATCH (mismo id con otros datos), PRICE_CHANGED (con la cotización nueva) o PAYMENT_IN_PROGRESS (el horario anterior se está pagando). Si no, el guardado anterior se suelta solo" }
         "422": { description: "OUT_OF_SCHEDULE, TOO_SOON, TOO_FAR, BELOW_MINIMUM, OVER_CAPACITY, OUT_OF_STOCK, NOT_BOOKABLE o PUBLIC_NAME_REQUIRED" }
-        "429": { description: "HOLD_LIMIT, con retryAfterSeconds" }
+        "429": { description: "HOLD_LIMIT, con current.retryAfterSeconds y la cabecera Retry-After" }
         "503": { description: No se pudo consultar otro servicio; no se guardó nada }
     get:
       summary: Mis reservas y las del negocio que puedo ver
       parameters: [{ name: when, in: query, schema: { enum: [upcoming, past] } }, { name: companyId, in: query, description: Solo las hechas a nombre de ese negocio, schema: { type: string, format: uuid } }, { name: cursor, in: query, schema: { type: string } }]
-      responses: { "200": { description: "Lista de Booking, 20 por parte" } }
+      responses: { "200": { description: "{ items: Booking[], nextCursor? }, 20 por parte; `companyId` llega en la 7" }, "400": { description: Cursor de otra lista o mal escrito } }
+  /bookings/current:
+    get: { summary: El horario guardado de la persona, responses: { "200": { description: "{ booking: Booking | null }" } } }
   /bookings/{bookingId}:
     parameters: [{ $ref: "#/components/parameters/bookingId" }]
     get: { summary: "Detalle e historial; `address` solo en CONFIRMED o COMPLETED", responses: { "200": { description: Booking }, "404": { description: No es tuya } } }
@@ -66,12 +68,14 @@ components:
   schemas:
     Booking:
       type: object
-      required: [id, status, title, from, to, timeZone, quantity, total, currency, breakdown, cancellation]
+      required: [id, offerId, status, title, from, to, timeZone, quantity, total, currency, breakdown, cancellation]
       properties:
         id: { type: string, format: uuid }
+        offerId: { type: string, format: uuid }
         status: { enum: [HELD, EXPIRED, CONFIRMED, COMPLETED, ANNULLED] }
         expiresAt: { type: string, format: date-time }
         expiresInSeconds: { type: integer, description: Segundos que faltan según la base; solo en HELD }
+        gapMinutes: { type: integer, description: Tiempo libre al guardar; solo en HELD }
         title: { type: string }
         bookedBy: { type: string, description: Nombre; en las del negocio y en las recibidas }
         onBehalfOf: { type: string, description: Nombre público del negocio que reservó }

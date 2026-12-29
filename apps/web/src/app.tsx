@@ -17,6 +17,8 @@ import { LocationPage } from '@/features/account/location-page';
 import { LoginPage } from '@/features/account/login-page';
 import { RegisterPage } from '@/features/account/register-page';
 import { useAccountLinks } from '@/features/account/account-links';
+import { BookingPage } from '@/features/bookings/booking-page';
+import { BookingsPage } from '@/features/bookings/bookings-page';
 import { HomePage } from '@/features/home/home-page';
 import { OfferPage } from '@/features/public/offer-page';
 import { RedirectIfSession, RequireSession, WELCOME_PATH } from '@/features/account/require-session';
@@ -181,6 +183,8 @@ export const routes = [
           { path: 'cuenta', element: <AccountPage /> },
           { path: 'cuenta/seguridad', element: <SecurityPage /> },
           { path: 'cuenta/ubicacion', element: <LocationPage /> },
+          { path: 'cuenta/reservas', element: <BookingsPage /> },
+          { path: 'cuenta/reservas/:bookingId', element: <BookingPage /> },
           { path: 'negocios', element: <CompaniesPage /> },
           { path: 'negocios/nuevo', element: <CompanyFormPage /> },
           { path: 'negocios/:companyId', element: <CompanyPage /> },

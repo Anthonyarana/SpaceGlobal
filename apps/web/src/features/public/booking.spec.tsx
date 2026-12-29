@@ -48,21 +48,31 @@ interface Setup {
   me?: object | null;
   search?: string;
   /** Lo que responde cada POST /bookings, en orden. */
-  answers?: Array<{ status: number; body: object }>;
+  answers?: Array<{ status: number; body: object; headers?: Record<string, string> }>;
+  /** El horario que el servidor dice que ya tiene guardado. */
+  saved?: object | null;
 }
 
 const sent: Array<Record<string, unknown>> = [];
 
-function show(reason?: string, allDay = false, { me = null, search = '', answers = [] }: Setup = {}) {
+function show(reason?: string, allDay = false, { me = null, search = '', answers = [], saved = null }: Setup = {}) {
+  let current = saved;
+  /** Cuándo vence lo guardado, como lo sabría el servidor. */
+  let ends = Infinity;
   const asked: URL[] = [];
   sent.length = 0;
   vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(input as string, 'http://localhost');
     asked.push(url);
+    if (url.pathname.endsWith('/bookings/current')) return Promise.resolve(json({ booking: Date.now() < ends ? current : null }));
     if (url.pathname.endsWith('/bookings')) {
       sent.push(JSON.parse(init!.body as string) as Record<string, unknown>);
-      const { status, body } = answers.shift()!;
-      return Promise.resolve(new Response(JSON.stringify(body), { status }));
+      const { status, body, headers } = answers.shift()!;
+      if (status === 201 && (body as { status: string }).status === 'HELD') {
+        current = body;
+        ends = Date.now() + (body as { expiresInSeconds: number }).expiresInSeconds * 1000;
+      }
+      return Promise.resolve(new Response(JSON.stringify(body), { status, ...(headers ? { headers } : {}) }));
     }
     if (url.pathname.endsWith('/availability')) {
       const date = url.searchParams.get('date')!;
@@ -174,6 +184,7 @@ describe('«Reservar»', () => {
   const ME = { id: ID, accountType: 'CUSTOMER' };
   const booking = (extra: object = {}) => ({
     id: ID,
+    offerId: ID,
     status: 'HELD',
     expiresAt: new Date(Date.now() + 900_000).toISOString(),
     expiresInSeconds: 900,
@@ -247,10 +258,10 @@ describe('«Reservar»', () => {
   });
 
   it('al volver a la oferta se sabe que lo ocupado es suyo, y se puede volver a ver', async () => {
-    show(undefined, false, { me: ME, answers: [{ status: 201, body: booking() }] });
+    show(undefined, false, { me: ME, answers: [{ status: 201, body: booking({ from: at('13:00'), to: at('14:00') }) }] });
     await pickAndBook();
     fireEvent.click(await screen.findByRole('button', { name: 'Volver a la oferta' }));
-    const mine = await screen.findByText(/^Tienes guardado el .*, de 13:00 a 14:00\. Esas horas pueden salir ocupadas\.$/);
+    const mine = await screen.findByText(/^Tienes guardado el .*, de 13:00 a 14:00\. Ese horario es tuyo: si guardas otro, este se suelta\.$/);
     expect(document.activeElement).toBe(mine.parentElement);
     expect(screen.getByText('Elige un horario para ver el total.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Ver mi horario guardado' }));
@@ -299,5 +310,56 @@ describe('«Reservar»', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Guardar el horario otra vez' }));
     await screen.findByRole('heading', { name: 'Tu horario está guardado' });
     expect(sent[1]!.id).not.toBe(sent[0]!.id);
+  });
+
+  // Fase 4B. El horario guardado, tal como lo devuelve el servidor: mañana de 14:30 a 15:30 en el lugar.
+  const tomorrow = () =>
+    addMinutes(`${new Intl.DateTimeFormat('en-CA', { timeZone: offer.timeZone }).format(new Date())}T00:00`, 1440).slice(0, 10);
+  const at = (time: string) => new Date(`${tomorrow()}T${time}:00-05:00`).toISOString();
+  const saved = (extra: object = {}) => booking({ from: at('14:30'), to: at('15:30'), gapMinutes: 0, ...extra });
+
+  it('al abrir la ficha avisa que ese horario es suyo, con las horas del lugar, y lo deja elegir', async () => {
+    show(undefined, false, { me: ME, saved: saved() });
+    const mine = await screen.findByText(/^Tienes guardado el .*, de 14:30 a 15:30\. Ese horario es tuyo/);
+    expect(document.activeElement).toBe(mine.parentElement);
+    expect((await slot('15:00 Tu horario')).hasAttribute('disabled')).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Ver mi horario guardado' }));
+    expect(screen.getByRole('heading', { name: 'Tu horario está guardado' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Ver Mis reservas' }).getAttribute('href')).toBe('/cuenta/reservas');
+  });
+
+  it('lo ocupado por otra persona sigue sin poderse elegir aunque tenga un horario en otra hora', async () => {
+    show(undefined, false, { me: ME, saved: saved({ from: at('08:00'), to: at('09:00') }) });
+    await screen.findByText(/^Tienes guardado el /);
+    expect((await slot('15:00 Ocupada')).hasAttribute('disabled')).toBe(true);
+  });
+
+  it('un horario que se cruza con el suyo se puede reservar aunque el total diga que está ocupado', async () => {
+    show('TAKEN', false, { me: ME, saved: saved(), answers: [{ status: 201, body: saved({ to: at('15:00') }) }] });
+    await screen.findByText(/^Tienes guardado el /);
+    fireEvent.click(await slot('14:00 Descuento'));
+    fireEvent.click(await slot('14:30 Descuento'));
+    await screen.findByText('Total con impuestos');
+    expect(screen.queryByText(/^No está libre de principio a fin/)).toBeNull();
+    const button = screen.getByRole('button', { name: 'Reservar' });
+    expect(button.hasAttribute('disabled')).toBe(false);
+    fireEvent.click(button);
+    await screen.findByRole('heading', { name: 'Tu horario está guardado' });
+    expect(sent[0]).toMatchObject({ offerId: ID });
+  });
+
+  it('si el horario guardado es de otra oferta, avisa que se soltará', async () => {
+    const other = '0193f3a8-6b5e-7cc2-9a65-000000000002';
+    show(undefined, false, { me: ME, saved: saved({ offerId: other, title: 'Sala Mango' }) });
+    await screen.findByText('Ya tienes guardado un horario en Sala Mango. Si guardas otro, ese se suelta.');
+    expect(screen.getByRole('link', { name: 'Ver ese horario' }).getAttribute('href')).toBe(`/cuenta/reservas/${ID}`);
+  });
+
+  it('con diez en una hora dice cuánto falta', async () => {
+    const limit = { ...problem(429, 'HOLD_LIMIT'), headers: { 'Retry-After': '1500' } };
+    show(undefined, false, { me: ME, answers: [limit] });
+    await pickAndBook();
+    const notice = await screen.findByText(/Podrás guardar otro en 25 minutos\./);
+    expect(document.activeElement).toBe(notice.parentElement);
   });
 });

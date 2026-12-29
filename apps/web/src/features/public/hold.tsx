@@ -10,10 +10,14 @@ import {
   type PublicOffer,
 } from '@spaceglobal/contracts';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
-import { ApiError, request } from '@/features/account/api';
+import { Notice } from '@/components/ui/focused-notice';
+import { ApiError, request, useMe } from '@/features/account/api';
+import { bookingsKey, currentKey, useCurrentBooking } from '@/features/bookings/api';
+import { clock, localOf, useSecondsLeft } from '@/features/bookings/time';
 import { RESERVATIONS_API } from '@/features/catalog/reservations-api';
 import { useAvailability } from './api';
 import type { Choice } from './booking';
@@ -48,16 +52,25 @@ const REFUSALS = [
   'OVER_CAPACITY',
   'OUT_OF_STOCK',
   'SERVICE_UNAVAILABLE',
+  'HOLD_LIMIT',
 ] as const;
 export type Refusal = (typeof REFUSALS)[number] | 'FAILED';
 
-/** Guardar y lo que pasó. El mismo pedido lleva el mismo id: repetirlo tras un corte no guarda dos veces. */
+/**
+ * Guardar y lo que pasó. El mismo pedido lleva el mismo id: repetirlo tras un corte no guarda dos veces. El horario
+ * guardado lo dice el servidor, así que se ve también después de recargar o en otro navegador.
+ */
 export function useHold(offerId: string) {
   const client = useQueryClient();
-  const [held, setHeld] = useState<Held | null>(null);
+  const userId = useMe().data?.id ?? '';
+  const current = useCurrentBooking();
+  /** Lo último que se guardó o se pidió ver aquí. */
+  const [viewed, setViewed] = useState<Held | null>(null);
   /** Si se está viendo lo guardado o se volvió a la oferta. */
   const [open, setOpen] = useState(false);
   const [refusal, setRefusal] = useState<Refusal | null>(null);
+  /** Con HOLD_LIMIT: cuántos minutos faltan. */
+  const [wait, setWait] = useState(1);
   const attempt = useRef({ key: '', id: '' });
   const mutation = useMutation({
     mutationFn: (wanted: Wanted) => {
@@ -69,11 +82,13 @@ export function useHold(offerId: string) {
     onMutate: () => setRefusal(null),
     onSuccess: (booking, wanted) => {
       attempt.current = { key: '', id: '' };
-      setHeld({ booking, wanted, until: Date.now() + (booking.expiresInSeconds ?? 0) * 1000 });
+      if (booking.status === 'HELD') client.setQueryData(currentKey(userId), { booking });
+      setViewed({ booking, wanted, until: Date.now() + (booking.expiresInSeconds ?? 0) * 1000 });
       setOpen(true);
     },
     onError: (error) => {
       const code = error instanceof ApiError ? error.code : '';
+      if (error instanceof ApiError) setWait(Math.max(1, Math.ceil((error.retryAfterSeconds ?? 60) / 60)));
       // Lo guardado antes sigue apartado; solo se deja de ver.
       setOpen(false);
       setRefusal(REFUSALS.find((known) => known === code) ?? 'FAILED');
@@ -82,16 +97,39 @@ export function useHold(offerId: string) {
     onSettled: () => refresh(),
   });
   const refresh = () =>
-    Promise.all(
-      ['availability', 'quote'].map((what) => client.invalidateQueries({ queryKey: ['public', what, offerId] })),
-    );
+    Promise.all([
+      client.invalidateQueries({ queryKey: bookingsKey(userId) }),
+      ...['availability', 'quote'].map((what) => client.invalidateQueries({ queryKey: ['public', what, offerId] })),
+    ]);
+  const saved = current.data?.booking ?? null;
+  const mine: Held | null =
+    saved && saved.offerId === offerId
+      ? {
+          booking: saved,
+          wanted: {
+            from: localOf(saved.from, saved.timeZone),
+            to: localOf(saved.to, saved.timeZone),
+            quantity: saved.quantity,
+            expectedTotal: saved.total,
+          },
+          until: current.dataUpdatedAt + (saved.expiresInSeconds ?? 0) * 1000,
+        }
+      : null;
   return {
-    held,
-    open,
+    /** El horario guardado en esta oferta. */
+    held: mine,
+    /** Lo que se está viendo en lugar de la oferta. */
+    viewed: open ? viewed : null,
+    /** El horario guardado en otra oferta: al guardar aquí, se suelta. */
+    elsewhere: saved && saved.offerId !== offerId ? saved : null,
     refusal,
+    wait,
     saving: mutation.isPending,
     save: (wanted: Wanted) => mutation.mutate(wanted),
-    see: () => setOpen(true),
+    see: (held: Held) => {
+      setViewed(held);
+      setOpen(true);
+    },
     dismiss: () => setRefusal(null),
     leave: () => {
       setOpen(false);
@@ -99,21 +137,10 @@ export function useHold(offerId: string) {
     },
     /** Se acabó mientras miraba la oferta: ya no es suyo, y vuelve a salir libre. */
     expired: () => {
-      setHeld(null);
+      client.setQueryData(currentKey(userId), { booking: null });
       void refresh();
     },
   };
-}
-
-/** Recibe el foco al aparecer. */
-function Notice({ children, className = '' }: { children: ReactNode; className?: string }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => ref.current?.focus(), []);
-  return (
-    <div ref={ref} tabIndex={-1} className={`grid gap-2 rounded-lg border p-3 focus-visible:outline-2 ${className}`}>
-      {children}
-    </div>
-  );
 }
 
 /** Hasta tres periodos del mismo largo y el mismo día que la cuadrícula muestra libres, los más cercanos. */
@@ -133,11 +160,13 @@ function nearby(slots: Array<{ start: string; state: string }>, from: string, to
 
 export function RefusalNotice({
   refusal,
+  wait,
   offer,
   choice,
   onPick,
 }: {
   refusal: Refusal;
+  wait: number;
   offer: PublicOffer;
   choice: Choice;
   onPick: (choice: Choice) => void;
@@ -149,7 +178,7 @@ export function RefusalNotice({
     refusal === 'TAKEN' && choice.from && choice.to && grid.data ? nearby(grid.data.slots, choice.from, choice.to) : [];
   return (
     <Notice className="border-destructive bg-destructive-soft text-sm">
-      <p className="font-semibold">{t(`refusals.${refusal}`)}</p>
+      <p className="font-semibold">{t(`refusals.${refusal}`, { count: wait })}</p>
       {others.length > 0 ? (
         <>
           <p>{t('nearby')}</p>
@@ -171,20 +200,7 @@ export function RefusalNotice({
   );
 }
 
-const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-
-function useSecondsLeft(until: number) {
-  const left = () => Math.max(0, Math.ceil((until - Date.now()) / 1000));
-  const [seconds, setSeconds] = useState(left);
-  useEffect(() => {
-    // Se calcula contra la hora de fin: una pestaña dormida no atrasa la cuenta.
-    const timer = setInterval(() => setSeconds(Math.max(0, Math.ceil((until - Date.now()) / 1000))), 500);
-    return () => clearInterval(timer);
-  }, [until]);
-  return seconds;
-}
-
-/** En la oferta, después de volver: su propio horario sale ocupado, y aquí se dice por qué. */
+/** En la oferta: su horario guardado, y que al guardar otro se suelta. */
 export function HeldNotice({ held, onSee, onExpired }: { held: Held; onSee: () => void; onExpired: () => void }) {
   const { t } = useTranslation('catalog', { keyPrefix: 'hold' });
   const over = useSecondsLeft(held.until) === 0;
@@ -203,6 +219,19 @@ export function HeldNotice({ held, onSee, onExpired }: { held: Held; onSee: () =
         {t('see')}
       </Button>
     </Notice>
+  );
+}
+
+/** Tiene un horario guardado en otra oferta: se avisa antes de que guardar aquí lo suelte. */
+export function ElsewhereNotice({ booking }: { booking: Booking }) {
+  const { t } = useTranslation('catalog', { keyPrefix: 'hold' });
+  return (
+    <div className="grid justify-items-start gap-1 rounded-lg border border-primary bg-soft p-3 text-sm">
+      <p className="[overflow-wrap:anywhere]">{t('other_offer', { title: booking.title })}</p>
+      <Link to={`/cuenta/reservas/${booking.id}`} className="inline-flex min-h-11 items-center font-semibold underline">
+        {t('seeOther')}
+      </Link>
+    </div>
   );
 }
 
@@ -302,9 +331,14 @@ export function HeldView({
       </p>
       {booking.conditions ? <p className="whitespace-pre-line [overflow-wrap:anywhere]">{booking.conditions}</p> : null}
       <p className="rounded-lg border p-3">{t('noPayment')}</p>
-      <Button type="button" variant="outline" className="justify-self-start" onClick={onBack}>
-        {t('back')}
-      </Button>
+      <div className="flex flex-wrap gap-3">
+        <Button type="button" variant="outline" onClick={onBack}>
+          {t('back')}
+        </Button>
+        <Button asChild variant="outline">
+          <Link to="/cuenta/reservas">{t('list')}</Link>
+        </Button>
+      </div>
     </section>
   );
 }

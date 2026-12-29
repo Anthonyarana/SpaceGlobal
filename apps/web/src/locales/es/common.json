@@ -32,6 +32,7 @@
     "data": "Mis datos",
     "location": "Ubicación",
     "security": "Seguridad",
-    "businesses": "Mis negocios"
+    "businesses": "Mis negocios",
+    "bookings": "Mis reservas"
   }
 }

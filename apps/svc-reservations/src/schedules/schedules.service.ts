@@ -7,6 +7,8 @@ import {
   normalizeRanges,
   ReservationProblemCode,
   type ResourceAccess,
+  halfHoursBetween,
+  isOpen,
   type Schedule,
   type ScheduleInput,
   type ScheduleRange,
@@ -14,8 +16,11 @@ import {
   timeOf,
 } from '@spaceglobal/contracts';
 import { ProblemException } from '@spaceglobal/service-kit';
+import { booked, pendingOf } from '../booking/blocking.js';
+import { dbNow } from '../booking/booking-view.js';
 import { lockResource } from '../booking/turns.js';
 import { PrismaService, type PrismaTx } from '../infrastructure/persistence/prisma.service.js';
+import { toLocal } from './local-time.js';
 
 async function rangesOf(db: PrismaService | PrismaTx, resourceId: string): Promise<ScheduleRange[]> {
   const rows = await db.weeklyRange.findMany({ where: { resourceId }, orderBy: [{ day: 'asc' }, { start: 'asc' }] });
@@ -61,6 +66,14 @@ export class SchedulesService {
           current: { timeZone, ranges: current, version },
         });
       }
+      // R4: no se quita una hora reservada. El tiempo libre no necesita estar en el horario.
+      const now = await dbNow(tx);
+      const inTheWay = (await pendingOf(tx, resourceId, now)).filter((b) => {
+        // Lo que ya pasó de una reserva en curso no estorba.
+        const from = toLocal(b.startsAt > now ? b.startsAt : new Date(now.getTime() - (now.getTime() % 1_800_000)), timeZone);
+        return halfHoursBetween(from, toLocal(b.endsAt, timeZone)).some((slot) => isOpen(current, slot) && !isOpen(ranges, slot));
+      });
+      if (inTheWay.length > 0) throw booked(inTheWay, timeZone);
       const minimum = access.published ? (access.minimumHours ?? 0) : 0;
       if (longestStretch(ranges) < minimum * 60) {
         throw new ProblemException({

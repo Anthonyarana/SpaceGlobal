@@ -28,6 +28,17 @@ export interface Choice {
   to: string | null;
 }
 
+/** El horario que la persona ya tiene guardado en esta oferta, con el tiempo libre que arrastra. */
+export interface Own {
+  from: string;
+  to: string;
+  gapMinutes: number;
+}
+
+/** Si ese periodo se cruza con lo suyo, contando el tiempo libre de antes y de después. */
+export const overlaps = (own: Own | null, from: string | null, to: string | null) =>
+  !!own && !!from && !!to && from < addMinutes(own.to, own.gapMinutes) && to > addMinutes(own.from, -own.gapMinutes);
+
 /** Quien llega desde una búsqueda con fecha ve ese horario ya elegido, con lo que pidió. */
 export function useChoice(offer: PublicOffer) {
   const today = todayIn(offer.timeZone);
@@ -54,16 +65,18 @@ interface Props {
   today: string;
   choice: Choice;
   setChoice: (choice: Choice) => void;
+  own?: Own | null;
 }
 
-const STYLES: Record<SlotState | 'PICKED', string> = {
+const STYLES: Record<SlotState | 'PICKED' | 'MINE', string> = {
+  MINE: 'border-2 border-primary bg-soft hover:bg-menu',
   FREE: 'border-input bg-background hover:bg-soft',
   OFF_PEAK: 'border-idle bg-idle text-brand-foreground',
   TAKEN: 'border-border bg-muted text-muted-foreground',
   PICKED: 'border-primary bg-primary text-primary-foreground',
 };
 
-export function Picker({ offer, today, choice, setChoice }: Props) {
+export function Picker({ offer, today, choice, setChoice, own = null }: Props) {
   const { t } = useTranslation('catalog', { keyPrefix: 'pick' });
   const { card, space } = offer;
   const { date, quantity } = choice;
@@ -100,6 +113,10 @@ export function Picker({ offer, today, choice, setChoice }: Props) {
     setOutOfRange(false);
     if (inRange(value) && value !== date) setChoice({ ...choice, date: value, anchor: null, from: null, to: null });
   };
+  // Lo ocupado por su propio horario se puede elegir: al guardar otro, ese se suelta. El servidor tiene la última palabra.
+  const mine = (slot: (typeof day)[number]) =>
+    slot.state === 'TAKEN' && overlaps(own, slot.start, addMinutes(slot.start, 30));
+  const taken = (slot: (typeof day)[number]) => slot.state === 'TAKEN' && !mine(slot);
   /** El primer toque marca el comienzo; el segundo, el final, si todo lo del medio está libre. */
   const pick = (start: string) => {
     const end = addMinutes(start, 30);
@@ -107,7 +124,7 @@ export function Picker({ offer, today, choice, setChoice }: Props) {
     if (anchor && start >= anchor) {
       const between = shown.filter((s) => s.start >= anchor && s.start <= start);
       const whole =
-        between.every((s, i) => s.state !== 'TAKEN' && s.start === addMinutes(anchor, i * 30)) &&
+        between.every((s, i) => !taken(s) && s.start === addMinutes(anchor, i * 30)) &&
         between.at(-1)?.start === start;
       if (whole) return setChoice({ ...choice, anchor: null, from: anchor, to: end });
     }
@@ -119,13 +136,13 @@ export function Picker({ offer, today, choice, setChoice }: Props) {
       {slots.map((slot) => {
         // Lo que otra persona tomó deja de verse elegido: dice «Ocupada».
         const picked =
-          slot.state !== 'TAKEN' && !!choice.from && !!choice.to && slot.start >= choice.from && slot.start < choice.to;
-        const state = picked ? 'PICKED' : slot.state;
+          !taken(slot) && !!choice.from && !!choice.to && slot.start >= choice.from && slot.start < choice.to;
+        const state = picked ? 'PICKED' : mine(slot) ? 'MINE' : slot.state;
         return (
           <li key={slot.start}>
             <button
               type="button"
-              disabled={slot.state === 'TAKEN'}
+              disabled={taken(slot)}
               aria-pressed={picked}
               onClick={() => pick(slot.start)}
               className={`grid min-h-12 w-full content-center rounded-lg border px-1 py-1 text-center focus-visible:outline-2 focus-visible:outline-offset-2 ${STYLES[state]}`}

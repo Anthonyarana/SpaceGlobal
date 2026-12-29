@@ -9,6 +9,8 @@ generator client {
   runtime                = "nodejs"
   importFileExtension    = "js"
   generatedFileExtension = "ts"
+  // Índice único parcial: un solo horario guardado por persona.
+  previewFeatures        = ["partialIndexes"]
 }
 
 datasource db {
@@ -123,6 +125,10 @@ model Booking {
 
   @@index([resourceId, endsAt], map: "reserva_recurso_id_fin_idx")
   @@index([status, expiresAt], map: "reserva_estado_vence_en_idx")
+  @@index([userId, createdAt], map: "reserva_usuario_id_creada_en_idx")
+  @@index([userId, startsAt, id], map: "reserva_usuario_id_inicio_id_idx")
+  // Un solo horario guardado por persona (FR-010).
+  @@unique([userId], map: "reserva_un_guardado", where: raw("(estado)::text = 'HELD'::text"))
   @@map("reserva")
   @@schema("reservas")
 }

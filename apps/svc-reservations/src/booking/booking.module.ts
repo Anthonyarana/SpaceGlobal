@@ -6,11 +6,12 @@ import { AvailabilityService } from './availability.service.js';
 import { BookingsController } from './bookings.controller.js';
 import { HoldsService } from './holds.service.js';
 import { InternalAvailabilityController } from './internal-availability.controller.js';
+import { MyBookingsService } from './my-bookings.service.js';
 import { SettingsController } from './settings.controller.js';
 import { SettingsService } from './settings.service.js';
 
 @Module({
   controllers: [SettingsController, InternalAvailabilityController, BookingsController],
-  providers: [SettingsService, AvailabilityService, HoldsService, OrganizationsClient, CatalogClient, CatalogTokenGuard],
+  providers: [SettingsService, AvailabilityService, HoldsService, MyBookingsService, OrganizationsClient, CatalogClient, CatalogTokenGuard],
 })
 export class BookingModule {}

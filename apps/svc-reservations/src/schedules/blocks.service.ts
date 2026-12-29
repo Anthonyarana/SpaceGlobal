@@ -12,6 +12,8 @@ import {
 } from '@spaceglobal/contracts';
 import { ProblemException, Problems } from '@spaceglobal/service-kit';
 import { UUID } from '../access/resource-access.guard.js';
+import { booked, pendingOf } from '../booking/blocking.js';
+import { dbNow } from '../booking/booking-view.js';
 import { isCrossing, lockResource } from '../booking/turns.js';
 import { PrismaService, type PrismaTx } from '../infrastructure/persistence/prisma.service.js';
 import { toInstant, toLocal } from './local-time.js';
@@ -102,24 +104,24 @@ export class BlocksService {
       if (active >= BLOCKS_MAX) {
         throw unprocessable(ReservationProblemCode.BLOCK_LIMIT, `No más de ${BLOCKS_MAX} bloqueos sin terminar`);
       }
+      const period = { from: startsAt, to: endsAt, unitIds };
+      const inTheWay = await pendingOf(tx, resourceId, await dbNow(tx), period);
+      if (inTheWay.length > 0) throw booked(inTheWay, timeZone);
       const row = await tx.block.create({
         data: { id: input.id, resourceId, startsAt, endsAt, type: input.type, createdBy: userId },
       });
       if (unitIds.length > 0) {
         await tx.blockUnit.createMany({ data: unitIds.map((unitId) => ({ blockId: row.id, unitId })) });
       }
-      // La base comprueba aquí que no haya una reserva: así el rechazo llega antes de confirmar.
+      // Por si algo se saltó el turno: la base comprueba aquí que no haya una reserva, antes de confirmar.
       await tx.$executeRaw`SET CONSTRAINTS ALL IMMEDIATE`;
       return toBlock(row, unitIds.length, timeZone);
     });
-    return saving.catch((error: unknown) => {
+    return saving.catch(async (error: unknown) => {
       if (!isCrossing(error)) throw error;
-      // La lista de las reservas que estorban llega en la fase 4B.
-      throw new ProblemException({
-        status: 409,
-        code: ReservationProblemCode.BOOKED,
-        title: 'Ya hay una reserva o un horario guardado en ese periodo',
-      });
+      const period = { from: startsAt, to: endsAt, unitIds };
+      const inTheWay = await this.prisma.$transaction(async (tx) => pendingOf(tx, resourceId, await dbNow(tx), period));
+      throw booked(inTheWay, timeZone);
     });
   }
 

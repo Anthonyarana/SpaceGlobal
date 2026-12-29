@@ -6,13 +6,11 @@ import {
   type BookableOffer,
   type Booking,
   type BookingInput,
-  type BookingStatus,
   broken,
-  type Cancellation,
   COMMISSION_PERCENT,
   freeUnits,
   HOLD_MINUTES,
-  type PriceLine,
+  HOLDS_PER_HOUR,
   priceOf,
   type QuoteReason,
   ReservationProblemCode,
@@ -21,44 +19,20 @@ import {
 import { LOGGER, ProblemException, Problems } from '@spaceglobal/service-kit';
 import type { Logger } from 'pino';
 import { CatalogClient } from '../catalog-client/catalog-client.js';
-import type { Booking as Row } from '../generated/prisma/client.js';
 import { PrismaService, type PrismaTx } from '../infrastructure/persistence/prisma.service.js';
 import { OrganizationsClient } from '../organizations-client/organizations-client.js';
 import { toInstant } from '../schedules/local-time.js';
 import { AvailabilityService } from './availability.service.js';
-import { isCrossing, lockResource, lockToBook } from './turns.js';
+import { dbNow, view } from './booking-view.js';
+import { isCrossing, lockPerson, lockResource, lockToBook } from './turns.js';
 
 export const SWEEP_MS = 30_000;
 /** Cuántas veces se vuelve a preguntar si algo cambió mientras tanto. */
 const ATTEMPTS = 3;
 
-const problem = (status: number, code: string, title: string, current?: unknown) =>
-  new ProblemException({ status, code, title, current });
+const problem = (status: number, code: string, title: string, current?: unknown, headers?: Record<string, string>) =>
+  new ProblemException({ status, code, title, current, ...(headers ? { headers } : {}) });
 const taken = () => problem(409, ReservationProblemCode.TAKEN, 'Ese horario ya no está libre');
-
-const dbNow = async (db: PrismaService | PrismaTx) =>
-  (await db.$queryRaw<Array<{ now: Date }>>`SELECT clock_timestamp() AS now`)[0]!.now;
-
-function view(row: Row, now: Date): Booking {
-  const left = row.expiresAt ? Math.floor((row.expiresAt.getTime() - now.getTime()) / 1000) : 0;
-  const stored = row.status as BookingStatus;
-  const status: BookingStatus = stored === 'HELD' && left <= 0 ? 'EXPIRED' : stored;
-  return {
-    id: row.id,
-    status,
-    ...(status === 'HELD' ? { expiresAt: row.expiresAt!.toISOString(), expiresInSeconds: left } : {}),
-    title: row.title,
-    from: row.startsAt.toISOString(),
-    to: row.endsAt.toISOString(),
-    timeZone: row.timeZone,
-    quantity: row.quantity,
-    total: row.total.toFixed(2),
-    currency: 'USD',
-    breakdown: row.breakdown as unknown as PriceLine[],
-    cancellation: row.cancellation as Cancellation,
-    ...(row.conditions ? { conditions: row.conditions } : {}),
-  };
-}
 
 /** Por qué no se puede, con el código del contrato. */
 function refusal(reason: QuoteReason, isSpace: boolean) {
@@ -92,6 +66,15 @@ async function expireOverdue(tx: PrismaTx, resourceId: string, at: Date): Promis
     await tx.bookingHistory.createMany({ data: rows.map((r) => ({ bookingId: r.id, status: 'EXPIRED' })) });
   }
   return rows.length;
+}
+
+/** Suelta lo guardado porque la persona eligió otra cosa (o porque ya había vencido). */
+async function release(tx: PrismaTx, bookingId: string, expiresAt: Date, at: Date): Promise<void> {
+  const { count } = await tx.booking.updateMany({
+    where: { id: bookingId, status: 'HELD' },
+    data: { status: 'EXPIRED', expiresAt: expiresAt < at ? expiresAt : at },
+  });
+  if (count > 0) await tx.bookingHistory.create({ data: { bookingId, status: 'EXPIRED' } });
 }
 
 @Injectable()
@@ -156,7 +139,7 @@ export class HoldsService implements OnModuleInit, OnModuleDestroy {
         from: input.from,
         to: input.to,
       });
-      if (price.total !== input.expectedTotal) throw await this.priceChanged(offer, input, price);
+      if (price.total !== input.expectedTotal) throw await this.priceChanged(userId, offer, input, price);
       try {
         const saved = await this.save(userId, offer, input, price, asked);
         if (saved) return saved;
@@ -169,8 +152,14 @@ export class HoldsService implements OnModuleInit, OnModuleDestroy {
     throw Problems.unavailable();
   }
 
-  private async priceChanged(offer: BookableOffer, input: BookingInput, price: ReturnType<typeof priceOf>) {
-    const found = await this.ask(offer, input, this.prisma, null);
+  private async priceChanged(
+    userId: string,
+    offer: BookableOffer,
+    input: BookingInput,
+    price: ReturnType<typeof priceOf>,
+  ) {
+    // Lo que la persona tiene guardado no le estorba: se suelta al guardar lo nuevo.
+    const found = await this.ask(offer, input, this.prisma, null, userId);
     const reason = broken(this.bookable(offer), found.schedule, input.from, input.to, input.quantity);
     return problem(409, ReservationProblemCode.PRICE_CHANGED, 'El total cambió desde que lo viste', {
       ...price,
@@ -189,11 +178,13 @@ export class HoldsService implements OnModuleInit, OnModuleDestroy {
     { from, to }: BookingInput,
     db: PrismaService | PrismaTx,
     at: Date | null,
+    holder?: string,
   ) {
     const { resources, gaps } = await this.availability.read(
       { resources: [{ resourceId, companyId, timeZone }], from, to },
       db,
       at,
+      holder,
     );
     return { schedule: resources[0]!, gap: gaps[0]! };
   }
@@ -208,7 +199,14 @@ export class HoldsService implements OnModuleInit, OnModuleDestroy {
   ): Promise<Booking | null> {
     const { resourceId, companyId, establishmentId, timeZone } = offer;
     return this.prisma.$transaction(async (tx) => {
-      await lockToBook(tx, { userId, companyId, establishmentId, resourceId });
+      await lockPerson(tx, userId);
+      // Lo que tenga guardado: con su turno tomado, solo puede cambiar porque venza.
+      const previous = await tx.booking.findFirst({ where: { userId, status: 'HELD' } });
+      await lockToBook(tx, {
+        companyId,
+        establishmentId,
+        resourceIds: previous ? [resourceId, previous.resourceId] : [resourceId],
+      });
       const meanwhile = await this.repeated(tx, userId, input);
       if (meanwhile) return meanwhile;
       const now = await dbNow(tx);
@@ -219,6 +217,24 @@ export class HoldsService implements OnModuleInit, OnModuleDestroy {
         },
       });
       if (changed > 0) return null;
+
+      const startsAt = toInstant(input.from, timeZone);
+      const endsAt = toInstant(input.to, timeZone);
+      // Pedir otra vez lo que ya tiene no le reinicia los 15 minutos.
+      if (
+        previous &&
+        previous.expiresAt! > now &&
+        previous.offerId === offer.offerId &&
+        previous.quantity === input.quantity &&
+        previous.startsAt.getTime() === startsAt.getTime() &&
+        previous.endsAt.getTime() === endsAt.getTime()
+      ) {
+        return view(previous, now);
+      }
+      await this.withinLimit(tx, userId, now);
+      // Se suelta antes de comprobar, así lo nuevo puede pisar lo suyo. Si lo nuevo no se consigue, la transacción se
+      // deshace y el anterior sigue guardado con su tiempo.
+      if (previous) await release(tx, previous.id, previous.expiresAt!, now);
       await expireOverdue(tx, resourceId, now);
 
       const { schedule, gap } = await this.ask(offer, input, tx, now);
@@ -228,8 +244,6 @@ export class HoldsService implements OnModuleInit, OnModuleDestroy {
       // Las primeras libres, las mismas de principio a fin.
       const units = freeUnits(schedule, bookable, input.from, input.to).slice(0, offer.isSpace ? 1 : input.quantity);
 
-      const startsAt = toInstant(input.from, timeZone);
-      const endsAt = toInstant(input.to, timeZone);
       const row = await tx.booking.create({
         data: {
           id: input.id,
@@ -254,6 +268,7 @@ export class HoldsService implements OnModuleInit, OnModuleDestroy {
           gapMinutes: gap,
           country: offer.country,
           timeZone,
+          createdAt: now,
           // Los 15 minutos son del reloj de la base.
           expiresAt: new Date(now.getTime() + HOLD_MINUTES * 60_000),
         },
@@ -267,6 +282,25 @@ export class HoldsService implements OnModuleInit, OnModuleDestroy {
       await tx.bookingHistory.create({ data: { bookingId: row.id, status: 'HELD' } });
       return view(row, now);
     });
+  }
+
+  /** Máximo 10 en la última hora, con el reloj de la base. Solo cuenta lo que llegó a guardarse. */
+  private async withinLimit(tx: PrismaTx, userId: string, now: Date): Promise<void> {
+    const tenth = await tx.booking.findFirst({
+      where: { userId, createdAt: { gt: new Date(now.getTime() - 3600_000) } },
+      orderBy: { createdAt: 'desc' },
+      skip: HOLDS_PER_HOUR - 1,
+      select: { createdAt: true },
+    });
+    if (!tenth) return;
+    const retryAfterSeconds = Math.max(1, Math.ceil((tenth.createdAt.getTime() + 3600_000 - now.getTime()) / 1000));
+    throw problem(
+      429,
+      ReservationProblemCode.HOLD_LIMIT,
+      'Ya guardaste 10 horarios en esta hora',
+      { retryAfterSeconds },
+      { 'Retry-After': String(retryAfterSeconds) },
+    );
   }
 
   /** La reserva ya guardada con ese id, si es la misma que se pide; de otra persona, no existe. */

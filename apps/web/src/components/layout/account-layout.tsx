@@ -11,6 +11,7 @@ function AccountMenu() {
   const { t } = useTranslation();
   const items: MenuItem[] = [
     { to: '/cuenta', label: t('accountNav.data'), icon: 'person', end: true },
+    { to: '/cuenta/reservas', label: t('accountNav.bookings'), icon: 'sheet' },
     { to: '/cuenta/ubicacion', label: t('accountNav.location'), icon: 'pin' },
     { to: '/cuenta/seguridad', label: t('accountNav.security'), icon: 'lock' },
     { to: '/negocios', label: t('accountNav.businesses'), icon: 'briefcase' },

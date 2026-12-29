@@ -2,6 +2,8 @@
 // vence la sesión, lo escrito sigue ahí; reintentar no crea otro bloqueo.
 import {
   type Block,
+  type Blocking,
+  blockingSchema,
   BLOCK_TYPES,
   type BlockType,
   localDateTimeSchema,
@@ -13,6 +15,7 @@ import { RequiredMark } from '@/components/forms/required-mark';
 import { Button } from '@/components/ui/button';
 import { LoadingBlock, SkeletonRows } from '@/components/ui/skeleton';
 import type { ApiError } from '@/features/account/api';
+import { BookedList } from './booked-list';
 import { type Picked, UnitPicker } from './inventory-section';
 import { useBlockActions, useBlocks } from './reservations-api';
 import { TIMES, ZoneName } from './schedule-section';
@@ -168,6 +171,8 @@ export function BlocksSection({
   /** El id del bloqueo nuevo: reintentar no crea otro. */
   const [id, setId] = useState(() => crypto.randomUUID());
   const [problem, setProblem] = useState<Problem | null>(null);
+  /** Con `booked`: lo que estorba. */
+  const [booked, setBooked] = useState<Blocking | null>(null);
   const [done, setDone] = useState<'saved' | 'cancelled' | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState(0);
@@ -210,6 +215,7 @@ export function BlocksSection({
       // Ese id ya quedó con otros datos: lo que se envíe después, tras verlo, es otro bloqueo.
       if (key === 'mismatch') setId(crypto.randomUUID());
       if (key === 'unitGone') change({ picked: [] });
+      if (key === 'booked') setBooked(blockingSchema.safeParse((error as ApiError).problem?.current).data ?? null);
       fail(key);
     } finally {
       setBusy(false);
@@ -289,6 +295,7 @@ export function BlocksSection({
         {problem ? (
           <div role="alert" className="rounded-md border border-destructive bg-destructive-soft p-3 text-sm">
             {t(`problems.${problem}`)}
+            {problem === 'booked' && booked ? <BookedList blocking={booked} /> : null}
           </div>
         ) : null}
       </div>

@@ -38,7 +38,14 @@ interface Taken {
 }
 
 /** Lo reservado y lo guardado sin vencer. Vence según el reloj de la base, aunque el barrido no haya pasado. */
-function takenIn(db: PrismaService | PrismaTx, ids: string[], after: Date, before: Date, at: Date | null) {
+function takenIn(
+  db: PrismaService | PrismaTx,
+  ids: string[],
+  after: Date,
+  before: Date,
+  at: Date | null,
+  holder: string | null,
+) {
   return db.$queryRaw<Taken[]>`
     SELECT r.recurso_id AS "resourceId", r.inicio AS "startsAt",
            r.fin + make_interval(mins => r.tiempo_libre_minutos::int) AS "until",
@@ -47,6 +54,7 @@ function takenIn(db: PrismaService | PrismaTx, ids: string[], after: Date, befor
       JOIN reservas.asignacion_recurso a ON a.reserva_id = r.id AND a.activa
      WHERE r.recurso_id = ANY(${ids}::uuid[])
        AND (r.estado <> 'HELD' OR r.vence_en > COALESCE(${at?.toISOString() ?? null}::timestamptz, clock_timestamp()))
+       AND NOT (r.estado = 'HELD' AND r.usuario_id IS NOT DISTINCT FROM ${holder}::uuid)
        AND r.inicio < ${before.toISOString()}::timestamptz AND r.fin > ${after.toISOString()}::timestamptz
      GROUP BY r.id`;
 }
@@ -61,12 +69,13 @@ export class AvailabilityService {
 
   /**
    * Igual que `of`, dentro de una transacción si se da, con el tiempo libre de cada negocio. `at` es el momento con el que
-   * se decide si algo guardado venció.
+   * se decide si algo guardado venció. Lo que `holder` tiene guardado no se cuenta.
    */
   async read(
     { resources, from, to }: AvailabilityQuery,
     db: PrismaService | PrismaTx = this.prisma,
     at: Date | null = null,
+    holder: string | null = null,
   ): Promise<Availability & { gaps: number[] }> {
     if (!resources.every((r) => knownZone(r.timeZone))) {
       throw new ProblemException({ status: 400, code: 'VALIDATION_FAILED', title: 'Zona horaria desconocida' });
@@ -87,7 +96,7 @@ export class AvailabilityService {
       include: { units: { select: { unitId: true } } },
     });
     const margin = GAP_MAX * 60_000;
-    const taken = await takenIn(db, ids, new Date(Math.min(...starts) - margin), new Date(Math.max(...ends) + margin), at);
+    const taken = await takenIn(db, ids, new Date(Math.min(...starts) - margin), new Date(Math.max(...ends) + margin), at, holder);
     const gaps = resources.map(
       (r) => settings.find((s) => s.companyId === r.companyId)?.gapMinutes ?? DEFAULT_SETTINGS.gapMinutes,
     );

@@ -40,9 +40,10 @@ async function crossings(resourceId: string) {
 describe('a la vez', () => {
   it('50 personas sobre el mismo horario: se guarda exactamente una, las cinco veces', async () => {
     const p = await publish(t, db);
-    const people = Array.from({ length: 50 }, () => t.person());
     for (let round = 0; round < 5; round += 1) {
       const date = day(10 + round);
+      // Personas nuevas: quien ganara dos veces soltaría su horario anterior.
+      const people = Array.from({ length: 50 }, () => t.person());
       const responses = await Promise.all(people.map((person) => person.book(p.request(date, '10:00', '12:00'))));
       expect(tally(responses)).toEqual({ '201': 1, '409 TAKEN': 49 });
     }

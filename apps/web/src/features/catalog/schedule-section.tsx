@@ -1,6 +1,8 @@
 // R3 T436 (FR-010 a FR-012, FR-040): el horario semanal, en la hora del lugar. Dice qué día termina cada tramo. Si
 // otra persona lo cambió, se muestra lo actual y lo escrito sigue ahí.
 import {
+  type Blocking,
+  blockingSchema,
   DAY_MINUTES,
   endOf,
   longestStretch,
@@ -18,6 +20,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { LoadingBlock, SkeletonRows } from '@/components/ui/skeleton';
 import type { ApiError } from '@/features/account/api';
+import { BookedList } from './booked-list';
 import { useSaveSchedule, useSchedule } from './reservations-api';
 
 const CARD = 'grid gap-4 rounded-xl border bg-background p-4 sm:p-6';
@@ -64,7 +67,7 @@ const formOf = (schedule: Schedule): Form => ({
   version: schedule.version,
 });
 
-type Problem = 'session' | 'forbidden' | 'unverified' | 'notFound' | 'conflict' | 'minimum' | 'unsure' | 'other';
+type Problem = 'session' | 'forbidden' | 'unverified' | 'notFound' | 'conflict' | 'minimum' | 'booked' | 'unsure' | 'other';
 
 function problemOf(failure: ApiError): Problem {
   if (failure.status === 401) return 'session';
@@ -73,6 +76,7 @@ function problemOf(failure: ApiError): Problem {
   if (failure.status === 404) return 'notFound';
   if (failure.code === ReservationProblemCode.VERSION_CONFLICT) return 'conflict';
   if (failure.code === ReservationProblemCode.MINIMUM_DOES_NOT_FIT) return 'minimum';
+  if (failure.code === ReservationProblemCode.BOOKED) return 'booked';
   // Sin respuesta pudo quedar guardado; repetirlo no choca.
   return failure.status === 0 ? 'unsure' : 'other';
 }
@@ -130,6 +134,8 @@ function Editor({ resourceId, schedule }: { resourceId: string; schedule: Schedu
   const actions = useSaveSchedule(resourceId);
   const [form, setForm] = useState(() => formOf(schedule));
   const [problem, setProblem] = useState<Problem | null>(null);
+  /** Con `booked`: lo que estorba. */
+  const [booked, setBooked] = useState<Blocking | null>(null);
   const [done, setDone] = useState<'saved' | 'merged' | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState(0);
@@ -173,6 +179,7 @@ function Editor({ resourceId, schedule }: { resourceId: string; schedule: Schedu
         // Ya se ve lo actual: el próximo guardado va sobre esa versión.
         setForm((f) => ({ ...f, version: current.data.version, opened: written(current.data.ranges) }));
       }
+      setBooked(blockingSchema.safeParse(failure.problem?.current).data ?? null);
       setProblem(problemOf(failure));
     } finally {
       setBusy(false);
@@ -219,6 +226,7 @@ function Editor({ resourceId, schedule }: { resourceId: string; schedule: Schedu
         {problem ? (
           <div role="alert" className="rounded-md border border-destructive bg-destructive-soft p-3 text-sm">
             {t(`problems.${problem}`)}
+            {problem === 'booked' && booked ? <BookedList blocking={booked} /> : null}
           </div>
         ) : null}
       </div>

@@ -7,6 +7,8 @@
 // R4 fase 3: se busca ese horario por fecha, la tarjeta trae el total y la ficha se abre con él ya elegido.
 // R4 fase 4A: dos personas lo quieren a la vez: a una se le guarda 15 minutos y la otra lo sabe. Quien entra para
 // reservar conserva lo elegido, y lo guardado ya no sale al buscar.
+// R4 fase 4B: lo guardado se ve en «Mis reservas» y en la ficha al recargar; el negocio no puede bloquear esa hora ni
+// quitarla del horario, y ve cuál estorba.
 import { randomUUID } from 'node:crypto';
 import type { APIRequestContext, Page } from '@playwright/test';
 import { expectAccessibleOn as axeOn, expect, test } from '../support/axe.js';
@@ -248,12 +250,35 @@ async function journey(page: Page, expectAccessible: () => Promise<void>, reques
     await expectNoSideScroll(visitor);
     await axeOn(visitor);
 
-    // Al volver a la oferta, su propio horario sale ocupado y se le dice por qué.
+    // Al volver a la oferta se le dice que ese horario es suyo, y puede elegirlo para cambiarlo.
     await visitor.getByRole('button', { name: 'Volver a la oferta' }).click();
     await expect(visitor.getByText(/^Tienes guardado el /)).toBeVisible();
-    await expect(visitor.getByRole('button', { name: '14:30 Ocupada' }).first()).toBeDisabled();
+    await expect(visitor.getByRole('button', { name: '14:30 Tu horario' }).first()).toBeEnabled();
     await expectNoSideScroll(visitor);
     await axeOn(visitor);
+    // R4 4B: también después de recargar, con la fecha en la dirección.
+    await visitor.reload();
+    await expect(visitor.getByText(/^Tienes guardado el .*, de 13:00 a 15:00\./)).toBeVisible();
+
+    // «Mis reservas» y el detalle.
+    await visitor.goto('/cuenta/reservas');
+    const mine = visitor.getByRole('link', { name: title });
+    await expect(mine).toBeVisible();
+    await expect(visitor.getByText('De 13:00 a 15:00')).toBeVisible();
+    await expect(visitor.getByText(/^Te quedan 1\d:\d\d minutos\.$/)).toBeVisible();
+    await expectNoSideScroll(visitor);
+    await axeOn(visitor);
+    await mine.click();
+    const notice = visitor.getByText('Guardamos este horario para ti.');
+    await expect(notice).toBeVisible();
+    await expect(notice.locator('..')).toBeFocused();
+    await expect(visitor.getByRole('heading', { name: 'Historial' })).toBeVisible();
+    await expectNoSideScroll(visitor);
+    await axeOn(visitor);
+    const booked = new URL(visitor.url()).pathname;
+    await expectNoSideScroll(visitor);
+    await axeOn(visitor);
+    await visitor.goto(address);
     await visitor.getByRole('button', { name: 'Ver mi horario guardado' }).click();
     await expect(kept).toBeVisible();
 
@@ -265,7 +290,34 @@ async function journey(page: Page, expectAccessible: () => Promise<void>, reques
     await expect(late.getByRole('button', { name: '14:30 Ocupada' }).first()).toBeDisabled();
     await expectNoSideScroll(late);
     await axeOn(late);
+    // La reserva de otra persona no existe para ella.
+    await late.goto(booked);
+    await expect(late.getByRole('heading', { name: 'No encontramos esa reserva' })).toBeVisible();
+    await expectNoSideScroll(late);
+    await axeOn(late);
     await other.close();
+
+    // El negocio no puede bloquear esa hora ni quitarla del horario, y se le dice cuál estorba.
+    await page.goto(resourceUrl);
+    const blocks = page.getByRole('region', { name: 'Bloqueos' });
+    await blocks.getByLabel('Empieza el').fill(bookingDay());
+    await blocks.getByLabel('Hora de inicio').selectOption('14:00');
+    await blocks.getByLabel('Termina el').fill(bookingDay());
+    await blocks.getByLabel('Hora de fin').selectOption('14:30');
+    await blocks.getByLabel('Tipo').selectOption({ label: 'Mantenimiento' });
+    await blocks.getByRole('button', { name: 'Bloquear' }).click();
+    const inTheWay = /de 13:00 a 15:00 · cantidad: 1$/;
+    await expect(blocks.getByRole('alert')).toContainText('No se bloqueó nada');
+    await expect(blocks.getByRole('listitem').filter({ hasText: inTheWay })).toBeVisible();
+    await expect(blocks.getByRole('alert')).not.toContainText(first);
+    await check();
+    // Los tramos van de lunes a domingo: se quita el del día reservado.
+    const weekday = new Date(`${bookingDay()}T12:00:00Z`).getUTCDay() || 7;
+    await schedule.getByRole('button', { name: `Quitar el tramo ${weekday}`, exact: true }).click();
+    await schedule.getByRole('button', { name: 'Guardar horario' }).click();
+    await expect(schedule.getByRole('alert')).toContainText('No se guardó nada');
+    await expect(schedule.getByRole('listitem').filter({ hasText: inTheWay })).toBeVisible();
+    await check();
     // Lo guardado ya no sale al buscar ese horario.
     await visitor.goto(`/${dated}`);
     await expect(visitor.getByRole('status').filter({ hasText: 'Cargando el catálogo' })).toHaveCount(0);

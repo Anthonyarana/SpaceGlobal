@@ -50,6 +50,9 @@ export async function startReservationsApp() {
       block: (resourceId: string, body: object) => send('post', `/resources/${resourceId}/blocks`, body),
       cancelBlock: (resourceId: string, blockId: string) => send('delete', `/resources/${resourceId}/blocks/${blockId}`),
       book: (body: object, origin?: string) => send('post', '/bookings', body, origin),
+      mine: (query = '') => get(`/bookings${query}`),
+      current: () => get('/bookings/current'),
+      detail: (bookingId: string) => get(`/bookings/${bookingId}`),
       settings: (companyId: string) => get(`/companies/${companyId}/booking-settings`),
       putSettings: (companyId: string, body: object, origin?: string) =>
         send('put', `/companies/${companyId}/booking-settings`, body, origin),

@@ -281,6 +281,25 @@ Hasta la fase 6 no hay reservas confirmadas. Antes de la fase 9, suspender un ne
 - Al revisar: «Volver a la oferta» no pierde lo guardado; la ficha dice que es suyo y deja verlo. El rechazo desaparece al
   elegir otra hora. Al pedir entrar viaja lo elegido, no lo buscado antes. Bloquear lo reservado lo dice en la pantalla.
 
+## Decidido al programar la fase 4B
+
+- Un guardado por persona lo impide el índice único parcial `reserva_un_guardado`. Al guardar, además, se toma el turno de la
+  persona antes que los del negocio, el establecimiento y los recursos (el anterior y el nuevo, en orden de id).
+- El guardado anterior queda «Vencida», con `vence_en` en ese momento, dentro de la misma transacción que crea el nuevo. Si
+  el nuevo no se consigue, no cambia nada y conserva su tiempo.
+- La migración `20270125000100_un_guardado` deja guardado el más reciente sin vencer de cada persona y pasa los demás a
+  «Vencida», con su historial. No borra nada.
+- Pedir otra vez la misma oferta, horas y cantidad devuelve el guardado que ya tiene: no reinicia los 15 minutos ni cuenta
+  para el límite.
+- El límite son 10 horarios guardados en la última hora, según el reloj de PostgreSQL. Los pedidos rechazados no cuentan.
+- Se sumó `GET /bookings/current` para que la ficha sepa cuál es su guardado también al recargar o en otro navegador.
+- En la ficha, las horas que ocupa su propio guardado salen «Tu horario» y se pueden elegir. El total y la cuadrícula son
+  públicos y lo siguen contando como ocupado; la última palabra la tiene `POST /bookings`.
+- El historial muestra estado y fecha. El «quién» llega en la 6B (T545).
+- `BOOKED` trae en `current` hasta 50 reservas (id, inicio y fin en hora del lugar, cantidad) y el total. Sin datos de
+  quien reservó: eso es de la fase 8.
+- Al cambiar el horario semanal solo estorba lo que hoy está abierto y dejaría de estarlo, desde la media hora en curso.
+
 ## Memoria
 
 `svc-reservations` y `svc-finance`: 256 MB. `svc-catalog`: 384 MB. `redis-events`: 128 MB, sin expulsar datos y guardando

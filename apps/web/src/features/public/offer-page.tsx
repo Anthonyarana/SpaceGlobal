@@ -11,8 +11,8 @@ import { useMe } from '@/features/account/api';
 import { loginPathFor } from '@/features/account/require-session';
 import { CategoryDrawing } from '@/features/catalog/category-drawing';
 import { usePublicOffer, useQuote } from './api';
-import { type Choice, Picker, Total, useChoice } from './booking';
-import { HeldNotice, HeldView, RefusalNotice, useHold } from './hold';
+import { type Choice, overlaps, type Own, Picker, Total, useChoice } from './booking';
+import { ElsewhereNotice, HeldNotice, HeldView, RefusalNotice, useHold } from './hold';
 import { Business, Card, Photo, Price, townOf } from './parts';
 
 const CONTAINER = 'mx-auto grid w-full max-w-5xl content-start gap-6 px-4 py-6 sm:px-6';
@@ -68,12 +68,14 @@ function Booking({
   choice,
   setChoice,
   hold,
+  own,
   children,
 }: {
   offer: PublicOffer;
   choice: Choice;
   setChoice: (choice: Choice) => void;
   hold: ReturnType<typeof useHold>;
+  own: Own | null;
   children: React.ReactNode;
 }) {
   const { t } = useTranslation('catalog');
@@ -85,6 +87,9 @@ function Booking({
   const { from, to, quantity } = choice;
   // El mismo total que se muestra arriba: es el que la persona vio.
   const quote = useQuote(offer.card.id, from, to, offer.space || quantity === 1 ? undefined : quantity);
+  // Lo ocupado por su propio horario no impide reservar: al guardar el nuevo, ese se suelta.
+  const allowed =
+    !!quote.data && (quote.data.available || (quote.data.reason === 'TAKEN' && overlaps(own, from, to)));
   const book = () => {
     if (!me.data) {
       const returnTo = `/ofertas/${offer.card.id}${withChoice(search, choice)}`;
@@ -93,7 +98,7 @@ function Booking({
     }
     setMissing(!from || !to);
     // Lo que no cumple una regla ya lo dice el total.
-    if (from && to && quote.data?.available) hold.save({ from, to, quantity, expectedTotal: quote.data.total });
+    if (from && to && quote.data && allowed) hold.save({ from, to, quantity, expectedTotal: quote.data.total });
   };
   return (
     <aside
@@ -110,6 +115,7 @@ function Booking({
         <RefusalNotice
           key={hold.refusal}
           refusal={hold.refusal}
+          wait={hold.wait}
           offer={offer}
           choice={choice}
           onPick={(next) => {
@@ -123,7 +129,7 @@ function Booking({
         ref={bookRef}
         type="button"
         size="lg"
-        disabled={me.isPending || hold.saving || (!!me.data && !!from && !!to && !!quote.data && !quote.data.available)}
+        disabled={me.isPending || hold.saving || (!!me.data && !!from && !!to && !!quote.data && !allowed)}
         onClick={book}
       >
         {t(hold.saving ? 'hold.saving' : 'book')}
@@ -141,25 +147,28 @@ function Offer({ offer }: { offer: PublicOffer }) {
   const town = townOf(card);
   const picking = useChoice(offer);
   const hold = useHold(card.id);
-  const { held } = hold;
+  const { held, viewed } = hold;
+  const own: Own | null = held
+    ? { from: held.wanted.from, to: held.wanted.to, gapMinutes: held.booking.gapMinutes ?? 0 }
+    : null;
   const setChoice = (choice: Choice) => {
     const now = picking.choice;
     // El rechazo era de lo elegido entonces.
     if (choice.from !== now.from || choice.to !== now.to || choice.quantity !== now.quantity) hold.dismiss();
     picking.setChoice(choice);
   };
-  if (held && hold.open) {
+  if (viewed) {
     return (
       <>
         <h1 className="text-[26px] leading-[1.15] font-semibold tracking-tight [overflow-wrap:anywhere]">{card.title}</h1>
         <HeldView
           offer={offer}
-          held={held}
+          held={viewed}
           saving={hold.saving}
-          onAgain={() => hold.save(held.wanted)}
+          onAgain={() => hold.save(viewed.wanted)}
           onBack={() => {
             hold.leave();
-            // Lo guardado sale ocupado también para quien lo guardó: no se deja elegido.
+            // Se vuelve sin nada elegido.
             picking.setChoice({ ...picking.choice, anchor: null, from: null, to: null });
           }}
         />
@@ -193,11 +202,18 @@ function Offer({ offer }: { offer: PublicOffer }) {
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
         {/* En el celular: las horas, después el total y «Reservar», y al final los detalles. */}
         <div className="grid min-w-0 content-start gap-6">
-          {held ? <HeldNotice key={held.booking.id} held={held} onSee={hold.see} onExpired={hold.expired} /> : null}
-          <Picker offer={offer} choice={picking.choice} setChoice={setChoice} today={picking.today} />
+          {held ? (
+            <HeldNotice key={held.booking.id} held={held} onSee={() => hold.see(held)} onExpired={hold.expired} />
+          ) : null}
+          {hold.elsewhere ? <ElsewhereNotice booking={hold.elsewhere} /> : null}
+          <Picker offer={offer} choice={picking.choice} setChoice={setChoice} today={picking.today} own={own} />
         </div>
-        <Booking offer={offer} choice={picking.choice} setChoice={setChoice} hold={hold}>
-          <Total offer={offer} choice={picking.choice} refused={hold.refusal === 'TAKEN'} />
+        <Booking offer={offer} choice={picking.choice} setChoice={setChoice} hold={hold} own={own}>
+          <Total
+            offer={offer}
+            choice={picking.choice}
+            refused={hold.refusal === 'TAKEN' || overlaps(own, picking.choice.from, picking.choice.to)}
+          />
         </Booking>
         <div className="grid min-w-0 gap-6">
           <section className={SECTION}>

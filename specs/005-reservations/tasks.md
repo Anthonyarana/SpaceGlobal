@@ -104,16 +104,17 @@ editan migraciones aplicadas. Antes de probar una fase marcada **con migración*
 
 ## Fase 4B: un guardado por persona y "Mis reservas"
 
-- [ ] T527 Pruebas: un solo guardado activo aun con peticiones a la vez; elegir otro suelta el anterior solo si se consigue el
+- [x] T527 Pruebas: un solo guardado activo aun con peticiones a la vez; elegir otro suelta el anterior solo si se consigue el
   nuevo; el 11.º de la hora da `HOLD_LIMIT` con cuánto falta; lo ajeno 404; próximas y pasadas (FR-010, FR-030, FR-031,
   SC-005)
-- [ ] T528 Pruebas de horario y bloqueos: bloquear o quitar una hora reservada se rechaza y muestra cuáles; el tiempo libre no
+- [x] T528 Pruebas de horario y bloqueos: bloquear o quitar una hora reservada se rechaza y muestra cuáles; el tiempo libre no
   cuenta; lo vencido no estorba (FR-024)
-- [ ] T529 Índice único, límite por hora, `GET /bookings`, detalle y rechazo `BOOKED` en horario y bloqueos (FR-010, FR-024,
+- [x] T529 Índice único, límite por hora, `GET /bookings`, detalle y rechazo `BOOKED` en horario y bloqueos (FR-010, FR-024,
   FR-030, FR-031)
-- [ ] T530 `apps/web`: "Mis reservas" y detalle con estado e historial; en horario y bloqueos, las reservas que estorban
+- [x] T530 `apps/web`: "Mis reservas" y detalle con estado e historial; en horario y bloqueos, las reservas que estorban
   (FR-024, FR-030, FR-040)
-- [ ] T531 Cierre de la fase 4B
+- [x] T531 Cierre de la fase 4B. *Recorridos con axe (198 de 198, también a 320 px) y pruebas en PostgreSQL real pasados en la
+  nube (2026-12-29); falta probarlo en el PC con `scripts/comprobar.ps1`*
 
 **Vas a ver**: tu horario guardado en "Mis reservas"; al bloquear esa hora en el negocio dueño, no deja y dice cuál estorba.
 

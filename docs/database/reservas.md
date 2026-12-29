@@ -24,6 +24,8 @@ no se editan. Modelo previsto: [plan.md](../../specs/004-catalog/plan.md) y, des
 
 ## Lo que la base impide sola (R4)
 
+- Dos horarios guardados (`HELD`) de la misma persona (`reserva_un_guardado`, índice único parcial). Uno vencido que el barrido
+  todavía no anotó sigue en el índice: el servicio lo vence antes de guardar otro.
 - Dos asignaciones activas de la misma unidad del mismo recurso con periodos que se cruzan (`asignacion_recurso_sin_cruce`, extensión
   `btree_gist` en el esquema `reservas`).
 - Reservar lo bloqueado y bloquear lo reservado (disparadores, con el mismo turno por recurso que usa el servicio). Un
