@@ -153,6 +153,7 @@ R13.
 
 ## Antes de aceptar usuarios reales
 
+- Cambios y cancelaciones (R4B): sin ellos, quien se equivoca al reservar no tiene salida y el horario queda ocupado.
 - Moderación de publicaciones (R3B): sin ella, quitar una sola foto indebida obliga a suspender al negocio entero.
 - Descargar y eliminar los datos de la cuenta.
 - Plazos de conservación y plan ante filtraciones.

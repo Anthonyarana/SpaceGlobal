@@ -2,7 +2,7 @@
 
 **Feature Branch**: `005-reservations`
 **Created**: 2026-12-28
-**Status**: Borrador, para revisión.
+**Status**: Aprobada por Anthony Arana el 2026-12-28, con las correcciones de la revisión.
 **Input**: buscar, cotizar y reservar sin reservas dobles, con pago simulado.
 
 **Trazabilidad**: CU-O-010, 011, 012, 013 y 015a; RF-O-010 a 013 y 015; HU-O-010 a 013 y 015 · RN-001, 002, 003, 005,
@@ -44,6 +44,13 @@ Respuestas al escribir este documento:
 - Q: ¿Cuántos horarios puede tener guardados una persona? → A: Uno.
 - Q: ¿Qué comisión se anota en cada reserva? → A: 10 %. Todavía no se cobra ni se descuenta.
 
+Al revisar (aprobado por Anthony):
+
+- Q: ¿Alguien puede guardar el mismo horario una y otra vez sin pagar? → A: Máximo 10 horarios guardados por hora y persona.
+- Q: ¿Y las reservas de un negocio que vuelve a "Pendiente" por corregir su RUC? → A: Se mantienen; no entran nuevas. Solo se
+  anulan al suspenderlo.
+- Q: ¿Y quien se equivoca al reservar? → A: En R4 no se cancela. R4B va antes de aceptar usuarios reales (`ROADMAP.md`).
+
 ## Quién hace qué
 
 | Quién | Qué puede hacer |
@@ -51,7 +58,8 @@ Respuestas al escribir este documento:
 | Persona sin cuenta | Buscar y ver disponibilidad y precio. Para reservar se le pide entrar |
 | Persona con cuenta (cliente) | Reservar a su nombre, y ver sus reservas y su historial |
 | Administradora de un negocio | Además: reservar a nombre del negocio, autorizar a sus miembros, ver las reservas que el negocio hizo y recibió, y configurar descuento, anticipación y tiempo libre |
-| Miembro autorizado | Reservar a nombre del negocio y ver las reservas que hizo |
+| Miembro autorizado | Reservar a nombre del negocio y ver las reservas que hizo, mientras siga en él |
+| Cuenta interna de SpaceGlobal | Nada en R4: no puede reservar (R2B, FR-006) |
 
 Por nivel: en R4 solo entra lo **operativo**. Lo táctico (CU-T-007 ocupación, CU-T-009 cancelaciones) y lo estratégico
 usan los datos que R4 deja guardados y llegan después (R12 y R13).
@@ -68,6 +76,8 @@ Como cliente, quiero buscar por ciudad, fecha, horario, capacidad y precio, para
 3. **Given** 50 sillas, sin tiempo libre y con 30 reservadas de 14:00 a 16:00, **When** se piden 25 en ese horario,
    **Then** no aparecen; si se piden 20, sí.
 4. **Given** una búsqueda sin nada libre, **When** se muestra, **Then** se sugiere cambiar la hora, la fecha o la cantidad.
+5. **Given** un salón abierto hasta las 02:00, **When** se busca de 22:00 a 01:00, **Then** aparece, y se dice que termina al
+   día siguiente.
 
 ### User Story 2 - Ver disponibilidad y precio (P1) · CU-O-011
 
@@ -103,7 +113,9 @@ Como administradora, quiero que las personas que autorice reserven a nombre del 
 2. **Given** que lo autorizo, **When** reserva a nombre del negocio, **Then** la reserva aparece en la lista del negocio con
    su nombre.
 3. **Given** que le quito la autorización, **When** intenta otra, **Then** se rechaza; las ya hechas siguen.
-4. **Given** una persona que pertenece al negocio que ofrece, **When** intenta reservarlo, a su nombre o a nombre de otro
+4. **Given** una persona que sale o es retirada del negocio, **When** abre sus reservas, **Then** ya no ve las que hizo a
+   nombre de él; siguen en pie y las ven las administradoras.
+5. **Given** una persona que pertenece al negocio que ofrece, **When** intenta reservarlo, a su nombre o a nombre de otro
    negocio, **Then** se rechaza.
 
 ### User Story 5 - Consultar reservas (P2) · CU-O-015a
@@ -122,16 +134,20 @@ Como administradora, quiero definir descuento, anticipación y tiempo libre, sin
 
 1. **Given** una oferta, **When** pongo un descuento de 60 % o de 3 %, **Then** se rechaza.
 2. **Given** 1 hora de tiempo libre y una reserva hasta las 12:00, **When** alguien pide desde las 12:30, **Then** se
-   rechaza; desde las 13:00, se acepta.
+   rechaza; desde las 13:00, se acepta. Al revés también: con una reserva desde las 12:00, otra puede terminar hasta las 11:00.
 3. **Given** una reserva futura, **When** bloqueo ese horario, doy de baja las unidades reservadas o archivo el recurso,
    **Then** se rechaza y veo qué reservas estorban.
-4. **Given** un negocio con reservas futuras, **When** el personal lo suspende, **Then** quedan "Anuladas", con devolución
-   total simulada, y cada cliente lo ve en su reserva.
+4. **Given** un negocio con 3 reservas futuras, **When** el personal va a suspenderlo, **Then** ve antes de confirmar que se
+   anularán 3 y que no se recuperan; al confirmar, quedan "Anuladas", con devolución total simulada, y cada cliente lo ve en
+   su reserva.
+5. **Given** una sala con una reserva para 20 personas, **When** bajo su aforo a 15 o la paso a otro establecimiento,
+   **Then** se rechaza y veo qué reservas estorban.
 
 ### Edge Cases
 
 - La oferta se pausa o el negocio pierde la verificación mientras alguien paga: no se cobra y el horario se suelta.
 - El negocio cambia el precio o el descuento durante los 15 minutos: se paga lo que se mostró al guardar.
+- El negocio corrige su RUC y vuelve a "Pendiente": sus reservas confirmadas siguen y se cumplen.
 - La persona elige otro horario teniendo uno guardado: el anterior se suelta.
 - Un bloqueo y una reserva para el mismo horario llegan a la vez: solo entra uno.
 - Una reserva puede pasar de la medianoche si el lugar sigue abierto.
@@ -142,8 +158,9 @@ Como administradora, quiero definir descuento, anticipación y tiempo libre, sin
 ### Buscar y cotizar
 
 - **FR-001**: El buscador MUST filtrar por ciudad, fecha, horario, categoría, aforo o cantidad y rango de precio por hora.
-  Todos los filtros son opcionales. Con fecha y horario, solo muestra lo que se puede reservar, del más barato al más caro;
-  sin ellos, sigue el orden del catálogo de R3.
+  Todos los filtros son opcionales, pero fecha, inicio y fin van juntos; el fin puede ser del día siguiente. Con ellos, solo
+  muestra lo que se puede reservar, del total a pagar más bajo al más alto; sin ellos, sigue el orden del catálogo de R3. El
+  rango de precio usa el precio por hora publicado.
 - **FR-002**: La disponibilidad MUST salir del horario del lugar, los bloqueos, las reservas confirmadas, los horarios
   guardados, el tiempo libre y las existencias.
 - **FR-003**: Se reserva por tramos de 30 minutos, seguidos y dentro del horario de atención, desde el mínimo de horas de la
@@ -151,15 +168,18 @@ Como administradora, quiero definir descuento, anticipación y tiempo libre, sin
 - **FR-004**: El inicio MUST estar al menos a la anticipación del negocio y como máximo a 90 días, contados en la zona del
   lugar. Se comprueba al guardar el horario.
 - **FR-005**: El total MUST ser la suma, por cada media hora, de la mitad del precio por hora, menos el descuento si cae en
-  sus días y horas, por la cantidad. En dólares, con impuestos, redondeado al centavo. Se muestra el desglose.
-- **FR-006**: El sistema MUST NOT cobrar nunca más que el precio publicado.
+  sus días y horas, por la cantidad. En dólares, con impuestos, redondeado al centavo una sola vez, al final. Se muestra el
+  desglose, que suma el total.
+- **FR-006**: El sistema MUST NOT cobrar nunca más que el precio publicado por las horas y la cantidad, con el mismo redondeo.
+- **FR-007**: La portada MUST llevar el buscador en píldora (`docs/design/README.md`), con resultados reales, en lugar del
+  tablero de ejemplo. Sus consultas y las de disponibilidad llevan el límite por dirección de R3 (FR-031).
 
 ### Guardar, pagar y confirmar
 
 - **FR-010**: "Reservar" MUST guardar el horario 15 minutos, con su precio. Vencido, se suelta solo y queda "Vencida". Cada
-  persona tiene como máximo un horario guardado.
+  persona tiene como máximo un horario guardado, y puede guardar hasta 10 por hora; al superarlo se le dice cuánto falta.
 - **FR-011**: **Nunca** MUST haber, para el mismo espacio o unidad, dos reservas o guardados que se crucen (contando el
-  tiempo libre), ni más reservado que las existencias, aunque lleguen a la vez (RN-001, RN-002). Lo mismo entre una reserva y
+  tiempo libre, que va después de cada reserva y vale también para la que llega antes), ni más reservado que las existencias, aunque lleguen a la vez (RN-001, RN-002). Lo mismo entre una reserva y
   un bloqueo o una baja. Lo MUST impedir la base de datos, no solo la pantalla.
 - **FR-012**: Al confirmar MUST volver a comprobarse que la oferta sigue publicada, el negocio verificado y el
   establecimiento activo.
@@ -171,21 +191,28 @@ Como administradora, quiero definir descuento, anticipación y tiempo libre, sin
   reglas del lugar y las acepto". Se guarda el texto aceptado.
 - **FR-016**: Cada reserva MUST guardar, sin cambiar después: precio y desglose, moneda, país, zona horaria, comisión
   (10 %), tipo de cancelación, condiciones, tiempo libre, quién la hizo y a nombre de quién (RN-005, 006, 011).
-- **FR-017**: Quien reservó MUST ver la dirección exacta solo con la reserva confirmada o completada.
+- **FR-017**: Quien reservó, y las administradoras de su negocio si fue a su nombre, MUST ver la dirección exacta solo con la
+  reserva confirmada o completada.
 
 ### Negocios
 
 - **FR-020**: Reservan a nombre de un negocio sus administradoras y los miembros autorizados por ellas. Puede un negocio
-  pendiente de verificación; uno suspendido, no.
+  pendiente de verificación; uno suspendido, no. Quien sale o es retirado pierde la autorización y deja de ver, desde su
+  siguiente acción, las reservas hechas a nombre del negocio (R2, SC-006).
 - **FR-021**: Quien pertenece al negocio que ofrece MUST NOT poder reservarlo.
 - **FR-022**: Descuento opcional por oferta: del 5 % al 50 %, con los días de la semana y las horas en que vale.
 - **FR-023**: Anticipación mínima por negocio: de 2 horas a 7 días (24 horas si no se cambia). Tiempo libre por negocio: de
   0 a 2 horas, en pasos de 30 minutos (0 si no se cambia). Los cambios valen para reservas nuevas.
 - **FR-024**: Con reservas confirmadas o guardadas sin terminar, MUST rechazarse: bloquear ese horario o quitarlo del horario
-  semanal, dar de baja, trasladar o reducir lo que está reservado, archivar el recurso y desactivar su establecimiento. Se
-  muestran las reservas que estorban. Pausar la oferta sí se puede: no entran nuevas y las hechas se cumplen.
+  semanal, dar de baja, trasladar o reducir lo que está reservado, bajar el aforo por debajo de las personas reservadas,
+  pasar el recurso a otro establecimiento, archivarlo, y desactivar su establecimiento o cambiarle la zona horaria. Se muestran
+  las reservas que estorban. Solo cuentan las que no han terminado. Pausar la oferta sí se puede: no entran nuevas y las hechas se cumplen.
 - **FR-025**: Al suspender un negocio, sus reservas recibidas que no han empezado MUST anularse, con devolución total
-  simulada y el aviso "El negocio no está disponible" (sin el motivo de la suspensión). Reactivarlo no las recupera.
+  simulada y el aviso "El negocio no está disponible" (sin el motivo de la suspensión). Reactivarlo no las recupera. Antes
+  de confirmar, el panel dice cuántas se anularán, sin mostrar sus datos. Desde la suspensión no se confirma ninguna, y las
+  anulaciones terminan en menos de 1 minuto, también si un servicio falló y volvió.
+- **FR-026**: Un negocio que deja de estar verificado sin ser suspendido MUST conservar sus reservas confirmadas; no entran
+  nuevas.
 
 ### Consultar
 
@@ -206,7 +233,7 @@ Como administradora, quiero definir descuento, anticipación y tiempo libre, sin
 | Dato | Finalidad | Quién lo ve |
 |---|---|---|
 | Nombre y correo de quien reserva | Coordinar el alquiler | Quien reservó y las administradoras del negocio que ofrece |
-| Dirección del establecimiento | Llegar, entregar o recibir | El negocio; quien reservó, con la reserva confirmada |
+| Dirección del establecimiento | Llegar, entregar o recibir | El negocio; quien reservó y las administradoras de su negocio, con la reserva confirmada |
 | Fecha, horario, cantidad y precio | Cumplir la reserva y dejar evidencia | Quien reservó, las administradoras de su negocio si fue a su nombre, y las del que ofrece |
 
 Antes de confirmar MUST decirse que el negocio verá su nombre y correo, y el aviso de privacidad MUST actualizarse. Quien no
@@ -224,13 +251,13 @@ es parte de la reserva nunca ve quién reservó.
 
 - **SC-001**: Con 50 intentos a la vez sobre el mismo horario, se guarda exactamente uno, en el 100 % de las pruebas.
 - **SC-002**: Repetir un pago 10 veces deja una reserva y un pago.
-- **SC-003**: Buscar y ver disponibilidad tarda menos de 2 segundos en el 95 % de las veces (RNF-004).
+- **SC-003**: Buscar y ver disponibilidad tarda menos de 2 segundos en el 95 % de las veces, con 5000 ofertas (RNF-004).
 - **SC-004**: Una persona con cuenta reserva, desde la búsqueda, en menos de 3 minutos.
-- **SC-005**: Ninguna prueba logra ver una reserva ajena, ni la dirección sin haber reservado.
+- **SC-005**: Ninguna prueba logra ver una reserva ajena, ni la dirección sin haber reservado, ni las del negocio del que salió.
 
 ## Assumptions
 
-No se preguntaron; **revisarlas antes de aprobar**:
+Revisadas y aprobadas el 2026-12-28:
 
 - La anticipación y el tiempo libre son **uno por negocio**, no uno por oferta (lectura literal de las decisiones 6 y 7).
 - Una reserva dura como máximo 24 horas seguidas.
@@ -240,6 +267,8 @@ No se preguntaron; **revisarlas antes de aprobar**:
 - Un negocio suspendido no reserva como cliente; las reservas que hizo a otros se mantienen. Las de una cuenta bloqueada
   también.
 - Una reserva ya empezada no se anula al suspender el negocio.
+- El tiempo libre solo cuenta entre reservas: puede quedar fuera del horario de atención o sobre un bloqueo.
+- Corregir la dirección del establecimiento sí se puede: quien reservó ve la vigente.
 - R4 no pide dirección de entrega: equipos, personal y logística se coordinan por correo (las entregas son R9).
 - El correo que ve el negocio aún no está confirmado (R5).
 
