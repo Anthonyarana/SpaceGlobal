@@ -1,12 +1,23 @@
-// R4 T503 (FR-007): el buscador en píldora de la portada: ciudad, personas o unidades y precio por hora. La fecha y la
-// hora llegan en una fase posterior: aquí no hay controles que todavía no hagan nada.
+// R4 T503 y T517 (FR-007): el buscador en píldora de la portada: ciudad, fecha y horas, personas o unidades y precio por
+// hora. La fecha, el inicio y el fin van juntos; un fin que no pasa del inicio es del día siguiente.
+import { addMinutes, BOOKING_DAYS_MAX } from '@spaceglobal/contracts';
 import { cityLabel, geo } from '@spaceglobal/geo';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { type Option, SearchSelect } from '@/features/location/search-select';
 import { cn } from '@/lib/utils';
-import { type Filters, hasFilters, NO_FILTERS, validPrice, validQuantity, validRange } from './search';
+import { addDays, longDate, todayIn } from './dates';
+import {
+  type Filters,
+  hasFilters,
+  NO_FILTERS,
+  periodOf,
+  validDate,
+  validPrice,
+  validQuantity,
+  validRange,
+} from './search';
 
 /** Todas las ciudades de los países habilitados, con su provincia, en orden alfabético. */
 const collator = new Intl.Collator('es', { sensitivity: 'base' });
@@ -29,8 +40,15 @@ const CITIES = geo
 const toOption = (city: (typeof CITIES)[number]): Option => ({ value: city.code, label: city.name, secondary: city.detail });
 const OPTIONS = CITIES.map(toOption);
 
-type Field = 'quantity' | 'minPrice' | 'maxPrice';
-type Errors = Partial<Record<Field, 'quantityError' | 'priceError' | 'rangeError'>>;
+type Field = 'date' | 'start' | 'end' | 'quantity' | 'minPrice' | 'maxPrice';
+type Errors = Partial<Record<Field, 'dateError' | 'timeError' | 'quantityError' | 'priceError' | 'rangeError'>>;
+/** En el orden en que están en la pantalla: el foco va al primero mal escrito. */
+const FIELDS: Field[] = ['date', 'start', 'end', 'quantity', 'minPrice', 'maxPrice'];
+const HALF_HOURS = Array.from({ length: 48 }, (_, i) => addMinutes('2000-01-01T00:00', i * 30).slice(11));
+/** El reloj que va más atrás en Ecuador: allí todavía puede ser «hoy». */
+const EARLIEST_ZONE = 'Pacific/Galapagos';
+const BOX =
+  'h-[54px] w-full min-w-0 rounded-full border border-input bg-background px-4 text-base focus-visible:outline-2 focus-visible:outline-offset-2 aria-invalid:border-destructive';
 
 const PLACE_ID = 'search-place';
 /** El botón «Quitar filtros» desaparece al usarlo: el foco pasa al primer campo del buscador. */
@@ -57,7 +75,12 @@ export function SearchBar({ filters, onSearch }: { filters: Filters; onSearch: (
   // Si cambia la dirección (atrás, «Quitar filtros»), los campos muestran lo que se está buscando.
   if (state.applied !== applied) setState({ applied, draft: shown(filters), errors: {} });
   const { draft, errors } = state;
+  const today = todayIn(EARLIEST_ZONE);
+  const last = addDays(today, BOOKING_DAYS_MAX);
   const refs = {
+    date: useRef<HTMLInputElement>(null),
+    start: useRef<HTMLSelectElement>(null),
+    end: useRef<HTMLSelectElement>(null),
     quantity: useRef<HTMLInputElement>(null),
     minPrice: useRef<HTMLInputElement>(null),
     maxPrice: useRef<HTMLInputElement>(null),
@@ -71,48 +94,82 @@ export function SearchBar({ filters, onSearch }: { filters: Filters; onSearch: (
       quantity: draft.quantity.trim(),
       minPrice: price(draft.minPrice),
       maxPrice: price(draft.maxPrice),
+      date: draft.date,
+      start: draft.start,
+      end: draft.end,
     };
     const found: Errors = {};
+    if (next.date || next.start || next.end) {
+      if (!validDate(next.date) || next.date < today || next.date > last) found.date = 'dateError';
+      if (!next.start) found.start = 'timeError';
+      if (!next.end) found.end = 'timeError';
+    }
     if (next.quantity && !validQuantity(next.quantity)) found.quantity = 'quantityError';
     if (next.minPrice && !validPrice(next.minPrice)) found.minPrice = 'priceError';
     if (next.maxPrice && !validPrice(next.maxPrice)) found.maxPrice = 'priceError';
     if (!found.minPrice && !found.maxPrice && !validRange(next.minPrice, next.maxPrice)) found.maxPrice = 'rangeError';
     setState((s) => ({ ...s, errors: found }));
-    const wrong = (['quantity', 'minPrice', 'maxPrice'] as const).find((field) => found[field]);
+    const wrong = FIELDS.find((field) => found[field]);
     if (wrong) refs[wrong].current?.focus();
     else onSearch(next);
   };
 
-  const input = (field: Field, mode: 'numeric' | 'decimal') => {
+  const marks = (field: Field, hint = '') => ({
+    id: `search-${field}`,
+    value: draft[field],
+    'aria-invalid': errors[field] ? true : undefined,
+    'aria-describedby': cn(errors[field] && `search-${field}-error`, hint) || undefined,
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => set({ [field]: e.target.value }),
+  });
+  const box = (field: Field, control: React.ReactNode, className?: string) => {
     const error = errors[field];
     return (
-      <div className="grid min-w-0 content-start gap-1.5">
+      <div className={cn('grid min-w-0 content-start gap-1.5', className)}>
         <label htmlFor={`search-${field}`} className="text-[15px] font-semibold">
           {t(`search.${field}`)}
         </label>
-        <input
-          id={`search-${field}`}
-          ref={refs[field]}
-          inputMode={mode}
-          autoComplete="off"
-          value={draft[field]}
-          onChange={(e) => set({ [field]: e.target.value })}
-          placeholder={t(`search.${field}Hint`)}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error ? `search-${field}-error` : undefined}
-          className={cn(
-            'h-[54px] w-full min-w-0 rounded-full border border-input bg-background px-4 text-base focus-visible:outline-2 focus-visible:outline-offset-2',
-            error && 'border-destructive',
-          )}
-        />
+        {control}
         {error ? (
           <p id={`search-${field}-error`} className="text-sm font-medium text-destructive">
-            {t(`search.${error}`)}
+            {t(`search.${error}`, { first: longDate(today), last: longDate(last) })}
           </p>
         ) : null}
       </div>
     );
   };
+  const input = (field: 'quantity' | 'minPrice' | 'maxPrice', mode: 'numeric' | 'decimal', className?: string) =>
+    box(
+      field,
+      <input
+        {...marks(field)}
+        ref={refs[field]}
+        inputMode={mode}
+        autoComplete="off"
+        placeholder={t(`search.${field}Hint`)}
+        className={BOX}
+      />,
+      className,
+    );
+  const nextDay = periodOf({ ...draft, date: draft.date || today })?.nextDay ?? false;
+  const time = (field: 'start' | 'end') =>
+    box(
+      field,
+      <>
+        <select {...marks(field, field === 'end' && nextDay ? 'search-next-day' : '')} ref={refs[field]} className={BOX}>
+          <option value="">{t('search.anyTime')}</option>
+          {HALF_HOURS.map((hour) => (
+            <option key={hour} value={hour}>
+              {hour}
+            </option>
+          ))}
+        </select>
+        {field === 'end' && nextDay ? (
+          <p id="search-next-day" className="text-sm text-muted-foreground">
+            {t('search.nextDay')}
+          </p>
+        ) : null}
+      </>,
+    );
 
   return (
     <form
@@ -120,7 +177,7 @@ export function SearchBar({ filters, onSearch }: { filters: Filters; onSearch: (
       aria-label={t('search.title')}
       noValidate
       onSubmit={submit}
-      className="grid grid-cols-2 gap-3 rounded-[28px] border bg-background p-4 shadow-card lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))_auto] lg:items-start lg:px-6"
+      className="grid grid-cols-2 gap-3 rounded-[28px] border bg-background p-4 shadow-card lg:grid-cols-4 lg:items-start lg:px-6"
     >
       <div className="col-span-2 min-w-0 lg:col-span-1">
         <SearchSelect
@@ -137,7 +194,15 @@ export function SearchBar({ filters, onSearch }: { filters: Filters; onSearch: (
           buttonClassName="rounded-full px-4"
         />
       </div>
-      <div className="col-span-2 grid lg:col-span-1">{input('quantity', 'numeric')}</div>
+      {box(
+        'date',
+        // Lo escrito se guarda tal cual: a medio escribir pasa por fechas que no valen, y se revisa al buscar.
+        <input {...marks('date')} ref={refs.date} type="date" min={today} max={last} className={BOX} />,
+        'col-span-2 lg:col-span-1',
+      )}
+      {time('start')}
+      {time('end')}
+      {input('quantity', 'numeric', 'col-span-2 lg:col-span-1')}
       {input('minPrice', 'decimal')}
       {input('maxPrice', 'decimal')}
       <div className="col-span-2 grid gap-2 lg:col-span-1 lg:pt-[29px]">

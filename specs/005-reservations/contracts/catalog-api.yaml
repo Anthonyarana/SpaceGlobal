@@ -12,12 +12,12 @@ paths:
         - { name: quantity, in: query, description: Personas o unidades, schema: { type: integer, minimum: 1 } }
         - { name: minPrice, in: query, description: Por hora, schema: { type: string } }
         - { name: maxPrice, in: query, description: Por hora, schema: { type: string } }
-        - { name: from, in: query, description: "Fecha y hora del lugar; va junto con `to`", schema: { type: string } }
-        - { name: to, in: query, description: Puede ser al día siguiente, schema: { type: string } }
+        - { name: from, in: query, description: "AAAA-MM-DDTHH:MM del lugar, en punto o y media; va junto con `to`", schema: { type: string } }
+        - { name: to, in: query, description: "Puede ser al día siguiente; después de `from` y hasta 24 horas", schema: { type: string } }
         - { name: cursor, in: query, schema: { type: string } }
       responses:
-        "200": { description: "Como en R3; con fecha, cada tarjeta trae `total`" }
-        "400": { description: "Filtros inválidos o incompletos: country, division y city van juntos; quantity entero de 1 a 100000; precios con 2 decimales como máximo y minPrice <= maxPrice; parámetros desconocidos" }
+        "200": { description: "Como en R3; con fecha, solo lo libre, ordenado por total e id, y cada tarjeta trae `total: { amount, currency }`" }
+        "400": { description: "Filtros inválidos o incompletos: country, division y city van juntos; quantity entero de 1 a 100000; precios con 2 decimales como máximo y minPrice <= maxPrice; from y to juntos, en medias horas y hasta 24 h; un cursor de la otra búsqueda; parámetros desconocidos" }
         "503": { description: No se pudo consultar negocios o reservas }
   /public/offers/{offerId}/availability:
     get:

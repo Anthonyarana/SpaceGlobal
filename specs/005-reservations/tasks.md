@@ -64,16 +64,17 @@ editan migraciones aplicadas. Antes de probar una fase marcada **con migración*
 
 ## Fase 3: búsqueda con fecha
 
-- [ ] T515 Pruebas: fecha, inicio y fin van juntos; solo lo reservable (horario, bloqueos, mínimo, anticipación, 90 días);
+- [x] T515 Pruebas: fecha, inicio y fin van juntos; solo lo reservable (horario, bloqueos, mínimo, anticipación, 90 días);
   ordenado por total e id; el total en SQL **es igual** al de la función; unidades ocupadas se descuentan de las ofrecidas
   hoy, sin contar dos veces; fin al día siguiente; Galápagos; tandas de 100, hasta 200, sin saltar ni repetir; sin reservas,
   503 y la búsqueda sin fecha sigue (FR-001, FR-002, FR-014)
-- [ ] T516 `availability` para hasta 100 recursos y el total y orden en SQL en el catálogo (FR-001, FR-002, FR-005)
-- [ ] T517 `apps/web`: fecha y horas en el buscador, total en cada tarjeta, "termina al día siguiente", sugerencia cuando no
+- [x] T516 `availability` para hasta 100 recursos y el total y orden en SQL en el catálogo (FR-001, FR-002, FR-005)
+- [x] T517 `apps/web`: fecha y horas en el buscador, total en cada tarjeta, "termina al día siguiente", sugerencia cuando no
   hay nada y hasta 5 partes vacías seguidas antes de "Ver más" (FR-001, FR-007, FR-040)
 - [ ] T518 `measure-r3.mjs`: 5000 ofertas en la copia aparte; búsqueda con fecha y cuadrícula en menos de 2 s (p95) y
-  memoria bajo el 85 %. Se repite en T566 con muchas reservas (SC-003)
-- [ ] T519 Cierre de la fase 3
+  memoria bajo el 85 %. Se repite en T566 con muchas reservas (SC-003). *Guion listo y tiempos medidos sin Docker
+  (2026-12-29); falta medir en el PC, con memoria*
+- [x] T519 Cierre de la fase 3
 
 **Vas a ver**: bloqueas una sala y deja de salir al buscar esa hora; las demás salen de la más barata a la más cara.
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// R3 T414 y T449: mide el catálogo con miles de ofertas y con muchas fotos subidas y vistas a la vez, todo por el
-// gateway (spec 004, SC-003; plan.md, "Memoria"). Falla si el catálogo o una oferta tardan 2 s o más en el percentil 95,
+// R3 T414 y T449, y R4 T518 (búsqueda con fecha y cuadrícula): mide el catálogo con miles de ofertas y con muchas fotos subidas y vistas a la vez, todo por el
+// gateway (spec 004 y 005, SC-003; plan.md, "Memoria"). Falla si el catálogo, una oferta, la búsqueda con fecha o la
+// cuadrícula tardan 2 s o más en el percentil 95,
 // si un servicio pasa del 85 % de su límite o se reinicia, o si hay respuestas inesperadas.
 //
 // **No toca tu base ni tus fotos.** Levanta una copia aparte del proyecto ("spaceglobal-medicion", en los puertos 8444 y
@@ -360,7 +361,7 @@ async function seed(businesses) {
     const from = inRun || i % 7 === 0 ? hidden : visible;
     rows.push(`(${i}, '${from[randomInt(from.length)].template}'::uuid)`);
   }
-  const links = await sql(
+  const output = await sql(
     'sg_catalog',
     `BEGIN;
      CREATE TEMP TABLE copia (n int, molde uuid, id uuid DEFAULT gen_random_uuid(), archivo uuid DEFAULT gen_random_uuid()) ON COMMIT DROP;
@@ -379,11 +380,39 @@ async function seed(businesses) {
          'titulo', 'Sala de medición ' || c.n, 'precio', 5 + (c.n % 40),
          'publicada_en', date_trunc('milliseconds', now() - make_interval(secs => c.n + 1))))).*
        FROM copia c JOIN catalogo.oferta_recurso o ON o.recurso_id = c.molde;
+     -- R4: 1 de cada 3 con descuento de lunes a viernes, para que el total se calcule de verdad.
+     UPDATE catalogo.oferta_recurso o SET descuento_porcentaje = 5 + c.n % 40, descuento_dias = '{1,2,3,4,5}',
+       descuento_inicio = 600, descuento_duracion = 240
+       FROM copia c WHERE o.recurso_id = c.id AND c.n % 3 = 0;
+     SELECT 'copia', c.molde, c.id FROM copia c;
      SELECT f.archivo_id, c.archivo FROM copia c JOIN catalogo.foto_recurso f ON f.recurso_id = c.molde;
      COMMIT;
      ANALYZE;`,
   );
-  return links.split('\n').filter((line) => line.includes(','));
+  const lines = output.split('\n').filter((line) => line.includes(','));
+  const copies = lines.filter((line) => line.startsWith('copia,')).map((line) => line.split(',').slice(1));
+  await seedSchedules(copies);
+  return lines.filter((line) => !line.startsWith('copia,'));
+}
+
+/** R4: cada copia con el horario de su molde, y 1 de cada 6 bloqueada, para que la búsqueda tenga qué descartar. */
+async function seedSchedules(copies) {
+  await sql(
+    'sg_reservations',
+    `BEGIN;
+     CREATE TEMP TABLE copia (n serial, molde uuid, id uuid) ON COMMIT DROP;
+     INSERT INTO copia (molde, id) VALUES ${copies.map(([template, id]) => `(${quoted([template])}, ${quoted([id])})`).join(',')};
+     INSERT INTO reservas.horario
+       SELECT (jsonb_populate_record(h, jsonb_build_object('recurso_id', c.id))).*
+       FROM copia c JOIN reservas.horario h ON h.recurso_id = c.molde;
+     INSERT INTO reservas.horario_semanal
+       SELECT c.id, s.dia, s.inicio, s.duracion FROM copia c JOIN reservas.horario_semanal s ON s.recurso_id = c.molde;
+     INSERT INTO reservas.bloqueo (id, recurso_id, inicio, fin, tipo, creado_por)
+       SELECT gen_random_uuid(), c.id, now(), now() + interval '60 days', 'OTHER', gen_random_uuid()
+       FROM copia c WHERE c.n % 6 = 0;
+     COMMIT;
+     ANALYZE;`,
+  );
 }
 
 async function linkPhotos(pairs) {
@@ -418,6 +447,34 @@ async function picture(id, size) {
 }
 
 const seen = { offers: new Set() };
+
+/** Un día hábil entre 3 y 16 días adelante, de 10:00 a 12:00: dentro del horario de los moldes (lunes a viernes). */
+const bookable = () => {
+  const days = [];
+  for (let ahead = 3; ahead <= 16; ahead += 1) {
+    const day = new Date(Date.now() - 5 * 3600_000 + ahead * 86_400_000);
+    if (day.getUTCDay() % 6 !== 0) days.push(day.toISOString().slice(0, 10));
+  }
+  return days;
+};
+
+/** Buscar con fecha y abrir la cuadrícula de lo que salió (R4, SC-003). */
+async function searchDated() {
+  const day = bookable()[randomInt(bookable().length)];
+  const type = TYPES[randomInt(TYPES.length)];
+  const period = { from: `${day}T10:00`, to: `${day}T12:00` };
+  await queries();
+  const query = new URLSearchParams({ ...period, ...(type ? { type } : {}) });
+  const { body } = await call('catalog', `/public/offers?${query}`, { time: 'busqueda' });
+  if (!body.items.length) {
+    if (!body.next) note('la búsqueda con fecha no encontró nada');
+    return;
+  }
+  const card = body.items[randomInt(body.items.length)];
+  if (!card.total) note('una tarjeta con fecha salió sin total');
+  await queries();
+  await call('catalog', `/public/offers/${card.id}/availability?date=${day}`, { time: 'cuadricula' });
+}
 
 /** Lo que hace una persona sin cuenta: mira la lista, a veces «Ver más», y abre una oferta. Se mide con sus fotos. */
 async function visit(hiddenNames) {
@@ -498,6 +555,7 @@ async function load(businesses, uploaders, heavy) {
   const viewing = Array.from({ length: VIEWERS }, async () => {
     while (Date.now() < until) {
       await visit(hiddenNames).catch((error) => note(`una visita falló: ${error.message}`));
+      await searchDated().catch((error) => note(`una búsqueda con fecha falló: ${error.message}`));
     }
   });
   await Promise.all([...uploading, ...viewing]);
@@ -607,9 +665,9 @@ async function measure() {
   const whole = await walk(visible);
 
   const times = Object.fromEntries(
-    ['catalogo', 'oferta', 'listaDatos', 'ofertaDatos', 'recorrido', 'subida'].map((key) => [key, summary(durations[key])]),
+    ['catalogo', 'oferta', 'listaDatos', 'ofertaDatos', 'busqueda', 'cuadricula', 'recorrido', 'subida'].map((key) => [key, summary(durations[key])]),
   );
-  const slow = ['catalogo', 'oferta', 'recorrido'].filter((key) => times[key].veces === 0 || times[key].p95 >= 2000);
+  const slow = ['catalogo', 'oferta', 'busqueda', 'cuadricula', 'recorrido'].filter((key) => times[key].veces === 0 || times[key].p95 >= 2000);
   const used = {};
   if (DOCKER) {
     for (const service of [...SERVICES, 'postgres', 'gateway']) {

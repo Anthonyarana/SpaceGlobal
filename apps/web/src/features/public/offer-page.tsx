@@ -52,6 +52,8 @@ function Booking({ offer, children }: { offer: PublicOffer; children: React.Reac
   const { t } = useTranslation('catalog');
   const me = useMe();
   const navigate = useNavigate();
+  // Lo que se buscaba sigue en la dirección al volver de entrar.
+  const { search } = useLocation();
   const [soon, setSoon] = useState(false);
   return (
     <aside
@@ -70,7 +72,7 @@ function Booking({ offer, children }: { offer: PublicOffer; children: React.Reac
         disabled={me.isPending}
         onClick={() => {
           if (me.data) setSoon(true);
-          else void navigate(loginPathFor(`/ofertas/${offer.card.id}`), { state: { notice: 'needSession' } });
+          else void navigate(loginPathFor(`/ofertas/${offer.card.id}${search}`), { state: { notice: 'needSession' } });
         }}
       >
         {t('book')}

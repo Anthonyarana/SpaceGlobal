@@ -1,10 +1,11 @@
 // R3 fase 7: lo que ve cualquiera, sin cuenta (FR-030 a FR-032, SC-004). Los esquemas son estrictos: lo que no está en
 // la lista no sale. Nunca lleva dirección, establecimiento, razón social, RUC ni ids de personas o de negocios.
 import { z } from 'zod';
-import { cancellationSchema, moneySchema } from './offer.js';
+import { cancellationSchema, MINIMUM_HOURS_MAX, moneySchema } from './offer.js';
 import { discountSchema, priceLineSchema } from './price.js';
 import { resourceKindSchema } from './resource.js';
 import { isPeriod } from '../reservations/availability.js';
+import { minutesBetween } from '../reservations/local.js';
 import { localDateTimeSchema } from '../reservations/schedule.js';
 
 export const PUBLIC_PAGE_SIZE = 20;
@@ -33,6 +34,13 @@ export const searchQuantitySchema = z
   .transform(Number)
   .pipe(z.int().max(SEARCH_QUANTITY_MAX));
 
+/** Se busca lo que se puede reservar: hasta 24 horas seguidas. */
+export const isSearchPeriod = (from: string | undefined, to: string | undefined) => {
+  if (!from || !to) return false;
+  const minutes = minutesBetween(from, to);
+  return minutes > 0 && minutes <= MINIMUM_HOURS_MAX * 60;
+};
+
 /** R4 (FR-001): todos los filtros son opcionales; país, provincia y ciudad van juntos. */
 export const publicListQuerySchema = z
   .strictObject({
@@ -46,8 +54,14 @@ export const publicListQuerySchema = z
     /** Precio por hora publicado, con los extremos incluidos. */
     minPrice: searchPriceSchema.optional(),
     maxPrice: searchPriceSchema.optional(),
+    /** Fecha y hora del lugar, en medias horas. Van juntas; el fin puede ser del día siguiente. */
+    from: localDateTimeSchema.optional(),
+    to: localDateTimeSchema.optional(),
   })
   .superRefine((query, context) => {
+    if ((query.from !== undefined || query.to !== undefined) && !isSearchPeriod(query.from, query.to)) {
+      context.addIssue({ code: 'custom', path: ['to'], message: 'PERIOD' });
+    }
     const place = [query.country, query.division, query.city].filter((v) => v !== undefined).length;
     if (place !== 0 && place !== 3) context.addIssue({ code: 'custom', path: ['city'], message: 'PLACE_INCOMPLETE' });
     if (query.minPrice !== undefined && query.maxPrice !== undefined && Number(query.minPrice) > Number(query.maxPrice)) {
@@ -59,6 +73,9 @@ export type PublicListQuery = z.infer<typeof publicListQuerySchema>;
 const photo = z.strictObject({ id: z.uuid(), altText: z.string() });
 export type PublicPhoto = z.infer<typeof photo>;
 
+/** Un total puede tener más cifras que un precio por hora: son muchas horas y unidades. */
+const totalSchema = z.strictObject({ amount: z.string().regex(/^\d{1,16}\.\d{2}$/), currency: z.literal('USD') });
+
 export const publicCardSchema = z.strictObject({
   id: z.uuid(),
   kind: resourceKindSchema,
@@ -68,6 +85,8 @@ export const publicCardSchema = z.strictObject({
   division: z.string(),
   city: z.string(),
   price: moneySchema,
+  /** Lo que se pagaría por el horario buscado. Solo al buscar con fecha. */
+  total: totalSchema.optional(),
   businessName: z.string(),
   logoId: z.uuid().nullable(),
   photo: photo.nullable(),

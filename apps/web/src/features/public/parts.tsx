@@ -75,7 +75,16 @@ export function Price({ card, className }: { card: PublicCard; className?: strin
 }
 
 /** Toda la tarjeta lleva a la oferta. */
-export function Card({ card, heading: Heading = 'h3' }: { card: PublicCard; heading?: 'h2' | 'h3' }) {
+export function Card({
+  card,
+  heading: Heading = 'h3',
+  period,
+}: {
+  card: PublicCard;
+  heading?: 'h2' | 'h3';
+  /** Lo buscado con fecha: se dice por qué es el total y la ficha se abre con ese horario. */
+  period?: { hours: number; quantity: number; search: string } | undefined;
+}) {
   const { t } = useTranslation('catalog');
   const { pathname, search, state } = useLocation() as Location<unknown>;
   // «Volver al catálogo» regresa a la categoría que se estaba viendo, también desde una relacionada.
@@ -89,7 +98,7 @@ export function Card({ card, heading: Heading = 'h3' }: { card: PublicCard; head
       )}
       <Heading className="mt-2 text-base leading-snug font-semibold [overflow-wrap:anywhere]">
         {/* El enlace cubre la tarjeta entera. */}
-        <Link to={`/ofertas/${card.id}`} state={from} className="outline-none after:absolute after:inset-0">
+        <Link to={`/ofertas/${card.id}${period?.search ?? ''}`} state={from} className="outline-none after:absolute after:inset-0">
           {card.title}
         </Link>
       </Heading>
@@ -98,6 +107,16 @@ export function Card({ card, heading: Heading = 'h3' }: { card: PublicCard; head
       </span>
       <Business card={card} className="text-[15px] text-muted-foreground" />
       <Price card={card} className="text-[15px]" />
+      {card.total && period ? (
+        <span className="text-[15px]">
+          <strong className="text-lg font-semibold">{money(card.total)}</strong>{' '}
+          {t('search.totalFor', { hours: t('total.line', { count: period.hours }) })}
+          {/* En un espacio la cantidad son personas y no cambia el total. */}
+          {card.kind !== 'SPACE' && period.quantity > 1
+            ? ` ${t(hasUnits(card.kind) ? 'search.ofUnits' : 'search.ofRequests', { count: period.quantity })}`
+            : ''}
+        </span>
+      ) : null}
     </li>
   );
 }

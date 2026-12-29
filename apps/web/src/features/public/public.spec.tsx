@@ -105,8 +105,6 @@ describe('el catálogo', () => {
     expect(await text('Todavía no hay nada publicado en esta categoría.')).toBeTruthy();
     expect(router.state.location.search).toBe('?categoria=equipos');
     expect(asked).toEqual(['/offers', '/offers?cursor=sigue', '/offers?type=equipment']);
-    // El buscador no tiene fecha ni hora todavía (R4).
-    expect(screen.queryByLabelText(/fecha|hora de|desde las/i)).toBeNull();
   });
 
   it('con demasiadas consultas lo dice y deja reintentar; una foto perdida se avisa', async () => {

@@ -70,6 +70,29 @@ describe('POST /internal/availability', () => {
     expect((await s.slots(`${date}T13:00`, `${date}T14:00`)).busy).toEqual([]);
   });
 
+  // R4 T515: la búsqueda con fecha pregunta por 100 a la vez, cada uno en su zona.
+  it('cien recursos de dos zonas a la vez: la misma hora del reloj es otro instante en Galápagos', async () => {
+    const date = day(10);
+    const mainland = await room();
+    const islands = await room(ALWAYS, 'Pacific/Galapagos');
+    // En Galápagos el reloj va una hora atrás: su bloqueo de las 14:00 es las 15:00 del continente.
+    await islands.r.admin
+      .block(islands.r.id, { id: randomUUID(), from: `${date}T14:00`, to: `${date}T15:00`, type: 'OTHER', unitIds: [] })
+      .expect(201);
+    const others = Array.from({ length: 98 }, () => ({
+      resourceId: randomUUID(),
+      companyId: randomUUID(),
+      timeZone: 'America/Guayaquil',
+    }));
+    const res = await ask([mainland.target, islands.target, ...others], `${date}T14:00`, `${date}T16:00`);
+    expect(res.status).toBe(200);
+    const found = (res.body as Availability).resources;
+    expect(found).toHaveLength(100);
+    expect(found[0]!.slots.map((s) => s.reason)).toEqual([undefined, undefined, undefined, undefined]);
+    expect(found[1]!.slots.map((s) => s.reason)).toEqual(['BLOCKED', 'BLOCKED', undefined, undefined]);
+    expect(found[2]!.slots).toEqual([]);
+  });
+
   it.each(['America/Guayaquil', 'Pacific/Galapagos'])(
     'la anticipación se cuenta en la zona del lugar: %s',
     async (timeZone) => {

@@ -11,10 +11,13 @@ import {
 } from '@spaceglobal/contracts';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { LoadingBlock, Skeleton, SkeletonRows } from '@/components/ui/skeleton';
 import { useAvailability, useQuote } from './api';
+import { addDays, dateText, longDate, todayIn } from './dates';
 import { money } from './money';
+import { periodOf, readFilters } from './search';
 
 export interface Choice {
   date: string;
@@ -25,24 +28,23 @@ export interface Choice {
   to: string | null;
 }
 
-const addDays = (date: string, days: number) => addMinutes(`${date}T00:00`, days * 1440).slice(0, 10);
-/** El día que marca hoy el reloj del lugar. */
-const todayIn = (timeZone: string) =>
-  new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-const dateText = (date: string, options: Intl.DateTimeFormatOptions) =>
-  new Intl.DateTimeFormat('es-EC', { ...options, timeZone: 'UTC' }).format(new Date(`${date}T12:00:00Z`));
-
-const long = (date: string) => dateText(date, { weekday: 'long', day: 'numeric', month: 'long' });
-
+/** Quien llega desde una búsqueda con fecha ve ese horario ya elegido, con lo que pidió. */
 export function useChoice(offer: PublicOffer) {
   const today = todayIn(offer.timeZone);
-  const state = useState<Choice>(() => ({
-    date: addDays(today, 1),
-    quantity: 1,
-    anchor: null,
-    from: null,
-    to: null,
-  }));
+  const [params] = useSearchParams();
+  const state = useState<Choice>(() => {
+    const searched = readFilters(params);
+    const period = periodOf(searched);
+    const usable = !!period && searched.date >= today && searched.date <= addDays(today, BOOKING_DAYS_MAX);
+    return {
+      date: usable ? searched.date : addDays(today, 1),
+      // En un espacio son las personas: no se pide aquí.
+      quantity: usable && !offer.space ? Math.min(Number(searched.quantity || 1), Math.max(1, offer.quantity)) : 1,
+      anchor: null,
+      from: usable ? period.from : null,
+      to: usable ? period.to : null,
+    };
+  });
   return { today, choice: state[0], setChoice: state[1] };
 }
 
@@ -198,7 +200,7 @@ export function Picker({ offer, today, choice, setChoice }: Props) {
       </div>
       {outOfRange ? (
         <p id="pick-date-error" role="alert" className="text-sm font-medium text-destructive">
-          {t('dateRange', { first: long(today), last: long(last) })}
+          {t('dateRange', { first: longDate(today), last: longDate(last) })}
         </p>
       ) : null}
       {query.isPending ? (
@@ -217,7 +219,7 @@ export function Picker({ offer, today, choice, setChoice }: Props) {
         <p role="status">{t('none')}</p>
       ) : (
         <>
-          <h3 className="sr-only">{t('slots', { date: long(date) })}</h3>
+          <h3 className="sr-only">{t('slots', { date: longDate(date) })}</h3>
           {grid(day)}
           {later.length > 0 ? (
             <>
@@ -247,7 +249,7 @@ export function Total(props: { offer: PublicOffer; choice: Choice }) {
       {from && to ? (
         <>
           <p className="font-semibold">
-            <span className="block first-letter:uppercase">{long(from.slice(0, 10))}</span>
+            <span className="block first-letter:uppercase">{longDate(from.slice(0, 10))}</span>
             <span className="block">
               {t(from.slice(0, 10) === to.slice(0, 10) ? 'pick.chosen' : 'pick.chosenNextDay', {
                 from: from.slice(11),

@@ -4,6 +4,7 @@
 // computador. Que los textos salgan de los archivos de idioma lo comprueba apps/web/src/i18n-keys.spec.ts.
 // R4 fase 2: con las reglas para reservar, el descuento, las horas y el total (sala de $10, 30 % de 14 a 16: de 13 a 15
 // son $17).
+// R4 fase 3: se busca ese horario por fecha, la tarjeta trae el total y la ficha se abre con él ya elegido.
 import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
 import { expect, test } from '../support/axe.js';
@@ -11,16 +12,23 @@ import { phonePhoto } from '../support/photo.js';
 import { choose, createAccount, expectNoSideScroll, registerBusinessAndOpenTeam } from '../support/team.js';
 import { isLocal, setVerification } from '../support/verification.js';
 
-/** Marca de 13:00 a 15:00 de un día con anticipación de sobra y comprueba el total. */
-async function pickHours(page: Page) {
-  const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Guayaquil' }).format(Date.now() + 3 * 86_400_000);
-  await page.getByLabel('Otra fecha').fill(date);
-  // La primera de cada nombre es la del día elegido: debajo siguen las del día siguiente.
-  await page.getByRole('button', { name: '13:00 Libre' }).first().click();
-  await page.getByRole('button', { name: '14:30 Descuento' }).first().click();
+/** Un día con anticipación de sobra. */
+const bookingDay = () =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Guayaquil' }).format(Date.now() + 3 * 86_400_000);
+
+async function expectTotal(page: Page) {
   await expect(page.getByText('De 13:00 a 15:00')).toBeVisible();
   await expect(page.getByText('1 hora con 30 % de descuento')).toBeVisible();
   await expect(page.getByRole('definition').filter({ hasText: '17,00' })).toBeVisible();
+}
+
+/** Marca de 13:00 a 15:00 y comprueba el total. */
+async function pickHours(page: Page) {
+  await page.getByLabel('Otra fecha').fill(bookingDay());
+  // La primera de cada nombre es la del día elegido: debajo siguen las del día siguiente.
+  await page.getByRole('button', { name: '13:00 Libre' }).first().click();
+  await page.getByRole('button', { name: '14:30 Descuento' }).first().click();
+  await expectTotal(page);
 }
 
 async function journey(page: Page, expectAccessible: () => Promise<void>) {
@@ -142,6 +150,15 @@ async function journey(page: Page, expectAccessible: () => Promise<void>) {
     await expect(link).toHaveCount(0);
     await search.getByRole('button', { name: 'Quitar filtros' }).click();
     await expect(link).toBeVisible();
+    // R4: con fecha y horas, la tarjeta dice el total y la ficha se abre con ese horario.
+    await choose(visitor, /^Ciudad/, 'Distrito Metropolitano de Quito', 'quito');
+    await search.getByLabel('Fecha').fill(bookingDay());
+    await search.getByLabel('Desde', { exact: true }).selectOption('13:00');
+    await search.getByLabel('Hasta', { exact: true }).selectOption('15:00');
+    await search.getByRole('button', { name: 'Buscar' }).click();
+    await expect(visitor.getByRole('listitem').filter({ has: link })).toContainText('17,00 en total por 2 horas');
+    await expectNoSideScroll(visitor);
+    const dated = new URL(visitor.url()).search;
     await link.press('Enter');
     await expect(visitor.getByRole('heading', { level: 1, name: title })).toBeVisible();
     await expect(visitor.getByText(publicName)).toBeVisible();
@@ -150,7 +167,7 @@ async function journey(page: Page, expectAccessible: () => Promise<void>) {
     for (const hidden of ['Calle Que No Debe Verse', 'Sede reservada', 'Eventos de Prueba', 'Sala interna']) {
       await expect(visitor.getByText(hidden)).toHaveCount(0);
     }
-    await pickHours(visitor);
+    await expectTotal(visitor);
     await expectNoSideScroll(visitor);
     const address = visitor.url();
     await visitor.getByRole('button', { name: 'Reservar' }).click();
@@ -164,6 +181,9 @@ async function journey(page: Page, expectAccessible: () => Promise<void>) {
     await pickHours(page);
     await check();
     await page.goto('/');
+    await expect(page.getByRole('link', { name: title })).toBeVisible();
+    await check();
+    await page.goto(`/${dated}`);
     await expect(page.getByRole('link', { name: title })).toBeVisible();
     await check();
 

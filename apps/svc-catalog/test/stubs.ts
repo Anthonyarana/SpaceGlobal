@@ -169,8 +169,11 @@ export async function startReservationsStub() {
   /** `${recurso}:${media hora}` → por qué no se puede usar. */
   const reasons = new Map<string, SlotReason>();
   const busy = new Map<string, Array<{ from: string; to: string; unitIds: string[] }>>();
+  /** Lo que el catálogo preguntó sobre periodos. */
+  const asked: AvailabilityQuery[] = [];
   const server = await serve(token, (path, body) => {
     if (path === '/internal/availability') {
+      asked.push(body as AvailabilityQuery);
       const { resources, from, to } = body as AvailabilityQuery;
       const answer = resources.map(({ resourceId }) => ({
         resourceId,
@@ -198,6 +201,7 @@ export async function startReservationsStub() {
     schedules,
     reasons,
     busy,
+    asked,
     set down(value: boolean) {
       server.state.down = value;
     },

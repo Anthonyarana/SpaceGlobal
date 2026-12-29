@@ -1,5 +1,5 @@
 // R3 T446 y R4 T503 (FR-007, FR-040): la primera pantalla. Buscador, categorías y tarjetas con lo publicado, por partes.
-// La fecha y la hora llegan después: aquí no hay controles que todavía no hagan nada.
+// R4 T517: con fecha y horas solo sale lo libre, con su total, y las partes vacías se piden solas hasta 5 seguidas.
 import type { PublicType } from '@spaceglobal/contracts';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,8 +8,9 @@ import { Button } from '@/components/ui/button';
 import { LoadingBlock, Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { useCatalog } from './api';
+import { longDate } from './dates';
 import { Card } from './parts';
-import { hasFilters, NO_FILTERS, readFilters, writeFilters } from './search';
+import { hasFilters, NO_FILTERS, periodOf, readFilters, writeFilters } from './search';
 import { focusSearch, SearchBar } from './search-bar';
 
 /** El nombre en la dirección de cada categoría, el que usa la API y su dibujo. */
@@ -28,6 +29,9 @@ const CATEGORIES: Array<{ slug: string; type?: PublicType; icon: string }> = [
   },
 ];
 
+/** Partes vacías seguidas que se piden sin que nadie pulse «Ver más». */
+const EMPTY_PARTS = 5;
+
 const GRID = 'grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-4';
 
 export function CatalogSection() {
@@ -42,6 +46,23 @@ export function CatalogSection() {
   const before = useRef<number | null>(null);
 
   const cards = query.data?.flatMap((part) => part.items) ?? [];
+  const period = periodOf(filters);
+  // Con fecha, una parte puede llegar vacía si casi todo está ocupado.
+  const parts = query.data ?? [];
+  const empty = parts.length - 1 - parts.findLastIndex((part) => part.items.length > 0);
+  const searching = !!period && !!query.hasNextPage && !query.error && empty % EMPTY_PARTS !== 0;
+  const { fetchNextPage, isFetchingNextPage } = query;
+  // También al llegar cada parte: si responde muy rápido, «cargando» puede no llegar a verse.
+  useEffect(() => {
+    if (searching && !isFetchingNextPage) void fetchNextPage();
+  }, [searching, isFetchingNextPage, fetchNextPage, parts.length]);
+  const detail = period
+    ? {
+        hours: period.hours,
+        quantity: Number(filters.quantity || 1),
+        search: `?${writeFilters(new URLSearchParams(), { ...filters, place: '', minPrice: '', maxPrice: '' }).toString()}`,
+      }
+    : undefined;
   useEffect(() => {
     if (before.current === null || cards.length <= before.current) return;
     list.current?.querySelectorAll('a')[before.current]?.focus();
@@ -65,7 +86,13 @@ export function CatalogSection() {
     setParams(writeFilters(params, next), { replace: true });
   };
 
-  const failure = query.error ? (query.error.status === 429 ? 'tooMany' : 'unavailable') : null;
+  const failure = query.error
+    ? query.error.status === 429
+      ? 'tooMany'
+      : period && query.error.status === 503
+        ? 'search.dateUnavailable'
+        : 'unavailable'
+    : null;
 
   return (
     <section aria-labelledby="catalog-title" className="mx-auto w-full max-w-7xl px-4 sm:px-6">
@@ -115,8 +142,17 @@ export function CatalogSection() {
         <p role="status" className="sr-only">
           {filtered && cards.length > 0 ? t(query.hasNextPage ? 'search.foundMore' : 'search.found', { count: cards.length }) : ''}
         </p>
-        {query.isPending ? (
-          <LoadingBlock label={t('loading')}>
+        {period ? (
+          <p className="mb-4 text-muted-foreground">
+            {t(period.nextDay ? 'search.freeNextDay' : 'search.free', {
+              date: longDate(filters.date),
+              from: filters.start,
+              to: filters.end,
+            })}
+          </p>
+        ) : null}
+        {query.isPending || (searching && cards.length === 0) ? (
+          <LoadingBlock label={t(period ? 'search.searching' : 'loading')}>
             <div className={GRID}>
               {[0, 1, 2, 3].map((i) => (
                 <div key={i} className="grid gap-2">
@@ -132,12 +168,12 @@ export function CatalogSection() {
             {cards.length > 0 ? (
               <ul ref={list} className={GRID}>
                 {cards.map((card) => (
-                  <Card key={card.id} card={card} />
+                  <Card key={card.id} card={card} period={detail} />
                 ))}
               </ul>
             ) : failure ? null : filtered && !query.hasNextPage ? (
               <div className="grid justify-items-start gap-3">
-                <p role="status">{t('search.empty')}</p>
+                <p role="status">{t(period ? 'search.emptyDated' : 'search.empty')}</p>
                 <Button
                   type="button"
                   variant="outline"
@@ -155,6 +191,11 @@ export function CatalogSection() {
             {failure ? (
               <div className="mt-4 grid justify-items-start gap-3">
                 <p role="alert">{t(failure)}</p>
+                {failure === 'search.dateUnavailable' ? (
+                  <Button type="button" onClick={() => search({ ...filters, date: '', start: '', end: '' })}>
+                    {t('search.dropDate')}
+                  </Button>
+                ) : null}
                 <Button
                   type="button"
                   variant="outline"
@@ -163,7 +204,7 @@ export function CatalogSection() {
                   {t('retry')}
                 </Button>
               </div>
-            ) : query.hasNextPage ? (
+            ) : query.hasNextPage && !searching ? (
               <div className="mt-8 flex justify-center">
                 <Button
                   type="button"

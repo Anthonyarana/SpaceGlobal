@@ -3,17 +3,13 @@
 import { Injectable } from '@nestjs/common';
 import {
   addMinutes,
-  type Availability,
   type AvailabilityRequest,
   DAY_MINUTES,
-  halfHoursBetween,
   hasUnits,
   isDiscounted,
-  MINIMUM_HOURS_MAX,
   priceOf,
   type PublicAvailability,
   type Quote,
-  type QuoteReason,
   type QuoteRequest,
   type ResourceKind,
   SLOT_MINUTES,
@@ -25,20 +21,7 @@ import { toDiscount } from '../offers/offer.js';
 import { OrganizationsClient, placeKey } from '../organizations-client/organizations-client.js';
 import { ReservationsClient } from '../reservations-client/reservations-client.js';
 import { UUID } from '../resources/uuid.js';
-
-type Schedule = Availability['resources'][number];
-
-/**
- * Cuántas de las que se ofrecen están libres de principio a fin. Una reserva se lleva las mismas unidades todo el
- * periodo: no vale una libre la primera hora y otra la segunda.
- */
-function freeBetween(found: Schedule, offered: ReadonlySet<string> | null, total: number, from: string, to: string): number {
-  if (!offered) return total;
-  const busy = new Set(
-    found.busy.filter((b) => b.from < to && b.to > from).flatMap((b) => b.unitIds.filter((id) => offered.has(id))),
-  );
-  return offered.size - busy.size;
-}
+import { broken, freeBetween, type Schedule } from './rules.js';
 
 @Injectable()
 export class BookingService {
@@ -59,7 +42,7 @@ export class BookingService {
       minimumHours: offer.minimumHours,
       slots: found.slots.map(({ start, reason }) => {
         const state: SlotState =
-          reason || freeBetween(found, offer.unitIds, offer.total, start, addMinutes(start, SLOT_MINUTES)) < wanted
+          reason || freeBetween(found, offer, start, addMinutes(start, SLOT_MINUTES)) < wanted
             ? 'TAKEN'
             : isDiscounted(offer.discount, start)
               ? 'OFF_PEAK'
@@ -76,31 +59,8 @@ export class BookingService {
     // Un espacio se reserva entero: la cantidad son las personas y no cambia el precio.
     const units = offer.isSpace ? 1 : wanted;
     const price = priceOf({ price: offer.price, discount: offer.discount, units, from, to });
-    const reason = this.broken(offer, found, from, to, wanted);
+    const reason = broken(offer, found, from, to, wanted);
     return { ...price, currency: 'USD', available: !reason, ...(reason ? { reason } : {}) };
-  }
-
-  /** La primera regla que no se cumple (FR-003, FR-004). */
-  private broken(
-    offer: Awaited<ReturnType<BookingService['published']>>,
-    found: Schedule,
-    from: string,
-    to: string,
-    wanted: number,
-  ): QuoteReason | null {
-    const slots = halfHoursBetween(from, to);
-    const hours = (slots.length * SLOT_MINUTES) / 60;
-    if (hours < offer.minimumHours) return 'MINIMUM_HOURS';
-    if (hours > MINIMUM_HOURS_MAX) return 'MAXIMUM_HOURS';
-    const open = new Map(found.slots.map((s) => [s.start, s.reason]));
-    if (!slots.every((s) => open.has(s))) return 'CLOSED';
-    // La anticipación y los 90 días son del comienzo.
-    const first = open.get(from);
-    if (first === 'TOO_SOON' || first === 'TOO_FAR') return first;
-    if (wanted > offer.total) return 'QUANTITY';
-    const need = offer.isSpace ? 1 : wanted;
-    const blocked = slots.some((s) => open.get(s) === 'BLOCKED');
-    return blocked || freeBetween(found, offer.unitIds, offer.total, from, to) < need ? 'TAKEN' : null;
   }
 
   private async ask(

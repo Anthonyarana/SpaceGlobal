@@ -239,6 +239,21 @@ Hasta la fase 6 no hay reservas confirmadas. Antes de la fase 9, suspender un ne
   hasta 24 horas después. El total dice también el día y las horas. «Otra fecha» se puede escribir con el teclado.
 - Al revisar: reservas tampoco calcula periodos de más de dos días (400).
 
+## Decidido al programar la fase 3
+
+- La regla de «se puede reservar» está en `apps/svc-catalog/src/public/rules.ts`; la usan la cotización y la búsqueda.
+- Buscar con fecha pide `from` y `to` juntos, en medias horas y hasta 24 horas; si no, 400. Sin ellos, la búsqueda es la
+  de antes y no llama a reservas. Una fecha pasada o fuera de la anticipación o de los 90 días no encuentra nada.
+- Sin «Personas o unidades» se busca 1. En un espacio la cantidad son personas y no cambia el total.
+- El total se calcula en SQL, en centavos, con la misma cuenta que `priceOf`; las ofertas que piden más horas mínimas se
+  descartan ahí. Orden y cursor por (total, id); un cursor de la búsqueda sin fecha en una con fecha (o al revés) da 400.
+- Tandas de 100, hasta 200 revisadas: una llamada a negocios y una a reservas por tanda. Si reservas no responde, 503.
+- La web junta solas hasta 5 partes vacías seguidas antes de mostrar «Ver más». Ante el 503 ofrece «Quitar la fecha».
+- La fecha mínima del campo es la de Galápagos (el lugar más atrasado). «Desde» y «Hasta» son listas de medias horas.
+- Desde un resultado, la ficha abre con la fecha, las horas y la cantidad buscadas.
+- Medición sin Docker (nube, 16 núcleos, 5025 ofertas, 1 de cada 3 con descuento y 1 de cada 6 copias bloqueada):
+  búsqueda con fecha 144 ms y cuadrícula 68 ms en p95. La memoria se mide en el PC.
+
 ## Memoria
 
 `svc-reservations` y `svc-finance`: 256 MB. `svc-catalog`: 384 MB. `redis-events`: 128 MB, sin expulsar datos y guardando
