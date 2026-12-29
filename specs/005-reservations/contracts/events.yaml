@@ -1,0 +1,19 @@
+# Eventos de R4 (Redis Streams). Se escriben en `evento_outbox` en la misma transacción; el consumidor anota `eventId`
+# y los repetidos no hacen nada. Sin datos personales. Un cambio incompatible crea una versión nueva.
+transport: { redis: redis-events, delivery: at-least-once, retrySeconds: 2 }
+envelope: { eventId: uuid, type: string, version: integer, occurredAt: date-time (UTC), data: object }
+events:
+  company.suspended:
+    version: 1
+    stream: spaceglobal.organizations
+    producer: svc-organizations
+    consumer: svc-reservations
+    data: { companyId: uuid }
+    effect: Anula las reservas recibidas que no empezaron y suelta las guardadas
+  booking.refund-due:
+    version: 1
+    stream: spaceglobal.reservations
+    producer: svc-reservations
+    consumer: svc-finance
+    data: { bookingId: uuid, reason: BUSINESS_UNAVAILABLE | NOT_CONFIRMABLE }
+    effect: Devolución total simulada, una sola por cobro

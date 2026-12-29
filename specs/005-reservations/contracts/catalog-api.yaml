@@ -1,0 +1,52 @@
+openapi: 3.1.0
+info: { title: svc-catalog, version: 0.2.0, description: "Cambios de R4 sobre specs/004-catalog/contracts/catalog-api.yaml. Gateway /api/catalog." }
+paths:
+  /public/offers:
+    get:
+      summary: Buscar (sin sesión); con fecha, solo lo reservable y ordenado por total
+      parameters:
+        - { name: type, in: query, schema: { type: string } }
+        - { name: country, in: query, schema: { type: string } }
+        - { name: division, in: query, schema: { type: string } }
+        - { name: city, in: query, schema: { type: string } }
+        - { name: quantity, in: query, description: Personas o unidades, schema: { type: integer, minimum: 1 } }
+        - { name: minPrice, in: query, description: Por hora, schema: { type: string } }
+        - { name: maxPrice, in: query, description: Por hora, schema: { type: string } }
+        - { name: from, in: query, description: "Fecha y hora del lugar; va junto con `to`", schema: { type: string } }
+        - { name: to, in: query, description: Puede ser al día siguiente, schema: { type: string } }
+        - { name: cursor, in: query, schema: { type: string } }
+      responses:
+        "200": { description: "Como en R3; con fecha, cada tarjeta trae `total`" }
+        "400": { description: Filtros inválidos o incompletos }
+        "503": { description: No se pudo consultar negocios o reservas }
+  /public/offers/{offerId}/availability:
+    get:
+      summary: Cuadrícula de un día, en medias horas
+      parameters:
+        - { name: offerId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: date, in: query, required: true, schema: { type: string, format: date } }
+        - { name: quantity, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        "200": { description: "{ timeZone, minimumHours, slots: [{ start, state: FREE | OFF_PEAK | TAKEN }] } incluye el día siguiente para cruzar medianoche" }
+        "404": { description: No publicada o no visible }
+  /public/offers/{offerId}/quote:
+    get:
+      summary: Total y desglose de un periodo
+      parameters:
+        - { name: offerId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: from, in: query, required: true, schema: { type: string } }
+        - { name: to, in: query, required: true, schema: { type: string } }
+        - { name: quantity, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        "200": { description: "{ total, currency, breakdown, available, reason? }" }
+        "404": { description: No publicada o no visible }
+  /companies/{companyId}/resources/{resourceId}/offer:
+    put:
+      summary: "La oferta suma `discount`: { percent 5..50, days [1..7], start HH:MM, durationMinutes } o null"
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: resourceId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses: { "200": { description: Oferta } }
+x-cambios-que-ahora-preguntan-a-reservas:
+  afecta: [editar recurso (aforo, establecimiento, cantidad), movimientos, archivar]
+  respuestas: { "409": "BOOKED, con las reservas que estorban", "503": "No se pudo consultar reservas; no se cambió nada" }

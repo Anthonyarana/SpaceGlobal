@@ -1,0 +1,206 @@
+# Implementation Plan: Reservas (R4)
+
+**Branch**: `005-reservations` | **Date**: 2026-12-28 | **Spec**: [spec.md](./spec.md) (aprobada, `5f1ea8a`)
+**Estado**: por revisar.
+
+## Resumen
+
+Buscar por fecha, ver disponibilidad y precio, guardar 15 minutos, pagar (simulado) y consultar reservas. Crece
+`svc-reservations` y cambian catálogo, negocios, identidad y web. Piezas nuevas: **`svc-finance`** (fase 6) y un **Redis de
+eventos** (fase 9).
+
+| Nuevo | Para qué | Memoria | Descartado |
+|---|---|---|---|
+| `svc-finance` (base `sg_finance`, esquema `pagos`) | La constitución da los pagos a este servicio (III) | 256 MB | Guardar el pago en `reservas`: menos memoria, pero rompe III y habría que moverlo |
+| `redis-events` (con contraseña, sin puerto publicado) | Avisos entre servicios (Redis Streams). Decidido por Anthony | 128 MB (datos hasta 64 MB) | Reenviar por HTTP: sin contenedor nuevo, pero no es lo que dice la constitución |
+
+Aplicaciones: de 1344 a **1600 MB**, más 128 MB de Redis (en la constitución va en otra máquina; en tu PC suma). Los
+`*-migrate` se apagan al terminar. No hace falta Redis de caché. Librería nueva: cliente de Redis (`ioredis`).
+`btree_gist` es una extensión que ya trae PostgreSQL.
+
+## 1. Buscar por fecha: dos bases
+
+**Decisión**: el catálogo ordena y reservas dice qué está libre, por tandas. Nadie guarda copia de lo del otro.
+
+1. Con ciudad, el catálogo pide a `svc-organizations` los establecimientos visibles de esa ciudad (una llamada).
+2. Filtra en SQL ciudad, categoría, capacidad o cantidad, precio por hora y mínimo de horas. Con fecha, **calcula el total
+   en SQL** (precio, descuento y cantidad) y ordena por total e id. Sin fecha, el orden de R3.
+3. Toma 100 candidatas desde el cursor. Pregunta, una vez por tanda, a organizaciones cuáles se muestran y a reservas
+   cuáles están libres (horario, bloqueos, reservas, guardados, tiempo libre, anticipación, 90 días y existencias).
+4. Junta 20 libres o revisa 200, como en R3, y muestra "Ver más". El cursor es total e id.
+
+Así como mucho hay 2 tandas y nunca se cargan las 5000 ofertas. El cálculo del precio es **una función** en
+`packages/contracts`; una prueba compara el SQL con ella. El total se redondea una sola vez, al final.
+
+**Se descarta**: que reservas guarde una copia de las ofertas (puede quedar vieja), y traer todo y ordenar en memoria.
+**Límites**: una parte puede llegar vacía con "Ver más" si casi todo está ocupado; si alguien cambia un precio entre dos
+páginas, esa oferta puede saltarse. Si reservas no responde, la búsqueda con fecha dice "no disponible por un momento"; sin
+fecha sigue funcionando. Mismos límites de Nginx que R3. Se mide con 5000 ofertas y muchas reservas (SC-003).
+
+## 2. Reservas dobles (RN-001)
+
+`reservas.asignacion_recurso`: reserva, recurso, `unidad_id`, período `tstzrange` y `activa`.
+
+```sql
+EXCLUDE USING gist (unidad_id WITH =, periodo WITH &&) WHERE (activa)
+```
+
+- **Con código** (equipos y mobiliario): una fila por unidad; se eligen las libres de número más bajo.
+- **Sin código**: cada lugar recibe un id fijo calculado del recurso y su número. Un espacio tiene 1; un servicio o
+  personal, tantos como su cantidad simultánea. La misma restricción sirve para todo.
+- **Tiempo libre**: el período guardado es inicio a fin **más el tiempo libre** que tenía el negocio al reservar. Vale
+  también para la reserva que llega antes. Cambiar el ajuste no toca las reservas hechas.
+- **Bloqueos**: un disparador en la base, con turno por recurso, rechaza una reserva sobre un bloqueo y un bloqueo sobre
+  una reserva. El tiempo libre no cuenta contra bloqueos ni horario.
+- **Vencidos**: la restricción no mira el reloj. Un guardado vencido se pasa a "Vencida" en la base antes de guardar otro
+  encima, y además cada 30 s. Las consultas ya lo tratan como libre.
+- **Por persona**: índice único (un solo guardado activo) y conteo bajo turno (10 por hora).
+
+Pruebas: 50 a la vez sobre lo mismo (SC-001), existencias mayores que 1, cruce de medianoche y bloqueo contra guardado.
+
+**Se descarta**: restricción sobre el recurso (no sirve con varias unidades), contar existencias sin restricción (falla con
+dos a la vez), Redis como candado (IV lo prohíbe) y meter los bloqueos en la misma tabla (habría que repetir cada bloqueo
+en hasta 1000 unidades).
+
+## 3. Cambios que estorban a una reserva (FR-024)
+
+**Decisión**: quien va a cambiar algo **pide permiso a reservas antes**, y reservas anota una versión.
+
+`reservas.control(ambito_id, version, vedado_hasta)`; el ámbito es un recurso, un establecimiento o un negocio.
+
+1. Catálogo (o negocios) llama a `changes/prepare`. Reservas toma el turno, comprueba las reservas sin terminar, sube la
+   versión y **veda** nuevos guardados en ese ámbito 60 s.
+2. El otro servicio guarda su cambio y llama a `changes/finish`, que sube otra vez la versión y quita la veda.
+3. Al guardar o confirmar, reservas lee la versión **antes** de preguntar datos a otros servicios y la comprueba dentro de
+   la transacción. Si cambió o hay veda, se repite.
+
+Así dos cambios a la vez no se cruzan. Si el otro servicio se cae a medias, la veda vence sola. Si reservas no responde, el
+cambio **no se hace** (503). Los bloqueos y el horario están en la misma base: basta el turno por recurso.
+
+| Cambio | Resultado con reservas sin terminar |
+|---|---|
+| Bloquear o quitar del horario esa hora | Se rechaza y se muestran |
+| Baja, salida, ajuste o traslado de una unidad asignada, habiendo otra libre | **La reserva pasa sola a otra unidad**, queda en el historial y el cambio se hace |
+| Lo mismo sin unidad libre, o bajar la cantidad o el aforo por debajo de lo reservado | Se rechaza y se muestran |
+| Mover el recurso, archivarlo; desactivar el establecimiento o cambiar su zona | Se rechaza y se muestran |
+| Pausar la oferta, cambiar precio, descuento o condiciones | Se permite; lo reservado conserva lo suyo |
+
+**Se descarta**: preguntar "¿hay reservas?" y luego guardar (se cruzan), y que reservas sea dueña de las unidades (III).
+
+## 4. Guardar, pagar y confirmar
+
+Estados: `HELD` (Guardada), `EXPIRED` (Vencida), `CONFIRMED` (Confirmada), `COMPLETED` (Completada), `ANNULLED` (Anulada).
+Cada cambio deja una fila en el historial; nada se borra.
+
+- **Guardar**: reservas pide al catálogo la oferta actual (publicada, negocio verificado, establecimiento activo, precio,
+  unidades) y a organizaciones si la persona puede reservar. Congela precio, desglose, comisión 10 %, cancelación,
+  condiciones, tiempo libre, moneda, país y zona.
+- **Pagar**: marca "pago en curso" (el barrido no la vence), pide el cobro a `svc-finance` y confirma con un cambio de
+  estado condicionado, volviendo a comprobar FR-012. La clave es el id de la reserva: un solo cobro aprobado (SC-002).
+- **Respuesta perdida**: "comprobar pago" y el barrido preguntan a finanzas y terminan el trabajo.
+- **Cobrado y ya no se puede confirmar**: se anota la devolución (RN-013).
+- La pasarela es simulada, detrás de una interfaz; permite probar aprobado y rechazado. Nunca pide tarjeta.
+
+**Se descarta**: que la web llame a finanzas (podría confirmar sin pagar) y tener la transacción abierta esperando el cobro.
+
+## 5. Suspensión (FR-025)
+
+1. `svc-organizations` pide a reservas la veda del negocio (la del punto 3) y guarda **en la misma transacción** la
+   suspensión y el aviso en `evento_outbox`.
+2. Un relevo publica cada 2 s en Redis Streams `company.suspended.v1` (solo ids, sin datos personales).
+3. Reservas lo consume una sola vez (tabla de eventos procesados), anula las que no empezaron y pide las devoluciones por
+   su propio `evento_outbox`; finanzas devuelve una sola vez por cobro.
+
+Desde la suspensión no se confirma: confirmar pregunta si sigue verificado y comprueba la versión del negocio. Si la veda
+no llega porque reservas está caída, tampoco puede confirmar nada; al volver, pregunta de nuevo. Si justo en ese instante
+se colara una, el aviso la anula. Lo que falle se reintenta; recuperado el servicio, termina en menos de 1 minuto. Por si
+Redis perdiera un aviso, reservas pregunta cada 5 minutos por negocios suspendidos con reservas futuras.
+
+Antes de confirmar, el panel pide a reservas **solo el número** que se anulará.
+
+## 6. Lo demás
+
+- **Disponibilidad de la ficha**: la sirve el catálogo (comprueba que se ve) con los datos de reservas; la cuadrícula marca
+  cada media hora libre, ociosa u ocupada, con texto además de color.
+- **Descuento**: un porcentaje (5–50), unos días y **una franja** (inicio y duración). Columnas en `oferta_recurso`.
+- **Ajustes del negocio** (anticipación y tiempo libre): `reservas.ajuste_negocio`.
+- **A nombre de un negocio**: columna nueva `puede_reservar` en `miembro`. Si el negocio no tiene nombre público, **una
+  administradora lo escribe** antes de su primera reserva. Se comprueba en cada petición: quien sale deja de ver al momento.
+- **Dirección**: no se copia. Se pide a organizaciones solo si la reserva es tuya y está Confirmada o Completada.
+- **Nombre y correo de quien reserva**: se piden a identidad al mostrar "Reservas recibidas", con registro de acceso. En
+  `reservas` solo hay ids. Aviso de privacidad nuevo.
+- **Completada**: el barrido la marca cuando termina. **Marca de nuevas**: `vista_en`.
+
+## Modelo de datos (solo se agrega)
+
+| Base | Cambio |
+|---|---|
+| `sg_reservations` | `reserva`, `reserva_historial`, `asignacion_recurso`, `control`, `ajuste_negocio`, `evento_outbox`, `evento_procesado` |
+| `sg_finance` (nueva) | `pago`, `devolucion`, `evento_procesado` |
+| `sg_catalog` | Columnas de descuento en `oferta_recurso` (vacías = sin descuento) |
+| `sg_organizations` | `miembro.puede_reservar` (no, por defecto) y `evento_outbox` |
+| `sg_identity` | Nueva versión del aviso de privacidad y finalidad de consulta para reservas |
+
+Contratos: [reservations-api.yaml](./contracts/reservations-api.yaml), [catalog-api.yaml](./contracts/catalog-api.yaml),
+[internal-api.yaml](./contracts/internal-api.yaml) (incluye negocios, finanzas e identidad) y
+[events.yaml](./contracts/events.yaml).
+
+## Cambios en lo que ya funciona
+
+| Parte | Qué cambia |
+|---|---|
+| Catálogo | La portada gana el buscador en píldora y pierde el tablero de ejemplo; filtros nuevos; ficha con horas y precio; descuento en la oferta |
+| Inventario y recursos | Los cambios del punto 3 preguntan antes a reservas; si está caída, no se guardan |
+| Negocios | Lo mismo al desactivar un establecimiento o cambiar su zona; permiso de reservar en Equipo |
+| Panel | Al suspender dice cuántas reservas se anulan |
+| Horarios y bloqueos | Rechazan lo que choque con una reserva |
+
+**Cómo se protege tu base**: solo migraciones nuevas, que agregan (ninguna aplicada se edita ni se borra nada) y dejan
+funcionar la versión anterior. `pnpm db:init:finance` crea solo la base nueva. Antes de cada fase con migraciones, una copia
+con `pg_dumpall` a `out/` (fuera de Git: tiene datos cifrados). Nunca `down -v`. Las pruebas pesadas usan una copia aparte.
+
+## Fases
+
+Cada una termina con pruebas, commit y algo que ves en `https://localhost`.
+
+| Fase | Qué se hace | Cómo lo pruebas en tu PC |
+|---|---|---|
+| 1 | Buscador sin fecha: ciudad, categoría, capacidad, precio (FR-001, 007) | Buscas una sala en Quevedo desde la portada |
+| 2 | Disponibilidad y precio en la ficha; descuento; anticipación y tiempo libre | Pones 20 % de 14 a 17, eliges horas y ves el total |
+| 3 | Búsqueda con fecha, ordenada por total; medición con 5000 ofertas | Bloqueas una sala: deja de salir a esa hora |
+| 4 | Guardar 15 minutos, restricción de exclusión, "Mis reservas" básica; choque con bloqueos y horario | Dos navegadores reservan lo mismo: entra uno |
+| 5 | Permiso antes de cambiar catálogo y establecimientos (FR-024) | Con un horario guardado, intentas archivar la sala y no deja |
+| 6 | `svc-finance`, pago simulado, confirmación, dirección, historial | Pagas, repites, rechazas; ves la dirección |
+| 7 | Reservar a nombre del negocio | Autorizas a un miembro y reserva por el negocio |
+| 8 | "Reservas recibidas" y marca de nuevas | El que alquila ve nombre y correo, y el número baja |
+| 9 | Redis, outbox y anulación al suspender | Suspendes y en menos de 1 minuto quedan Anuladas; también apagando reservas un rato |
+| 10 | Cierre: celular 320 px, recorrido completo, medición, lista a mano | Todo junto |
+
+Hasta la fase 6 no hay reservas confirmadas. Antes de la fase 9, suspender un negocio todavía no anula sus reservas.
+
+## Memoria
+
+`svc-reservations` y `svc-finance`: 256 MB. `svc-catalog`: 384 MB. `redis-events`: 128 MB, sin expulsar datos y guardando
+en disco (AOF, volumen `eventos`). Se mide en las fases 3, 6, 9 y 10; si un pico pasa del 85 %, se anota y se decide.
+
+## Revisión de la constitución
+
+| Principio | Cómo se cumple |
+|---|---|
+| I y II | Spec aprobada; nada se programa sin `tasks.md`; fases de punta a punta |
+| III | Base y credenciales por servicio; pagos en `svc-finance`; entre servicios, API y eventos |
+| IV | Exclusión en `asignacion_recurso`; vencidos por cambio de estado; Redis solo lleva avisos y no expulsa |
+| V y VII | Permisos en el servidor, Zod, OpenAPI, `evento_outbox`, eventos con versión y consumo repetible |
+| VI | Pruebas de concurrencia y repetición en reservas y pagos, con PostgreSQL y Redis reales |
+| VIII | `numeric` con moneda, `timestamptz`, país y zona guardados |
+| IX | Solo ids en reservas y eventos; acceso a datos ajenos registrado; texto aceptado con fecha; datos inventados |
+
+Pendiente de ASVS nivel 2, como en R3: tokens internos fijos y sin TLS dentro de la red de Docker (ahora también Redis);
+se resuelve antes de repartir servicios entre máquinas.
+
+## Decidido por Anthony (2026-12-28)
+
+1. Se monta Redis en R4 para los avisos.
+2. Si se da de baja una unidad apartada y hay otra libre, la reserva cambia de unidad.
+3. El descuento vale en unos días y una sola franja.
+4. Un negocio sin nombre público lo escribe antes de su primera reserva.

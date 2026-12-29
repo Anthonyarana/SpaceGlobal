@@ -1,0 +1,31 @@
+openapi: 3.1.0
+info: { title: Llamadas entre servicios (R4), version: 0.2.0, description: "Puerto interno 3001, red de Docker, un token por cada par. Se suma al de R3." }
+paths:
+  /reservations/internal/changes/prepare:
+    post:
+      summary: "catalog u organizations: pedir permiso antes de cambiar. Comprueba, sube la versión y veda 60 s"
+      description: "scope: { resourceId | establishmentId | companyId }; kind: UNITS_REMOVED (unitIds, remainingUnitIds) | QUANTITY | CAPACITY (nuevo valor) | MOVE | ARCHIVE | DEACTIVATE | TIME_ZONE | SUSPEND. UNITS_REMOVED pasa las reservas a otra unidad libre si la hay. SUSPEND nunca se rechaza."
+      responses: { "200": { description: "{ changeId }" }, "409": { description: "BOOKED, con las reservas (id, periodo, cantidad; sin datos de personas)" } }
+  /reservations/internal/changes/finish:
+    post: { summary: "{ changeId, applied }: sube la versión y quita la veda; repetible", responses: { "204": { description: Hecho } } }
+  /reservations/internal/availability:
+    post: { summary: "catalog: hasta 100 recursos { resourceId, companyId, stock, quantity } y un periodo; responde cuáles están libres. También la cuadrícula de un recurso", responses: { "200": { description: Libres o medias horas } } }
+  /catalog/internal/offers/bookable:
+    post: { summary: "reservations: oferta actual si está publicada y visible (precio, descuento, mínimo, cancelación, condiciones, título, clase, unidades, aforo, ids, zona, país) y si un negocio tiene nombre público", responses: { "200": { description: Oferta }, "404": { description: No reservable } } }
+  /organizations/internal/catalog/places:
+    post: { summary: "catalog: establecimientos activos y verificados de una ciudad", responses: { "200": { description: "{ establishmentIds }" } } }
+  /organizations/internal/reservations/booker:
+    post: { summary: "reservations: { userId, offeringCompanyId, onBehalfOfCompanyId? } -> puede reservar, papel y motivo; también qué negocios puede ver", responses: { "200": { description: Permisos } } }
+  /organizations/internal/reservations/address:
+    post: { summary: "reservations: dirección de un establecimiento para quien reservó; queda registrado el acceso", responses: { "200": { description: Dirección } } }
+  /organizations/internal/reservations/suspended:
+    post: { summary: "reservations: de esos negocios, cuáles están suspendidos (repaso cada 5 min)", responses: { "200": { description: "{ companyIds }" } } }
+  /finance/internal/charges:
+    post:
+      summary: "reservations: cobro simulado. Un solo cobro aprobado por reserva"
+      description: "{ bookingId, amount, currency, country, timeZone, simulate }. Repetir devuelve el resultado guardado."
+      responses: { "200": { description: "{ status: APPROVED | REJECTED }" } }
+  /finance/internal/charges/{bookingId}:
+    get: { summary: "Comprobar pago", parameters: [{ name: bookingId, in: path, required: true, schema: { type: string, format: uuid } }], responses: { "200": { description: Estado }, "404": { description: No hubo cobro } } }
+  /identity/internal/users/display:
+    post: { summary: "Ruta de R2. reservations puede pedir name y email con la finalidad RESERVATION_RECEIVED; queda registrado", responses: { "200": { description: Usuarios } } }
