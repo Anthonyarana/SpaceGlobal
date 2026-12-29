@@ -212,6 +212,9 @@ Hasta la fase 6 no hay reservas confirmadas. Antes de la fase 9, suspender un ne
 - El catálogo elige los ids de oferta con una consulta SQL (filtros, orden y cursor) y después lee las tarjetas. La ciudad
   la pregunta a organizaciones en cada consulta (`/internal/catalog/places`).
 - «Cantidad de opciones» y la sección de ciudades de `docs/design/README.md` no entran: ninguna tarea las pide.
+- Al revisar: si los resultados quedan debajo de la pantalla (en un celular), al buscar la página baja hasta ellos; a un lector
+  de pantalla se le dice cuántas opciones hay a la vista. Una ciudad que no existe en la dirección se ignora.
+- Al revisar: con 5000 mobiliarios de 100 unidades, el filtro de cantidad más costoso (sin coincidencias) tarda unos 0,1 s.
 
 ## Memoria
 

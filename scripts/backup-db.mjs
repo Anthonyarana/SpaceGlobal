@@ -4,7 +4,7 @@
 // real solo lee. Nunca toca los volúmenes pgdata, documentos ni fotos, y no muestra claves ni datos.
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { closeSync, mkdirSync, openSync, rmSync, statSync } from 'node:fs';
+import { closeSync, mkdirSync, openSync, renameSync, rmSync, statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -147,7 +147,9 @@ async function main() {
     mkdirSync(folder, { recursive: true });
     // Fecha y hora de este equipo: 20261228-214400.
     const stamp = new Date().toLocaleString('sv-SE').replace(/[-:]/g, '').replace(' ', '-');
-    const file = join(folder, `sg-${stamp}.sql`);
+    // Hasta comprobarla lleva otro nombre: una copia a medias no debe parecer buena.
+    const ready = join(folder, `sg-${stamp}.sql`);
+    const file = `${ready}.sin-comprobar`;
 
     console.log('1/3  Copiando la base…');
     const before = await count(live);
@@ -168,8 +170,9 @@ async function main() {
       const rows = Object.values(tables).reduce((total, value) => total + Number(value), 0);
       console.log(`  ${database}: ${Object.keys(tables).length} tablas, ${rows} filas`);
     }
-    const size = (statSync(file).size / 1024 / 1024).toFixed(1);
-    console.log(`\nCopia comprobada: ${relative(ROOT, file)} (${size} MB). Tiene datos y huellas de claves: no la compartas.`);
+    renameSync(file, ready);
+    const size = (statSync(ready).size / 1024 / 1024).toFixed(1);
+    console.log(`\nCopia comprobada: ${relative(ROOT, ready)} (${size} MB). Tiene datos y huellas de claves: no la compartas.`);
   } catch (error) {
     console.error(`\nFALLÓ: ${error.message}`);
     process.exitCode = 1;

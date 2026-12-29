@@ -16,7 +16,8 @@ El script (`scripts/backup-db.mjs`):
 | 2 | Crea un PostgreSQL temporal, sin red y con un volumen propio (`spaceglobal-prueba-copia-…`), y restaura ahí la copia |
 | 3 | Compara: las mismas bases y el mismo número de filas en cada tabla. Luego borra el contenedor y el volumen temporales |
 
-Termina en «Copia comprobada» o en «FALLÓ» con el motivo. Si la base cambia mientras se copia, borra esa copia y pide
+Hasta el final la copia se llama `….sql.sin-comprobar`: si se corta, no uses ese archivo y bórralo. Termina en «Copia
+comprobada» o en «FALLÓ» con el motivo. Si la base cambia mientras se copia, borra esa copia y pide
 repetir.
 
 ## Qué tiene y qué no

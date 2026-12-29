@@ -128,6 +128,8 @@ async function searchWithKeyboard(page: Page, check: () => Promise<void>) {
   await search.getByRole('button', { name: 'Buscar' }).press('Enter');
   await expect(page).toHaveURL(/categoria=logistica&ciudad=EC\.12\.1205&max=0\.01$/);
   await expect(page.getByText(/No hay nada con esos datos/)).toBeVisible();
+  // También en un celular: el aviso queda a la vista sin desplazarse.
+  await expect(page.getByText(/No hay nada con esos datos/)).toBeInViewport();
   await check();
   await search.getByRole('button', { name: 'Quitar filtros' }).press('Enter');
   await expect(page).toHaveURL(/\?categoria=logistica$/);

@@ -1,7 +1,7 @@
 // R3 T446 y R4 T503 (FR-007, FR-040): la primera pantalla. Buscador, categorías y tarjetas con lo publicado, por partes.
 // La fecha y la hora llegan después: aquí no hay controles que todavía no hagan nada.
 import type { PublicType } from '@spaceglobal/contracts';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
@@ -48,8 +48,20 @@ export function CatalogSection() {
     before.current = null;
   }, [cards.length]);
 
+  /** Cada búsqueda con filtros. En el celular los resultados quedan debajo del buscador: al llegar, la página baja. */
+  const [searches, setSearches] = useState(0);
+  const attended = useRef(0);
+  const results = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (searches === attended.current || query.isPending) return;
+    attended.current = searches;
+    const top = results.current?.getBoundingClientRect().top ?? 0;
+    if (top > window.innerHeight * 0.5) results.current?.scrollIntoView({ block: 'start' });
+  }, [searches, query.isPending]);
+
   const search = (next: typeof filters) => {
     before.current = null;
+    if (hasFilters(next)) setSearches((n) => n + 1);
     setParams(writeFilters(params, next), { replace: true });
   };
 
@@ -63,7 +75,7 @@ export function CatalogSection() {
       <div className="pt-5 pb-3">
         <SearchBar filters={filters} onSearch={search} />
       </div>
-      <div role="group" aria-label={t('categories')} className="flex gap-1 overflow-x-auto border-b p-1">
+      <div ref={results} role="group" aria-label={t('categories')} className="flex gap-1 overflow-x-auto border-b p-1">
         {CATEGORIES.map((category) => (
           <button
             key={category.slug}
@@ -99,6 +111,10 @@ export function CatalogSection() {
       </div>
 
       <div className="py-6">
+        {/* Lo que se encontró, para quien no ve la pantalla. Que no haya nada lo dice su propio aviso. */}
+        <p role="status" className="sr-only">
+          {filtered && cards.length > 0 ? t(query.hasNextPage ? 'search.foundMore' : 'search.found', { count: cards.length }) : ''}
+        </p>
         {query.isPending ? (
           <LoadingBlock label={t('loading')}>
             <div className={GRID}>

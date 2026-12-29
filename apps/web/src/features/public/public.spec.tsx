@@ -163,11 +163,36 @@ describe('el buscador', () => {
     search();
     await waitFor(() => expect(asked.at(-1)).toBe('/offers?country=EC&division=12&city=1205'));
     expect(router.state.location.search).toBe('?ciudad=EC.12.1205');
+    expect(await text('1 opción encontrada.')).toBeTruthy();
+  });
+
+  it('si los resultados quedan debajo de la pantalla, baja hasta ellos al buscar y no al quitar filtros', async () => {
+    const down = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => undefined);
+    const place = vi.spyOn(Element.prototype, 'getBoundingClientRect');
+    place.mockReturnValue(new DOMRect(0, window.innerHeight, 10, 10));
+    server(() => json(200, { items: [card(1)], next: null }));
+    show('/');
+    await screen.findByRole('link', { name: 'Sala 1' });
+    type('Personas o unidades', '8');
+    search();
+    await waitFor(() => expect(down).toHaveBeenCalledTimes(1));
+    // Repetir la misma búsqueda también lleva a los resultados.
+    search();
+    await waitFor(() => expect(down).toHaveBeenCalledTimes(2));
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar filtros' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Quitar filtros' })).toBeNull());
+    expect(down).toHaveBeenCalledTimes(2);
+    place.mockReturnValue(new DOMRect(0, 10, 10, 10));
+    type('Personas o unidades', '9');
+    search();
+    await screen.findByRole('link', { name: 'Sala 1' });
+    expect(down).toHaveBeenCalledTimes(2);
+    vi.restoreAllMocks();
   });
 
   it('avisa lo que está mal escrito y no busca; lo raro en la dirección se ignora', async () => {
     const asked = server(() => json(200, { items: [card(1)], next: null }));
-    show('/?personas=abc&min=20&max=10&ciudad=Quevedo');
+    show('/?personas=abc&min=20&max=10&ciudad=EC.99.9999');
     await screen.findByRole('link', { name: 'Sala 1' });
     expect(asked).toEqual(['/offers']);
     type('Personas o unidades', '0');

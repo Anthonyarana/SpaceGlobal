@@ -1,6 +1,7 @@
 // R4 T503: los filtros del buscador, como viajan en la dirección de la portada (para poder volver y compartir) y como los
 // pide la API. Lo que no se entiende se ignora.
 import { searchPriceSchema, searchQuantitySchema } from '@spaceglobal/contracts';
+import { geo } from '@spaceglobal/geo';
 
 export interface Filters {
   /** "EC.12.1205": país, provincia y ciudad. */
@@ -13,7 +14,11 @@ export interface Filters {
 export const NO_FILTERS: Filters = { place: '', quantity: '', minPrice: '', maxPrice: '' };
 
 const NAMES: Record<keyof Filters, string> = { place: 'ciudad', quantity: 'personas', minPrice: 'min', maxPrice: 'max' };
-const PLACE = /^[A-Z]{2}\.[A-Z0-9-]{1,8}\.[A-Z0-9-]{1,8}$/;
+/** Una ciudad que no existe no filtra: el buscador diría «Todo Ecuador» y no saldría nada. */
+const validPlace = (value: string) => {
+  const [country = '', division = '', city = '', ...rest] = value.split('.');
+  return rest.length === 0 && geo.city(country, division, city) !== undefined;
+};
 
 export const validQuantity = (value: string) => searchQuantitySchema.safeParse(value).success;
 export const validPrice = (value: string) => searchPriceSchema.safeParse(value).success;
@@ -25,7 +30,7 @@ export function readFilters(params: URLSearchParams): Filters {
     return valid(value) ? value : '';
   };
   const filters = {
-    place: read('place', (v) => PLACE.test(v)),
+    place: read('place', validPlace),
     quantity: read('quantity', validQuantity),
     minPrice: read('minPrice', validPrice),
     maxPrice: read('maxPrice', validPrice),

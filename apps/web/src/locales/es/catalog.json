@@ -115,6 +115,12 @@
     "quantityError": "Escribe un número entero desde 1.",
     "priceError": "Escribe un precio, por ejemplo 12,50.",
     "rangeError": "El máximo no puede ser menor que el mínimo.",
+    "found_one": "{{count}} opción encontrada.",
+    "found_many": "{{count}} opciones encontradas.",
+    "found_other": "{{count}} opciones encontradas.",
+    "foundMore_one": "{{count}} opción encontrada y hay más.",
+    "foundMore_many": "{{count}} opciones encontradas y hay más.",
+    "foundMore_other": "{{count}} opciones encontradas y hay más.",
     "empty": "No hay nada con esos datos. Prueba otra ciudad, menos personas u otro precio."
   }
 }
