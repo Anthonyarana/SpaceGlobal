@@ -320,8 +320,9 @@ describe('«Reservar»', () => {
 
   it('al abrir la ficha avisa que ese horario es suyo, con las horas del lugar, y lo deja elegir', async () => {
     show(undefined, false, { me: ME, saved: saved() });
-    const mine = await screen.findByText(/^Tienes guardado el .*, de 14:30 a 15:30\. Ese horario es tuyo/);
-    expect(document.activeElement).toBe(mine.parentElement);
+    await screen.findByText(/^Tienes guardado el .*, de 14:30 a 15:30\. Ese horario es tuyo/);
+    // Al cargar la página nadie pidió ir ahí: no se mueve el foco ni se baja la página.
+    expect(document.activeElement).toBe(document.body);
     expect((await slot('15:00 Tu horario')).hasAttribute('disabled')).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Ver mi horario guardado' }));
     expect(screen.getByRole('heading', { name: 'Tu horario está guardado' })).toBeTruthy();
@@ -353,6 +354,13 @@ describe('«Reservar»', () => {
     show(undefined, false, { me: ME, saved: saved({ offerId: other, title: 'Sala Mango' }) });
     await screen.findByText('Ya tienes guardado un horario en Sala Mango. Si guardas otro, ese se suelta.');
     expect(screen.getByRole('link', { name: 'Ver ese horario' }).getAttribute('href')).toBe(`/cuenta/reservas/${ID}`);
+  });
+
+  it('el aviso de la otra oferta se quita cuando ese horario vence', async () => {
+    const other = '0193f3a8-6b5e-7cc2-9a65-000000000002';
+    show(undefined, false, { me: ME, saved: saved({ offerId: other, title: 'Sala Mango', expiresInSeconds: 1 }) });
+    await screen.findByText(/^Ya tienes guardado un horario en Sala Mango/);
+    await waitFor(() => expect(screen.queryByText(/^Ya tienes guardado/)).toBeNull(), { timeout: 3000 });
   });
 
   it('con diez en una hora dice cuánto falta', async () => {

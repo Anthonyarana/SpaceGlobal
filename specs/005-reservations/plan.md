@@ -299,6 +299,11 @@ Hasta la fase 6 no hay reservas confirmadas. Antes de la fase 9, suspender un ne
 - `BOOKED` trae en `current` hasta 50 reservas (id, inicio y fin en hora del lugar, cantidad) y el total. Sin datos de
   quien reservó: eso es de la fase 8.
 - Al cambiar el horario semanal solo estorba lo que hoy está abierto y dejaría de estarlo, desde la media hora en curso.
+- Al revisar: pedir otra vez lo mismo devuelve el guardado que ya tiene solo si el total no cambió; si cambió, se guarda
+  con el que acaba de ver.
+- Al revisar: una reserva que ya terminó no impide bloquear, tampoco en la base (`20270125000200_bloqueo_terminadas`).
+- Al revisar: al cargar la ficha, el aviso de lo guardado no toma el foco; sí al volver de verlo. El de otra oferta se quita
+  al vencer. En «Mis reservas» cada una cuenta el tiempo desde que llegó, y «Ver más» lleva el foco a la primera nueva.
 
 ## Memoria
 

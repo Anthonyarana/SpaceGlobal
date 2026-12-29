@@ -1,25 +1,23 @@
 // R4 T530 (FR-030, FR-031, FR-040): «Mis reservas», próximas y pasadas. Lo guardado dice cuánto falta, sin anunciarlo
 // cada segundo; al acabarse se lee «Vencida» sin recargar.
-import { BOOKING_LISTS, type Booking, type BookingListName } from '@spaceglobal/contracts';
-import { useEffect } from 'react';
+import { BOOKING_LISTS, type BookingListName } from '@spaceglobal/contracts';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { LoadingBlock, SkeletonRows } from '@/components/ui/skeleton';
 import { longDate } from '@/features/public/dates';
 import { money } from '@/features/public/money';
-import { useBookings } from './api';
+import { type ReadBooking, useBookings } from './api';
 import { StatusBadge } from './status';
 import { clock, localOf, useSecondsLeft } from './time';
 
 const PAST = 'pasadas';
 
-/** La hora en que se acaba, contada en este aparato desde cuando llegó la respuesta. */
-const untilOf = (booking: Booking, readAt: number) => readAt + (booking.expiresInSeconds ?? 0) * 1000;
-
-function Row({ booking, readAt }: { booking: Booking; readAt: number }) {
+function Row({ booking }: { booking: ReadBooking }) {
   const { t } = useTranslation('catalog');
-  const seconds = useSecondsLeft(untilOf(booking, readAt));
+  // La hora en que se acaba, contada en este aparato desde cuando llegó la respuesta.
+  const seconds = useSecondsLeft(booking.readAt + (booking.expiresInSeconds ?? 0) * 1000);
   const held = booking.status === 'HELD' && seconds > 0;
   const status = booking.status === 'HELD' && !held ? 'EXPIRED' : booking.status;
   const from = localOf(booking.from, booking.timeZone);
@@ -55,6 +53,15 @@ function Row({ booking, readAt }: { booking: Booking; readAt: number }) {
 function List({ when }: { when: BookingListName }) {
   const { t } = useTranslation('catalog', { keyPrefix: 'bookings' });
   const query = useBookings(when);
+  const list = useRef<HTMLUListElement>(null);
+  // Al llegar más, el foco va a la primera nueva: el botón puede haber desaparecido.
+  const before = useRef<number | null>(null);
+  const count = query.data?.length ?? 0;
+  useEffect(() => {
+    if (before.current === null || count <= before.current) return;
+    list.current?.querySelectorAll('a')[before.current]?.focus();
+    before.current = null;
+  }, [count]);
   if (query.isPending) {
     return (
       <LoadingBlock label={t('loading')}>
@@ -87,9 +94,9 @@ function List({ when }: { when: BookingListName }) {
   }
   return (
     <>
-      <ul className="grid gap-3">
+      <ul ref={list} className="grid gap-3">
         {query.data.map((booking) => (
-          <Row key={booking.id} booking={booking} readAt={query.dataUpdatedAt} />
+          <Row key={booking.id} booking={booking} />
         ))}
       </ul>
       {query.isFetchNextPageError ? <p role="alert">{t('unavailable')}</p> : null}
@@ -99,7 +106,10 @@ function List({ when }: { when: BookingListName }) {
           variant="outline"
           className="justify-self-center"
           disabled={query.isFetchingNextPage}
-          onClick={() => void query.fetchNextPage()}
+          onClick={() => {
+            before.current = count;
+            void query.fetchNextPage();
+          }}
         >
           {t(query.isFetchingNextPage ? 'loadingMore' : 'more')}
         </Button>

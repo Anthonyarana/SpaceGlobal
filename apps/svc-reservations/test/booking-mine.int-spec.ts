@@ -145,6 +145,17 @@ describe('un solo horario guardado por persona', () => {
     }
   });
 
+  it('si el precio bajó, pedir lo mismo lo guarda con el total que acaba de ver', async () => {
+    const p = await publish(t, db);
+    const person = t.person();
+    const first = p.request(day(10), '10:00', '11:00');
+    await person.book(first).expect(201);
+    p.offer.price = '4.00';
+    const second = { ...p.request(day(10), '10:00', '11:00'), expectedTotal: '4.00' };
+    expect(booking(await person.book(second).expect(201))).toMatchObject({ id: second.id, total: '4.00' });
+    expect((await heldOf(person.userId)).map((r) => r.id)).toEqual([second.id]);
+  });
+
   it('pedir otra vez lo mismo que ya tiene no reinicia sus 15 minutos ni cuenta', async () => {
     const p = await publish(t, db);
     const person = t.person();

@@ -29,7 +29,7 @@ no se editan. Modelo previsto: [plan.md](../../specs/004-catalog/plan.md) y, des
 - Dos asignaciones activas de la misma unidad del mismo recurso con periodos que se cruzan (`asignacion_recurso_sin_cruce`, extensión
   `btree_gist` en el esquema `reservas`).
 - Reservar lo bloqueado y bloquear lo reservado (disparadores, con el mismo turno por recurso que usa el servicio). Un
-  guardado vencido no cuenta.
+  guardado vencido o una reserva que ya terminó no cuentan.
 - Una reserva que pasa a Vencida o Anulada deja de apartar (`reserva_libera`).
 
 El horario son horas del reloj del lugar, sin zona. El inicio y el fin de un bloqueo son instantes (UTC). El recurso, las

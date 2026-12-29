@@ -18,15 +18,24 @@ import { RESERVATIONS_API } from '@/features/catalog/reservations-api';
 export const bookingsKey = (userId: string) => ['bookings', userId] as const;
 export const currentKey = (userId: string) => [...bookingsKey(userId), 'current'] as const;
 
+/** Con cuándo llegó cada una: «Ver más» no atrasa la cuenta de las que ya estaban. */
+export type ReadBooking = Booking & { readAt: number };
+type Page = Omit<BookingList, 'items'> & { items: ReadBooking[] };
+
 export function useBookings(when: BookingListName) {
   const userId = useMe().data?.id ?? '';
-  return useInfiniteQuery<BookingList, ApiError, Booking[], unknown[], string>({
+  return useInfiniteQuery<Page, ApiError, ReadBooking[], unknown[], string>({
     queryKey: [...bookingsKey(userId), 'list', when],
     enabled: userId !== '',
     initialPageParam: '',
     queryFn: ({ pageParam }) => {
       const query = new URLSearchParams({ when, ...(pageParam ? { cursor: pageParam } : {}) });
-      return request(`/bookings?${query.toString()}`, (d) => bookingListSchema.parse(d), {}, RESERVATIONS_API);
+      const read = (d: unknown): Page => {
+        const { items, ...rest } = bookingListSchema.parse(d);
+        const readAt = Date.now();
+        return { ...rest, items: items.map((booking) => ({ ...booking, readAt })) };
+      };
+      return request(`/bookings?${query.toString()}`, read, {}, RESERVATIONS_API);
     },
     getNextPageParam: (last) => last.nextCursor,
     select: (data) => data.pages.flatMap((page) => page.items),

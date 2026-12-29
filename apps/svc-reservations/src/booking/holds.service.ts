@@ -220,12 +220,14 @@ export class HoldsService implements OnModuleInit, OnModuleDestroy {
 
       const startsAt = toInstant(input.from, timeZone);
       const endsAt = toInstant(input.to, timeZone);
-      // Pedir otra vez lo que ya tiene no le reinicia los 15 minutos.
+      // Pedir otra vez lo que ya tiene no le reinicia los 15 minutos. Si el total cambió, es otra cosa: se guarda con el
+      // que acaba de ver.
       if (
         previous &&
         previous.expiresAt! > now &&
         previous.offerId === offer.offerId &&
         previous.quantity === input.quantity &&
+        previous.total.toFixed(2) === price.total &&
         previous.startsAt.getTime() === startsAt.getTime() &&
         previous.endsAt.getTime() === endsAt.getTime()
       ) {

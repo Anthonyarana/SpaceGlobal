@@ -121,6 +121,8 @@ export class BlocksService {
       if (!isCrossing(error)) throw error;
       const period = { from: startsAt, to: endsAt, unitIds };
       const inTheWay = await this.prisma.$transaction(async (tx) => pendingOf(tx, resourceId, await dbNow(tx), period));
+      // Lo que estorbaba acaba de soltarse: que lo intente otra vez.
+      if (inTheWay.length === 0) throw Problems.unavailable();
       throw booked(inTheWay, timeZone);
     });
   }

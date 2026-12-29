@@ -203,9 +203,15 @@ function Offer({ offer }: { offer: PublicOffer }) {
         {/* En el celular: las horas, después el total y «Reservar», y al final los detalles. */}
         <div className="grid min-w-0 content-start gap-6">
           {held ? (
-            <HeldNotice key={held.booking.id} held={held} onSee={() => hold.see(held)} onExpired={hold.expired} />
+            <HeldNotice
+              key={held.booking.id}
+              held={held}
+              focus={hold.returned}
+              onSee={() => hold.see(held)}
+              onExpired={hold.expired}
+            />
           ) : null}
-          {hold.elsewhere ? <ElsewhereNotice booking={hold.elsewhere} /> : null}
+          {hold.elsewhere ? <ElsewhereNotice {...hold.elsewhere} /> : null}
           <Picker offer={offer} choice={picking.choice} setChoice={setChoice} today={picking.today} own={own} />
         </div>
         <Booking offer={offer} choice={picking.choice} setChoice={setChoice} hold={hold} own={own}>

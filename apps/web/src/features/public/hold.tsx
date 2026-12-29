@@ -1,5 +1,5 @@
 // R4 T525 (FR-010, FR-014, FR-040): «Reservar» guarda el horario 15 minutos. El tiempo que falta se dice con texto que
-// cambia cada segundo pero no se anuncia cada segundo, y el foco pasa a cada aviso. El pago llega en la fase 5.
+// cambia cada segundo pero no se anuncia cada segundo, y el foco pasa a cada aviso. El pago llega en la fase 6A.
 import {
   addMinutes,
   type Booking,
@@ -68,6 +68,8 @@ export function useHold(offerId: string) {
   const [viewed, setViewed] = useState<Held | null>(null);
   /** Si se está viendo lo guardado o se volvió a la oferta. */
   const [open, setOpen] = useState(false);
+  /** Volvió de ver lo guardado: el foco va al aviso. Al cargar la página, no: la bajaría sin que nadie lo pida. */
+  const [returned, setReturned] = useState(false);
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   /** Con HOLD_LIMIT: cuántos minutos faltan. */
   const [wait, setWait] = useState(1);
@@ -79,7 +81,10 @@ export function useHold(offerId: string) {
       const body = JSON.stringify({ id: attempt.current.id, offerId, ...wanted });
       return request('/bookings', (d) => bookingSchema.parse(d), { method: 'POST', body }, RESERVATIONS_API);
     },
-    onMutate: () => setRefusal(null),
+    onMutate: () => {
+      setRefusal(null);
+      setReturned(false);
+    },
     onSuccess: (booking, wanted) => {
       attempt.current = { key: '', id: '' };
       if (booking.status === 'HELD') client.setQueryData(currentKey(userId), { booking });
@@ -121,7 +126,11 @@ export function useHold(offerId: string) {
     /** Lo que se está viendo en lugar de la oferta. */
     viewed: open ? viewed : null,
     /** El horario guardado en otra oferta: al guardar aquí, se suelta. */
-    elsewhere: saved && saved.offerId !== offerId ? saved : null,
+    elsewhere:
+      saved && saved.offerId !== offerId
+        ? { booking: saved, until: current.dataUpdatedAt + (saved.expiresInSeconds ?? 0) * 1000 }
+        : null,
+    returned,
     refusal,
     wait,
     saving: mutation.isPending,
@@ -133,6 +142,7 @@ export function useHold(offerId: string) {
     dismiss: () => setRefusal(null),
     leave: () => {
       setOpen(false);
+      setReturned(true);
       setRefusal(null);
     },
     /** Se acabó mientras miraba la oferta: ya no es suyo, y vuelve a salir libre. */
@@ -201,7 +211,17 @@ export function RefusalNotice({
 }
 
 /** En la oferta: su horario guardado, y que al guardar otro se suelta. */
-export function HeldNotice({ held, onSee, onExpired }: { held: Held; onSee: () => void; onExpired: () => void }) {
+export function HeldNotice({
+  held,
+  focus,
+  onSee,
+  onExpired,
+}: {
+  held: Held;
+  focus: boolean;
+  onSee: () => void;
+  onExpired: () => void;
+}) {
   const { t } = useTranslation('catalog', { keyPrefix: 'hold' });
   const over = useSecondsLeft(held.until) === 0;
   const done = useRef(onExpired);
@@ -213,7 +233,7 @@ export function HeldNotice({ held, onSee, onExpired }: { held: Held; onSee: () =
   }, [over]);
   const { from, to } = held.wanted;
   return (
-    <Notice className="justify-items-start border-primary bg-soft">
+    <Notice focus={focus} className="justify-items-start border-primary bg-soft">
       <p>{t('mine', { date: longDate(from.slice(0, 10)), from: from.slice(11), to: to.slice(11) })}</p>
       <Button type="button" variant="outline" onClick={onSee}>
         {t('see')}
@@ -223,8 +243,10 @@ export function HeldNotice({ held, onSee, onExpired }: { held: Held; onSee: () =
 }
 
 /** Tiene un horario guardado en otra oferta: se avisa antes de que guardar aquí lo suelte. */
-export function ElsewhereNotice({ booking }: { booking: Booking }) {
+export function ElsewhereNotice({ booking, until }: { booking: Booking; until: number }) {
   const { t } = useTranslation('catalog', { keyPrefix: 'hold' });
+  // Ya se soltó solo: no hay nada que avisar.
+  if (useSecondsLeft(until) === 0) return null;
   return (
     <div className="grid justify-items-start gap-1 rounded-lg border border-primary bg-soft p-3 text-sm">
       <p className="[overflow-wrap:anywhere]">{t('other_offer', { title: booking.title })}</p>

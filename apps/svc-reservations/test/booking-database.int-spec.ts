@@ -16,7 +16,9 @@ afterAll(async () => {
   await other.end();
 });
 
-const at = (time: string) => `2027-03-01T${time}:00Z`;
+/** Muy adelante: lo que ya terminó no estorba, y estas pruebas no deben depender del día en que se corran. */
+const LATER = '2099-03-02';
+const at = (time: string, date = LATER) => `${date}T${time}:00Z`;
 interface Booked {
   resource: string;
   unit: string;
@@ -24,6 +26,7 @@ interface Booked {
   to?: string;
   /** Con el tiempo libre incluido. */
   until?: string;
+  date?: string;
   status?: string;
   expires?: string;
 }
@@ -31,7 +34,7 @@ interface Booked {
 /** Inserta una reserva y su asignación, como lo haría el servicio. */
 async function insert(client: pg.Client, b: Booked) {
   const id = randomUUID();
-  const { from = '10:00', to = '11:00' } = b;
+  const { from = '10:00', to = '11:00', date } = b;
   await client.query('BEGIN');
   try {
     await client.query(
@@ -40,12 +43,12 @@ async function insert(client: pg.Client, b: Booked) {
          tiempo_libre_minutos, pais, zona_horaria, vence_en)
        VALUES ($1, $2, $3, $3, $3, $3, $4, 'x', $5, $6, 1, 1, 1, '[]', 'USD', 10, 'FLEXIBLE', 0, 'EC', 'America/Guayaquil',
          now() + $7::interval)`,
-      [id, b.resource, randomUUID(), b.status ?? 'HELD', at(from), at(to), b.expires ?? '15 minutes'],
+      [id, b.resource, randomUUID(), b.status ?? 'HELD', at(from, date), at(to, date), b.expires ?? '15 minutes'],
     );
     await client.query(
       `INSERT INTO reservas.asignacion_recurso (reserva_id, recurso_id, unidad_id, periodo)
        VALUES ($1, $2, $3, tstzrange($4, $5))`,
-      [id, b.resource, b.unit, at(from), at(b.until ?? to)],
+      [id, b.resource, b.unit, at(from, date), at(b.until ?? to, date)],
     );
     await client.query('COMMIT');
     return id;
@@ -55,13 +58,20 @@ async function insert(client: pg.Client, b: Booked) {
   }
 }
 
-async function block(client: pg.Client, resource: string, from: string, to: string, units: string[] = []) {
+async function block(
+  client: pg.Client,
+  resource: string,
+  from: string,
+  to: string,
+  units: string[] = [],
+  since = LATER,
+) {
   const id = randomUUID();
   await client.query('BEGIN');
   try {
     await client.query(
       `INSERT INTO reservas.bloqueo (id, recurso_id, inicio, fin, tipo, creado_por) VALUES ($1, $2, $3, $4, 'OTHER', $2)`,
-      [id, resource, at(from), at(to)],
+      [id, resource, at(from, since), at(to)],
     );
     for (const unit of units) await client.query('INSERT INTO reservas.bloqueo_unidad VALUES ($1, $2)', [id, unit]);
     await client.query('COMMIT');
@@ -132,6 +142,16 @@ describe('la base impide el cruce', () => {
     await block(db, u.resource, '10:00', '11:00', [u.unit]);
     await expect(insert(db, u)).rejects.toMatchObject(CROSSED);
     await insert(db, { resource: u.resource, unit: randomUUID() });
+  });
+
+  it('una reserva que ya terminó no impide bloquear, aunque el bloqueo empiece antes de ahora', async () => {
+    const p = place();
+    await insert(db, { ...p, status: 'CONFIRMED', date: '2020-01-02' });
+    await block(db, p.resource, '08:00', '09:00', [], '2020-01-02');
+    // La que falta, sí.
+    const q = place();
+    await insert(db, { ...q, status: 'CONFIRMED' });
+    await expect(block(db, q.resource, '08:00', '11:00', [], '2020-01-02')).rejects.toMatchObject(CROSSED);
   });
 
   it('sumar una unidad a un bloqueo que ya existe tampoco pisa una reserva', async () => {

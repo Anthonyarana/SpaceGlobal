@@ -93,7 +93,8 @@ describe('«Mis reservas»', () => {
     expect(screen.getByRole('link', { name: 'Buscar un espacio' }).getAttribute('href')).toBe('/');
     fireEvent.click(screen.getByRole('button', { name: 'Pasadas', pressed: false }));
     fireEvent.click(await screen.findByRole('button', { name: 'Ver más' }));
-    await screen.findByRole('link', { name: 'Sala Iguana' });
+    const next = await screen.findByRole('link', { name: 'Sala Iguana' });
+    expect(document.activeElement).toBe(next);
     expect(screen.getByRole('link', { name: 'Sala Tortuga' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Ver más' })).toBeNull();
     expect(asked.at(-1)!.searchParams.get('cursor')).toBe('sigue');
