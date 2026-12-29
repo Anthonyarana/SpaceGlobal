@@ -15,11 +15,11 @@ paths:
   /organizations/internal/catalog/places:
     post: { summary: "catalog: establecimientos activos y verificados de una ciudad", responses: { "200": { description: "{ establishmentIds }" } } }
   /organizations/internal/reservations/booker:
-    post: { summary: "reservations: { userId, offeringCompanyId, onBehalfOfCompanyId? } -> puede reservar, papel y motivo; también qué negocios puede ver", responses: { "200": { description: Permisos } } }
+    post: { summary: "reservations: { userId, offeringCompanyId, onBehalfOfCompanyId? } -> puede reservar, papel, si cada negocio está verificado y motivo; también qué negocios puede ver", responses: { "200": { description: Permisos } } }
   /organizations/internal/reservations/address:
     post: { summary: "reservations: dirección de un establecimiento para quien reservó; queda registrado el acceso", responses: { "200": { description: Dirección } } }
   /organizations/internal/reservations/suspended:
-    post: { summary: "reservations: de esos negocios, cuáles están suspendidos (repaso cada 5 min)", responses: { "200": { description: "{ companyIds }" } } }
+    post: { summary: "reservations: avisos de suspensión desde { afterEventId? }, del outbox (repaso cada 30 s)", responses: { "200": { description: "{ events: [{ eventId, companyId, occurredAt }], next }, 100 por parte" } } }
   /finance/internal/charges:
     post:
       summary: "reservations: cobro simulado. Un solo cobro aprobado por reserva"

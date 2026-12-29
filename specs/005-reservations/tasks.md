@@ -1,14 +1,19 @@
 # Tasks: Reservas (R4)
 
 **Input**: [spec.md](./spec.md), [plan.md](./plan.md) y [contracts/](./contracts/)
-**Estado**: por revisar.
+**Estado**: aprobadas por Anthony Arana el 2026-12-28, con los ajustes de la revisión.
 
 Cada fase termina con sus pruebas en verde y algo que ver en `https://localhost`. Las pruebas se escriben primero y se ven
 fallar. La numeración empieza en T501. Las fases son las de `plan.md`; la 4 y la 6 van partidas en dos.
 
 **Cierre de cada fase** (su última tarea): recorrido en `tests/e2e` de lo nuevo, con axe y desde 320 px; textos en archivos
 de idioma, siluetas de carga y "negocio"; marcar aquí lo hecho, poner al día `plan.md`, `contracts/`, `docs/database/` y
-`TRASPASO.md`, y un commit sin push.
+`TRASPASO.md`, y un commit sin push. Los recorridos **no dejan** en la base local ofertas publicadas, horarios guardados ni
+reservas sin terminar, tampoco si fallan a medias: el catálogo revisa 200 por parte y lo oculto acumulado lo dejaría vacío.
+
+**Pruebas anteriores**: si una fase cambia algo que ya se probaba, se ajusta la prueba a lo nuevo en esa misma fase y se dice
+cuál. Se sabe de dos: el tablero de ejemplo de la portada (fase 1) y "Las reservas todavía no están disponibles" en
+`r3-journey.spec.ts` y `catalog.spec.ts` (fase 4A).
 
 **Pieza nueva** (contenedor, volumen, clave o base): la misma tarea actualiza `compose.yaml`, `scripts/secrets-dev.mjs`,
 `db:init`, `scripts/check-databases.mjs`, `scripts/comprobar.ps1`, `scripts/measure-r3.mjs`, CI, README y el `.gitignore`
@@ -28,8 +33,9 @@ editan migraciones aplicadas. Antes de probar una fase marcada **con migración*
   se quita el tablero de ejemplo (FR-007, FR-040)
 - [ ] T504 Sacar de Git los generados de Prisma de `svc-reservations` **sin borrarlos del disco** (`git rm --cached`) y
   agregarlos a `.gitignore` (arreglo de R3)
-- [ ] T505 Guía y script de la copia de la base (`pg_dumpall` a `out/`, fuera de Git) sin mostrar claves (arreglo previo a
-  las migraciones)
+- [ ] T505 Guía y script de la copia de la base (`pg_dumpall` a `out/`, fuera de Git) sin mostrar claves, y **comprobar que se
+  restaura** en un PostgreSQL temporal con volumen propio: mismas bases y mismo número de filas por tabla. La copia lleva
+  datos cifrados y huellas de contraseñas: no se comparte (arreglo previo a las migraciones)
 - [ ] T506 Cierre de la fase 1
 
 **Vas a ver**: en la portada eliges Quevedo y "Salas" y salen solo esas; con un precio máximo bajo, ninguna.
@@ -42,7 +48,7 @@ editan migraciones aplicadas. Antes de probar una fase marcada **con migración*
 - [ ] T508 Pruebas de la cuadrícula y la cotización: libre, con descuento y ocupada; horario, bloqueos, mínimo, 24 h,
   anticipación y 90 días en la zona del lugar, Galápagos incluida; no publicada 404 (FR-002, FR-003, FR-004, SC-005)
 - [ ] T509 Pruebas de ajustes y descuento: 2 h a 7 días; 0 a 2 h de 30 en 30; 3 % y 60 % se rechazan; solo una
-  administradora de un negocio verificado cambia; `version` vieja 409 (FR-022, FR-023)
+  administradora de un negocio verificado cambia (`booker` lo dice); `version` vieja 409 (FR-022, FR-023)
 - [ ] T510 Función de precio; columnas de descuento en `oferta_recurso`; `reservas.ajuste_negocio` (FR-005, FR-022, FR-023)
 - [ ] T511 Llamada de reservas a organizaciones para saber el papel, con su token (pieza nueva) y las rutas
   `booking-settings` (FR-023)
@@ -136,7 +142,7 @@ editan migraciones aplicadas. Antes de probar una fase marcada **con migración*
   cobra y se suelta; si pasa durante el cobro, devolución anotada; no se suelta ni cambia un guardado con pago en curso
   (FR-010, FR-012, FR-013, FR-015, FR-026, SC-002)
 - [ ] T541 `apps/svc-finance` con base `sg_finance`, esquema `pagos`, rutas internas y pasarela simulada detrás de una
-  interfaz; claves, `db:init:finance`, 256 MB y todo lo de "Pieza nueva" (FR-013)
+  interfaz; claves, `db:init:finance`, 256 MB y todo lo de "Pieza nueva". Sin ruta en Nginx: solo la red interna (FR-013)
 - [ ] T542 Pago en curso, confirmación condicionada, `close` antes de soltar, comprobación en el barrido, texto aceptado y
   `reservas.evento_outbox` con `booking.refund-due` (se entrega en la fase 9) (FR-012, FR-013, FR-015)
 - [ ] T543 `apps/web`: condiciones, cancelación, "Leí las reglas del lugar y las acepto", aviso de que el negocio verá nombre
@@ -165,7 +171,7 @@ editan migraciones aplicadas. Antes de probar una fase marcada **con migración*
   quien sale deja de verlas en la siguiente petición; pendiente sí, suspendido no; quien es del negocio que ofrece no, ni por
   otro; sin nombre público `PUBLIC_NAME_REQUIRED`; un pendiente puede ponerlo y un suspendido no; la dirección también a sus
   administradoras (FR-017, FR-020, FR-021, FR-031, SC-005)
-- [ ] T550 `miembro.puede_reservar` y su ruta en Equipo; nombre público para pendientes; `onBehalfOfCompanyId` y el filtro
+- [ ] T550 `miembro.puede_reservar`, su ruta en Equipo y `canBook` en mis negocios (`organizations-api.yaml`); nombre público para pendientes; `onBehalfOfCompanyId` y el filtro
   por negocio (FR-020, FR-021, FR-031)
 - [ ] T551 `apps/web`: autorizar en Equipo, "¿Quién reserva?", pedir el nombre público y reservas del negocio (FR-020,
   FR-031, FR-040)
@@ -189,8 +195,9 @@ editan migraciones aplicadas. Antes de probar una fase marcada **con migración*
 
 - [ ] T557 Pruebas del aviso con PostgreSQL y Redis reales: suspensión y outbox en la misma transacción; repetido no hace
   nada; **aviso atrasado, tras reactivar, no toca las reservas hechas después**; no confirma nada desde la suspensión, ni con
-  el pago en curso; las empezadas siguen; con reservas apagada o Redis caído, al volver termina en menos de 1 minuto; repaso
-  cada 5 minutos (FR-012, FR-025, FR-026)
+  el pago en curso; las empezadas siguen; con reservas apagada o Redis caído, al volver termina en menos de 1 minuto; **un
+  aviso que Redis pierde** se recupera con el repaso de 30 s, también si el negocio ya se reactivó, y no se aplica dos veces
+  (FR-012, FR-025, FR-026)
 - [ ] T558 Pruebas de devoluciones y del número: una sola por cobro aunque el evento se repita, incluidas las anotadas desde
   la fase 6A; el panel recibe solo la cantidad y exige el permiso de suspender (FR-013, FR-025, SC-005)
 - [ ] T559 `redis-events` (contraseña, sin puerto, AOF, sin expulsar, volumen `eventos`, 128 MB), `ioredis` y todo lo de

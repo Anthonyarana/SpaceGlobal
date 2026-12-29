@@ -1,0 +1,20 @@
+openapi: 3.1.0
+info: { title: svc-organizations, version: 0.3.0, description: "Cambios de R4 (fase 7) sobre los contratos de R2 y R2B. Detrás del gateway en /api/organizations." }
+paths:
+  /companies:
+    get: { summary: "Mis negocios. Cada uno suma `canBook`: si puedo reservar a su nombre (administradora o autorizado, y no suspendido)", responses: { "200": { description: Lista } } }
+  /companies/{companyId}/members/{memberId}/booking-permission:
+    put:
+      summary: Autorizar a un miembro a reservar a nombre del negocio, o quitárselo (solo administradoras). Repetible
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: memberId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, additionalProperties: false, required: [canBook], properties: { canBook: { type: boolean } } } } }
+      responses:
+        "200": { description: "El miembro, con `canBook`. Queda en el registro de actividad" }
+        "404": { description: No es de tu negocio }
+        "409": { description: "ADMINISTRATOR: ya puede reservar por su papel" }
+security: [{ session: [] }]
+components: { securitySchemes: { session: { type: apiKey, in: cookie, name: sg_session } } }

@@ -131,7 +131,9 @@ Cada cambio deja una fila en el historial; nada se borra.
 Desde la suspensión no se confirma: confirmar pregunta si sigue verificado y comprueba la versión del negocio. Si la veda
 no llega porque reservas está caída, tampoco puede confirmar nada; al volver, pregunta de nuevo. Si justo en ese instante
 se colara una, el aviso la anula. Lo que falle se reintenta; recuperado el servicio, termina en menos de 1 minuto. Por si
-Redis perdiera un aviso, reservas pregunta cada 5 minutos por negocios suspendidos con reservas futuras.
+Redis perdiera un aviso, reservas pregunta **cada 30 s** a organizaciones por los avisos de suspensión desde el último que vio
+(los lee de su `evento_outbox`, con el mismo `eventId`): así el minuto se cumple también entonces, incluso si el negocio ya se
+reactivó, y un aviso recibido por los dos caminos cuenta una vez.
 
 Antes de confirmar, el panel pide a reservas **solo el número** que se anulará.
 
@@ -160,7 +162,8 @@ Antes de confirmar, el panel pide a reservas **solo el número** que se anulará
 | `sg_identity` | Nueva versión del aviso de privacidad y finalidad de consulta para reservas |
 
 Contratos: [reservations-api.yaml](./contracts/reservations-api.yaml), [catalog-api.yaml](./contracts/catalog-api.yaml),
-[internal-api.yaml](./contracts/internal-api.yaml) (incluye negocios, finanzas e identidad) y
+[internal-api.yaml](./contracts/internal-api.yaml) (incluye negocios, finanzas e identidad),
+[organizations-api.yaml](./contracts/organizations-api.yaml) (permiso de reservar) y
 [events.yaml](./contracts/events.yaml).
 
 ## Cambios en lo que ya funciona

@@ -39,13 +39,13 @@ paths:
         "503": { description: "No se sabe aún; consultar el detalle (comprobar pago)" }
   /companies/{companyId}/received:
     parameters: [{ $ref: "#/components/parameters/companyId" }]
-    get: { summary: "Reservas recibidas (solo administradoras): nombre, correo y negocio de quien reservó, y `isNew`", responses: { "200": { description: Lista } } }
+    get: { summary: "Reservas recibidas (solo administradoras): nombre, correo y negocio de quien reservó, y `isNew`", responses: { "200": { description: "Lista de ReceivedBooking, 20 por parte" } } }
   /companies/{companyId}/received/summary:
     parameters: [{ $ref: "#/components/parameters/companyId" }]
     get: { summary: Cuántas son nuevas, responses: { "200": { description: "{ new: integer }" } } }
   /companies/{companyId}/received/{bookingId}:
     parameters: [{ $ref: "#/components/parameters/companyId" }, { $ref: "#/components/parameters/bookingId" }]
-    get: { summary: "Detalle; al abrirlo una administradora deja de ser nueva", responses: { "200": { description: Booking } } }
+    get: { summary: "Detalle; al abrirlo una administradora deja de ser nueva", responses: { "200": { description: ReceivedBooking } } }
   /companies/{companyId}/booking-settings:
     parameters: [{ $ref: "#/components/parameters/companyId" }]
     get: { summary: Anticipación y tiempo libre, responses: { "200": { description: Settings } } }
@@ -84,6 +84,15 @@ components:
         annulReason: { enum: [BUSINESS_UNAVAILABLE] }
         address: { type: string }
         history: { type: array, items: { type: object, properties: { status: { type: string }, at: { type: string, format: date-time }, by: { type: string } } } }
+    ReceivedBooking:
+      description: Lo que ve el negocio que ofrece. Los datos de la persona se piden a identidad y no se guardan aquí.
+      allOf:
+        - $ref: "#/components/schemas/Booking"
+        - type: object
+          required: [bookedBy, email, isNew]
+          properties:
+            email: { type: string, description: De quien reservó }
+            isNew: { type: boolean }
     Settings:
       type: object
       additionalProperties: false
