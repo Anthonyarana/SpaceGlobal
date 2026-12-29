@@ -99,7 +99,8 @@ export function SearchBar({ filters, onSearch }: { filters: Filters; onSearch: (
       end: draft.end,
     };
     const found: Errors = {};
-    if (next.date || next.start || next.end) {
+    // Una fecha a medio escribir llega vacía: sin mirarlo, se buscaría sin fecha y sin decirlo.
+    if (next.date || next.start || next.end || refs.date.current?.validity.badInput) {
       if (!validDate(next.date) || next.date < today || next.date > last) found.date = 'dateError';
       if (!next.start) found.start = 'timeError';
       if (!next.end) found.end = 'timeError';

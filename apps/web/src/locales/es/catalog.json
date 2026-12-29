@@ -139,7 +139,9 @@
     "ofRequests_many": "y {{count}} pedidos",
     "ofRequests_other": "y {{count}} pedidos",
     "searching": "Buscando lo que está libre",
-    "emptyDated": "No hay nada libre con esos datos. Prueba otra hora, otra fecha o menos personas.",
+    "emptyDated": "No hay nada libre con esos datos. Prueba otra hora, otra fecha o menos personas o unidades.",
+    "noMore": "No hay más opciones libres en ese horario.",
+    "emptyParts": "Las siguientes están ocupadas en ese horario. Pulsa «Ver más» para seguir buscando.",
     "dateUnavailable": "La búsqueda con fecha no está disponible por un momento.",
     "dropDate": "Quitar la fecha"
   },
@@ -173,9 +175,9 @@
   "total": {
     "pick": "Elige un horario para ver el total.",
     "loading": "Calculando el total",
-    "line_one": "{{count}} hora",
-    "line_many": "{{count}} horas",
-    "line_other": "{{count}} horas",
+    "line_one": "{{count, number}} hora",
+    "line_many": "{{count, number}} horas",
+    "line_other": "{{count, number}} horas",
     "discounted": "con {{percent}} % de descuento",
     "label": "Total con impuestos",
     "unavailable": "No se pudo calcular el total. Intenta de nuevo.",

@@ -63,6 +63,14 @@ export function CatalogSection() {
         search: `?${writeFilters(new URLSearchParams(), { ...filters, place: '', minPrice: '', maxPrice: '' }).toString()}`,
       }
     : undefined;
+  // «Ver más» que no trajo nada: se dice, y el foco pasa ahí, porque el botón puede haber desaparecido.
+  const nothingNew = !!period && cards.length > 0 && empty > 0 && !searching && !isFetchingNextPage && !query.error;
+  const nothing = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (!nothingNew || before.current === null) return;
+    nothing.current?.focus();
+    before.current = null;
+  }, [nothingNew]);
   useEffect(() => {
     if (before.current === null || cards.length <= before.current) return;
     list.current?.querySelectorAll('a')[before.current]?.focus();
@@ -142,7 +150,7 @@ export function CatalogSection() {
         <p role="status" className="sr-only">
           {filtered && cards.length > 0 ? t(query.hasNextPage ? 'search.foundMore' : 'search.found', { count: cards.length }) : ''}
         </p>
-        {period ? (
+        {period && !failure && (cards.length > 0 || query.isPending || query.hasNextPage) ? (
           <p className="mb-4 text-muted-foreground">
             {t(period.nextDay ? 'search.freeNextDay' : 'search.free', {
               date: longDate(filters.date),
@@ -188,11 +196,22 @@ export function CatalogSection() {
             ) : (
               <p role="status">{t(query.hasNextPage ? 'emptyPart' : selected?.type ? 'emptyCategory' : 'empty')}</p>
             )}
+            {nothingNew ? (
+              <p ref={nothing} tabIndex={-1} role="status" className="mt-8 text-center outline-none">
+                {t(query.hasNextPage ? 'search.emptyParts' : 'search.noMore')}
+              </p>
+            ) : null}
             {failure ? (
               <div className="mt-4 grid justify-items-start gap-3">
                 <p role="alert">{t(failure)}</p>
                 {failure === 'search.dateUnavailable' ? (
-                  <Button type="button" onClick={() => search({ ...filters, date: '', start: '', end: '' })}>
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      search({ ...filters, date: '', start: '', end: '' });
+                      focusSearch();
+                    }}
+                  >
                     {t('search.dropDate')}
                   </Button>
                 ) : null}
@@ -204,18 +223,18 @@ export function CatalogSection() {
                   {t('retry')}
                 </Button>
               </div>
-            ) : query.hasNextPage && !searching ? (
+            ) : query.hasNextPage ? (
               <div className="mt-8 flex justify-center">
                 <Button
                   type="button"
                   variant="outline"
-                  disabled={query.isFetchingNextPage}
+                  disabled={query.isFetchingNextPage || searching}
                   onClick={() => {
                     before.current = cards.length;
                     void query.fetchNextPage();
                   }}
                 >
-                  {t(query.isFetchingNextPage ? 'loadingMore' : 'more')}
+                  {t(query.isFetchingNextPage || searching ? 'loadingMore' : 'more')}
                 </Button>
               </div>
             ) : null}

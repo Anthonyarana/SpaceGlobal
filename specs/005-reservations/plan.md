@@ -253,6 +253,10 @@ Hasta la fase 6 no hay reservas confirmadas. Antes de la fase 9, suspender un ne
 - Desde un resultado, la ficha abre con la fecha, las horas y la cantidad buscadas.
 - Medición sin Docker (nube, 16 núcleos, 5025 ofertas, 1 de cada 3 con descuento y 1 de cada 6 copias bloqueada):
   búsqueda con fecha 144 ms y cuadrícula 68 ms en p95. La memoria se mide en el PC.
+- Al revisar: el descuento se cuenta en SQL por lo que se cruzan el periodo y la franja de cada día, no media hora a media
+  hora. Con 5000 ofertas con descuento, buscar 24 horas pasó de 0,65 s a 0,2 s, con los mismos totales.
+- Al revisar: una fecha a medio escribir se avisa en vez de ignorarse; «Ver más» que no trae nada lo dice y recibe el foco;
+  las horas con decimales van con coma; «Libres el…» no sale cuando no hay nada.
 
 ## Memoria
 

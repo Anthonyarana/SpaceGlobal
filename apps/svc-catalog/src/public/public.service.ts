@@ -5,8 +5,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
   type CatalogEstablishment,
-  halfHoursBetween,
+  DAY_MINUTES,
   hasUnits,
+  minutesBetween,
   type PhotoSize,
   PUBLIC_PAGE_SIZE,
   type PublicCard,
@@ -137,18 +138,27 @@ function decode(text: string, dated: boolean): Cursor {
 
 const amountOf = (cents: string) => `${cents.slice(0, -2) || '0'}.${cents.slice(-2).padStart(2, '0')}`;
 
+const WEEK_MINUTES = 7 * DAY_MINUTES;
+
 /**
- * El total de cada oferta en centavos, con la misma cuenta que `priceOf`: media hora a media hora, el descuento en sus
- * días y franja, por las unidades, y un solo redondeo. En un espacio la cantidad son personas y no cambia el precio.
+ * El total de cada oferta en centavos, con la misma cuenta que `priceOf`: el descuento en sus días y franja, por las
+ * unidades, y un solo redondeo. En un espacio la cantidad son personas y no cambia el precio.
+ *
+ * Las medias horas con descuento salen de lo que se cruzan el periodo y la franja de cada día, no de mirarlas una por
+ * una: con 5000 ofertas y 24 horas eso tardaba cinco veces más. Las franjas no se pisan (duran 24 horas como mucho); se
+ * miran también las de la semana anterior y la siguiente, por si alguna pasa del domingo al lunes.
  */
 function totalOf({ from, to, quantity }: Period): Prisma.Sql {
-  const minutes = halfHoursBetween(from, to).map(weekMinute);
-  const reduced = Prisma.sql`(SELECT count(*) FROM unnest(${minutes}::int[]) AS s(minuto)
-    WHERE EXISTS (SELECT 1 FROM unnest(o.descuento_dias) AS d(dia)
-      WHERE (s.minuto - ((d.dia - 1) * 1440 + o.descuento_inicio) + 10080) % 10080 < o.descuento_duracion))`;
+  const start = weekMinute(from);
+  const minutes = minutesBetween(from, to);
+  const reduced = Prisma.sql`(SELECT coalesce(sum(greatest(0,
+      least(${start + minutes}::int, f.inicio + o.descuento_duracion) - greatest(${start}::int, f.inicio))), 0)
+    FROM (SELECT (d.dia - 1) * ${DAY_MINUTES}::int + o.descuento_inicio + s.semana AS inicio
+      FROM unnest(o.descuento_dias) AS d(dia), unnest(${[-WEEK_MINUTES, 0, WEEK_MINUTES]}::int[]) AS s(semana)) f)
+    / ${SLOT_MINUTES}::int`;
   return Prisma.sql`((round(o.precio * 100)::bigint
     * (CASE WHEN r.clase = 'SPACE' THEN 1 ELSE ${quantity ?? 1}::int END)
-    * (100 * ${minutes.length}::int - coalesce(o.descuento_porcentaje, 0) * ${reduced}) + 100) / 200)`;
+    * (100 * ${minutes / SLOT_MINUTES}::int - coalesce(o.descuento_porcentaje, 0) * (${reduced})) + 100) / 200)`;
 }
 
 /** Una oferta que se puede mostrar, con dónde está. */
@@ -211,7 +221,7 @@ export class PublicService {
     let where = matching(filters, establishmentIds);
     if (period) {
       // Lo que pide más horas que las buscadas no se puede reservar: no hace falta ni revisarlo.
-      const hours = (halfHoursBetween(period.from, period.to).length * SLOT_MINUTES) / 60;
+      const hours = minutesBetween(period.from, period.to) / 60;
       where = Prisma.sql`${where} AND o.minimo_horas <= ${hours}::numeric`;
     }
     const batch = period ? DATED_BATCH : BATCH;

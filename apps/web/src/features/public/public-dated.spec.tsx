@@ -159,7 +159,7 @@ describe('buscar con fecha y horas', () => {
   it('sin nada libre sugiere cambiar la hora, la fecha o la cantidad', async () => {
     server(() => list([]));
     show(`/?fecha=${DAY}&desde=13:00&hasta=15:00`);
-    expect(await text(/Prueba otra hora, otra fecha o menos personas/)).toBeTruthy();
+    expect(await text(/Prueba otra hora, otra fecha o menos personas o unidades/)).toBeTruthy();
   });
 
   it('pide sola las partes vacías, hasta 5 seguidas, y entonces ofrece «Ver más»', async () => {
@@ -168,6 +168,33 @@ describe('buscar con fecha y horas', () => {
     show(`/?fecha=${DAY}&desde=13:00&hasta=15:00`);
     expect(await screen.findByRole('button', { name: 'Ver más' }, { timeout: 5000 })).toBeTruthy();
     expect(asked).toHaveLength(5);
+  });
+
+  it('«Ver más» que no trae nada lo dice y pasa el foco; el botón no desaparece mientras busca', async () => {
+    const answers = [list([card(1, total('25.00'))], 'a'), list([], 'b'), list([], 'c'), list([])];
+    const asked = server(() => answers.shift()!);
+    show(`/?fecha=${DAY}&desde=13:00&hasta=15:00`);
+    fireEvent.click(await screen.findByRole('button', { name: 'Ver más' }));
+    const notice = await text('No hay más opciones libres en ese horario.');
+    expect(document.activeElement).toBe(notice);
+    expect(screen.queryByRole('button', { name: 'Ver más' })).toBeNull();
+    expect(asked).toHaveLength(4);
+  });
+
+  it('una fecha a medio escribir no se ignora: se avisa y no busca', async () => {
+    const asked = server(() => list([card(1)]));
+    show('/');
+    await screen.findByRole('link', { name: 'Sala 1' });
+    Object.defineProperty(screen.getByLabelText('Fecha'), 'validity', { value: { badInput: true } });
+    search();
+    expect(screen.getByText(/Elige una fecha del/)).toBeTruthy();
+    expect(asked).toEqual(['/offers']);
+  });
+
+  it('media hora se escribe con coma', async () => {
+    server(() => list([card(1, total('18.75'))]));
+    show(`/?fecha=${DAY}&desde=13:00&hasta=14:30`);
+    expect(await text(/por 1,5 horas/)).toBeTruthy();
   });
 
   it('si la búsqueda con fecha no responde, lo dice y deja quitar la fecha', async () => {
