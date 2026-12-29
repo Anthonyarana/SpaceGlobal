@@ -11,7 +11,7 @@ y recibir la confirmación. Cada fila tendrá su propia especificación en `spec
 | R2 | Organizaciones y ubicación | Indicar país, provincia y ciudad; registrar una empresa, invitar a su equipo y registrar sus establecimientos | CU-O-003 y verificación básica de CU-O-004; país, provincia y ciudad de la persona | Evaluación y suspensión de proveedores; reservar a nombre de la empresa (R4) | R1 | in-progress | [002-organizations-locations](specs/002-organizations-locations/spec.md) |
 | R2B | Administración interna | Crear cuentas internas con roles y permisos, y aprobar los negocios que quieren publicar | CU-O-002, documentos y verificación de CU-O-004, CU-T-014 | Evaluar proveedores (CU-T-013), comisiones (CU-T-015), roles de otros departamentos | R2 | in-progress | [003-internal-admin](specs/003-internal-admin/spec.md) |
 | R3 | Catálogo | Publicar espacios y recursos con foto, precio y horario, y llevar su inventario | CU-O-005 a CU-O-009 | Buscador completo (R4); planificación, utilización y capacidad ociosa (CU-T-008, CU-T-016 y CU-E-006), después de R4 | R2B | in-progress | [004-catalog](specs/004-catalog/spec.md) |
-| R4 | Reservaciones | Buscar, cotizar y reservar sin reservas dobles | CU-O-010, CU-O-011, CU-O-012, CU-O-013, CU-O-015a, pago simulado | Cambios y cancelaciones | R3 | planned | — |
+| R4 | Reservaciones | Buscar, cotizar y reservar sin reservas dobles | CU-O-010, CU-O-011, CU-O-012, CU-O-013, CU-O-015a, pago simulado | Cambios y cancelaciones | R3 | in-progress | [005-reservations](specs/005-reservations/spec.md) |
 | R5 | Notificaciones | Recibir la confirmación por correo | CU-O-036, solo correo; confirmación del correo de la cuenta, recuperación de contraseña y segundo factor por correo | SMS y push | R4 | planned | — |
 
 ## Empresas y ubicación (R2)
@@ -61,6 +61,25 @@ Decidido el 2026-12-25. Tendrá su propia especificación.
    logística. Las herramientas de trabajo (taladros, escaleras) quedan fuera: el personal técnico lleva las suyas.
    Decidido el 2026-12-26. Se aparta del RF-O-006 del documento de arquitectura, que las incluye y debe corregirse.
 9. SpaceGlobal no publica por aparte: si tiene espacios, se registra como un negocio más. Decidido el 2026-12-27.
+
+## Reservaciones (R4)
+
+Decidido el 2026-12-28. Detalle en [005-reservations](specs/005-reservations/spec.md).
+
+1. La reserva se confirma sola si el horario está libre: el negocio no tiene que aceptarla.
+2. El descuento de hora ociosa va en R4 y lo pone el negocio: qué días y horas, y cuánto.
+3. Sin recargo por alta demanda: el precio publicado es siempre el máximo que se paga.
+4. El horario se guarda 15 minutos mientras la persona termina de reservar y pagar.
+5. Una reserva es de un solo recurso. Juntar sala, sillas y técnico llega con R10.
+6. Anticipación mínima: la elige el negocio, de 2 horas a 7 días; 24 horas si no la cambia.
+7. Tiempo libre entre reservas para limpiar o preparar: lo elige el negocio, de 0 a 2 horas; no se cobra ni se puede
+   reservar.
+8. A nombre de un negocio reservan sus administradoras y los miembros que ellas autoricen.
+
+Al escribir la especificación: hasta 90 días en el futuro; descuento del 5 al 50 %, uno por oferta; comisión anotada del
+10 %; nadie reserva lo de su propio negocio; al suspender un negocio se anulan sus reservas futuras; no se bloquea, da de
+baja ni archiva lo reservado; el negocio ve nombre y correo, solo sus administradoras; favoritos y el operador interno de
+reservas quedan fuera.
 
 ## Mapa completo de módulos
 
@@ -129,8 +148,8 @@ R13.
   nuevas y el código anterior no se reutiliza. No exige cambiar la base. Mejora anotada el 2026-12-27; no frena R3.
 - **R3**: la geolocalización de los establecimientos que pide RF-O-003 queda pendiente. En R2, la ubicación es
   país, provincia, ciudad y dirección. Decidido el 2026-12-24.
-- **Descuentos por hora, alta demanda y favoritos**: están en el diseño aprobado, pero ningún módulo los incluye. Se decide
-  en cuál van al planear R4. Hasta entonces la web no los muestra.
+- **Favoritos**: están en el diseño aprobado, pero ningún módulo los incluye (fuera de R4). Hasta entonces la web no los
+  muestra. El descuento de hora ociosa va en R4 y no habrá recargo por alta demanda (2026-12-28).
 
 ## Antes de aceptar usuarios reales
 
