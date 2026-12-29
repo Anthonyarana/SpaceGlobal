@@ -676,6 +676,7 @@
         "past": "Ese periodo ya pasó.",
         "unitGone": "Alguna de las elegidas ya no es de este recurso. Vuelve a elegir.",
         "limit": "Hay demasiados bloqueos por venir. Anula alguno para añadir otro.",
+        "booked": "Ya hay una reserva o un horario guardado en ese periodo. No se bloqueó nada.",
         "mismatch": "Ese envío ya se había guardado con otros datos o se anuló, y no se cambió nada. Mira la lista: si falta, vuelve a bloquear.",
         "session": "Tu sesión terminó. Entra de nuevo en otra pestaña y vuelve a intentarlo aquí: no se pierde lo escrito.",
         "forbidden": "Ya no puedes cambiar los bloqueos de este negocio.",

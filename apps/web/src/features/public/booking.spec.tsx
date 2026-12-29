@@ -1,7 +1,7 @@
 // R4 T513 (FR-004, FR-005, FR-040): el día, la cuadrícula con texto, el total con su desglose y la regla que no se
 // cumple.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '@/i18n';
@@ -233,6 +233,50 @@ describe('«Reservar»', () => {
     expect(document.activeElement).toBe(notice.parentElement);
     fireEvent.click(screen.getByRole('button', { name: '13:30 a 14:00' }));
     expect(screen.getByText('De 13:30 a 14:00')).toBeTruthy();
+  });
+
+  it('al elegir otra hora el rechazo desaparece y el foco pasa a «Reservar»', async () => {
+    show(undefined, true, { me: ME, answers: [problem(409, 'TAKEN')] });
+    fireEvent.click(await slot('13:00 Libre'));
+    await screen.findByText('Total con impuestos');
+    fireEvent.click(screen.getByRole('button', { name: 'Reservar' }));
+    await screen.findByText(/^Alguien tomó ese horario/);
+    fireEvent.click(screen.getByRole('button', { name: '13:30 a 14:00' }));
+    expect(screen.queryByText(/^Alguien tomó ese horario/)).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Reservar' }));
+  });
+
+  it('al volver a la oferta se sabe que lo ocupado es suyo, y se puede volver a ver', async () => {
+    show(undefined, false, { me: ME, answers: [{ status: 201, body: booking() }] });
+    await pickAndBook();
+    fireEvent.click(await screen.findByRole('button', { name: 'Volver a la oferta' }));
+    const mine = await screen.findByText(/^Tienes guardado el .*, de 13:00 a 14:00\. Esas horas pueden salir ocupadas\.$/);
+    expect(document.activeElement).toBe(mine.parentElement);
+    expect(screen.getByText('Elige un horario para ver el total.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Ver mi horario guardado' }));
+    expect(screen.getByRole('heading', { name: 'Tu horario está guardado' })).toBeTruthy();
+  });
+
+  it('si se acaba mientras mira la oferta, el aviso se quita y se vuelven a pedir las horas', async () => {
+    const asked = show(undefined, false, { me: ME, answers: [{ status: 201, body: booking({ expiresInSeconds: 2 }) }] });
+    await pickAndBook();
+    fireEvent.click(await screen.findByRole('button', { name: 'Volver a la oferta' }));
+    await screen.findByText(/^Tienes guardado/);
+    await slot('13:00 Libre');
+    const before = asked.filter((u) => u.pathname.endsWith('/availability')).length;
+    await waitFor(() => expect(screen.queryByText(/^Tienes guardado/)).toBeNull(), { timeout: 4000 });
+    await waitFor(() => expect(asked.filter((u) => u.pathname.endsWith('/availability')).length).toBeGreaterThan(before));
+  });
+
+  it('al pedir entrar manda lo elegido ahora, no lo que se había buscado', async () => {
+    const date = new Intl.DateTimeFormat('en-CA', { timeZone: offer.timeZone }).format(Date.now() + 3 * 86_400_000);
+    show(undefined, false, { search: `?fecha=${date}&desde=10:00&hasta=12:00&personas=5` });
+    fireEvent.change(await screen.findByLabelText('Personas'), { target: { value: '1' } });
+    fireEvent.click(await slot('13:00 Libre'));
+    fireEvent.click(screen.getByRole('button', { name: 'Reservar' }));
+    await screen.findByText('Entrar');
+    const back = new URL(new URLSearchParams(router.state.location.search).get('volver')!, 'http://x');
+    expect(Object.fromEntries(back.searchParams)).toEqual({ fecha: date, desde: '13:00', hasta: '13:30' });
   });
 
   it('si el servidor no responde, repetir envía el mismo id', async () => {

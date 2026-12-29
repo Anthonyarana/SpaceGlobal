@@ -24,7 +24,7 @@ no se editan. Modelo previsto: [plan.md](../../specs/004-catalog/plan.md) y, des
 
 ## Lo que la base impide sola (R4)
 
-- Dos asignaciones activas de la misma unidad con periodos que se cruzan (`asignacion_recurso_sin_cruce`, extensión
+- Dos asignaciones activas de la misma unidad del mismo recurso con periodos que se cruzan (`asignacion_recurso_sin_cruce`, extensión
   `btree_gist` en el esquema `reservas`).
 - Reservar lo bloqueado y bloquear lo reservado (disparadores, con el mismo turno por recurso que usa el servicio). Un
   guardado vencido no cuenta.

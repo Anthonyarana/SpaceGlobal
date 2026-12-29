@@ -248,6 +248,15 @@ async function journey(page: Page, expectAccessible: () => Promise<void>, reques
     await expectNoSideScroll(visitor);
     await axeOn(visitor);
 
+    // Al volver a la oferta, su propio horario sale ocupado y se le dice por qué.
+    await visitor.getByRole('button', { name: 'Volver a la oferta' }).click();
+    await expect(visitor.getByText(/^Tienes guardado el /)).toBeVisible();
+    await expect(visitor.getByRole('button', { name: '14:30 Ocupada' }).first()).toBeDisabled();
+    await expectNoSideScroll(visitor);
+    await axeOn(visitor);
+    await visitor.getByRole('button', { name: 'Ver mi horario guardado' }).click();
+    await expect(kept).toBeVisible();
+
     // La segunda lo veía libre: al tocar «Reservar» se entera, y se le ofrecen otras horas.
     await late.getByRole('button', { name: 'Reservar' }).click();
     const taken = late.getByText('Alguien tomó ese horario antes. No se te cobró nada.');

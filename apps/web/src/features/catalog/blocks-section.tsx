@@ -53,6 +53,7 @@ type Problem =
   | 'past'
   | 'unitGone'
   | 'limit'
+  | 'booked'
   | 'mismatch'
   | 'session'
   | 'forbidden'
@@ -73,6 +74,7 @@ function problemOf(failure: ApiError): Problem {
   if (failure.code === ReservationProblemCode.UNIT_NOT_IN_RESOURCE) return 'unitGone';
   if (failure.code === ReservationProblemCode.BLOCK_LIMIT) return 'limit';
   if (failure.code === ReservationProblemCode.BLOCK_MISMATCH) return 'mismatch';
+  if (failure.code === ReservationProblemCode.BOOKED) return 'booked';
   // Sin respuesta, o un fallo a medias: pudo quedar guardado.
   const unavailable = failure.code === 'SERVICE_UNAVAILABLE';
   return failure.status === 0 || (failure.status >= 500 && !unavailable) ? 'unsure' : 'other';

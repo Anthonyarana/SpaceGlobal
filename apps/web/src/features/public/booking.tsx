@@ -49,7 +49,12 @@ export function useChoice(offer: PublicOffer) {
   return { today, choice: state[0], setChoice: state[1] };
 }
 
-type Props = { offer: PublicOffer } & ReturnType<typeof useChoice>;
+interface Props {
+  offer: PublicOffer;
+  today: string;
+  choice: Choice;
+  setChoice: (choice: Choice) => void;
+}
 
 const STYLES: Record<SlotState | 'PICKED', string> = {
   FREE: 'border-input bg-background hover:bg-soft',
@@ -274,7 +279,12 @@ export function Picker({ offer, today, choice, setChoice }: Props) {
 }
 
 /** La región viva está siempre: un lector de pantalla solo anuncia lo que cambia dentro de una que ya existía. */
-export function Total(props: { offer: PublicOffer; choice: Choice }) {
+export function Total(props: {
+  offer: PublicOffer;
+  choice: Choice;
+  /** El aviso de «Reservar» ya dice que está ocupado: no se repite aquí. */
+  refused?: boolean;
+}) {
   const { t } = useTranslation('catalog');
   const { from, to } = props.choice;
   return (
@@ -299,7 +309,7 @@ export function Total(props: { offer: PublicOffer; choice: Choice }) {
   );
 }
 
-function Amount({ offer, choice }: { offer: PublicOffer; choice: Choice }) {
+function Amount({ offer, choice, refused = false }: { offer: PublicOffer; choice: Choice; refused?: boolean }) {
   const { t } = useTranslation('catalog', { keyPrefix: 'total' });
   const quantity = offer.space || choice.quantity === 1 ? undefined : choice.quantity;
   const query = useQuote(offer.card.id, choice.from, choice.to, quantity);
@@ -330,7 +340,7 @@ function Amount({ offer, choice }: { offer: PublicOffer; choice: Choice }) {
           <dd className="tabular-nums">{amount(quote.total)}</dd>
         </div>
       </dl>
-      {quote.reason ? (
+      {quote.reason && !(refused && quote.reason === 'TAKEN') ? (
         <p className="rounded-md border border-destructive bg-destructive-soft p-3 text-sm">
           {t(`reasons.${quote.reason}`, { count: offer.minimumHours })}
         </p>

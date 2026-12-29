@@ -55,6 +55,8 @@ export type Refusal = (typeof REFUSALS)[number] | 'FAILED';
 export function useHold(offerId: string) {
   const client = useQueryClient();
   const [held, setHeld] = useState<Held | null>(null);
+  /** Si se está viendo lo guardado o se volvió a la oferta. */
+  const [open, setOpen] = useState(false);
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   const attempt = useRef({ key: '', id: '' });
   const mutation = useMutation({
@@ -68,26 +70,37 @@ export function useHold(offerId: string) {
     onSuccess: (booking, wanted) => {
       attempt.current = { key: '', id: '' };
       setHeld({ booking, wanted, until: Date.now() + (booking.expiresInSeconds ?? 0) * 1000 });
+      setOpen(true);
     },
     onError: (error) => {
       const code = error instanceof ApiError ? error.code : '';
-      setHeld(null);
+      // Lo guardado antes sigue apartado; solo se deja de ver.
+      setOpen(false);
       setRefusal(REFUSALS.find((known) => known === code) ?? 'FAILED');
     },
     // Lo que estaba libre pudo cambiar, haya salido bien o no.
-    onSettled: () =>
-      Promise.all(
-        ['availability', 'quote'].map((what) => client.invalidateQueries({ queryKey: ['public', what, offerId] })),
-      ),
+    onSettled: () => refresh(),
   });
+  const refresh = () =>
+    Promise.all(
+      ['availability', 'quote'].map((what) => client.invalidateQueries({ queryKey: ['public', what, offerId] })),
+    );
   return {
     held,
+    open,
     refusal,
     saving: mutation.isPending,
     save: (wanted: Wanted) => mutation.mutate(wanted),
+    see: () => setOpen(true),
+    dismiss: () => setRefusal(null),
     leave: () => {
-      setHeld(null);
+      setOpen(false);
       setRefusal(null);
+    },
+    /** Se acabó mientras miraba la oferta: ya no es suyo, y vuelve a salir libre. */
+    expired: () => {
+      setHeld(null);
+      void refresh();
     },
   };
 }
@@ -122,12 +135,12 @@ export function RefusalNotice({
   refusal,
   offer,
   choice,
-  setChoice,
+  onPick,
 }: {
   refusal: Refusal;
   offer: PublicOffer;
   choice: Choice;
-  setChoice: (choice: Choice) => void;
+  onPick: (choice: Choice) => void;
 }) {
   const { t } = useTranslation('catalog', { keyPrefix: 'hold' });
   const quantity = !offer.space && choice.quantity > 1 ? choice.quantity : undefined;
@@ -146,7 +159,7 @@ export function RefusalNotice({
                 key={from}
                 type="button"
                 variant="outline"
-                onClick={() => setChoice({ ...choice, anchor: null, from, to })}
+                onClick={() => onPick({ ...choice, anchor: null, from, to })}
               >
                 {t('range', { from: from.slice(11), to: to.slice(11) })}
               </Button>
@@ -169,6 +182,28 @@ function useSecondsLeft(until: number) {
     return () => clearInterval(timer);
   }, [until]);
   return seconds;
+}
+
+/** En la oferta, después de volver: su propio horario sale ocupado, y aquí se dice por qué. */
+export function HeldNotice({ held, onSee, onExpired }: { held: Held; onSee: () => void; onExpired: () => void }) {
+  const { t } = useTranslation('catalog', { keyPrefix: 'hold' });
+  const over = useSecondsLeft(held.until) === 0;
+  const done = useRef(onExpired);
+  useEffect(() => {
+    done.current = onExpired;
+  });
+  useEffect(() => {
+    if (over) done.current();
+  }, [over]);
+  const { from, to } = held.wanted;
+  return (
+    <Notice className="justify-items-start border-primary bg-soft">
+      <p>{t('mine', { date: longDate(from.slice(0, 10)), from: from.slice(11), to: to.slice(11) })}</p>
+      <Button type="button" variant="outline" onClick={onSee}>
+        {t('see')}
+      </Button>
+    </Notice>
+  );
 }
 
 export function HeldView({

@@ -84,6 +84,12 @@ describe('la base impide el cruce', () => {
     await insert(db, { resource: p.resource, unit: randomUUID() });
   });
 
+  it('otro recurso no estorba, aunque sus lugares tengan los mismos ids', async () => {
+    const unit = randomUUID();
+    await insert(db, { resource: randomUUID(), unit });
+    await expect(insert(db, { resource: randomUUID(), unit })).resolves.toBeTruthy();
+  });
+
   it('el tiempo libre forma parte de lo apartado, también para la que llega antes', async () => {
     const p = place();
     await insert(db, { ...p, from: '12:00', to: '13:00', until: '14:00' });

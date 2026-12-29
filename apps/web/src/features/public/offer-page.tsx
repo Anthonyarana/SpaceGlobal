@@ -1,7 +1,7 @@
 // R3 T446: /ofertas/:id, sin cuenta (FR-023, FR-025, FR-031, FR-040). R4 T525: «Reservar» guarda el horario 15 minutos;
 // sin sesión pide entrar y vuelve con lo elegido.
 import { endOf, hasUnits, isService, type PublicOffer } from '@spaceglobal/contracts';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { BackLink } from '@/components/ui/back-link';
@@ -12,7 +12,7 @@ import { loginPathFor } from '@/features/account/require-session';
 import { CategoryDrawing } from '@/features/catalog/category-drawing';
 import { usePublicOffer, useQuote } from './api';
 import { type Choice, Picker, Total, useChoice } from './booking';
-import { HeldView, RefusalNotice, useHold } from './hold';
+import { HeldNotice, HeldView, RefusalNotice, useHold } from './hold';
 import { Business, Card, Photo, Price, townOf } from './parts';
 
 const CONTAINER = 'mx-auto grid w-full max-w-5xl content-start gap-6 px-4 py-6 sm:px-6';
@@ -52,6 +52,8 @@ function Hours({ offer }: { offer: PublicOffer }) {
 /** Lo elegido, como viaja en la dirección: así vuelve igual después de entrar. */
 function withChoice(search: string, { from, to, quantity }: Choice) {
   const params = new URLSearchParams(search);
+  // Lo que se buscó antes ya no vale: manda lo que hay elegido ahora.
+  for (const name of ['fecha', 'desde', 'hasta', 'personas']) params.delete(name);
   if (from && to) {
     params.set('fecha', from.slice(0, 10));
     params.set('desde', from.slice(11));
@@ -79,6 +81,7 @@ function Booking({
   const navigate = useNavigate();
   const { search } = useLocation();
   const [missing, setMissing] = useState(false);
+  const bookRef = useRef<HTMLButtonElement>(null);
   const { from, to, quantity } = choice;
   // El mismo total que se muestra arriba: es el que la persona vio.
   const quote = useQuote(offer.card.id, from, to, offer.space || quantity === 1 ? undefined : quantity);
@@ -104,12 +107,23 @@ function Booking({
       <p className="text-sm">{t('minimum', { count: offer.minimumHours })}</p>
       {children}
       {hold.refusal ? (
-        <RefusalNotice key={hold.refusal} refusal={hold.refusal} offer={offer} choice={choice} setChoice={setChoice} />
+        <RefusalNotice
+          key={hold.refusal}
+          refusal={hold.refusal}
+          offer={offer}
+          choice={choice}
+          onPick={(next) => {
+            setChoice(next);
+            // El aviso desaparece al elegir otra hora: el foco sigue en «Reservar».
+            bookRef.current?.focus();
+          }}
+        />
       ) : null}
       <Button
+        ref={bookRef}
         type="button"
         size="lg"
-        disabled={me.isPending || hold.saving || (!!me.data && !!from && !!to && !quote.data?.available)}
+        disabled={me.isPending || hold.saving || (!!me.data && !!from && !!to && !!quote.data && !quote.data.available)}
         onClick={book}
       >
         {t(hold.saving ? 'hold.saving' : 'book')}
@@ -128,7 +142,13 @@ function Offer({ offer }: { offer: PublicOffer }) {
   const picking = useChoice(offer);
   const hold = useHold(card.id);
   const { held } = hold;
-  if (held) {
+  const setChoice = (choice: Choice) => {
+    const now = picking.choice;
+    // El rechazo era de lo elegido entonces.
+    if (choice.from !== now.from || choice.to !== now.to || choice.quantity !== now.quantity) hold.dismiss();
+    picking.setChoice(choice);
+  };
+  if (held && hold.open) {
     return (
       <>
         <h1 className="text-[26px] leading-[1.15] font-semibold tracking-tight [overflow-wrap:anywhere]">{card.title}</h1>
@@ -137,7 +157,11 @@ function Offer({ offer }: { offer: PublicOffer }) {
           held={held}
           saving={hold.saving}
           onAgain={() => hold.save(held.wanted)}
-          onBack={hold.leave}
+          onBack={() => {
+            hold.leave();
+            // Lo guardado sale ocupado también para quien lo guardó: no se deja elegido.
+            picking.setChoice({ ...picking.choice, anchor: null, from: null, to: null });
+          }}
         />
       </>
     );
@@ -168,9 +192,12 @@ function Offer({ offer }: { offer: PublicOffer }) {
       )}
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
         {/* En el celular: las horas, después el total y «Reservar», y al final los detalles. */}
-        <Picker offer={offer} {...picking} />
-        <Booking offer={offer} {...picking} hold={hold}>
-          <Total offer={offer} choice={picking.choice} />
+        <div className="grid min-w-0 content-start gap-6">
+          {held ? <HeldNotice key={held.booking.id} held={held} onSee={hold.see} onExpired={hold.expired} /> : null}
+          <Picker offer={offer} choice={picking.choice} setChoice={setChoice} today={picking.today} />
+        </div>
+        <Booking offer={offer} choice={picking.choice} setChoice={setChoice} hold={hold}>
+          <Total offer={offer} choice={picking.choice} refused={hold.refusal === 'TAKEN'} />
         </Booking>
         <div className="grid min-w-0 gap-6">
           <section className={SECTION}>

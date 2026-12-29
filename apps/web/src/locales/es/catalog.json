@@ -213,6 +213,8 @@
     "other": "Elegir otro horario",
     "saving": "Guardando",
     "choose": "Elige primero un horario.",
+    "mine": "Tienes guardado el {{date}}, de {{from}} a {{to}}. Esas horas pueden salir ocupadas.",
+    "see": "Ver mi horario guardado",
     "nearby": "Prueba con otra hora del mismo día:",
     "range": "{{from}} a {{to}}",
     "refusals": {

@@ -47,7 +47,7 @@ fecha sigue funcionando. Mismos límites de Nginx que R3. Se mide con 5000 ofert
 `reservas.asignacion_recurso`: reserva, recurso, `unidad_id`, período `tstzrange` y `activa`.
 
 ```sql
-EXCLUDE USING gist (unidad_id WITH =, periodo WITH &&) WHERE (activa)
+EXCLUDE USING gist (recurso_id WITH =, unidad_id WITH =, periodo WITH &&) WHERE (activa)
 ```
 
 - **Con código** (equipos y mobiliario): una fila por unidad; se eligen las libres de número más bajo.
@@ -276,6 +276,10 @@ Hasta la fase 6 no hay reservas confirmadas. Antes de la fase 9, suspender un ne
 - Pendiente hasta su fase: recargar la página pierde el aviso de lo guardado (4B, "Mis reservas"); bajar la cantidad o
   quitar unidades con reservas todavía no se comprueba (5).
 - En la ficha de un espacio para más de una persona se puede indicar «Personas».
+- Al revisar: el cruce se mira por recurso **y** unidad (`20270124000200_cruce_por_recurso`). Los lugares salen del id del
+  recurso, que crea el navegador: mirando solo la unidad, un recurso con un id casi igual podía ocupar lo de otro negocio.
+- Al revisar: «Volver a la oferta» no pierde lo guardado; la ficha dice que es suyo y deja verlo. El rechazo desaparece al
+  elegir otra hora. Al pedir entrar viaja lo elegido, no lo buscado antes. Bloquear lo reservado lo dice en la pantalla.
 
 ## Memoria
 
