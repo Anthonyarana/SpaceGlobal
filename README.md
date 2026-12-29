@@ -5,7 +5,7 @@ Marketplace de espacios. Monorepo Nx + pnpm con TypeScript estricto.
 - Reglas del proyecto: [`.specify/memory/constitution.md`](.specify/memory/constitution.md)
 - Hoja de ruta: [`ROADMAP.md`](ROADMAP.md)
 - Módulos: [R1, identidad](specs/001-user-accounts/spec.md), [R2, negocios y ubicación](specs/002-organizations-locations/spec.md)
-  y [R3, catálogo](specs/004-catalog/spec.md), en curso
+  y [R3, catálogo](specs/004-catalog/spec.md). Sigue R4, reservaciones
 
 ## Estructura
 

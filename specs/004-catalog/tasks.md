@@ -154,12 +154,15 @@ hora, la franja de horas, la vista Agenda, los descuentos ni los favoritos: esa 
 
 - [X] T448 Recorrido completo de punta a punta en `tests/e2e`, en celular desde 320 px, con accesibilidad, textos en archivos de idioma y
   siluetas de carga (FR-040, FR-041)
-- [ ] T449 Repetir `measure-r3.mjs` con fotos públicas: muchas subidas y vistas a la vez bajo el 85 %, y catálogo y oferta
+- [X] T449 Repetir `measure-r3.mjs` con fotos públicas: muchas subidas y vistas a la vez bajo el 85 %, y catálogo y oferta
   en menos de 2 s en el percentil 95 (SC-003)
-- [ ] T450 `docs/database/`, `docs/security/`, guía de arranque, respaldo del volumen `fotos` anotado en T079 de R1, lista
+- [X] T450 `docs/database/`, `docs/security/`, guía de arranque, respaldo del volumen `fotos` anotado en T079 de R1, lista
   a mano con el tiempo de publicar un espacio, `comprobar.ps1 -Pantalla` en tu PC y cierre de R3 (SC-001, SC-003)
-  Programadas T449 y T450 el 2026-12-28; se marcan cuando Anthony corra en su PC `comprobar.ps1 -Pantalla` y
-  `measure-r3.mjs` (memoria y tiempos reales) y la lista de [checklists/manual.md](./checklists/manual.md).
+
+**Cierre (2026-12-28)**: en el PC de Anthony, `comprobar.ps1 -Pantalla` dio TODO BIEN en `3665f45` (integración 275, 179,
+157 y 41; 196 recorridos, ninguno inestable), `measure-r3.mjs` dio CUMPLE (ADR 0011) y la lista a mano está hecha
+([checklists/manual.md](./checklists/manual.md)). Los tiempos de SC-001 y SC-002 no se midieron: quedan para la prueba con
+personas (T224 de R2).
 
 **Vas a ver**: todo junto, `RESULTADO: TODO BIEN` y la lista para probar a mano.
 

@@ -1,6 +1,6 @@
 # ADR 0011: fotos y memoria de `svc-catalog` en R3
 
-- **Estado**: Aceptado; medido en el computador de desarrollo (T414), falta la VM 1
+- **Estado**: Aceptado; medido en el computador de desarrollo (T414 y T449), falta la VM 1
 - **Fecha**: 2026-12-27
 - **Herramienta**: `scripts/measure-r3.mjs`
 
@@ -75,7 +75,20 @@ memoria):
 | 5025 (4048 a la vista) | 0,26 s | 0,15 s | 4048 en 203 partes, sin faltar ni repetirse |
 | 20 025 (16 734 a la vista) | 0,29 s | 0,20 s | 16 734 en 838 partes; 1 vacía con «Ver más» |
 
-**Resultado en el computador de desarrollo**: pendiente.
+**Resultado en el computador de desarrollo** (2026-12-28, commit `3665f45`, con Docker Desktop): **CUMPLE**. 5025 ofertas
+publicadas (3877 a la vista), 120 s de carga, 20 visitantes y 112 subidas, sin respuestas inesperadas.
+
+| Qué | Resultado | Límite |
+|---|---|---|
+| Catálogo, con sus fotos (p95) | 0,24 s (máximo 0,79 s) | 2 s (SC-003) |
+| Una oferta, con su foto (p95) | 0,17 s (máximo 0,28 s) | 2 s (SC-003) |
+| Lista entera | 3877 en 195 partes, sin faltar ni repetirse; 1 vacía con «Ver más» | |
+| Subir una imagen de las más pesadas (p95) | 7,9 s (mitad: 2,6 s) | |
+| `svc-catalog` | 256 MiB, **66,7 %** | 85 % de 384 MB |
+| `svc-organizations` | 161,6 MiB, 63,1 % | 85 % de 256 MB |
+| `svc-reservations` | 120,2 MiB, 47 % | 85 % de 256 MB |
+| `svc-identity` | 153,8 MiB, 40,1 % | 85 % de 384 MB |
+| Reinicios | 0 | 0 |
 
 ## Alternativas descartadas
 
