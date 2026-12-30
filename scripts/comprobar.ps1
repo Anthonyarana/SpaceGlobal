@@ -72,8 +72,9 @@ if ($hayDocker) {
     $null = Paso 'integracion-organizaciones' 'pnpm nx run svc-organizations:integration'
     $null = Paso 'integracion-catalogo' 'pnpm nx run svc-catalog:integration'
     $null = Paso 'integracion-reservas' 'pnpm nx run svc-reservations:integration'
+    $null = Paso 'integracion-finanzas' 'pnpm nx run svc-finance:integration'
     $arriba = $false
-    # Una por una: todas a la vez compilan cinco servicios juntos y una PC sin memoria de sobra se queda trabada.
+    # Una por una: todas a la vez compilan todos los servicios juntos y una PC sin memoria de sobra se queda trabada.
     $servicios = ((docker compose config --format json) -join "`n" | ConvertFrom-Json).services.PSObject.Properties
     $imagenes = $true
     foreach ($servicio in ($servicios | Where-Object { $_.Value.build })) {

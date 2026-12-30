@@ -206,7 +206,6 @@
     "people": "Personas",
     "units": "Unidades",
     "services": "Servicios a la vez",
-    "noPayment": "Confirmar y pagar todavía no está disponible. No se te cobra nada.",
     "back": "Volver a la oferta",
     "expiredTitle": "Se acabaron los {{minutes}} minutos",
     "expired": "Soltamos el horario de {{from}} a {{to}} para que otra persona lo pueda tomar. No se te cobró nada.",
@@ -234,11 +233,16 @@
       "FAILED": "No pudimos guardar el horario. Toca «Reservar» otra vez: no se guardará dos veces.",
       "HOLD_LIMIT_one": "Ya guardaste 10 horarios en la última hora. Podrás guardar otro en {{count}} minuto.",
       "HOLD_LIMIT_many": "Ya guardaste 10 horarios en la última hora. Podrás guardar otro en {{count}} minutos.",
-      "HOLD_LIMIT_other": "Ya guardaste 10 horarios en la última hora. Podrás guardar otro en {{count}} minutos."
+      "HOLD_LIMIT_other": "Ya guardaste 10 horarios en la última hora. Podrás guardar otro en {{count}} minutos.",
+      "PAYMENT_IN_PROGRESS": "Tu horario anterior tiene un pago en curso. Míralo en «Mis reservas»; cuando sepamos cómo quedó podrás guardar otro."
     },
     "other_offer": "Ya tienes guardado un horario en {{title}}. Si guardas otro, ese se suelta.",
     "seeOther": "Ver ese horario",
-    "list": "Ver Mis reservas"
+    "list": "Ver Mis reservas",
+    "toPay": "Revisar y pagar",
+    "seePayment": "Ver cómo va el pago",
+    "minePaying": "Tienes un pago en curso: el {{date}}, de {{from}} a {{to}}. No se suelta hasta saber cómo quedó.",
+    "other_paying": "Tienes un pago en curso en {{title}}. Hasta saber cómo quedó no puedes guardar otro horario."
   },
   "bookings": {
     "title": "Mis reservas",
@@ -270,5 +274,29 @@
       "ANNULLED": "Anulada",
       "REASSIGNED": "Pasó a otra unidad por un cambio del negocio"
     }
+  },
+  "pay": {
+    "title": "Confirmar y pagar",
+    "rules": "Reglas del lugar",
+    "noConditions": "El negocio no escribió condiciones adicionales.",
+    "simulated": "El pago es simulado: no se cobra dinero y no se pide tarjeta ni ningún dato de pago.",
+    "shared": "Al confirmar, el negocio verá tu nombre y tu correo.",
+    "accept": "Leí las reglas del lugar y las acepto",
+    "acceptMissing": "Para pagar, marca que leíste las reglas y las aceptas.",
+    "approve": "Pagar {{total}} (simulado)",
+    "reject": "Simular un pago rechazado",
+    "paying": "Pagando",
+    "confirmed": "Tu reserva está confirmada.",
+    "confirmedDetail": "Fue un pago simulado: no se cobró dinero.",
+    "pending": "Estamos comprobando tu pago.",
+    "pendingDetail": "Todavía no sabemos si se aprobó. El horario sigue apartado para ti; no hace falta pagar otra vez.",
+    "check": "Comprobar pago",
+    "checking": "Comprobando",
+    "rejected": "El pago simulado fue rechazado. Tu horario sigue guardado y puedes intentar otra vez.",
+    "failed": "No se hizo el pago. Tu horario sigue guardado: intenta de nuevo en un momento.",
+    "unknown": "No pudimos saber cómo quedó el pago. Compruébalo antes de volver a intentar.",
+    "expired": "El horario guardado venció y se soltó.",
+    "unavailable": "Esta oferta ya no se puede reservar y soltamos el horario.",
+    "released": "No tienes que hacer nada: si el pago simulado se llegó a aprobar, queda anotada su devolución."
   }
 }

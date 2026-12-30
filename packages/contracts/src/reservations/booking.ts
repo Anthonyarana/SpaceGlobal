@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import { cancellationSchema, MINIMUM_HOURS_MAX } from '../catalog/offer.js';
 import { priceLineSchema } from '../catalog/price.js';
+import { SIMULATIONS } from '../finance/charges.js';
 import { minutesBetween } from './local.js';
 import { localDateTimeSchema } from './schedule.js';
 
@@ -45,6 +46,8 @@ export const bookingSchema = z.strictObject({
   expiresInSeconds: z.int().min(0).optional(),
   /** Solo mientras está guardada: el tiempo libre del negocio al guardar, en minutos. */
   gapMinutes: z.int().min(0).optional(),
+  /** Hay un pago del que todavía no se sabe cómo quedó: no vence ni se suelta hasta saberlo. */
+  paymentPending: z.literal(true).optional(),
   title: z.string(),
   from: z.iso.datetime(),
   to: z.iso.datetime(),
@@ -81,3 +84,14 @@ export type BookingDetail = z.infer<typeof bookingDetailSchema>;
 /** El horario guardado de la persona, si tiene uno. */
 export const currentBookingSchema = z.strictObject({ booking: bookingSchema.nullable() });
 export type CurrentBooking = z.infer<typeof currentBookingSchema>;
+
+/** R4 6A: un intento de pago. El monto no viaja: lo pone reservas con lo que guardó. */
+export const paymentInputSchema = z.strictObject({
+  /** Uno por intento; lo crea el navegador y repetirlo devuelve lo mismo. */
+  attemptId: z.uuid(),
+  /** «Leí las reglas del lugar y las acepto». */
+  acceptedRules: z.literal(true),
+  /** El pago es simulado: la persona elige qué pasa. No hay tarjeta ni ningún dato de pago. */
+  simulate: z.enum(SIMULATIONS),
+});
+export type PaymentInput = z.infer<typeof paymentInputSchema>;

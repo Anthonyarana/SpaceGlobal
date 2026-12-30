@@ -17,10 +17,11 @@ no se editan. Modelo previsto: [plan.md](../../specs/004-catalog/plan.md) y, des
 | `reservas.bloqueo` | Periodo bloqueado, tipo y quién; no se borra, se anula | Leer, insertar, actualizar solo `anulado_por` y `anulado_en` |
 | `reservas.bloqueo_unidad` | Unidades de un bloqueo; sin filas es todo el recurso | Leer, insertar |
 | `reservas.ajuste_negocio` | Anticipación (2 a 168 horas) y tiempo libre (0 a 120 minutos) de cada negocio, con `version`; sin fila valen 24 horas y sin tiempo libre | Leer, insertar, actualizar |
-| `reservas.reserva` | Horario guardado o reservado con lo que valía entonces: precio, desglose, total, comisión, cancelación, condiciones, tiempo libre, moneda, país y zona | Leer, insertar, actualizar solo `estado` y `vence_en` |
+| `reservas.reserva` | Horario guardado o reservado con lo que valía entonces: precio, desglose, total, comisión, cancelación, condiciones, tiempo libre, moneda, país y zona | Leer, insertar, actualizar solo `estado`, `vence_en`, `pago_intento_id`, `pago_desde`, `condiciones_aceptadas` y `aceptadas_en` |
 | `reservas.reserva_historial` | Cada estado por el que pasó | Leer, insertar |
 | `reservas.asignacion_recurso` | Una fila por unidad o lugar apartado, con su periodo (incluye el tiempo libre) y si sigue activa | Leer, insertar, actualizar solo `activa` |
 | `reservas.control` | Versión, veda (`vedado_hasta`) y permiso en curso (`cambio_id`) de cada recurso o establecimiento que cambia | Leer, insertar, actualizar |
+| `reservas.evento_outbox` | Avisos para otros servicios, escritos junto con el cambio (hoy `booking.refund-due`; se entregan en la fase 9) | Leer, insertar, actualizar solo `enviado_en` |
 
 ## Lo que la base impide sola (R4)
 
@@ -31,10 +32,13 @@ no se editan. Modelo previsto: [plan.md](../../specs/004-catalog/plan.md) y, des
 - Reservar lo bloqueado y bloquear lo reservado (disparadores, con el mismo turno por recurso que usa el servicio). Un
   guardado vencido o una reserva que ya terminó no cuentan.
 - Una reserva que pasa a Vencida o Anulada deja de apartar (`reserva_libera`).
+- Solo lo guardado puede tener un pago en curso, y siempre con las condiciones aceptadas (`reserva_pago_ck`). Lo que se
+  está pagando no se bloquea aunque haya pasado su hora de vencer.
+- Una sola devolución anotada por reserva (`evento_outbox_uno_por_reserva`).
 
 El horario son horas del reloj del lugar, sin zona. El inicio y el fin de un bloqueo son instantes (UTC). El recurso, las
 unidades y las personas se guardan solo como ids: están en `sg_catalog` y `sg_identity`.
 
 ## Crear la base en una PC que ya tenía datos
 
-`pnpm secrets:dev` y `pnpm db:init:reservations`. Se puede repetir sin daño y no toca `pgdata` ni las otras bases.
+`pnpm secrets:dev` y `pnpm db:init:reservations`. Las migraciones nuevas se aplican solas al reconstruir. Se puede repetir sin daño y no toca `pgdata` ni las otras bases.

@@ -1,5 +1,5 @@
 // R4 T530 (FR-030, FR-031, FR-040): una reserva: qué, cuándo, cuánto y su historial. Si está guardada, cuánto falta; el
-// foco pasa al aviso y el tiempo no se anuncia cada segundo.
+// foco pasa al aviso y el tiempo no se anuncia cada segundo. Desde aquí se paga (6A).
 import { type BookingDetail, HOLD_MINUTES } from '@spaceglobal/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
@@ -14,19 +14,37 @@ import { ZoneName } from '@/features/catalog/schedule-section';
 import { dateText, longDate } from '@/features/public/dates';
 import { money } from '@/features/public/money';
 import { bookingsKey, useBooking } from './api';
+import { PayPanel, usePayment } from './payment';
 import { StatusBadge } from './status';
 import { clock, localOf, useSecondsLeft } from './time';
 
-function Detail({ booking, readAt }: { booking: BookingDetail; readAt: number }) {
+function Detail({
+  booking,
+  readAt,
+  read,
+}: {
+  booking: BookingDetail;
+  readAt: number;
+  read: Parameters<typeof usePayment>[1];
+}) {
   const { t } = useTranslation('catalog');
   const client = useQueryClient();
   const userId = useMe().data?.id ?? '';
   const seconds = useSecondsLeft(readAt + (booking.expiresInSeconds ?? 0) * 1000);
-  const held = booking.status === 'HELD' && seconds > 0;
-  const status = booking.status === 'HELD' && !held ? 'EXPIRED' : booking.status;
+  const payment = usePayment(booking.id, read);
+  // Con un pago del que no se sabe, sigue guardada aunque haya pasado su hora.
+  const pending = booking.status === 'HELD' && !!booking.paymentPending;
+  const held = booking.status === 'HELD' && !pending && seconds > 0;
+  const status = booking.status === 'HELD' && !held && !pending ? 'EXPIRED' : booking.status;
   // Si se acabó mientras la miraba, se le dice; una vencida de antes no lleva aviso.
   const [sawHeld] = useState(held);
-  const lapsed = sawHeld && status === 'EXPIRED';
+  const [sawPending, setSawPending] = useState(pending);
+  if (pending && !sawPending) setSawPending(true);
+  const lapsed = (sawHeld || sawPending) && status === 'EXPIRED';
+  const confirmed = status === 'CONFIRMED' && (payment.outcome === 'paid' || sawPending);
+  // Mientras se envía, el panel sigue con «Pagando».
+  const checking = pending && !payment.paying;
+  const told = payment.outcome === 'expired' || payment.outcome === 'unavailable';
   useEffect(() => {
     if (lapsed) void client.invalidateQueries({ queryKey: bookingsKey(userId) });
   }, [lapsed, client, userId]);
@@ -55,13 +73,43 @@ function Detail({ booking, readAt }: { booking: BookingDetail; readAt: number })
             {t('hold.left')} <span className="text-lg font-semibold tabular-nums">{clock(seconds)}</span>{' '}
             {t('hold.minutes')}
           </p>
-          <p>{t('hold.noPayment')}</p>
         </Notice>
       ) : null}
-      {lapsed ? (
-        <Notice key="expired" className="border-destructive bg-destructive-soft">
-          <p className="font-semibold">{t('hold.expiredTitle', { minutes: HOLD_MINUTES })}</p>
-          <p>{t('hold.expired', range)}</p>
+      {confirmed ? (
+        <Notice key="confirmed" className="border-primary bg-soft">
+          <p className="font-semibold">{t('pay.confirmed')}</p>
+          <p>{t('pay.confirmedDetail')}</p>
+        </Notice>
+      ) : null}
+      {checking ? (
+        <Notice key="pending" className="justify-items-start border-primary bg-soft">
+          <p className="font-semibold">{t('pay.pending')}</p>
+          <p>{t('pay.pendingDetail')}</p>
+          <Button type="button" variant="outline" disabled={payment.checking} onClick={payment.check}>
+            {t(payment.checking ? 'pay.checking' : 'pay.check')}
+          </Button>
+        </Notice>
+      ) : null}
+      {payment.outcome === 'rejected' || payment.outcome === 'failed' || payment.outcome === 'unknown' ? (
+        <Notice key={payment.outcome} className="justify-items-start border-destructive bg-destructive-soft">
+          <p className="font-semibold">{t(`pay.${payment.outcome}`)}</p>
+          {payment.outcome === 'unknown' && !checking ? (
+            <Button type="button" variant="outline" disabled={payment.checking} onClick={payment.check}>
+              {t(payment.checking ? 'pay.checking' : 'pay.check')}
+            </Button>
+          ) : null}
+        </Notice>
+      ) : null}
+      {told ? (
+        <Notice key="released" className="border-destructive bg-destructive-soft">
+          <p className="font-semibold">{t(`pay.${payment.outcome as 'expired' | 'unavailable'}`)}</p>
+          <p>{t('pay.released')}</p>
+        </Notice>
+      ) : lapsed ? (
+        <Notice key="lapsed" className="border-destructive bg-destructive-soft">
+          <p className="font-semibold">{sawPending ? t('pay.expired') : t('hold.expiredTitle', { minutes: HOLD_MINUTES })}</p>
+          {/* Si hubo un pago de por medio, no se afirma que no se cobró: se dice qué pasa si se cobró. */}
+          <p>{sawPending ? t('pay.released') : t('hold.expired', range)}</p>
         </Notice>
       ) : null}
       {/* Solo cambia una vez: al entrar en el último minuto. */}
@@ -84,11 +132,23 @@ function Detail({ booking, readAt }: { booking: BookingDetail; readAt: number })
         <dt className="pt-2 text-muted-foreground">{t('total.label')}</dt>
         <dd className="text-lg font-semibold tabular-nums">{amount(booking.total)}</dd>
       </dl>
-      <p>
-        <span className="font-semibold">{t(`cancellations.${booking.cancellation}`)}.</span>{' '}
-        {t(`refunds.${booking.cancellation}`)}
-      </p>
-      {booking.conditions ? <p className="whitespace-pre-line [overflow-wrap:anywhere]">{booking.conditions}</p> : null}
+      <section aria-labelledby="rules-title" className="grid gap-2">
+        <h2 id="rules-title" className="text-xl font-semibold">
+          {t('pay.rules')}
+        </h2>
+        <p>
+          <span className="font-semibold">{t(`cancellations.${booking.cancellation}`)}.</span>{' '}
+          {t(`refunds.${booking.cancellation}`)}
+        </p>
+        {booking.conditions ? (
+          <p className="whitespace-pre-line [overflow-wrap:anywhere]">{booking.conditions}</p>
+        ) : (
+          <p>{t('pay.noConditions')}</p>
+        )}
+      </section>
+      {held || (pending && payment.paying) ? (
+        <PayPanel booking={booking} paying={payment.paying} onPay={payment.pay} />
+      ) : null}
       <section aria-labelledby="history-title" className="grid gap-2">
         <h2 id="history-title" className="text-xl font-semibold">
           {t('bookings.history')}
@@ -143,7 +203,7 @@ export function BookingPage() {
   return (
     <div className="grid gap-5">
       {back}
-      <Detail key={query.data.id} booking={query.data} readAt={query.dataUpdatedAt} />
+      <Detail key={query.data.id} booking={query.data} readAt={query.dataUpdatedAt} read={query.refetch} />
     </div>
   );
 }

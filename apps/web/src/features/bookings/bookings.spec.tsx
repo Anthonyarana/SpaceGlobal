@@ -37,12 +37,15 @@ const booking = (extra: object = {}) => ({
 });
 const expired = { status: 'EXPIRED', expiresAt: undefined, expiresInSeconds: undefined, gapMinutes: undefined };
 
-function show(path: string, respond: (url: URL) => { status?: number; body: object }) {
+type Sent = { attemptId: string; acceptedRules: boolean; simulate: string };
+
+function show(path: string, respond: (url: URL, sent?: Sent) => { status?: number; body: object }) {
   const asked: URL[] = [];
-  vi.stubGlobal('fetch', (input: RequestInfo | URL) => {
+  vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(input as string, 'http://localhost');
     asked.push(url);
-    const { status = 200, body } = respond(url);
+    const sent = init?.method === 'POST' ? (JSON.parse(init.body as string) as Sent) : undefined;
+    const { status = 200, body } = respond(url, sent);
     return Promise.resolve(new Response(JSON.stringify(body), { status }));
   });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -130,5 +133,150 @@ describe('el detalle de una reserva', () => {
       body: { type: '/problems/NOT_FOUND', title: 'No', status: 404, code: 'NOT_FOUND', correlationId: ID },
     }));
     await screen.findByRole('heading', { name: 'No encontramos esa reserva' });
+  });
+});
+
+describe('pagar', () => {
+  const history = [{ status: 'HELD', at: '2027-02-20T18:00:00.000Z' }];
+  const problem = (status: number, code: string) => ({
+    status,
+    body: { type: `/problems/${code}`, title: 'No', status, code, correlationId: ID },
+  });
+  const confirmed = { ...expired, status: 'CONFIRMED' };
+  const box = () => screen.getByRole<HTMLInputElement>('checkbox', { name: 'Leí las reglas del lugar y las acepto' });
+  const accept = async () => {
+    await screen.findByRole('heading', { name: 'Confirmar y pagar' });
+    fireEvent.click(box());
+  };
+  const approve = () => fireEvent.click(screen.getByRole('button', { name: /^Pagar .*\(simulado\)$/ }));
+
+  it('dice que es simulado, no pide datos de pago y la casilla empieza sin marcar: sin marcarla no se envía', async () => {
+    const sent: Sent[] = [];
+    show(`/cuenta/reservas/${ID}`, (_url, body) => {
+      if (body) sent.push(body);
+      return { body: { ...booking({ conditions: 'No fumar.' }), history } };
+    });
+    await screen.findByRole('heading', { name: 'Confirmar y pagar' });
+    expect(screen.getByText(/El pago es simulado/)).toBeTruthy();
+    expect(screen.getByText(/verá tu nombre y tu correo/)).toBeTruthy();
+    expect(screen.getByText('No fumar.')).toBeTruthy();
+    expect(document.querySelectorAll('input')).toHaveLength(1);
+    expect(box().checked).toBe(false);
+    approve();
+    expect((await screen.findByRole('alert')).textContent).toContain('marca que leíste las reglas');
+    expect(document.activeElement).toBe(box());
+    expect(sent).toHaveLength(0);
+  });
+
+  it('aprobado: queda «Confirmada», con el foco en el aviso y sin panel ni reloj', async () => {
+    const sent: Sent[] = [];
+    let paid = false;
+    show(`/cuenta/reservas/${ID}`, (_url, body) => {
+      if (body) {
+        sent.push(body);
+        paid = true;
+        return { body: booking(confirmed) };
+      }
+      return { body: { ...booking(paid ? confirmed : {}), history } };
+    });
+    await accept();
+    approve();
+    const title = await screen.findByText('Tu reserva está confirmada.');
+    expect(document.activeElement).toBe(title.parentElement);
+    expect(screen.getByText('Confirmada')).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Confirmar y pagar' })).toBeNull();
+    expect(screen.queryByText('Te quedan')).toBeNull();
+    expect(sent).toEqual([{ attemptId: expect.any(String) as string, acceptedRules: true, simulate: 'APPROVE' }]);
+  });
+
+  it('rechazado: lo dice, sigue guardada y el siguiente intento lleva otro id', async () => {
+    const sent: Sent[] = [];
+    show(`/cuenta/reservas/${ID}`, (_url, body) => {
+      if (!body) return { body: { ...booking(), history } };
+      sent.push(body);
+      return problem(402, 'PAYMENT_REJECTED');
+    });
+    await accept();
+    fireEvent.click(screen.getByRole('button', { name: 'Simular un pago rechazado' }));
+    await screen.findByText(/fue rechazado/);
+    expect(screen.getAllByText('Guardada').length).toBeGreaterThan(0);
+    fireEvent.click(await screen.findByRole('button', { name: 'Simular un pago rechazado' }));
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[1]!.attemptId).not.toBe(sent[0]!.attemptId);
+  });
+
+  it('si no se sabe, no dice que se pagó ni que falló; «Comprobar pago» trae la respuesta', async () => {
+    let state: object = {};
+    show(`/cuenta/reservas/${ID}`, (_url, body) => {
+      if (body) {
+        state = { paymentPending: true, expiresInSeconds: 0 };
+        return problem(503, 'SERVICE_UNAVAILABLE');
+      }
+      return { body: { ...booking(state), history } };
+    });
+    await accept();
+    approve();
+    const title = await screen.findByText('Estamos comprobando tu pago.');
+    expect(document.activeElement).toBe(title.parentElement);
+    expect(screen.queryByText(/confirmada|rechazado|No se hizo|Vencida/i)).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Confirmar y pagar' })).toBeNull();
+    state = confirmed;
+    fireEvent.click(screen.getByRole('button', { name: 'Comprobar pago' }));
+    await screen.findByText('Tu reserva está confirmada.');
+  });
+
+  it('si ni siquiera llegó la respuesta y sigue guardada sin pago, el reintento lleva un id nuevo', async () => {
+    const sent: Sent[] = [];
+    show(`/cuenta/reservas/${ID}`, (_url, body) => {
+      if (!body) return { body: { ...booking(), history } };
+      sent.push(body);
+      return problem(503, 'SERVICE_UNAVAILABLE');
+    });
+    await accept();
+    approve();
+    await screen.findByText(/No se hizo el pago/);
+    approve();
+    await waitFor(() => expect(sent).toHaveLength(2));
+  });
+
+  it('sin conexión no se sabe cómo quedó: ofrece comprobar y repite el mismo intento', async () => {
+    const sent: Sent[] = [];
+    let cut = false;
+    show(`/cuenta/reservas/${ID}`, (_url, body) => {
+      if (body) {
+        sent.push(body);
+        cut = true;
+      }
+      return cut ? problem(503, 'SERVICE_UNAVAILABLE') : { body: { ...booking(), history } };
+    });
+    await accept();
+    approve();
+    await screen.findByText(/No pudimos saber cómo quedó/);
+    expect(screen.getByRole('button', { name: 'Comprobar pago' })).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: /^Pagar .*\(simulado\)$/ }));
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[1]!.attemptId).toBe(sent[0]!.attemptId);
+  });
+
+  it('si ya no se puede reservar, lo dice y explica la devolución', async () => {
+    let gone = false;
+    show(`/cuenta/reservas/${ID}`, (_url, body) => {
+      if (body) {
+        gone = true;
+        return problem(409, 'NOT_BOOKABLE');
+      }
+      return { body: { ...booking(gone ? expired : {}), history } };
+    });
+    await accept();
+    approve();
+    await screen.findByText(/ya no se puede reservar/);
+    expect(screen.getByText(/queda anotada su devolución/)).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Confirmar y pagar' })).toBeNull();
+  });
+
+  it('en la lista, con el pago en curso no se lee «Vencida»', async () => {
+    show('/cuenta/reservas', () => ({ body: { items: [booking({ paymentPending: true, expiresInSeconds: 0 })] } }));
+    await screen.findByText('Estamos comprobando tu pago.');
+    expect(screen.getByText('Guardada')).toBeTruthy();
   });
 });

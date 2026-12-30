@@ -14,7 +14,7 @@ export interface Pending {
 }
 
 /**
- * Lo sin terminar de un recurso o de un establecimiento: lo guardado que no venció y lo confirmado. Con `period`, solo lo
+ * Lo sin terminar de un recurso o de un establecimiento: lo guardado que no venció o que se está pagando, y lo confirmado. Con `period`, solo lo
  * que se cruza con él y, si además hay unidades, lo que usa alguna de ellas.
  */
 export function pendingOf(
@@ -27,7 +27,7 @@ export function pendingOf(
     where: {
       ...(typeof of === 'string' ? { resourceId: of } : of),
       endsAt: { gt: period && period.from > at ? period.from : at },
-      OR: [{ status: 'HELD', expiresAt: { gt: at } }, { status: 'CONFIRMED' }],
+      OR: [{ status: 'HELD', expiresAt: { gt: at } }, { status: 'HELD', payingSince: { not: null } }, { status: 'CONFIRMED' }],
       ...(period ? { startsAt: { lt: period.to } } : {}),
       ...(period && period.unitIds.length > 0
         ? { assignments: { some: { active: true, unitId: { in: period.unitIds } } } }

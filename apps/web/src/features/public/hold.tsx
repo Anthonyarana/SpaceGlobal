@@ -1,5 +1,5 @@
 // R4 T525 (FR-010, FR-014, FR-040): «Reservar» guarda el horario 15 minutos. El tiempo que falta se dice con texto que
-// cambia cada segundo pero no se anuncia cada segundo, y el foco pasa a cada aviso. El pago llega en la fase 6A.
+// cambia cada segundo pero no se anuncia cada segundo, y el foco pasa a cada aviso. Se paga en el detalle de la reserva.
 import {
   addMinutes,
   type Booking,
@@ -53,6 +53,7 @@ const REFUSALS = [
   'OUT_OF_STOCK',
   'SERVICE_UNAVAILABLE',
   'HOLD_LIMIT',
+  'PAYMENT_IN_PROGRESS',
 ] as const;
 export type Refusal = (typeof REFUSALS)[number] | 'FAILED';
 
@@ -223,7 +224,9 @@ export function HeldNotice({
   onExpired: () => void;
 }) {
   const { t } = useTranslation('catalog', { keyPrefix: 'hold' });
-  const over = useSecondsLeft(held.until) === 0;
+  const paying = !!held.booking.paymentPending;
+  // Con un pago sin respuesta no vence: el tiempo no lo suelta.
+  const over = useSecondsLeft(held.until) === 0 && !paying;
   const done = useRef(onExpired);
   useEffect(() => {
     done.current = onExpired;
@@ -234,7 +237,7 @@ export function HeldNotice({
   const { from, to } = held.wanted;
   return (
     <Notice focus={focus} className="justify-items-start border-primary bg-soft">
-      <p>{t('mine', { date: longDate(from.slice(0, 10)), from: from.slice(11), to: to.slice(11) })}</p>
+      <p>{t(paying ? 'minePaying' : 'mine', { date: longDate(from.slice(0, 10)), from: from.slice(11), to: to.slice(11) })}</p>
       <Button type="button" variant="outline" onClick={onSee}>
         {t('see')}
       </Button>
@@ -245,11 +248,13 @@ export function HeldNotice({
 /** Tiene un horario guardado en otra oferta: se avisa antes de que guardar aquí lo suelte. */
 export function ElsewhereNotice({ booking, until }: { booking: Booking; until: number }) {
   const { t } = useTranslation('catalog', { keyPrefix: 'hold' });
+  const over = useSecondsLeft(until) === 0;
+  const paying = !!booking.paymentPending;
   // Ya se soltó solo: no hay nada que avisar.
-  if (useSecondsLeft(until) === 0) return null;
+  if (over && !paying) return null;
   return (
     <div className="grid justify-items-start gap-1 rounded-lg border border-primary bg-soft p-3 text-sm">
-      <p className="[overflow-wrap:anywhere]">{t('other_offer', { title: booking.title })}</p>
+      <p className="[overflow-wrap:anywhere]">{t(paying ? 'other_paying' : 'other_offer', { title: booking.title })}</p>
       <Link to={`/cuenta/reservas/${booking.id}`} className="inline-flex min-h-11 items-center font-semibold underline">
         {t('seeOther')}
       </Link>
@@ -275,7 +280,8 @@ export function HeldView({
   const terms = useTranslation('catalog').t;
   const { booking, wanted } = held;
   const seconds = useSecondsLeft(held.until);
-  const expired = booking.status !== 'HELD' || seconds === 0;
+  const paying = !!booking.paymentPending;
+  const expired = !paying && (booking.status !== 'HELD' || seconds === 0);
   const amount = (value: string) => money({ amount: value, currency: 'USD' });
   const { from, to } = wanted;
 
@@ -318,9 +324,13 @@ export function HeldView({
           {t('title')}
         </h2>
         <p>{t('kept')}</p>
-        <p>
-          {t('left')} <span className="text-lg font-semibold tabular-nums">{clock(seconds)}</span> {t('minutes')}
-        </p>
+        {paying ? (
+          <p>{terms('pay.pending')}</p>
+        ) : (
+          <p>
+            {t('left')} <span className="text-lg font-semibold tabular-nums">{clock(seconds)}</span> {t('minutes')}
+          </p>
+        )}
       </Notice>
       {/* Solo cambia una vez: al entrar en el último minuto. */}
       <p aria-live="polite" className="sr-only">
@@ -352,8 +362,10 @@ export function HeldView({
         {terms(`refunds.${booking.cancellation}`)}
       </p>
       {booking.conditions ? <p className="whitespace-pre-line [overflow-wrap:anywhere]">{booking.conditions}</p> : null}
-      <p className="rounded-lg border p-3">{t('noPayment')}</p>
       <div className="flex flex-wrap gap-3">
+        <Button asChild>
+          <Link to={`/cuenta/reservas/${booking.id}`}>{t(paying ? 'seePayment' : 'toPay')}</Link>
+        </Button>
         <Button type="button" variant="outline" onClick={onBack}>
           {t('back')}
         </Button>

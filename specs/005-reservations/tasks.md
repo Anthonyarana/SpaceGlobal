@@ -137,21 +137,21 @@ editan migraciones aplicadas. Antes de probar una fase marcada **con migración*
 
 ## Fase 6A: pago simulado y confirmación (con migración)
 
-- [ ] T539 Pruebas de `svc-finance`: un solo cobro aprobado por reserva aun a la vez; repetir un intento devuelve su
+- [x] T539 Pruebas de `svc-finance`: un solo cobro aprobado por reserva aun a la vez; repetir un intento devuelve su
   resultado; tras un rechazo, otro intento vale; `close` devuelve aprobado o deja cerrado, y **un cobro que llega después de
   cerrar se rechaza**; solo reservas puede llamar (FR-013, SC-002)
-- [ ] T540 Pruebas en reservas: **pagar 10 veces, también a la vez, deja una reserva y un pago**; rechazado sigue guardado;
+- [x] T540 Pruebas en reservas: **pagar 10 veces, también a la vez, deja una reserva y un pago**; rechazado sigue guardado;
   vencido no se cobra; respuesta perdida y el barrido la termina; **cobro que llega tarde** contra el vencimiento, en ambos
   órdenes; sin finanzas el horario sigue apartado; pausada, no verificada o establecimiento inactivo antes de cobrar: no se
   cobra y se suelta; si pasa durante el cobro, devolución anotada; no se suelta ni cambia un guardado con pago en curso
   (FR-010, FR-012, FR-013, FR-015, FR-026, SC-002)
-- [ ] T541 `apps/svc-finance` con base `sg_finance`, esquema `pagos`, rutas internas y pasarela simulada detrás de una
+- [x] T541 `apps/svc-finance` con base `sg_finance`, esquema `pagos`, rutas internas y pasarela simulada detrás de una
   interfaz; claves, `db:init:finance`, 256 MB y todo lo de "Pieza nueva". Sin ruta en Nginx: solo la red interna (FR-013)
-- [ ] T542 Pago en curso, confirmación condicionada, `close` antes de soltar, comprobación en el barrido, texto aceptado y
+- [x] T542 Pago en curso, confirmación condicionada, `close` antes de soltar, comprobación en el barrido, texto aceptado y
   `reservas.evento_outbox` con `booking.refund-due` (se entrega en la fase 9) (FR-012, FR-013, FR-015)
-- [ ] T543 `apps/web`: condiciones, cancelación, "Leí las reglas del lugar y las acepto", aviso de que el negocio verá nombre
+- [x] T543 `apps/web`: condiciones, cancelación, "Leí las reglas del lugar y las acepto", aviso de que el negocio verá nombre
   y correo, pagar aprobando o rechazando (sin tarjeta) y "comprobar pago" (FR-013, FR-015, FR-040)
-- [ ] T544 Cierre de la fase 6A, con la medición de memoria
+- [x] T544 Cierre de la fase 6A, con la medición de memoria
 
 **Antes de probar**: copia, `pnpm install`, `pnpm secrets:dev`, `pnpm db:init:finance` y reconstruir.
 **Vas a ver**: pagas y queda "Confirmada"; con doble clic, una sola; rechazado, sigue guardada.

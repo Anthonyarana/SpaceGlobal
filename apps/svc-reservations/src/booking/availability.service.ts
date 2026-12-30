@@ -37,7 +37,7 @@ interface Taken {
   unitIds: string[];
 }
 
-/** Lo reservado y lo guardado sin vencer. Vence según el reloj de la base, aunque el barrido no haya pasado. */
+/** Lo reservado, lo que se está pagando y lo guardado sin vencer. Vence según el reloj de la base, aunque el barrido no haya pasado. */
 function takenIn(
   db: PrismaService | PrismaTx,
   ids: string[],
@@ -53,7 +53,8 @@ function takenIn(
       FROM reservas.reserva r
       JOIN reservas.asignacion_recurso a ON a.reserva_id = r.id AND a.activa
      WHERE r.recurso_id = ANY(${ids}::uuid[])
-       AND (r.estado <> 'HELD' OR r.vence_en > COALESCE(${at?.toISOString() ?? null}::timestamptz, clock_timestamp()))
+       AND (r.estado <> 'HELD' OR r.pago_desde IS NOT NULL
+            OR r.vence_en > COALESCE(${at?.toISOString() ?? null}::timestamptz, clock_timestamp()))
        AND NOT (r.estado = 'HELD' AND r.usuario_id IS NOT DISTINCT FROM ${holder}::uuid)
        AND r.inicio < ${before.toISOString()}::timestamptz AND r.fin > ${after.toISOString()}::timestamptz
      GROUP BY r.id`;

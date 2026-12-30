@@ -1,4 +1,5 @@
-// R4: cómo se muestra una reserva. Lo guardado que pasó de su hora sale Vencido aunque el barrido no haya pasado.
+// R4: cómo se muestra una reserva. Lo guardado que pasó de su hora sale Vencido aunque el barrido no haya pasado, salvo
+// que se esté pagando.
 import type { Booking, BookingStatus, Cancellation, PriceLine } from '@spaceglobal/contracts';
 import type { Booking as Row } from '../generated/prisma/client.js';
 import type { PrismaService, PrismaTx } from '../infrastructure/persistence/prisma.service.js';
@@ -9,14 +10,17 @@ export const dbNow = async (db: PrismaService | PrismaTx) =>
 export function view(row: Row, now: Date): Booking {
   const left = row.expiresAt ? Math.floor((row.expiresAt.getTime() - now.getTime()) / 1000) : 0;
   const stored = row.status as BookingStatus;
-  const status: BookingStatus = stored === 'HELD' && left <= 0 ? 'EXPIRED' : stored;
+  // Con un pago del que no se sabe, sigue guardada aunque haya pasado su hora.
+  const paying = stored === 'HELD' && !!row.payingSince;
+  const status: BookingStatus = stored === 'HELD' && !paying && left <= 0 ? 'EXPIRED' : stored;
   return {
     id: row.id,
     offerId: row.offerId,
     status,
     ...(status === 'HELD'
-      ? { expiresAt: row.expiresAt!.toISOString(), expiresInSeconds: left, gapMinutes: row.gapMinutes }
+      ? { expiresAt: row.expiresAt!.toISOString(), expiresInSeconds: Math.max(0, left), gapMinutes: row.gapMinutes }
       : {}),
+    ...(paying ? { paymentPending: true as const } : {}),
     title: row.title,
     from: row.startsAt.toISOString(),
     to: row.endsAt.toISOString(),

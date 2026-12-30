@@ -18,8 +18,9 @@ function Row({ booking }: { booking: ReadBooking }) {
   const { t } = useTranslation('catalog');
   // La hora en que se acaba, contada en este aparato desde cuando llegó la respuesta.
   const seconds = useSecondsLeft(booking.readAt + (booking.expiresInSeconds ?? 0) * 1000);
-  const held = booking.status === 'HELD' && seconds > 0;
-  const status = booking.status === 'HELD' && !held ? 'EXPIRED' : booking.status;
+  const pending = booking.status === 'HELD' && !!booking.paymentPending;
+  const held = booking.status === 'HELD' && !pending && seconds > 0;
+  const status = booking.status === 'HELD' && !held && !pending ? 'EXPIRED' : booking.status;
   const from = localOf(booking.from, booking.timeZone);
   const to = localOf(booking.to, booking.timeZone);
   return (
@@ -45,6 +46,7 @@ function Row({ booking }: { booking: ReadBooking }) {
           {t('hold.left')} <span className="font-semibold tabular-nums">{clock(seconds)}</span> {t('hold.minutes')}
         </p>
       ) : null}
+      {pending ? <p className="text-sm font-medium">{t('pay.pending')}</p> : null}
       <p className="font-semibold tabular-nums">{money({ amount: booking.total, currency: booking.currency })}</p>
     </li>
   );

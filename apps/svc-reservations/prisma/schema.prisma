@@ -119,9 +119,16 @@ model Booking {
   timeZone           String    @map("zona_horaria") @db.VarChar(64)
   expiresAt          DateTime? @map("vence_en") @db.Timestamptz(6)
   createdAt          DateTime  @default(now()) @map("creada_en") @db.Timestamptz(6)
+  /// El intento de pago en curso o el último
+  paymentAttemptId   String?   @map("pago_intento_id") @db.Uuid
+  /// Con valor, hay un pago del que aún no se sabe cómo quedó
+  payingSince        DateTime? @map("pago_desde") @db.Timestamptz(6)
+  acceptedConditions String?   @map("condiciones_aceptadas") @db.VarChar(2000)
+  acceptedAt         DateTime? @map("aceptadas_en") @db.Timestamptz(6)
 
   history     BookingHistory[]
   assignments Assignment[]
+  events      OutboxEvent[]
 
   @@index([resourceId, endsAt], map: "reserva_recurso_id_fin_idx")
   @@index([status, expiresAt], map: "reserva_estado_vence_en_idx")
@@ -130,6 +137,23 @@ model Booking {
   // Un solo horario guardado por persona (FR-010).
   @@unique([userId], map: "reserva_un_guardado", where: raw("(estado)::text = 'HELD'::text"))
   @@map("reserva")
+  @@schema("reservas")
+}
+
+/// Eventos para otros servicios, escritos con el cambio que los causa.
+model OutboxEvent {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  type       String    @map("tipo") @db.VarChar(40)
+  version    Int       @db.SmallInt
+  bookingId  String    @map("reserva_id") @db.Uuid
+  data       Json      @map("datos")
+  occurredAt DateTime  @default(dbgenerated("clock_timestamp()")) @map("ocurrido_en") @db.Timestamptz(6)
+  sentAt     DateTime? @map("enviado_en") @db.Timestamptz(6)
+
+  booking Booking @relation(fields: [bookingId], references: [id])
+
+  @@unique([bookingId, type], map: "evento_outbox_uno_por_reserva")
+  @@map("evento_outbox")
   @@schema("reservas")
 }
 

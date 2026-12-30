@@ -232,7 +232,7 @@ describe('«Reservar»', () => {
     expect(sent[0]).toMatchObject({ offerId: ID, quantity: 1, expectedTotal: '17.00' });
     const left = screen.getByText('15:00');
     expect(left.closest('[aria-live], [role="status"], [role="alert"], [role="timer"]')).toBeNull();
-    expect(screen.getByText(/todavía no está disponible/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Revisar y pagar' }).getAttribute('href')).toMatch(/^\/cuenta\/reservas\//);
   });
 
   it('si alguien se adelantó lo dice, pone el foco en el aviso y ofrece otras horas', async () => {

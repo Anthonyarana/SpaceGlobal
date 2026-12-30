@@ -1,0 +1,54 @@
+// R4 6A: cliente de la API interna de svc-finance. Si no responde, o responde algo que no se entiende, no se sabe qué pasó
+// con el cobro: termina en 503 y quien llama no da nada por hecho.
+import { Inject, Injectable } from '@nestjs/common';
+import { type ChargeRequest, type ChargeState, chargeStateSchema } from '@spaceglobal/contracts';
+import { LOGGER, Problems } from '@spaceglobal/service-kit';
+import type { Logger } from 'pino';
+import { APP_CONFIG, type AppConfig } from '../config/config.js';
+import { callInternal } from '../infrastructure/http/internal-call.js';
+
+const PATH = '/internal/charges';
+
+export type ChargeStatus = ChargeState['status'];
+
+@Injectable()
+export class FinanceClient {
+  constructor(
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
+    @Inject(LOGGER) private readonly logger: Logger,
+  ) {}
+
+  /** `CLOSED`: la reserva ya se soltó en finanzas y no se cobró. */
+  async charge(order: ChargeRequest): Promise<ChargeStatus> {
+    const res = await this.call(PATH, order);
+    if (res.status === 409) {
+      const body = (await res.json().catch(() => undefined)) as { code?: unknown } | undefined;
+      if (body?.code === 'CLOSED') return 'CLOSED';
+    }
+    return this.read(PATH, res);
+  }
+
+  /** Antes de soltar un horario con un pago en curso: `APPROVED` si ya se cobró; si no, ya no se cobrará. */
+  async close(bookingId: string): Promise<ChargeStatus> {
+    const path = `${PATH}/${bookingId}/close`;
+    return this.read(path, await this.call(path, {}));
+  }
+
+  /** `null` si finanzas no sabe de ningún cobro. */
+  async state(bookingId: string): Promise<ChargeStatus | null> {
+    const path = `${PATH}/${bookingId}`;
+    const res = await this.call(path);
+    return res.status === 404 ? null : this.read(path, res);
+  }
+
+  private call(path: string, body?: object) {
+    return callInternal(this.logger, 'finanzas', this.config.finance, path, body);
+  }
+
+  private async read(path: string, res: Response): Promise<ChargeStatus> {
+    const parsed = res.status === 200 ? chargeStateSchema.safeParse(await res.json().catch(() => undefined)) : null;
+    if (parsed?.success) return parsed.data.status;
+    this.logger.error({ path, status: res.status }, 'respuesta inesperada de finanzas');
+    throw Problems.unavailable();
+  }
+}

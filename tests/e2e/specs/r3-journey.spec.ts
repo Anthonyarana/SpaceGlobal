@@ -9,12 +9,14 @@
 // reservar conserva lo elegido, y lo guardado ya no sale al buscar.
 // R4 fase 4B: lo guardado se ve en «Mis reservas» y en la ficha al recargar; el negocio no puede bloquear esa hora ni
 // quitarla del horario, y ve cuál estorba.
+// R4 fase 6A: quien guardó lee las reglas, un pago rechazado la deja guardada, y con doble toque en «Pagar» queda una
+// sola reserva confirmada con un solo cobro. Confirmada, sigue estorbando igual.
 import { randomUUID } from 'node:crypto';
 import type { APIRequestContext, Page } from '@playwright/test';
 import { expectAccessibleOn as axeOn, expect, test } from '../support/axe.js';
 import { phonePhoto } from '../support/photo.js';
 import { choose, createAccount, expectNoSideScroll, registerBusinessAndOpenTeam } from '../support/team.js';
-import { expireHolds, isLocal, setVerification } from '../support/verification.js';
+import { approvedCharges, isLocal, releaseBookings, setVerification } from '../support/verification.js';
 
 /** Un día con anticipación de sobra. */
 const bookingDay = () =>
@@ -297,6 +299,47 @@ async function journey(page: Page, expectAccessible: () => Promise<void>, reques
     await axeOn(late);
     await other.close();
 
+    // Paga (simulado). Sin marcar las reglas no se envía; rechazado, sigue guardada.
+    await visitor.goto(booked);
+    await expect(visitor.getByRole('heading', { name: 'Confirmar y pagar' })).toBeVisible();
+    await expect(visitor.getByText('El pago es simulado: no se cobra dinero', { exact: false })).toBeVisible();
+    const rulesBox = visitor.getByRole('checkbox', { name: 'Leí las reglas del lugar y las acepto' });
+    await expect(rulesBox).not.toBeChecked();
+    const pay = visitor.getByRole('button', { name: /^Pagar .*17,00.*\(simulado\)$/ });
+    await pay.click();
+    await expect(visitor.getByRole('alert')).toContainText('marca que leíste las reglas');
+    await expect(rulesBox).toBeFocused();
+    await expectNoSideScroll(visitor);
+    await axeOn(visitor);
+    await rulesBox.check();
+    await visitor.getByRole('button', { name: 'Simular un pago rechazado' }).click();
+    const rejected = visitor.getByText('El pago simulado fue rechazado.', { exact: false });
+    await expect(rejected).toBeVisible();
+    await expect(rejected.locator('..')).toBeFocused();
+    await expectNoSideScroll(visitor);
+    await axeOn(visitor);
+    await pay.dblclick();
+    const confirmed = visitor.getByText('Tu reserva está confirmada.');
+    await expect(confirmed).toBeVisible();
+    await expect(confirmed.locator('..')).toBeFocused();
+    await expect(visitor.getByRole('heading', { name: 'Confirmar y pagar' })).toHaveCount(0);
+    await expectNoSideScroll(visitor);
+    await axeOn(visitor);
+    expect(approvedCharges(booked.split('/').pop()!), 'un solo cobro').toBe(1);
+    // Después de recargar, en la lista y en la ficha sigue confirmada y ya no se ofrece pagar ni se cuenta el tiempo.
+    await visitor.reload();
+    await expect(visitor.getByRole('heading', { name: 'Historial' })).toBeVisible();
+    await expect(visitor.getByText('Confirmada').first()).toBeVisible();
+    await expect(visitor.getByRole('button', { name: /^Pagar / })).toHaveCount(0);
+    await visitor.goto('/cuenta/reservas');
+    await expect(visitor.getByRole('listitem').filter({ has: mine })).toContainText('Confirmada');
+    await expect(visitor.getByText(/^Te quedan /)).toHaveCount(0);
+    await expectNoSideScroll(visitor);
+    await axeOn(visitor);
+    await visitor.goto(address);
+    await expect(visitor.getByRole('button', { name: '13:00 Ocupada' }).first()).toBeDisabled();
+    await expect(visitor.getByText(/^Tienes guardado el /)).toHaveCount(0);
+
     // El negocio no puede bloquear esa hora ni quitarla del horario, y se le dice cuál estorba.
     await page.goto(resourceUrl);
     const blocks = page.getByRole('region', { name: 'Bloqueos' });
@@ -340,7 +383,7 @@ async function journey(page: Page, expectAccessible: () => Promise<void>, reques
       try {
         const resourceId = /recursos\/([0-9a-f-]{36})/.exec(resourceUrl)?.[1];
         if (resourceId) {
-          expect.soft(expireHolds(resourceId), 'no queda nada guardado').not.toBeNaN();
+          expect.soft(releaseBookings(resourceId), 'no queda nada guardado ni confirmado').not.toBeNaN();
           setVerification(companyId, 'VERIFICADA');
           const offer = `/api/catalog/companies/${companyId}/resources/${resourceId}/offer/pause`;
           const paused = await page.request.post(offer, { headers: { Origin: new URL(page.url()).origin } });

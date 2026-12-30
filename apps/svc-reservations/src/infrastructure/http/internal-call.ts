@@ -5,23 +5,32 @@ import type { Logger } from 'pino';
 
 const TIMEOUT_MS = 3000;
 
-export async function postInternal(
+export const postInternal = (
   logger: Logger,
   service: string,
   target: { url: string; token: string },
   path: string,
   body: object,
+): Promise<Response> => callInternal(logger, service, target, path, body);
+
+/** Sin cuerpo es una consulta. */
+export async function callInternal(
+  logger: Logger,
+  service: string,
+  target: { url: string; token: string },
+  path: string,
+  body?: object,
 ): Promise<Response> {
   const correlationId = currentCorrelationId();
   try {
     return await fetch(`${target.url}${path}`, {
-      method: 'POST',
+      method: body ? 'POST' : 'GET',
       headers: {
         Authorization: `Bearer ${target.token}`,
         'Content-Type': 'application/json',
         ...(correlationId ? { 'X-Correlation-Id': correlationId } : {}),
       },
-      body: JSON.stringify(body),
+      ...(body ? { body: JSON.stringify(body) } : {}),
       redirect: 'error',
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });

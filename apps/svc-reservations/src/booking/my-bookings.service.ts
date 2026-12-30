@@ -13,6 +13,7 @@ import { UUID } from '../access/resource-access.guard.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../infrastructure/persistence/prisma.service.js';
 import { dbNow, view } from './booking-view.js';
+import { PaymentsService } from './payments.service.js';
 
 const invalidCursor = () => Problems.validation([{ field: 'cursor', code: 'INVALID' }]);
 
@@ -29,7 +30,10 @@ function readCursor(cursor: string, when: string) {
 
 @Injectable()
 export class MyBookingsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly payments: PaymentsService,
+  ) {}
 
   /** Próximas, la más cercana primero; pasadas, la más reciente primero. El orden es (inicio, id), que no cambia. */
   async list(userId: string, { when, cursor }: BookingListQuery): Promise<BookingList> {
@@ -38,6 +42,7 @@ export class MyBookingsService {
     const upcoming: Prisma.BookingWhereInput = {
       OR: [
         { status: 'HELD', expiresAt: { gt: now } },
+        { status: 'HELD', payingSince: { not: null } },
         { status: 'CONFIRMED', endsAt: { gt: now } },
       ],
     };
@@ -71,18 +76,29 @@ export class MyBookingsService {
 
   async current(userId: string): Promise<CurrentBooking> {
     const now = await dbNow(this.prisma);
-    const row = await this.prisma.booking.findFirst({ where: { userId, status: 'HELD', expiresAt: { gt: now } } });
+    const row = await this.prisma.booking.findFirst({
+      where: { userId, status: 'HELD', OR: [{ expiresAt: { gt: now } }, { payingSince: { not: null } }] },
+    });
     return { booking: row ? view(row, now) : null };
   }
 
+  /** También es «comprobar pago»: si hay uno sin respuesta, se pregunta a finanzas antes de contestar. */
   async detail(userId: string, bookingId: string): Promise<BookingDetail> {
-    const row = UUID.test(bookingId)
-      ? await this.prisma.booking.findFirst({
-          where: { id: bookingId, userId },
-          include: { history: { orderBy: [{ at: 'asc' }, { id: 'asc' }] } },
-        })
-      : null;
-    if (!row) throw Problems.notFound();
+    const find = async () => {
+      const found = UUID.test(bookingId)
+        ? await this.prisma.booking.findFirst({
+            where: { id: bookingId, userId },
+            include: { history: { orderBy: [{ at: 'asc' }, { id: 'asc' }] } },
+          })
+        : null;
+      if (!found) throw Problems.notFound();
+      return found;
+    };
+    let row = await find();
+    if (row.status === 'HELD' && row.payingSince) {
+      await this.payments.check(row.id);
+      row = await find();
+    }
     const booking = view(row, await dbNow(this.prisma));
     const history = row.history.map(({ status, at }) => ({
       status: status as HistoryStep,

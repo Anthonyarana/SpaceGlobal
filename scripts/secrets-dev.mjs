@@ -74,6 +74,10 @@ const secrets = [
     create: password,
     description: 'token de svc-organizations ante svc-reservations',
   },
+  // R4 6A: svc-finance, el cobro simulado.
+  { name: 'finance-migrator-password', create: password, description: 'rol sg_finance_migrator' },
+  { name: 'finance-app-password', create: password, description: 'rol sg_finance_app' },
+  { name: 'reservations-to-finance-token', create: password, description: 'token de svc-reservations ante svc-finance' },
 ];
 
 /** Un archivo. Si Docker arrancó cuando faltaba, dejó en su lugar una carpeta vacía: eso no es una clave. */

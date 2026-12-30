@@ -1,4 +1,4 @@
-// R4 T524: POST /bookings (reservations-api.yaml). Guarda un horario 15 minutos.
+// R4 (reservations-api.yaml): guardar un horario 15 minutos, pagarlo y ver lo propio.
 import { Body, Controller, Get, Header, HttpCode, Param, Post, Query, UseGuards } from '@nestjs/common';
 import {
   type Booking,
@@ -9,12 +9,15 @@ import {
   type BookingListQuery,
   bookingListQuerySchema,
   type CurrentBooking,
+  type PaymentInput,
+  paymentInputSchema,
   type VerifiedSession,
 } from '@spaceglobal/contracts';
 import { AnyAccount, ZodValidationPipe } from '@spaceglobal/service-kit';
 import { CurrentSession, SessionGuard } from '../identity-client/session.guard.js';
 import { HoldsService } from './holds.service.js';
 import { MyBookingsService } from './my-bookings.service.js';
+import { PaymentsService } from './payments.service.js';
 
 @Controller('bookings')
 @UseGuards(SessionGuard)
@@ -22,6 +25,7 @@ export class BookingsController {
   constructor(
     private readonly holds: HoldsService,
     private readonly mine: MyBookingsService,
+    private readonly payments: PaymentsService,
   ) {}
 
   @Get()
@@ -56,5 +60,17 @@ export class BookingsController {
     @Body(new ZodValidationPipe(bookingInputSchema)) body: BookingInput,
   ): Promise<Booking> {
     return this.holds.hold(session, body);
+  }
+
+  // El pago es simulado: no llega ningún dato de pago y el monto lo pone el servidor.
+  @Post(':bookingId/payment')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  pay(
+    @CurrentSession() session: VerifiedSession,
+    @Param('bookingId') bookingId: string,
+    @Body(new ZodValidationPipe(paymentInputSchema)) body: PaymentInput,
+  ): Promise<Booking> {
+    return this.payments.pay(session.userId, bookingId, body);
   }
 }

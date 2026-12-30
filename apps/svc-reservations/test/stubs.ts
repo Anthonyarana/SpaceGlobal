@@ -1,8 +1,9 @@
 // Servidores falsos de las API internas de identidad y del catálogo (contracts/internal-api.yaml de 004). Exigen su
 // token como los reales, que se prueban en sus propios servicios.
+import { randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import type { BookableOffer, ResourceAccess } from '@spaceglobal/contracts';
+import type { BookableOffer, ChargeRequest, ResourceAccess } from '@spaceglobal/contracts';
 
 export interface StubSession {
   userId: string;
@@ -20,7 +21,7 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
 
 type Answer = { status: number; body?: unknown };
 
-async function serve(token: string, handle: (path: string, body: unknown) => Answer | Promise<Answer>) {
+async function serve(token: string, handle: (path: string, body: unknown, method: string) => Answer | Promise<Answer>) {
   const state = { down: false };
   const server = createServer((req, res) => {
     void (async () => {
@@ -29,7 +30,7 @@ async function serve(token: string, handle: (path: string, body: unknown) => Ans
         ? { status: 503 }
         : req.headers.authorization !== `Bearer ${token}`
           ? { status: 403 }
-          : await handle(req.url ?? '', body);
+          : await handle(req.url ?? '', body, req.method ?? '');
       res.writeHead(answer.status, { 'Content-Type': 'application/json' });
       res.end(answer.body === undefined ? '' : JSON.stringify(answer.body));
     })();
@@ -121,6 +122,78 @@ export async function startOrganizationsStub() {
     url: server.url,
     close: server.close,
     members,
+    set down(value: boolean) {
+      server.state.down = value;
+    },
+  };
+}
+
+export interface StubCharge {
+  attemptId: string;
+  status: 'APPROVED' | 'REJECTED' | 'CLOSED';
+  amount?: string;
+}
+
+/**
+ * R4 6A: finanzas, con las mismas reglas que la real (un solo cobro aprobado por reserva, repetir un intento da lo mismo,
+ * cerrar impide cobrar después), que se prueban en svc-finance.
+ */
+export async function startFinanceStub() {
+  const token = 'token-de-reservas-ante-finanzas-0123456789';
+  const charges = new Map<string, StubCharge[]>();
+  /** Lo que reservas mandó, tal cual. */
+  const orders: ChargeRequest[] = [];
+  const hooks: {
+    /** Antes de anotar el cobro: el pedido va de camino. */
+    beforeCharge?: (order: ChargeRequest) => Promise<void>;
+    /** Ya anotado: la respuesta va de vuelta. */
+    afterCharge?: (order: ChargeRequest) => Promise<void>;
+    /** La respuesta se pierde después de anotar. */
+    lose?: boolean;
+  } = {};
+  const of = (bookingId: string) => {
+    const found = charges.get(bookingId) ?? [];
+    charges.set(bookingId, found);
+    return found;
+  };
+  const final = (bookingId: string) => of(bookingId).find((c) => c.status !== 'REJECTED');
+  const refused: Answer = { status: 409, body: { code: 'CLOSED' } };
+
+  const server = await serve(token, async (path, body, method) => {
+    const [, bookingId, close] = /^\/internal\/charges\/([^/]+)(\/close)?$/.exec(path) ?? [];
+    if (bookingId && close) {
+      if (!final(bookingId)) of(bookingId).push({ attemptId: randomUUID(), status: 'CLOSED' });
+      return { status: 200, body: { status: final(bookingId)!.status } };
+    }
+    if (bookingId) {
+      const found = final(bookingId) ?? of(bookingId)[0];
+      return found ? { status: 200, body: { status: found.status } } : { status: 404 };
+    }
+    if (path !== '/internal/charges' || method !== 'POST') return { status: 404 };
+    const order = body as ChargeRequest;
+    orders.push(order);
+    await hooks.beforeCharge?.(order);
+    const answer = (): Answer => {
+      if (final(order.bookingId)?.status === 'APPROVED') return { status: 200, body: { status: 'APPROVED' } };
+      const own = of(order.bookingId).find((c) => c.attemptId === order.attemptId);
+      if (own?.status === 'REJECTED') return { status: 200, body: { status: 'REJECTED' } };
+      if (final(order.bookingId)) return refused;
+      const status = order.simulate === 'APPROVE' ? 'APPROVED' : 'REJECTED';
+      of(order.bookingId).push({ attemptId: order.attemptId, status, amount: order.amount });
+      return { status: 200, body: { status } };
+    };
+    const given = answer();
+    await hooks.afterCharge?.(order);
+    return hooks.lose ? { status: 500 } : given;
+  });
+  return {
+    token,
+    url: server.url,
+    close: server.close,
+    orders,
+    hooks,
+    /** Los cobros aprobados de una reserva. */
+    approved: (bookingId: string) => of(bookingId).filter((c) => c.status === 'APPROVED'),
     set down(value: boolean) {
       server.state.down = value;
     },

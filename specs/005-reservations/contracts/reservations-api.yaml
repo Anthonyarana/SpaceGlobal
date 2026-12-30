@@ -7,7 +7,7 @@ paths:
   /bookings:
     post:
       summary: Guardar un horario 15 minutos
-      description: "Desde la fase 4A. `onBehalfOfCompanyId`, COMPANY_SUSPENDED, NOT_AUTHORIZED_FOR_COMPANY y PUBLIC_NAME_REQUIRED llegan en la 7; Desde la 4B, un solo guardado por persona: pedir otro suelta el anterior solo si se consigue el nuevo, y HOLD_LIMIT pasadas 10 veces en una hora. PAYMENT_IN_PROGRESS llega en la 6A. Un negocio suspendido responde hoy NOT_BOOKABLE."
+      description: "Desde la fase 4A. `onBehalfOfCompanyId`, COMPANY_SUSPENDED, NOT_AUTHORIZED_FOR_COMPANY y PUBLIC_NAME_REQUIRED llegan en la 7; Desde la 4B, un solo guardado por persona: pedir otro suelta el anterior solo si se consigue el nuevo, y HOLD_LIMIT pasadas 10 veces en una hora. Desde la 6A, con un pago en curso no se suelta: PAYMENT_IN_PROGRESS. Un negocio suspendido responde hoy NOT_BOOKABLE."
       requestBody:
         required: true
         content: { application/json: { schema: { type: object, additionalProperties: false, required: [id, offerId, from, to, quantity, expectedTotal], properties: {
@@ -30,7 +30,7 @@ paths:
     get: { summary: El horario guardado de la persona, responses: { "200": { description: "{ booking: Booking | null }" } } }
   /bookings/{bookingId}:
     parameters: [{ $ref: "#/components/parameters/bookingId" }]
-    get: { summary: "Detalle e historial; `address` solo en CONFIRMED o COMPLETED", responses: { "200": { description: Booking }, "404": { description: No es tuya } } }
+    get: { summary: "Detalle e historial; es también «comprobar pago»: si hay un pago en curso, lo resuelve (paymentPending: true mientras no se sepa); `address` solo en CONFIRMED o COMPLETED", responses: { "200": { description: Booking }, "404": { description: No es tuya } } }
   /bookings/{bookingId}/payment:
     parameters: [{ $ref: "#/components/parameters/bookingId" }]
     post:
@@ -39,7 +39,7 @@ paths:
       responses:
         "200": { description: "CONFIRMED; repetir devuelve lo mismo" }
         "402": { description: "PAYMENT_REJECTED; sigue guardada y se puede intentar otra vez" }
-        "409": { description: "EXPIRED, o NOT_BOOKABLE si dejó de poder confirmarse" }
+        "409": { description: "EXPIRED, NOT_BOOKABLE si dejó de poder confirmarse, o PAYMENT_IN_PROGRESS si hay otro intento sin resolver" }
         "503": { description: "No se sabe aún; consultar el detalle (comprobar pago)" }
   /companies/{companyId}/received:
     parameters: [{ $ref: "#/components/parameters/companyId" }]

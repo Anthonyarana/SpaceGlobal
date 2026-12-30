@@ -13,6 +13,7 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     identity: { url: 'http://127.0.0.1:9', token: 'token-de-reservas-ante-identidad-0123456789' },
     catalog: { url: 'http://127.0.0.1:9', token: 'token-de-reservas-ante-el-catalogo-0123456789' },
     organizations: { url: 'http://127.0.0.1:9', token: 'token-de-reservas-ante-organizaciones-012345' },
+    finance: { url: 'http://127.0.0.1:9', token: 'token-de-reservas-ante-finanzas-0123456789' },
     catalogCallerToken: 'token-del-catalogo-ante-reservas-0123456789',
     organizationsCallerToken: 'token-de-organizaciones-ante-reservas-01234',
     database: {

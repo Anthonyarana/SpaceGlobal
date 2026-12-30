@@ -8,6 +8,7 @@ const DATABASES = [
   { name: 'sg_organizations', command: 'pnpm db:init:organizations' },
   { name: 'sg_catalog', command: 'pnpm db:init:catalog' },
   { name: 'sg_reservations', command: 'pnpm db:init:reservations' },
+  { name: 'sg_finance', command: 'pnpm db:init:finance' },
 ];
 const compose = (args) =>
   execFileSync('docker', ['compose', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });

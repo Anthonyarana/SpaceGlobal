@@ -24,7 +24,7 @@ repetir.
 
 | Tiene | No tiene |
 |---|---|
-| Todas las bases, con sus datos y los usuarios de PostgreSQL | Los archivos de documentos, logos y fotos (volúmenes `documentos` y `fotos`) |
+| Todas las bases (también `sg_finance`, con los cobros simulados), con sus datos y los usuarios de PostgreSQL | Los archivos de documentos, logos y fotos (volúmenes `documentos` y `fotos`) |
 | Datos cifrados y huellas (no las claves) de contraseñas | Las claves de `.secrets/`: sin ellas los datos cifrados no se pueden leer |
 
 **La copia no se comparte ni se sube a ningún lado.** `out/` está fuera de Git y de las imágenes de Docker.

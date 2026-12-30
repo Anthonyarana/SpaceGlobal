@@ -29,6 +29,7 @@ export * from './catalog/public.js';
 export * from './catalog/profile.js';
 export * from './catalog/resource.js';
 export * from './catalog/text.js';
+export * from './finance/charges.js';
 export * from './reservations/availability.js';
 export * from './reservations/booking.js';
 export * from './reservations/changes.js';

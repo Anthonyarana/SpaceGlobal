@@ -24,6 +24,7 @@ import { OrganizationsClient } from '../organizations-client/organizations-clien
 import { toInstant } from '../schedules/local-time.js';
 import { AvailabilityService } from './availability.service.js';
 import { dbNow, view } from './booking-view.js';
+import { PaymentsService } from './payments.service.js';
 import { isCrossing, lockPerson, lockResource, lockToBook } from './turns.js';
 
 export const SWEEP_MS = 30_000;
@@ -55,10 +56,13 @@ function refusal(reason: QuoteReason, isSpace: boolean) {
   }
 }
 
-/** Vence lo guardado de un recurso que pasó de su hora. Con el turno del recurso ya tomado. */
+/**
+ * Vence lo guardado de un recurso que pasó de su hora. Con el turno del recurso ya tomado. Lo que se está pagando no: antes
+ * hay que saber cómo quedó (payments.service.ts).
+ */
 export async function expireOverdue(tx: PrismaTx, resourceId: string, at: Date): Promise<number> {
   const rows = await tx.booking.updateManyAndReturn({
-    where: { resourceId, status: 'HELD', expiresAt: { lte: at } },
+    where: { resourceId, status: 'HELD', payingSince: null, expiresAt: { lte: at } },
     data: { status: 'EXPIRED' },
     select: { id: true },
   });
@@ -86,6 +90,7 @@ export class HoldsService implements OnModuleInit, OnModuleDestroy {
     private readonly availability: AvailabilityService,
     private readonly catalog: CatalogClient,
     private readonly organizations: OrganizationsClient,
+    private readonly payments: PaymentsService,
     @Inject(LOGGER) private readonly logger: Logger,
   ) {}
 
@@ -106,13 +111,15 @@ export class HoldsService implements OnModuleInit, OnModuleDestroy {
   async sweep(): Promise<void> {
     const due = await this.prisma.$queryRaw<Array<{ resourceId: string }>>`
       SELECT DISTINCT recurso_id AS "resourceId" FROM reservas.reserva
-       WHERE estado = 'HELD' AND vence_en <= clock_timestamp() LIMIT 200`;
+       WHERE estado = 'HELD' AND pago_desde IS NULL AND vence_en <= clock_timestamp() LIMIT 200`;
     for (const { resourceId } of due) {
       await this.prisma.$transaction(async (tx) => {
         await lockResource(tx, resourceId);
         await expireOverdue(tx, resourceId, await dbNow(tx));
       });
     }
+    // Y lo que se estaba pagando y se quedó sin respuesta.
+    await this.payments.sweep();
   }
 
   async hold(session: VerifiedSession, input: BookingInput): Promise<Booking> {
@@ -225,7 +232,7 @@ export class HoldsService implements OnModuleInit, OnModuleDestroy {
       // que acaba de ver.
       if (
         previous &&
-        previous.expiresAt! > now &&
+        (previous.payingSince || previous.expiresAt! > now) &&
         previous.offerId === offer.offerId &&
         previous.quantity === input.quantity &&
         previous.total.toFixed(2) === price.total &&
@@ -233,6 +240,10 @@ export class HoldsService implements OnModuleInit, OnModuleDestroy {
         previous.endsAt.getTime() === endsAt.getTime()
       ) {
         return view(previous, now);
+      }
+      // Lo que se está pagando no se suelta: primero hay que saber si se cobró.
+      if (previous?.payingSince) {
+        throw problem(409, ReservationProblemCode.PAYMENT_IN_PROGRESS, 'Tu horario anterior se está pagando');
       }
       await this.withinLimit(tx, userId, now);
       // Se suelta antes de comprobar, así lo nuevo puede pisar lo suyo. Si lo nuevo no se consigue, la transacción se

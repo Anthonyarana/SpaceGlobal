@@ -1,0 +1,38 @@
+// Base `sg_finance`, esquema `pagos`. Dueño único: svc-finance (constitución, principio III). Los CHECK, el índice que
+// deja un solo cobro aprobado por reserva y los permisos están en la migración.
+
+generator client {
+  provider               = "prisma-client"
+  output                 = "../src/generated/prisma"
+  moduleFormat           = "esm"
+  runtime                = "nodejs"
+  importFileExtension    = "js"
+  generatedFileExtension = "ts"
+  previewFeatures        = ["partialIndexes"]
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["pagos"]
+}
+
+/// Un intento de cobro, o el cierre de una reserva. Solo se agrega.
+model Charge {
+  /// Sin clave foránea: la reserva está en svc-reservations
+  bookingId String   @map("reserva_id") @db.Uuid
+  /// Lo crea el navegador, uno por intento. En un cierre lo crea este servicio.
+  attemptId String   @map("intento_id") @db.Uuid
+  status    String   @map("estado") @db.VarChar(10)
+  /// Lo pone reservas con lo que guardó. Un cierre no lleva monto.
+  amount    Decimal? @map("monto") @db.Decimal(18, 2)
+  currency  String?  @map("moneda") @db.Char(3)
+  country   String?  @map("pais") @db.Char(2)
+  timeZone  String?  @map("zona_horaria") @db.VarChar(64)
+  createdAt DateTime @default(dbgenerated("clock_timestamp()")) @map("creado_en") @db.Timestamptz(6)
+
+  @@id([bookingId, attemptId], map: "pago_pkey")
+  // Como máximo uno que no sea un rechazo: el cobro aprobado o el cierre (SC-002).
+  @@unique([bookingId], map: "pago_uno_por_reserva", where: raw("(estado)::text <> 'REJECTED'::text"))
+  @@map("pago")
+  @@schema("pagos")
+}

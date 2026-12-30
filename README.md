@@ -5,7 +5,7 @@ Marketplace de espacios. Monorepo Nx + pnpm con TypeScript estricto.
 - Reglas del proyecto: [`.specify/memory/constitution.md`](.specify/memory/constitution.md)
 - Hoja de ruta: [`ROADMAP.md`](ROADMAP.md)
 - Módulos: [R1, identidad](specs/001-user-accounts/spec.md), [R2, negocios y ubicación](specs/002-organizations-locations/spec.md)
-  y [R3, catálogo](specs/004-catalog/spec.md). Sigue R4, reservaciones
+  y [R3, catálogo](specs/004-catalog/spec.md). R4, [reservaciones](specs/005-reservations/spec.md), está en curso
 
 ## Estructura
 
@@ -15,6 +15,7 @@ apps/svc-identity/     Servicio de identidad (NestJS + Prisma, esquema `identida
 apps/svc-organizations/ Servicio de negocios (NestJS + Prisma, esquemas `organizacion` y `proveedores`)
 apps/svc-catalog/      Servicio de catálogo (NestJS + Prisma, esquema `catalogo`)
 apps/svc-reservations/ Servicio de reservas (horarios, bloqueos, horarios guardados y permiso antes de cambiar; esquema `reservas`)
+apps/svc-finance/       Servicio de finanzas: cobro simulado, sin ruta en el gateway; solo reservas lo llama (esquema `pagos`)
 apps/web/              Aplicación React (Vite, Tailwind, shadcn/ui)
 packages/contracts/    Esquemas Zod compartidos entre servicios y web
 packages/geo/          Países, provincias y cantones
@@ -45,8 +46,8 @@ El certificado es local, así que el navegador mostrará un aviso la primera vez
 > datos no se pueden recuperar. `pnpm secrets:dev` nunca sobrescribe claves existentes.
 
 Si la base local ya tenía datos de una versión anterior, PostgreSQL no crea solo las bases nuevas. Se crean sin borrar nada,
-y se puede repetir: `pnpm db:init:organizations`, `pnpm db:init:catalog` y
-`pnpm db:init:reservations`. `comprobar.ps1` avisa si falta alguna.
+y se puede repetir: `pnpm db:init:organizations`, `pnpm db:init:catalog`,
+`pnpm db:init:reservations` y `pnpm db:init:finance`. `comprobar.ps1` avisa si falta alguna.
 
 Copia de la base, con comprobación de que se restaura: `pnpm db:backup` ([guía](docs/database/copia-de-la-base.md)).
 
@@ -82,6 +83,7 @@ pnpm nx run svc-identity:integration   # PostgreSQL real con Testcontainers (req
 pnpm nx run svc-organizations:integration
 pnpm nx run svc-catalog:integration
 pnpm nx run svc-reservations:integration
+pnpm nx run svc-finance:integration
 pnpm nx run e2e:e2e                    # requiere el entorno levantado
 ```
 

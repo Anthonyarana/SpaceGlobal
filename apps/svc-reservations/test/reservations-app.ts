@@ -8,7 +8,7 @@ import request from 'supertest';
 import { inject } from 'vitest';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/bootstrap.js';
-import { startCatalogStub, startIdentityStub, startOrganizationsStub, type StubSession } from './stubs.js';
+import { startCatalogStub, startFinanceStub, startIdentityStub, startOrganizationsStub, type StubSession } from './stubs.js';
 import { connectAs, integrationConfig } from './support.js';
 
 export const ORIGIN = 'https://localhost';
@@ -19,10 +19,12 @@ export async function startReservationsApp() {
   const identity = await startIdentityStub();
   const catalog = await startCatalogStub();
   const organizations = await startOrganizationsStub();
+  const finance = await startFinanceStub();
   const config = integrationConfig({
     identity: { url: identity.url, token: identity.token },
     catalog: { url: catalog.url, token: catalog.token },
     organizations: { url: organizations.url, token: organizations.token },
+    finance: { url: finance.url, token: finance.token },
     catalogCallerToken: CATALOG_TOKEN,
     organizationsCallerToken: ORGANIZATIONS_TOKEN,
   });
@@ -54,6 +56,7 @@ export async function startReservationsApp() {
       book: (body: object, origin?: string) => send('post', '/bookings', body, origin),
       mine: (query = '') => get(`/bookings${query}`),
       current: () => get('/bookings/current'),
+      pay: (bookingId: string, body: object, origin?: string) => send('post', `/bookings/${bookingId}/payment`, body, origin),
       detail: (bookingId: string) => get(`/bookings/${bookingId}`),
       settings: (companyId: string) => get(`/companies/${companyId}/booking-settings`),
       putSettings: (companyId: string, body: object, origin?: string) =>
@@ -66,6 +69,7 @@ export async function startReservationsApp() {
     identity,
     catalog,
     organizations,
+    finance,
     person,
     /** Un negocio con quien administra y un miembro, como los conoce organizaciones. */
     business({ verified = true } = {}) {
@@ -109,6 +113,7 @@ export async function startReservationsApp() {
       await identity.close();
       await catalog.close();
       await organizations.close();
+      await finance.close();
     },
   };
 }

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { CatalogClient } from '../catalog-client/catalog-client.js';
+import { FinanceClient } from '../finance-client/finance-client.js';
 import { ChangeCallerGuard } from '../changes/caller.guard.js';
 import { ChangesController } from '../changes/changes.controller.js';
 import { ChangesService } from '../changes/changes.service.js';
@@ -10,6 +11,7 @@ import { BookingsController } from './bookings.controller.js';
 import { HoldsService } from './holds.service.js';
 import { InternalAvailabilityController } from './internal-availability.controller.js';
 import { MyBookingsService } from './my-bookings.service.js';
+import { PaymentsService } from './payments.service.js';
 import { SettingsController } from './settings.controller.js';
 import { SettingsService } from './settings.service.js';
 
@@ -20,6 +22,8 @@ import { SettingsService } from './settings.service.js';
     AvailabilityService,
     HoldsService,
     MyBookingsService,
+    PaymentsService,
+    FinanceClient,
     OrganizationsClient,
     CatalogClient,
     CatalogTokenGuard,

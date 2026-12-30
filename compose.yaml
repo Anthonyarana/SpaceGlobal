@@ -29,6 +29,8 @@ services:
       - catalog-app-password
       - reservations-migrator-password
       - reservations-app-password
+      - finance-migrator-password
+      - finance-app-password
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./infrastructure/postgres/init-identity.sh:/docker-entrypoint-initdb.d/10-init-identity.sh:ro
@@ -38,6 +40,8 @@ services:
       - ./infrastructure/postgres/init-catalog.sh:/docker-entrypoint-initdb.d/30-init-catalog.sh:ro
       # R3 fase 6: con datos anteriores, `pnpm db:init:reservations`.
       - ./infrastructure/postgres/init-reservations.sh:/docker-entrypoint-initdb.d/40-init-reservations.sh:ro
+      # R4 fase 6A: con datos anteriores, `pnpm db:init:finance`.
+      - ./infrastructure/postgres/init-finance.sh:/docker-entrypoint-initdb.d/50-init-finance.sh:ro
     # Solo en la red interna: PostgreSQL no se publica en el equipo.
     networks: [backend]
     mem_limit: 512m
@@ -333,6 +337,9 @@ services:
       CATALOG_TOKEN_FILE: /run/secrets/reservations-to-catalog-token
       ORGANIZATIONS_URL: http://svc-organizations:3001
       ORGANIZATIONS_TOKEN_FILE: /run/secrets/reservations-to-organizations-token
+      # R4 6A: cobro simulado. Si no responde, el horario sigue apartado.
+      FINANCE_URL: http://svc-finance:3001
+      FINANCE_TOKEN_FILE: /run/secrets/reservations-to-finance-token
       # API interna para svc-catalog (resumen de horarios) y para pedir permiso antes de un cambio. Solo en la red de Docker.
       INTERNAL_PORT: "3001"
       CATALOG_CALLER_TOKEN_FILE: /run/secrets/catalog-to-reservations-token
@@ -344,6 +351,7 @@ services:
       - reservations-to-organizations-token
       - catalog-to-reservations-token
       - organizations-to-reservations-token
+      - reservations-to-finance-token
     networks: [backend]
     # R3: 256 MB (plan.md, "Memoria").
     mem_limit: 256m
@@ -354,6 +362,72 @@ services:
     security_opt: ["no-new-privileges:true"]
     depends_on:
       reservations-migrate:
+        condition: service_completed_successfully
+      # Solo el orden de arranque: sin finanzas, reservas sigue atendiendo.
+      svc-finance:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 15s
+
+  # R4 T541: aplica las migraciones de sg_finance con su dueño y termina.
+  finance-migrate:
+    build:
+      context: .
+      dockerfile: apps/svc-finance/Dockerfile
+      target: migrate
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: sg_finance
+      DB_SSL: ${DB_SSL:-false}
+      DB_USER: sg_finance_migrator
+      DB_PASSWORD_FILE: /run/secrets/finance-migrator-password
+    secrets:
+      - finance-migrator-password
+    networks: [backend]
+    mem_limit: 256m
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  # R4 T541: cobro simulado. Sin ruta en el gateway: solo reservas lo llama, por la red interna y con su token.
+  svc-finance:
+    build:
+      context: .
+      dockerfile: apps/svc-finance/Dockerfile
+      target: runtime
+    restart: unless-stopped
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: sg_finance
+      DB_SSL: ${DB_SSL:-false}
+      DB_USER: sg_finance_app
+      DB_PASSWORD_FILE: /run/secrets/finance-app-password
+      NODE_ENV: ${NODE_ENV:-production}
+      APP_ENV: local
+      PORT: "3000"
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      INTERNAL_PORT: "3001"
+      RESERVATIONS_CALLER_TOKEN_FILE: /run/secrets/reservations-to-finance-token
+    secrets:
+      - finance-app-password
+      - reservations-to-finance-token
+    networks: [backend]
+    # R4: 256 MB (plan.md, "Memoria").
+    mem_limit: 256m
+    memswap_limit: 256m
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      finance-migrate:
         condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
@@ -458,6 +532,12 @@ secrets:
     file: ./.secrets/reservations-to-organizations-token
   organizations-to-reservations-token:
     file: ./.secrets/organizations-to-reservations-token
+  finance-migrator-password:
+    file: ./.secrets/finance-migrator-password
+  finance-app-password:
+    file: ./.secrets/finance-app-password
+  reservations-to-finance-token:
+    file: ./.secrets/reservations-to-finance-token
   tls-cert:
     file: ./.secrets/tls/localhost.crt
   tls-key:

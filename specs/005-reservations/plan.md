@@ -328,6 +328,26 @@ Hasta la fase 6 no hay reservas confirmadas. Antes de la fase 9, suspender un ne
 - Al revisar: reservas se da 6 s para dar el permiso (`CHANGE_PREPARE_MS`) y quien pide espera 9 s: si no lo logra, allí se
   deshace y aquí se sabe.
 
+## Decidido al programar la fase 6A
+
+- Finanzas tiene una sola tabla, `pagos.pago` (reserva e intento; aprobado, rechazado o cerrado). Un índice único parcial
+  deja por reserva un solo resultado que no sea rechazo: un cobro aprobado o un cierre. La aplicación solo lee e inserta.
+  Las tablas de devoluciones y eventos se crean en la fase 9.
+- Hay como mucho un intento sin resolver por reserva. «Pago en curso» es `pago_desde` con valor: sigue Guardada, no vence
+  ni se suelta. Otro intento, o guardar otro horario, recibe `PAYMENT_IN_PROGRESS`.
+- Reservas espera a finanzas 3 s. Pasados 10 s sin respuesta, el intento se resuelve: si el guardado ya venció, se cierra
+  el cobro (aprobado: confirma; cerrado: vence); si no, se repite el mismo intento pidiendo rechazo, y finanzas devuelve lo
+  que de verdad decidió o deja rechazado para que una copia tardía no cobre. Antes de eso solo se consulta.
+- «Comprobar pago» es el detalle de la reserva. El barrido resuelve lo pendiente en orden al azar, hasta 20 s por pasada.
+- Que la oferta, el negocio y el establecimiento sigan activos lo dice el catálogo (la oferta se puede reservar), antes de
+  cobrar y otra vez al confirmar. No se usa organizaciones: a quien no es miembro no le dice el estado del negocio.
+- Confirmar: se pregunta al catálogo fuera de la transacción; dentro, con los turnos del plan, se comprueba que no haya
+  habido veda ni cambios desde que se preguntó (si no, se repite hasta 3 veces y lo termina el barrido). Si ya no se puede:
+  vence o queda como está y se anota `booking.refund-due` en la misma transacción.
+- El monto y la moneda los pone reservas con lo guardado. El navegador solo manda el intento, la aceptación y, por ser
+  simulado, aprobar o rechazar.
+- «Completada» llega en la 6B.
+
 ## Memoria
 
 `svc-reservations` y `svc-finance`: 256 MB. `svc-catalog`: 384 MB. `redis-events`: 128 MB, sin expulsar datos y guardando

@@ -34,6 +34,13 @@ export const ReservationProblemCode = {
   PRICE_CHANGED: 'PRICE_CHANGED',
   BOOKING_MISMATCH: 'BOOKING_MISMATCH',
   NOT_BOOKABLE: 'NOT_BOOKABLE',
+  // Pagar (R4 6A).
+  /** 402: sigue guardada y se puede intentar otra vez. */
+  PAYMENT_REJECTED: 'PAYMENT_REJECTED',
+  /** Hay un pago del que aún no se sabe cómo quedó. */
+  PAYMENT_IN_PROGRESS: 'PAYMENT_IN_PROGRESS',
+  /** El horario venció o se soltó antes de cobrar. */
+  EXPIRED: 'EXPIRED',
   /** Ya guardó 10 veces en una hora. */
   HOLD_LIMIT: 'HOLD_LIMIT',
   OUT_OF_SCHEDULE: 'OUT_OF_SCHEDULE',

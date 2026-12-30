@@ -3,6 +3,8 @@
 // gateway (spec 004 y 005, SC-003; plan.md, "Memoria"). Falla si el catálogo, una oferta, la búsqueda con fecha o la
 // cuadrícula tardan 2 s o más en el percentil 95,
 // si un servicio pasa del 85 % de su límite o se reinicia, o si hay respuestas inesperadas.
+// R4 T544: al final, varias personas guardan y pagan a la vez (rechazado y aprobado repetido) y comprueba que en
+// `sg_finance` quede un cobro por reserva; así se mide también la memoria de svc-finance.
 //
 // **No toca tu base ni tus fotos.** Levanta una copia aparte del proyecto ("spaceglobal-medicion", en los puertos 8444 y
 // 8081), con bases y volúmenes propios y vacíos, y al terminar la apaga y borra solo esos tres volúmenes. Usa las mismas
@@ -49,7 +51,7 @@ const HIDDEN_RUN = 500;
 const LANES = 3;
 const PASSWORD = 'caballo correcto batería grapa';
 /** Con su límite de memoria juzgado (constitución); postgres y gateway solo se informan. */
-const SERVICES = ['svc-identity', 'svc-organizations', 'svc-catalog', 'svc-reservations'];
+const SERVICES = ['svc-identity', 'svc-organizations', 'svc-catalog', 'svc-reservations', 'svc-finance'];
 const CATEGORIES = ['ROOM', 'OFFICE', 'AUDITORIUM', 'TERRACE'];
 const TYPES = [undefined, undefined, undefined, 'rooms', 'offices', 'auditoriums'];
 
@@ -235,14 +237,14 @@ async function heavyImages() {
   ];
 }
 
-let legal;
-async function createBusiness(number) {
+/** Una cuenta inventada; devuelve su cookie de sesión. */
+async function createAccount(fullName) {
   const id = (type) => legal.find((d) => d.type === type)?.id;
   const account = await call('identity', '/accounts', {
     method: 'POST',
     expect: 201,
     body: {
-      fullName: 'Persona de Medición',
+      fullName,
       email: `medicion.${randomUUID().slice(0, 8)}@ejemplo.com`,
       password: PASSWORD,
       location: { country: 'EC' },
@@ -256,6 +258,12 @@ async function createBusiness(number) {
     .find((c) => c.startsWith('__Host-sg_session='))
     ?.split(';')[0];
   if (!cookie) throw new Error('La cuenta se creó sin sesión');
+  return cookie;
+}
+
+let legal;
+async function createBusiness(number) {
+  const cookie = await createAccount('Persona de Medición');
   const company = await call('organizations', '/companies', {
     method: 'POST',
     expect: 201,
@@ -339,12 +347,84 @@ async function publishTemplate(business, photo) {
       version: 0,
     },
   });
-  await call('catalog', `${company}/resources/${resource}/offer/publish`, {
+  const published = await call('catalog', `${company}/resources/${resource}/offer/publish`, {
     ...owner,
     method: 'POST',
     body: { version: offer.body.version },
   });
   business.template = resource;
+  business.offer = published.body.id;
+}
+
+// --- R4 6A: pagos, para que svc-finance trabaje y su memoria diga algo. ---
+
+/** Personas que reservan; cada una puede guardar 10 veces por hora. */
+const PAYERS = 10;
+const BOOKINGS_EACH = 10;
+
+/** El primer día de lunes a viernes a partir de dentro de 3, que es cuando los moldes atienden. */
+function workday() {
+  const date = new Date(Date.now() + 3 * 86_400_000);
+  while ([0, 6].includes(date.getUTCDay())) date.setUTCDate(date.getUTCDate() + 1);
+  return date.toISOString().slice(0, 10);
+}
+
+/** Cada persona guarda, paga con rechazo y después aprueba tres veces a la vez: queda una reserva y un cobro. */
+async function payments(businesses) {
+  const date = workday();
+  const hour = (h) => `${date}T${String(h).padStart(2, '0')}:00`;
+  const payers = [];
+  for (let i = 0; i < PAYERS; i += 1) payers.push(await createAccount('Cliente de Medición'));
+  let confirmed = 0;
+  await Promise.all(
+    payers.map(async (cookie, person) => {
+      for (let turn = 0; turn < BOOKINGS_EACH; turn += 1) {
+        const business = businesses[person % businesses.length];
+        const id = randomUUID();
+        await call('reservations', '/bookings', {
+          cookie,
+          method: 'POST',
+          expect: 201,
+          body: {
+            id,
+            offerId: business.offer,
+            from: hour(8 + turn),
+            to: hour(9 + turn),
+            quantity: 1,
+            expectedTotal: '12.50',
+          },
+        });
+        const pay = (simulate, expect) =>
+          call('reservations', `/bookings/${id}/payment`, {
+            cookie,
+            method: 'POST',
+            expect,
+            time: 'pago',
+            body: { attemptId: randomUUID(), acceptedRules: true, simulate },
+          });
+        await pay('REJECT', 402);
+        const attemptId = randomUUID();
+        const answers = await Promise.all(
+          [1, 2, 3].map(() =>
+            call('reservations', `/bookings/${id}/payment`, {
+              cookie,
+              method: 'POST',
+              time: 'pago',
+              body: { attemptId, acceptedRules: true, simulate: 'APPROVE' },
+            }),
+          ),
+        );
+        if (answers.every((a) => a.body?.status === 'CONFIRMED')) confirmed += 1;
+      }
+    }),
+  );
+  const rows = Number(
+    await sql('sg_finance', "SELECT count(*) FROM pagos.pago WHERE estado = 'APPROVED';"),
+  );
+  if (confirmed !== PAYERS * BOOKINGS_EACH || rows !== PAYERS * BOOKINGS_EACH) {
+    note(`pagos: ${confirmed} confirmadas y ${rows} cobros de ${PAYERS * BOOKINGS_EACH}`);
+  }
+  return { reservas: confirmed, cobros: rows };
 }
 
 /**
@@ -664,10 +744,13 @@ async function measure() {
   console.error('Recorriendo toda la lista…');
   const whole = await walk(visible);
 
+  console.error('Reservando y pagando…');
+  const paid = await payments(businesses.filter((b) => !b.hidden));
+
   const times = Object.fromEntries(
-    ['catalogo', 'oferta', 'listaDatos', 'ofertaDatos', 'busqueda', 'cuadricula', 'recorrido', 'subida'].map((key) => [key, summary(durations[key])]),
+    ['catalogo', 'oferta', 'listaDatos', 'ofertaDatos', 'busqueda', 'cuadricula', 'recorrido', 'subida', 'pago'].map((key) => [key, summary(durations[key])]),
   );
-  const slow = ['catalogo', 'oferta', 'busqueda', 'cuadricula', 'recorrido'].filter((key) => times[key].veces === 0 || times[key].p95 >= 2000);
+  const slow = ['catalogo', 'oferta', 'busqueda', 'cuadricula', 'recorrido', 'pago'].filter((key) => times[key].veces === 0 || times[key].p95 >= 2000);
   const used = {};
   if (DOCKER) {
     for (const service of [...SERVICES, 'postgres', 'gateway']) {
@@ -687,6 +770,7 @@ async function measure() {
     carga: { segundos: SECONDS, visitantes: VIEWERS, subidas: uploads, subidasALaVez: LANES },
     ofertasDistintasVistasEnLaCarga: seen.offers.size,
     listaCompleta: whole,
+    pagos: paid,
     respuestasInesperadas: unexpected,
     tiempoMs: times,
     ...(DOCKER ? { memoria: used } : {}),

@@ -27,6 +27,9 @@ const envSchema = z.object({
   CATALOG_TOKEN_FILE: z.string().min(1),
   ORGANIZATIONS_URL: z.url().default('http://svc-organizations:3001'),
   ORGANIZATIONS_TOKEN_FILE: z.string().min(1),
+  /** R4 6A: el cobro simulado. */
+  FINANCE_URL: z.url().default('http://svc-finance:3001'),
+  FINANCE_TOKEN_FILE: z.string().min(1),
   DB_HOST: z.string().min(1),
   DB_PORT: z.coerce.number().int().default(5432),
   DB_NAME: z.string().min(1).default('sg_reservations'),
@@ -52,6 +55,7 @@ export interface AppConfig {
   identity: Peer;
   catalog: Peer;
   organizations: Peer;
+  finance: Peer;
   internalPort: number;
   /** El token con el que se presenta el catálogo al pedir el resumen de horarios. */
   catalogCallerToken: string;
@@ -90,12 +94,14 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, read: ReadFile 
   const identity = peer(e.IDENTITY_URL, e.IDENTITY_TOKEN_FILE, 'identidad');
   const catalog = peer(e.CATALOG_URL, e.CATALOG_TOKEN_FILE, 'el catálogo');
   const organizations = peer(e.ORGANIZATIONS_URL, e.ORGANIZATIONS_TOKEN_FILE, 'organizaciones');
+  const finance = peer(e.FINANCE_URL, e.FINANCE_TOKEN_FILE, 'finanzas');
   const catalogCallerToken = read(e.CATALOG_CALLER_TOKEN_FILE);
   if (catalogCallerToken.length < 32) throw new Error('El token de servicio del catálogo es demasiado corto');
   const organizationsCallerToken = read(e.ORGANIZATIONS_CALLER_TOKEN_FILE);
   if (organizationsCallerToken.length < 32)
     throw new Error('El token de servicio de organizaciones es demasiado corto');
-  const tokens = [identity.token, catalog.token, organizations.token, catalogCallerToken, organizationsCallerToken];
+  const tokens = [identity, catalog, organizations, finance].map((p) => p.token);
+  tokens.push(catalogCallerToken, organizationsCallerToken);
   if (new Set(tokens).size < tokens.length) {
     throw new Error('Cada par de servicios debe usar un token distinto');
   }
@@ -111,6 +117,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, read: ReadFile 
     identity,
     catalog,
     organizations,
+    finance,
     internalPort: e.INTERNAL_PORT,
     catalogCallerToken,
     organizationsCallerToken,
