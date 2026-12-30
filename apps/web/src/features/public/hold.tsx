@@ -29,6 +29,8 @@ export interface Wanted {
   to: string;
   quantity: number;
   expectedTotal: string;
+  /** R4 (FR-020): el negocio a cuyo nombre se reserva; sin él, a nombre propio. */
+  onBehalfOfCompanyId?: string;
 }
 
 export interface Held {
@@ -54,6 +56,9 @@ const REFUSALS = [
   'SERVICE_UNAVAILABLE',
   'HOLD_LIMIT',
   'PAYMENT_IN_PROGRESS',
+  'COMPANY_SUSPENDED',
+  'NOT_AUTHORIZED_FOR_COMPANY',
+  'PUBLIC_NAME_REQUIRED',
 ] as const;
 export type Refusal = (typeof REFUSALS)[number] | 'FAILED';
 
@@ -98,6 +103,8 @@ export function useHold(offerId: string) {
       // Lo guardado antes sigue apartado; solo se deja de ver.
       setOpen(false);
       setRefusal(REFUSALS.find((known) => known === code) ?? 'FAILED');
+      // Puede que ya no pueda reservar por ese negocio: se vuelve a preguntar por cuáles sí.
+      if (code.includes('COMPANY')) void client.invalidateQueries({ queryKey: ['companies', userId], exact: true });
     },
     // Lo que estaba libre pudo cambiar, haya salido bien o no.
     onSettled: () => refresh(),
@@ -117,6 +124,7 @@ export function useHold(offerId: string) {
             to: localOf(saved.to, saved.timeZone),
             quantity: saved.quantity,
             expectedTotal: saved.total,
+            ...(saved.onBehalfOfCompanyId ? { onBehalfOfCompanyId: saved.onBehalfOfCompanyId } : {}),
           },
           until: current.dataUpdatedAt + (saved.expiresInSeconds ?? 0) * 1000,
         }
@@ -317,6 +325,7 @@ export function HeldView({
     ],
     [t(offer.space ? 'people' : hasUnits(offer.card.kind) ? 'units' : 'services'), String(booking.quantity)],
   ];
+  if (booking.onBehalfOf) rows.unshift([t('onBehalf'), booking.onBehalfOf]);
   return (
     <section aria-labelledby="held-title" className="grid max-w-2xl gap-4">
       <Notice key="held" className="border-primary bg-soft">

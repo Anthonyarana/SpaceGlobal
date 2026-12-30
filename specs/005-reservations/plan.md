@@ -369,6 +369,25 @@ Hasta la fase 6 no hay reservas confirmadas. Antes de la fase 9, suspender un ne
 - Al revisar: soltar un horario al elegir otro se lee «Soltada al elegir otro horario» en el historial; «Vencida» queda para
   la que venció por tiempo. Reintentar la dirección dice que está trabajando y deja el foco en su apartado.
 
+## Decidido al programar la fase 7
+
+- Quien administra siempre puede reservar por su negocio; a un miembro se le autoriza en Equipo
+  (`miembro.puede_reservar`, migración `20270130000100_permiso_reservar`). Cambiar el papel lo vuelve a `false`. Queda en la
+  actividad (`PERMISO_RESERVAR`) solo si cambió.
+- Sin el permiso, o con el negocio suspendido, lo guardado sin pagar ya no se puede pagar (403) y se suelta al vencer. Lo
+  confirmado sigue, y un pago ya enviado termina. A quien salió del negocio se le responde 404.
+- Un miembro ve las reservas del negocio que él hizo, mientras siga en el negocio; quien administra, todas, con el nombre
+  de quien reservó y la dirección si está confirmada. Solo quien la guardó puede pagarla, y la de otra persona no cuenta
+  como «mi horario guardado».
+- Si organizaciones no responde, «Mis reservas» muestra solo lo personal (el filtro por negocio da error). Si catálogo o
+  identidad no responden, la lista sale sin nombres. No se guarda ningún nombre: solo ids.
+- Los nombres de personas se piden a identidad con el propósito propio `COMPANY_BOOKINGS`; el aviso de privacidad no
+  cambia.
+- El nombre público ya lo puede poner quien administra un negocio pendiente; suspendido, no. El logo sigue pidiendo
+  verificado.
+- El mismo id de pedido con otro «a nombre de» es `BOOKING_MISMATCH`; guardar la misma hora para otro solicitante crea un
+  guardado nuevo.
+
 ## Memoria
 
 `svc-reservations` y `svc-finance`: 256 MB. `svc-catalog`: 384 MB. `redis-events`: 128 MB, sin expulsar datos y guardando

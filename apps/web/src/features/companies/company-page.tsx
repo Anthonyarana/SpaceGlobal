@@ -151,7 +151,7 @@ export function CompanyPage() {
           <PublicNameCard
             companyId={companyId}
             canManage={data.myRole === 'ADMINISTRATOR'}
-            verified={data.verificationStatus === 'VERIFIED'}
+            suspended={data.verificationStatus === 'SUSPENDED'}
           />
           <LogoCard
             companyId={companyId}

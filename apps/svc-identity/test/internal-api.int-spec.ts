@@ -227,18 +227,26 @@ describe('token interno del catálogo', () => {
   });
 });
 
-// R3 T434: el token de reservas solo sirve para la sesión.
+// R3 T434 y R4 fase 7: el token de reservas sirve para la sesión y para el nombre de quien reservó por un negocio.
 describe('token interno de reservas', () => {
-  it('verifica sesiones y nada más', async () => {
+  const names = (token: string, body: object) => internal('/internal/users/display', body, token);
+
+  it('verifica sesiones; no pide los cargos del personal', async () => {
     const user = await signedIn();
     await internal('/internal/sessions/verify', { sessionToken: user.token }, RESERVATIONS_TOKEN).expect(200);
-    const body = {
-      requesterUserId: user.userId,
-      purpose: 'INVENTORY_HISTORY',
-      fields: ['name'],
-      userIds: [user.userId],
-    };
-    await internal('/internal/users/display', body, RESERVATIONS_TOKEN).expect(403);
     await internal('/internal/users/staff-roles', { userId: randomUUID() }, RESERVATIONS_TOKEN).expect(403);
+  });
+
+  it('pide nombres solo para las reservas del negocio, sin correo, y esa finalidad es solo suya', async () => {
+    const { userId } = await signedIn();
+    const body = { requesterUserId: userId, purpose: 'COMPANY_BOOKINGS', fields: ['name'], userIds: [userId] };
+    const res = await names(RESERVATIONS_TOKEN, body).expect(200);
+    expect(res.body).toEqual([{ userId, name: NAME }]);
+    await names(RESERVATIONS_TOKEN, { ...body, fields: ['name', 'email'] }).expect(403);
+    for (const purpose of ['TEAM', 'INVENTORY_HISTORY']) {
+      await names(RESERVATIONS_TOKEN, { ...body, purpose }).expect(403);
+    }
+    await names(TOKEN, body).expect(403);
+    await names(CATALOG_TOKEN, body).expect(403);
   });
 });

@@ -39,6 +39,9 @@ no se editan. Modelo previsto: [plan.md](../../specs/004-catalog/plan.md) y, des
 El horario son horas del reloj del lugar, sin zona. El inicio y el fin de un bloqueo son instantes (UTC). El recurso, las
 unidades y las personas se guardan solo como ids: están en `sg_catalog` y `sg_identity`.
 
+`reserva.empresa_solicitante_id` es el negocio a cuyo nombre se reservó (vacío si es a nombre propio). Desde la fase 7
+tiene su índice parcial para listar (migración `20270130000100_reservas_del_negocio`).
+
 ## Crear la base en una PC que ya tenía datos
 
 `pnpm secrets:dev` y `pnpm db:init:reservations`. Las migraciones nuevas se aplican solas al reconstruir. Se puede repetir sin daño y no toca `pgdata` ni las otras bases.

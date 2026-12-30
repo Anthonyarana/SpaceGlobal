@@ -94,6 +94,8 @@ export class CompaniesService {
       legalName: this.crypto.decrypt(m.company.legalNameEncrypted, 'empresa.razon_social'),
       myRole: roleFromDb(m.role),
       verificationStatus: STATUS_FROM_DB[status.get(m.companyId) ?? 'PENDIENTE'] ?? 'PENDING',
+      // R4 (FR-020): quien administra o está autorizado, si el negocio no está suspendido.
+      canBook: (m.role === 'ADMINISTRADORA' || m.canBook) && status.get(m.companyId) !== 'SUSPENDIDA',
     }));
   }
 

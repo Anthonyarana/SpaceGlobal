@@ -23,6 +23,7 @@ export function view(row: Row, now: Date): Booking {
     id: row.id,
     offerId: row.offerId,
     status,
+    ...(row.requesterCompanyId ? { onBehalfOfCompanyId: row.requesterCompanyId } : {}),
     ...(status === 'HELD'
       ? { expiresAt: row.expiresAt!.toISOString(), expiresInSeconds: Math.max(0, left), gapMinutes: row.gapMinutes }
       : {}),

@@ -7,6 +7,8 @@ import { useLocation, useNavigate, useParams } from 'react-router';
 import { BackLink } from '@/components/ui/back-link';
 import { Button } from '@/components/ui/button';
 import { LoadingBlock, Skeleton, SkeletonRows, SkeletonTitle } from '@/components/ui/skeleton';
+import { PublicNameCard } from '@/features/catalog/public-name-card';
+import { useCompanies } from '@/features/companies/api';
 import { useMe } from '@/features/account/api';
 import { loginPathFor } from '@/features/account/require-session';
 import { CategoryDrawing } from '@/features/catalog/category-drawing';
@@ -83,6 +85,12 @@ function Booking({
   const navigate = useNavigate();
   const { search } = useLocation();
   const [missing, setMissing] = useState(false);
+  // R4 (FR-020): los negocios por los que puede reservar. Sin ninguno, no se pregunta.
+  const companies = useCompanies();
+  const businesses = companies.data?.filter((c) => c.canBook) ?? [];
+  const [who, setWho] = useState('');
+  // Si dejó de poder por ese negocio, vuelve a ser a su nombre.
+  const business = businesses.find((c) => c.id === who);
   const bookRef = useRef<HTMLButtonElement>(null);
   const { from, to, quantity } = choice;
   // El mismo total que se muestra arriba: es el que la persona vio.
@@ -98,7 +106,14 @@ function Booking({
     }
     setMissing(!from || !to);
     // Lo que no cumple una regla ya lo dice el total.
-    if (from && to && quote.data && allowed) hold.save({ from, to, quantity, expectedTotal: quote.data.total });
+    if (!from || !to || !quote.data || !allowed) return;
+    hold.save({
+      from,
+      to,
+      quantity,
+      expectedTotal: quote.data.total,
+      ...(business ? { onBehalfOfCompanyId: business.id } : {}),
+    });
   };
   return (
     <aside
@@ -111,6 +126,27 @@ function Booking({
       <p className="text-sm text-muted-foreground">{t('withTaxes')}</p>
       <p className="text-sm">{t('minimum', { count: offer.minimumHours })}</p>
       {children}
+      {businesses.length > 0 ? (
+        <fieldset className="grid min-w-0">
+          <legend className="pb-1 font-semibold">{t('hold.who')}</legend>
+          {[{ id: '', legalName: t('hold.me') }, ...businesses].map((option) => (
+            <label key={option.id} className="flex min-h-11 items-center gap-3">
+              <input
+                type="radio"
+                name="who"
+                checked={(business?.id ?? '') === option.id}
+                className="size-6 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2"
+                onChange={() => {
+                  setWho(option.id);
+                  // El rechazo era de quien estaba elegido.
+                  hold.dismiss();
+                }}
+              />
+              <span className="min-w-0 [overflow-wrap:anywhere]">{option.legalName}</span>
+            </label>
+          ))}
+        </fieldset>
+      ) : null}
       {hold.refusal ? (
         <RefusalNotice
           key={hold.refusal}
@@ -125,11 +161,18 @@ function Booking({
           }}
         />
       ) : null}
+      {hold.refusal === 'PUBLIC_NAME_REQUIRED' && business ? (
+        business.myRole === 'ADMINISTRATOR' ? (
+          <PublicNameCard companyId={business.id} canManage suspended={false} />
+        ) : (
+          <p className="text-sm">{t('hold.askAdmin')}</p>
+        )
+      ) : null}
       <Button
         ref={bookRef}
         type="button"
         size="lg"
-        disabled={me.isPending || hold.saving || (!!me.data && !!from && !!to && !!quote.data && !allowed)}
+        disabled={me.isPending || (companies.isLoading && !!from && !!to) || hold.saving || (!!me.data && !!from && !!to && !!quote.data && !allowed)}
         onClick={book}
       >
         {t(hold.saving ? 'hold.saving' : 'book')}

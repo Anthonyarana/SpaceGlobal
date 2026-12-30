@@ -27,6 +27,8 @@ export const bookingInputSchema = z
     quantity: z.int().min(1).max(100_000),
     /** El total que la persona vio. */
     expectedTotal: amount,
+    /** A nombre de qué negocio; sin él, a nombre propio (FR-020). */
+    onBehalfOfCompanyId: z.uuid().optional(),
   })
   .refine(
     ({ from, to }) => {
@@ -58,6 +60,12 @@ export const bookingSchema = z.strictObject({
   breakdown: z.array(priceLineSchema),
   cancellation: cancellationSchema,
   conditions: z.string().optional(),
+  /** Si se reservó a nombre de un negocio: cuál, su nombre público y quién la hizo. */
+  onBehalfOfCompanyId: z.uuid().optional(),
+  onBehalfOf: z.string().optional(),
+  bookedBy: z.string().optional(),
+  /** La hizo otra persona del negocio: se ve, pero no se paga. */
+  byOther: z.literal(true).optional(),
 });
 export type Booking = z.infer<typeof bookingSchema>;
 
@@ -66,6 +74,8 @@ export const BOOKING_LISTS = ['upcoming', 'past'] as const;
 export type BookingListName = (typeof BOOKING_LISTS)[number];
 export const bookingListQuerySchema = z.strictObject({
   when: z.enum(BOOKING_LISTS).default('upcoming'),
+  /** Solo las hechas a nombre de ese negocio. */
+  companyId: z.uuid().optional(),
   cursor: z.string().max(200).optional(),
 });
 export type BookingListQuery = z.infer<typeof bookingListQuerySchema>;

@@ -39,6 +39,7 @@ export class InternalCatalogController {
     return {
       role: member.role === 'ADMINISTRADORA' ? 'ADMINISTRATOR' : 'MEMBER',
       verified: file?.status === 'VERIFICADA',
+      suspended: file?.status === 'SUSPENDIDA',
       establishments: establishments.map((e) => ({
         companyId,
         establishmentId: e.id,

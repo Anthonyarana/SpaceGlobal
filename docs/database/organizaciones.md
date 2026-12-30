@@ -16,7 +16,7 @@ Dueño: `svc-organizations`. Detalle de columnas y reglas:
 | `organizacion.catalogo_version`, `pais`, `pais_zona_horaria`, `division`, `ciudad` | Catálogo de lugares (Ecuador, INEC) | Leer |
 | `organizacion.empresa` | El negocio | Leer, insertar, actualizar |
 | `organizacion.establecimiento` | Sus locales; se desactivan, no se borran | Leer, insertar, actualizar |
-| `organizacion.miembro` | Quién pertenece y con qué papel; salir cierra la fila | Leer, insertar, actualizar |
+| `organizacion.miembro` | Quién pertenece, con qué papel y si puede reservar a nombre del negocio (`puede_reservar`); salir cierra la fila | Leer, insertar, actualizar |
 | `organizacion.invitacion` | Invitaciones; guarda solo el hash del enlace | Leer, insertar, actualizar |
 | `organizacion.limite_origen` | Límite de enlaces por origen | Leer, insertar, actualizar, borrar |
 | `organizacion.intento_limitado` | Máximo 5 registros o correcciones de RUC, y 30 cargas de documentos, en 24 h | Leer, insertar, borrar |
@@ -31,7 +31,8 @@ Los estados del expediente solo cambian como dice FR-020 de la especificación 0
 `registro_actividad` guarda quién del personal abrió la lista o un negocio, quién vio o revisó cada documento y quién
 decidió, sin el texto de los motivos. Desde la fase 6 también quién vio el historial de negocios
 (`HISTORIAL_CONSULTADO`, migración `20270103000100_historial_consultado`) y cada vez que se entrega la dirección exacta a
-quien reservó (`DIRECCION_CONSULTADA`, con el id de la reserva; migración `20270128000100_direccion_consultada`).
+quien reservó (`DIRECCION_CONSULTADA`, con el id de la reserva; migración `20270128000100_direccion_consultada`). Desde la fase 7 de R4, quién autorizó o quitó el permiso de reservar
+(`PERMISO_RESERVAR`, migración `20270130000100_permiso_reservar`).
 
 ## Datos protegidos
 

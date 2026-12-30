@@ -1,6 +1,12 @@
 // R4 T511: cliente de la API interna de svc-organizations. Reservas no guarda quién es de cada negocio: lo pregunta.
 import { Inject, Injectable } from '@nestjs/common';
-import { type PlaceAddressQuery, placeAddressSchema, type Booker, bookerSchema } from '@spaceglobal/contracts';
+import {
+  type Booker,
+  type BookerQuery,
+  bookerSchema,
+  type PlaceAddressQuery,
+  placeAddressSchema,
+} from '@spaceglobal/contracts';
 import { LOGGER, Problems } from '@spaceglobal/service-kit';
 import type { Logger } from 'pino';
 import { APP_CONFIG, type AppConfig } from '../config/config.js';
@@ -16,8 +22,7 @@ export class OrganizationsClient {
     @Inject(LOGGER) private readonly logger: Logger,
   ) {}
 
-  async booker(userId: string, offeringCompanyId: string): Promise<Booker> {
-    const body = { userId, offeringCompanyId };
+  async booker(body: BookerQuery): Promise<Booker> {
     const res = await postInternal(this.logger, 'organizaciones', this.config.organizations, PATH, body);
     const parsed = res.status === 200 ? bookerSchema.safeParse(await res.json().catch(() => undefined)) : null;
     if (parsed?.success) return parsed.data;

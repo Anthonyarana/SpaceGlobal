@@ -12,9 +12,11 @@
 // R4 fase 6A: quien guardó lee las reglas, un pago rechazado la deja guardada, y con doble toque en «Pagar» queda una
 // sola reserva confirmada con un solo cobro. Confirmada, sigue estorbando igual.
 // R4 fase 6B: la dirección exacta aparece solo al confirmar, y el historial dice quién.
+// R4 fase 7: un miembro autorizado reserva a nombre de su negocio, y sin el permiso ya no puede.
 import { randomUUID } from 'node:crypto';
 import type { APIRequestContext, Page } from '@playwright/test';
 import { expectAccessibleOn as axeOn, expect, test } from '../support/axe.js';
+import { bookForBusiness } from '../support/business-booking.js';
 import { phonePhoto } from '../support/photo.js';
 import { choose, createAccount, expectNoSideScroll, registerBusinessAndOpenTeam } from '../support/team.js';
 import { approvedCharges, isLocal, releaseBookings, setVerification } from '../support/verification.js';
@@ -382,6 +384,9 @@ async function journey(page: Page, expectAccessible: () => Promise<void>, reques
     await expect(visitor.getByRole('status').filter({ hasText: 'Cargando el catálogo' })).toHaveCount(0);
     await expect(visitor.getByRole('search', { name: 'Buscador' })).toBeVisible();
     await expect(visitor.getByRole('link', { name: title })).toHaveCount(0);
+
+    // R4 fase 7: reservar a nombre de otro negocio.
+    await bookForBusiness(context.browser()!, page, new URL(address).pathname, bookingDay(), tag);
 
     // Suspendido, desaparece en la consulta siguiente (SC-005).
     setVerification(companyId, 'SUSPENDIDA');

@@ -1,7 +1,7 @@
 // R3 T402: nombre público del negocio (FR-001, FR-030, FR-035).
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { appClient, startCatalogApp } from './catalog-app.js';
+import { appClient, RESERVATIONS_TOKEN, startCatalogApp } from './catalog-app.js';
 
 let t: Awaited<ReturnType<typeof startCatalogApp>>;
 
@@ -86,11 +86,15 @@ describe('perfil público del negocio', () => {
     await stranger.profile('no-es-un-id').expect(404);
   });
 
-  it('un negocio sin verificar no cambia su nombre público', async () => {
-    const { admin, companyId } = t.business({ verified: false });
-    await admin.profile(companyId).expect(200);
-    const res = await admin.rename(companyId, { publicName: 'Todavía no', version: 0 }).expect(403);
+  // Desde R4 fase 7 (FR-020): un negocio pendiente lo necesita para reservar.
+  it('un negocio pendiente pone su nombre público; uno suspendido no', async () => {
+    const { admin, member, companyId } = t.business({ verified: false });
+    await admin.rename(companyId, { publicName: 'Todavía pendiente', version: 0 }).expect(200);
+    await member.rename(companyId, { publicName: 'No me toca', version: 1 }).expect(403);
+    t.organizations.suspend(companyId);
+    const res = await admin.rename(companyId, { publicName: 'Ya no', version: 1 }).expect(403);
     expect(res.body).toMatchObject({ code: 'COMPANY_NOT_VERIFIED' });
+    expect((await admin.profile(companyId).expect(200)).body).toMatchObject({ publicName: 'Todavía pendiente' });
   });
 
   it('las sesiones sin país, con términos pendientes o de cuentas internas no pasan', async () => {
@@ -145,5 +149,22 @@ describe('perfil público del negocio', () => {
       await expect(db.query(sql)).rejects.toMatchObject({ code: '42501' });
     }
     await db.end();
+  });
+});
+
+// R4 T550: reservas pide los nombres públicos para mostrar a nombre de quién está cada reserva.
+describe('POST /internal/companies/names', () => {
+  const ask = (companyIds: unknown, token = RESERVATIONS_TOKEN) =>
+    t.internal().post('/internal/companies/names').set('Authorization', `Bearer ${token}`).send({ companyIds });
+
+  it('da el nombre de los que lo tienen, solo a reservas', async () => {
+    const named = t.business({ verified: false });
+    const unnamed = t.business();
+    await named.admin.rename(named.companyId, { publicName: 'Con Nombre', version: 0 }).expect(200);
+    const res = await ask([named.companyId, unnamed.companyId, randomUUID()]).expect(200);
+    expect(res.body).toEqual({ names: [{ companyId: named.companyId, publicName: 'Con Nombre' }] });
+    await ask([named.companyId], 'otro-token-que-no-sirve-0123456789012345').expect(403);
+    await ask([]).expect(400);
+    await ask(Array.from({ length: 101 }, () => randomUUID())).expect(400);
   });
 });

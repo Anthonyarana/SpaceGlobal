@@ -14,9 +14,11 @@ import { LOGGER, ProblemException, Problems } from '@spaceglobal/service-kit';
 import type { Logger } from 'pino';
 import { UUID } from '../access/resource-access.guard.js';
 import { CatalogClient } from '../catalog-client/catalog-client.js';
+import { OrganizationsClient } from '../organizations-client/organizations-client.js';
 import { type ChargeStatus, FinanceClient } from '../finance-client/finance-client.js';
 import type { Booking as Row } from '../generated/prisma/client.js';
 import { PrismaService, type PrismaTx } from '../infrastructure/persistence/prisma.service.js';
+import { assertMayBook, isMember } from './business.js';
 import { dbNow, view } from './booking-view.js';
 import { lockPerson, lockToBook } from './turns.js';
 
@@ -79,6 +81,7 @@ export class PaymentsService {
     private readonly prisma: PrismaService,
     private readonly catalog: CatalogClient,
     private readonly finance: FinanceClient,
+    private readonly organizations: OrganizationsClient,
     @Inject(LOGGER) private readonly logger: Logger,
   ) {}
 
@@ -89,6 +92,10 @@ export class PaymentsService {
         ? await this.prisma.booking.findFirst({ where: { id: bookingId, userId } })
         : null;
       if (!row) throw Problems.notFound();
+      // A nombre de un negocio (FR-020): quien salió ya no la ve.
+      const company = row.requesterCompanyId;
+      const booker = company ? await this.organizations.booker({ userId, onBehalfOfCompanyId: company }) : null;
+      if (company && !isMember(booker!.memberships, company)) throw Problems.notFound();
       const now = await dbNow(this.prisma);
       // Repetir un pago ya hecho responde lo mismo.
       if (done(row.status)) return view(row, now);
@@ -109,6 +116,9 @@ export class PaymentsService {
         });
         continue;
       }
+
+      // Sin permiso o con el negocio suspendido no se empieza un cobro; lo que ya se envió se termina arriba.
+      if (booker) assertMayBook(booker);
 
       const asked = await dbNow(this.prisma);
       // FR-012, antes de cobrar: publicada, de un negocio verificado y un establecimiento activo.

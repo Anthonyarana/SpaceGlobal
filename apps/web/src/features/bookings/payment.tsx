@@ -11,7 +11,9 @@ import { money } from '@/features/public/money';
 import { bookingsKey } from './api';
 
 /** `failed`: seguro que no se cobró. `unknown`: no se pudo saber. */
-export type Outcome = 'paid' | 'rejected' | 'expired' | 'unavailable' | 'failed' | 'unknown';
+export type Outcome = 'paid' | 'rejected' | 'expired' | 'unavailable' | 'failed' | 'unknown' | Refused;
+/** R4: reservada a nombre de un negocio por el que ya no puede pagar. Sigue guardada hasta que venza. */
+type Refused = 'notAuthorized' | 'suspended';
 
 type Read = () => Promise<{ data?: BookingDetail | undefined; isError: boolean }>;
 
@@ -56,7 +58,11 @@ export function usePayment(bookingId: string, read: Read) {
       if (code === 'PAYMENT_REJECTED') settle('rejected');
       else if (code === 'EXPIRED') settle('expired');
       else if (code === 'NOT_BOOKABLE') settle('unavailable');
-      else await look();
+      else if (code === 'COMPANY_SUSPENDED') settle('suspended');
+      // Sin permiso, o ya fuera del negocio (404): no se cobró.
+      else if (code === 'NOT_AUTHORIZED_FOR_COMPANY' || (error instanceof ApiError && error.status === 404)) {
+        settle('notAuthorized');
+      } else await look();
       // Sin esperar: el aviso ya salió y los botones vuelven a servir.
       void refresh();
     },
@@ -99,7 +105,7 @@ export function PayPanel({
         {t('title')}
       </h2>
       <p className="rounded-lg border border-primary bg-soft p-3 font-medium">{t('simulated')}</p>
-      <p>{t('shared')}</p>
+      <p>{t(booking.onBehalfOfCompanyId ? 'sharedBusiness' : 'shared')}</p>
       <div className="grid gap-1">
         <label className="flex min-h-11 items-center gap-3">
           <input

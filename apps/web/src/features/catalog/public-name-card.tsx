@@ -1,5 +1,5 @@
-// R3 T407: nombre público en la página del negocio (FR-030). Lo elige quien administra un negocio verificado; los
-// demás solo lo ven. Se guarda sobre la versión que se abrió: si otra persona lo cambió, se avisa y no se pisa.
+// R3 T407: nombre público del negocio (FR-030). Lo elige quien administra, también con el negocio pendiente desde R4
+// (lo necesita para reservar); suspendido no se cambia, y los demás solo lo ven. Se guarda sobre la versión que se abrió: si otra persona lo cambió, se avisa y no se pisa.
 import { CatalogProblemCode, profileSchema, PUBLIC_NAME_CHARACTERS, publicNameSchema } from '@spaceglobal/contracts';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -17,7 +17,7 @@ interface Draft {
   opened: string | null;
 }
 
-export function PublicNameCard({ companyId, canManage, verified }: { companyId: string; canManage: boolean; verified: boolean }) {
+export function PublicNameCard({ companyId, canManage, suspended }: { companyId: string; canManage: boolean; suspended: boolean }) {
   const { t } = useTranslation('companies');
   const profile = useProfile(companyId);
   const rename = useRename(companyId);
@@ -123,8 +123,8 @@ export function PublicNameCard({ companyId, canManage, verified }: { companyId: 
       ) : (
         <>
           <p className="font-medium break-words">{data.publicName ?? t('publicName.none')}</p>
-          {!canManage ? null : !verified ? (
-            <p className="text-sm text-muted-foreground">{t(data.publicName === null ? 'publicName.unverified' : 'publicName.unverifiedChange')}</p>
+          {!canManage ? null : suspended ? (
+            <p className="text-sm text-muted-foreground">{t('publicName.suspended')}</p>
           ) : (
             <Button
               type="button"

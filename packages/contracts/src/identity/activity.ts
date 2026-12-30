@@ -63,6 +63,7 @@ export const ORGANIZATION_ACTIONS = [
   'NEGOCIOS_CONSULTADOS',
   'HISTORIAL_CONSULTADO',
   'DIRECCION_CONSULTADA',
+  'PERMISO_RESERVAR',
 ] as const;
 export type OrganizationAction = (typeof ORGANIZATION_ACTIONS)[number];
 

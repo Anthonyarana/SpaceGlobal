@@ -59,6 +59,8 @@ export const companySummarySchema = z.object({
   legalName: z.string(),
   myRole: roleSchema,
   verificationStatus: verificationStatusSchema,
+  /** R4: puedo reservar a su nombre (administro o me autorizaron, y no está suspendido). Lo trae la lista. */
+  canBook: z.boolean().optional(),
 });
 export type CompanySummary = z.infer<typeof companySummarySchema>;
 export const companySummariesSchema = z.array(companySummarySchema);
@@ -77,6 +79,8 @@ export const CompanyProblemCode = {
   FORBIDDEN_ROLE: 'FORBIDDEN_ROLE',
   VERSION_CONFLICT: 'VERSION_CONFLICT',
   LAST_ADMINISTRATOR: 'LAST_ADMINISTRATOR',
+  /** R4: quien administra ya reserva por su papel; no hay permiso que darle. */
+  ADMINISTRATOR: 'ADMINISTRATOR',
   ALREADY_MEMBER: 'ALREADY_MEMBER',
   INVITATION_NOT_AVAILABLE: 'INVITATION_NOT_AVAILABLE',
   INVITATION_NOT_PENDING: 'INVITATION_NOT_PENDING',

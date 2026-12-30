@@ -7,7 +7,7 @@ paths:
   /bookings:
     post:
       summary: Guardar un horario 15 minutos
-      description: "Desde la fase 4A. `onBehalfOfCompanyId`, COMPANY_SUSPENDED, NOT_AUTHORIZED_FOR_COMPANY y PUBLIC_NAME_REQUIRED llegan en la 7; Desde la 4B, un solo guardado por persona: pedir otro suelta el anterior solo si se consigue el nuevo, y HOLD_LIMIT pasadas 10 veces en una hora. Desde la 6A, con un pago en curso no se suelta: PAYMENT_IN_PROGRESS. Un negocio suspendido responde hoy NOT_BOOKABLE."
+      description: "Desde la fase 4A. Desde la 7, `onBehalfOfCompanyId` reserva a nombre de un negocio (también en espera de verificación); sin él, a nombre propio. Desde la 4B, un solo guardado por persona: pedir otro suelta el anterior solo si se consigue el nuevo, y HOLD_LIMIT pasadas 10 veces en una hora. Desde la 6A, con un pago en curso no se suelta: PAYMENT_IN_PROGRESS. Lo que ofrece un negocio suspendido responde NOT_BOOKABLE."
       requestBody:
         required: true
         content: { application/json: { schema: { type: object, additionalProperties: false, required: [id, offerId, from, to, quantity, expectedTotal], properties: {
@@ -25,7 +25,7 @@ paths:
     get:
       summary: Mis reservas y las del negocio que puedo ver
       parameters: [{ name: when, in: query, schema: { enum: [upcoming, past] } }, { name: companyId, in: query, description: Solo las hechas a nombre de ese negocio, schema: { type: string, format: uuid } }, { name: cursor, in: query, schema: { type: string } }]
-      responses: { "200": { description: "{ items: Booking[], nextCursor? }, 20 por parte; `companyId` llega en la 7" }, "400": { description: Cursor de otra lista o mal escrito } }
+      responses: { "200": { description: "{ items: Booking[], nextCursor? }, 20 por parte. Las del negocio: quien administra, todas; un miembro, las que él hizo" }, "400": { description: Cursor de otra lista o mal escrito } }
   /bookings/current:
     get: { summary: El horario guardado de la persona, responses: { "200": { description: "{ booking: Booking | null }" } } }
   /bookings/{bookingId}:
@@ -77,7 +77,9 @@ components:
         expiresInSeconds: { type: integer, description: Segundos que faltan según la base; solo en HELD }
         gapMinutes: { type: integer, description: Tiempo libre al guardar; solo en HELD }
         title: { type: string }
-        bookedBy: { type: string, description: Nombre; en las del negocio y en las recibidas }
+        onBehalfOfCompanyId: { type: string, format: uuid, description: Reservada a nombre de ese negocio }
+        byOther: { const: true, description: "La hizo otra persona del negocio: se ve, no se paga" }
+        bookedBy: { type: string, description: "Nombre; en las del negocio hechas por otra persona y en las recibidas" }
         onBehalfOf: { type: string, description: Nombre público del negocio que reservó }
         from: { type: string, format: date-time }
         to: { type: string, format: date-time }

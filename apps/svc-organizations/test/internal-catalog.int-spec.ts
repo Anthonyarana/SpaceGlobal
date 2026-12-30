@@ -40,6 +40,7 @@ describe('POST /internal/catalog/access', () => {
     expect(res.body).toEqual({
       role: 'ADMINISTRATOR',
       verified: false,
+      suspended: false,
       establishments: [
         {
           companyId,

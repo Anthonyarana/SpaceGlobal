@@ -19,7 +19,15 @@ import { StatusBadge } from './status';
 import { clock, localOf, useSecondsLeft } from './time';
 
 /** FR-017: la dirección exacta. Si no se pudo cargar, se reintenta y el foco vuelve aquí: el botón puede ya no estar. */
-function AddressCard({ address, read }: { address: string | undefined; read: () => Promise<unknown> }) {
+function AddressCard({
+  address,
+  business,
+  read,
+}: {
+  address: string | undefined;
+  business: boolean;
+  read: () => Promise<unknown>;
+}) {
   const { t } = useTranslation('catalog', { keyPrefix: 'bookings' });
   const card = useRef<HTMLElement>(null);
   const [asking, setAsking] = useState(false);
@@ -42,7 +50,7 @@ function AddressCard({ address, read }: { address: string | undefined; read: () 
       {address ? (
         <>
           <p className="font-medium [overflow-wrap:anywhere]">{address}</p>
-          <p className="text-sm text-muted-foreground">{t('addressNote')}</p>
+          <p className="text-sm text-muted-foreground">{t(business ? 'addressNoteBusiness' : 'addressNote')}</p>
         </>
       ) : (
         <>
@@ -83,11 +91,14 @@ function Detail({
   const [sawPending, setSawPending] = useState(pending);
   if ((pending || unsure) && !sawPending) setSawPending(true);
   const lapsed = (sawHeld || sawPending) && status === 'EXPIRED';
-  const confirmed = status === 'CONFIRMED' && (payment.outcome === 'paid' || sawPending);
+  // R4 (FR-031): la de otra persona del negocio se ve; pagarla y los avisos de su tiempo son de quien la guardó.
+  const others = !!booking.byOther;
+  const confirmed = !others && status === 'CONFIRMED' && (payment.outcome === 'paid' || sawPending);
   // Mientras se envía, el panel sigue con «Pagando».
-  const checking = pending && !payment.paying;
+  const checking = !others && pending && !payment.paying;
   // «Sigue guardado» solo mientras lo está.
-  const failure = unsure || (held && (payment.outcome === 'rejected' || payment.outcome === 'failed')) ? payment.outcome : null;
+  const stillHeld = ['rejected', 'failed', 'notAuthorized', 'suspended'].includes(payment.outcome ?? '');
+  const failure = unsure || (held && stillHeld) ? payment.outcome : null;
   const told = payment.outcome === 'expired' || payment.outcome === 'unavailable';
   useEffect(() => {
     if (lapsed) void client.invalidateQueries({ queryKey: bookingsKey(userId) });
@@ -110,7 +121,14 @@ function Detail({
         </h1>
         <StatusBadge status={status} />
       </div>
-      {held ? (
+      {others && status === 'HELD' ? (
+        <Notice key="other" focus={false} className="border-primary bg-soft">
+          <p className="font-semibold [overflow-wrap:anywhere]">
+            {booking.bookedBy ? t('bookings.byOther', { name: booking.bookedBy }) : t('bookings.byOtherUnnamed')}
+          </p>
+        </Notice>
+      ) : null}
+      {held && !others ? (
         <Notice key="held" className="border-primary bg-soft">
           <p className="font-semibold">{t('bookings.kept')}</p>
           <p>
@@ -149,7 +167,7 @@ function Detail({
           <p className="font-semibold">{t(`pay.${payment.outcome as 'expired' | 'unavailable'}`)}</p>
           <p>{t('pay.released')}</p>
         </Notice>
-      ) : lapsed ? (
+      ) : lapsed && !others ? (
         <Notice key="lapsed" className="border-destructive bg-destructive-soft">
           <p className="font-semibold">{sawPending ? t('pay.expired') : t('hold.expiredTitle', { minutes: HOLD_MINUTES })}</p>
           {/* Si hubo un pago de por medio, no se afirma que no se cobró: se dice qué pasa si se cobró. */}
@@ -158,10 +176,22 @@ function Detail({
       ) : null}
       {/* Solo cambia una vez: al entrar en el último minuto. */}
       <p aria-live="polite" className="sr-only">
-        {held && seconds <= 60 ? t('hold.lastMinute') : ''}
+        {held && !others && seconds <= 60 ? t('hold.lastMinute') : ''}
       </p>
-      {booking.address || booking.addressUnavailable ? <AddressCard address={booking.address} read={read} /> : null}
+      {booking.address || booking.addressUnavailable ? <AddressCard address={booking.address} business={!!booking.onBehalfOfCompanyId} read={read} /> : null}
       <dl className="grid gap-1 rounded-xl border bg-background p-4">
+        {booking.onBehalfOf ? (
+          <>
+            <dt className="text-muted-foreground">{t('bookings.onBehalf')}</dt>
+            <dd className="pb-2 font-medium [overflow-wrap:anywhere]">{booking.onBehalfOf}</dd>
+          </>
+        ) : null}
+        {booking.bookedBy ? (
+          <>
+            <dt className="text-muted-foreground">{t('bookings.bookedBy')}</dt>
+            <dd className="pb-2 font-medium [overflow-wrap:anywhere]">{booking.bookedBy}</dd>
+          </>
+        ) : null}
         <dt className="text-muted-foreground">{t('bookings.when')}</dt>
         <dd className="font-medium">
           <span className="block first-letter:uppercase">{longDate(from.slice(0, 10))}</span>
@@ -191,7 +221,7 @@ function Detail({
           <p>{t('pay.noConditions')}</p>
         )}
       </section>
-      {held || (pending && payment.paying) ? (
+      {!others && (held || (pending && payment.paying)) ? (
         <PayPanel booking={booking} paying={payment.paying} onPay={payment.pay} />
       ) : null}
       <section aria-labelledby="history-title" className="grid gap-2">
@@ -206,7 +236,7 @@ function Detail({
                 {step.status === 'EXPIRED' && step.by === 'PERSON' ? t('bookings.released') : t(`bookings.status.${step.status}`)}
               </span>
               <span className="text-muted-foreground">
-                {when(step.at)} · {t(`bookings.by.${step.by}`)}
+                {when(step.at)} · {t(`bookings.by.${others && step.by === 'PERSON' ? 'OTHER' : step.by}`)}
               </span>
             </li>
           ))}

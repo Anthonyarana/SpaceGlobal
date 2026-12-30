@@ -3,7 +3,7 @@
 import { randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import type { PlaceAddressQuery, BookableOffer, ChargeRequest, ResourceAccess } from '@spaceglobal/contracts';
+import type { BookableOffer, BookerQuery, PlaceAddressQuery, ChargeRequest, ResourceAccess } from '@spaceglobal/contracts';
 
 export interface StubSession {
   userId: string;
@@ -47,7 +47,14 @@ async function serve(token: string, handle: (path: string, body: unknown, method
 export async function startIdentityStub() {
   const token = 'token-de-reservas-ante-identidad-0123456789';
   const sessions = new Map<string, StubSession>();
+  /** R4 fase 7: los nombres que identidad entrega, sin correo. */
+  const names = new Map<string, string>();
   const server = await serve(token, (path, body) => {
+    if (path === '/internal/users/display') {
+      const { purpose, fields, userIds } = body as { purpose: string; fields: string[]; userIds: string[] };
+      if (purpose !== 'COMPANY_BOOKINGS' || fields.join() !== 'name') return { status: 403 };
+      return { status: 200, body: userIds.flatMap((userId) => (names.has(userId) ? [{ userId, name: names.get(userId) }] : [])) };
+    }
     if (path !== '/internal/sessions/verify') return { status: 404 };
     const session = sessions.get((body as { sessionToken: string }).sessionToken);
     if (!session) return { status: 401 };
@@ -68,6 +75,7 @@ export async function startIdentityStub() {
     url: server.url,
     close: server.close,
     sessions,
+    names,
     set down(value: boolean) {
       server.state.down = value;
     },
@@ -80,9 +88,18 @@ export async function startCatalogStub() {
   const resources = new Map<string, ResourceAccess>();
   /** R4: las ofertas que hoy se pueden guardar. Sin ella, 404 como una pausada o de un negocio suspendido. */
   const offers = new Map<string, BookableOffer>();
+  /** R4 fase 7: el nombre público de cada negocio que lo tiene. */
+  const names = new Map<string, string>();
   /** Para hacer algo mientras reservas espera la respuesta. */
   const hooks: { beforeOffer?: () => Promise<void>; afterOffer?: () => Promise<void> } = {};
   const server = await serve(token, async (path, body) => {
+    if (path === '/internal/companies/names') {
+      const { companyIds } = body as { companyIds: string[] };
+      const found = companyIds.flatMap((companyId) =>
+        names.has(companyId) ? [{ companyId, publicName: names.get(companyId) }] : [],
+      );
+      return { status: 200, body: { names: found } };
+    }
     if (path === '/internal/offers/bookable') {
       await hooks.beforeOffer?.();
       const offer = offers.get((body as { offerId: string }).offerId);
@@ -101,6 +118,7 @@ export async function startCatalogStub() {
     close: server.close,
     resources,
     offers,
+    names,
     hooks,
     set down(value: boolean) {
       server.state.down = value;
@@ -110,9 +128,18 @@ export async function startCatalogStub() {
 
 export const STUB_ADDRESS = 'Calle Inventada 123 y Pasaje Dos, Ciudad de Prueba, Provincia de Prueba';
 
+export interface StubMember {
+  role: 'ADMINISTRATOR' | 'MEMBER';
+  verified: boolean;
+  /** R4 fase 7: autorizado a reservar a nombre del negocio. */
+  canBook?: boolean;
+}
+
 export async function startOrganizationsStub() {
   const token = 'token-de-reservas-ante-organizaciones-012345';
-  const members = new Map<string, { role: 'ADMINISTRATOR' | 'MEMBER'; verified: boolean }>();
+  /** Por `negocio:persona`. */
+  const members = new Map<string, StubMember>();
+  const suspended = new Set<string>();
   /** R4 6B: cada vez que reservas pidió una dirección; la real lo deja registrado. */
   const addressAsks: PlaceAddressQuery[] = [];
   const server = await serve(token, (path, body) => {
@@ -121,15 +148,32 @@ export async function startOrganizationsStub() {
       return { status: 200, body: { address: STUB_ADDRESS } };
     }
     if (path !== '/internal/reservations/booker') return { status: 404 };
-    const { userId, offeringCompanyId } = body as { userId: string; offeringCompanyId: string };
-    const found = members.get(`${offeringCompanyId}:${userId}`);
-    return { status: 200, body: { offering: found ?? { role: null, verified: false } } };
+    const { userId, offeringCompanyId, onBehalfOfCompanyId } = body as BookerQuery;
+    const offering = offeringCompanyId ? members.get(`${offeringCompanyId}:${userId}`) : undefined;
+    const memberships = [...members]
+      .filter(([key]) => key.endsWith(`:${userId}`))
+      .map(([key, { role }]) => ({ companyId: key.split(':')[0]!, role }));
+    let onBehalfOf: object | undefined;
+    if (onBehalfOfCompanyId) {
+      const own = members.get(`${onBehalfOfCompanyId}:${userId}`);
+      const reason = !own || (own.role !== 'ADMINISTRATOR' && !own.canBook) ? 'NOT_AUTHORIZED' : suspended.has(onBehalfOfCompanyId) ? 'SUSPENDED' : null;
+      onBehalfOf = reason ? { allowed: false, reason } : { allowed: true };
+    }
+    return {
+      status: 200,
+      body: {
+        offering: offering ? { role: offering.role, verified: offering.verified } : { role: null, verified: false },
+        ...(onBehalfOf ? { onBehalfOf } : {}),
+        memberships,
+      },
+    };
   });
   return {
     token,
     url: server.url,
     close: server.close,
     members,
+    suspended,
     addressAsks,
     set down(value: boolean) {
       server.state.down = value;

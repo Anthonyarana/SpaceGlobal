@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { LoadingBlock, SkeletonRows } from '@/components/ui/skeleton';
+import { useCompanies } from '@/features/companies/api';
 import { longDate } from '@/features/public/dates';
 import { money } from '@/features/public/money';
 import { type ReadBooking, useBookings } from './api';
@@ -34,6 +35,12 @@ function Row({ booking }: { booking: ReadBooking }) {
         </h2>
         <StatusBadge status={status} />
       </div>
+      {booking.onBehalfOf ? (
+        <p className="text-sm font-medium [overflow-wrap:anywhere]">{t('bookings.onBehalfCard', { name: booking.onBehalfOf })}</p>
+      ) : null}
+      {booking.bookedBy ? (
+        <p className="text-sm [overflow-wrap:anywhere]">{t('bookings.bookedByCard', { name: booking.bookedBy })}</p>
+      ) : null}
       <p className="text-sm first-letter:uppercase">{longDate(from.slice(0, 10))}</p>
       <p className="text-sm">
         {t(from.slice(0, 10) === to.slice(0, 10) ? 'pick.chosen' : 'pick.chosenNextDay', {
@@ -41,20 +48,20 @@ function Row({ booking }: { booking: ReadBooking }) {
           to: to.slice(11),
         })}
       </p>
-      {held ? (
+      {held && !booking.byOther ? (
         <p className="text-sm">
           {t('hold.left')} <span className="font-semibold tabular-nums">{clock(seconds)}</span> {t('hold.minutes')}
         </p>
       ) : null}
-      {pending ? <p className="text-sm font-medium">{t('pay.pending')}</p> : null}
+      {pending && !booking.byOther ? <p className="text-sm font-medium">{t('pay.pending')}</p> : null}
       <p className="font-semibold tabular-nums">{money({ amount: booking.total, currency: booking.currency })}</p>
     </li>
   );
 }
 
-function List({ when }: { when: BookingListName }) {
+function List({ when, companyId }: { when: BookingListName; companyId: string }) {
   const { t } = useTranslation('catalog', { keyPrefix: 'bookings' });
-  const query = useBookings(when);
+  const query = useBookings(when, companyId);
   const list = useRef<HTMLUListElement>(null);
   // Al llegar más, el foco va a la primera nueva: el botón puede haber desaparecido.
   const before = useRef<number | null>(null);
@@ -124,6 +131,13 @@ export function BookingsPage() {
   const { t } = useTranslation('catalog', { keyPrefix: 'bookings' });
   const [params, setParams] = useSearchParams();
   const when: BookingListName = params.get('lista') === PAST ? 'past' : 'upcoming';
+  const companyId = params.get('negocio') ?? '';
+  const companies = useCompanies().data ?? [];
+  const show = (list: BookingListName, company: string) =>
+    setParams(
+      { ...(list === 'past' ? { lista: PAST } : {}), ...(company ? { negocio: company } : {}) },
+      { replace: true },
+    );
   useEffect(() => {
     document.title = `${t('title')} · SpaceGlobal 360`;
     return () => {
@@ -140,13 +154,31 @@ export function BookingsPage() {
             type="button"
             variant={list === when ? 'default' : 'outline'}
             aria-pressed={list === when}
-            onClick={() => setParams(list === 'past' ? { lista: PAST } : {}, { replace: true })}
+            onClick={() => show(list, companyId)}
           >
             {t(list)}
           </Button>
         ))}
       </div>
-      <List key={when} when={when} />
+      {/* R4 (FR-031): con un negocio, se puede ver solo lo hecho a su nombre. */}
+      {companies.length > 0 || companyId ? (
+        <label className="grid max-w-sm gap-1 text-sm font-medium">
+          {t('whose')}
+          <select
+            value={companyId}
+            className="min-h-11 w-full min-w-0 rounded-md border bg-background px-3 text-base font-normal focus-visible:outline-2"
+            onChange={(event) => show(when, event.target.value)}
+          >
+            <option value="">{t('all')}</option>
+            {companies.map((company) => (
+              <option key={company.id} value={company.id}>
+                {company.legalName}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+      <List key={`${when}|${companyId}`} when={when} companyId={companyId} />
     </div>
   );
 }

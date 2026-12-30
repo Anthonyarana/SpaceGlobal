@@ -22,14 +22,18 @@ export const currentKey = (userId: string) => [...bookingsKey(userId), 'current'
 export type ReadBooking = Booking & { readAt: number };
 type Page = Omit<BookingList, 'items'> & { items: ReadBooking[] };
 
-export function useBookings(when: BookingListName) {
+export function useBookings(when: BookingListName, companyId = '') {
   const userId = useMe().data?.id ?? '';
   return useInfiniteQuery<Page, ApiError, ReadBooking[], unknown[], string>({
-    queryKey: [...bookingsKey(userId), 'list', when],
+    queryKey: [...bookingsKey(userId), 'list', when, companyId],
     enabled: userId !== '',
     initialPageParam: '',
     queryFn: ({ pageParam }) => {
-      const query = new URLSearchParams({ when, ...(pageParam ? { cursor: pageParam } : {}) });
+      const query = new URLSearchParams({
+        when,
+        ...(companyId ? { companyId } : {}),
+        ...(pageParam ? { cursor: pageParam } : {}),
+      });
       const read = (d: unknown): Page => {
         const { items, ...rest } = bookingListSchema.parse(d);
         const readAt = Date.now();

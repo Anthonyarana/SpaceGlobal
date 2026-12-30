@@ -393,3 +393,54 @@ describe('la dirección y el historial de una confirmada o completada', () => {
     await screen.findByText('Soltada al elegir otro horario');
   });
 });
+
+// R4 fase 7 (FR-031): las reservas hechas a nombre de un negocio.
+describe('reservas del negocio', () => {
+  const company = '0193f3a8-6b5e-7cc2-9a65-0000000000b1';
+  const of = { onBehalfOfCompanyId: company, onBehalfOf: 'Eventos del Puerto' };
+  const companies = [
+    { id: company, legalName: 'Eventos de Prueba', myRole: 'ADMINISTRATOR', verificationStatus: 'VERIFIED', canBook: true },
+  ];
+  const history = [{ status: 'HELD', at: '2027-02-20T18:00:00.000Z', by: 'PERSON' }];
+
+  it('la lista dice a nombre de quién y quién reservó, y se puede ver solo las del negocio', async () => {
+    const asked = show('/cuenta/reservas', (url) =>
+      url.pathname.endsWith('/companies')
+        ? { body: companies }
+        : { body: { items: [booking({ ...of, byOther: true, bookedBy: 'Beto Inventado' })] } },
+    );
+    expect(await screen.findByText('A nombre de Eventos del Puerto')).toBeTruthy();
+    expect(screen.getByText('Reservó Beto Inventado')).toBeTruthy();
+    fireEvent.change(await screen.findByRole('combobox', { name: 'De quién' }), { target: { value: company } });
+    await waitFor(() => expect(asked.at(-1)!.searchParams.get('companyId')).toBe(company));
+  });
+
+  it('sin negocios no hay filtro', async () => {
+    show('/cuenta/reservas', (url) => (url.pathname.endsWith('/companies') ? { body: [] } : { body: { items: [booking()] } }));
+    await screen.findByText('Sala Tortuga');
+    expect(screen.queryByRole('combobox')).toBeNull();
+  });
+
+  it('la que guardó otra persona se ve, sin poder pagarla', async () => {
+    show(`/cuenta/reservas/${ID}`, () => ({
+      body: { ...booking({ ...of, byOther: true, bookedBy: 'Beto Inventado' }), history },
+    }));
+    expect(await screen.findByText('La guardó Beto Inventado. Solo esa persona puede pagarla.')).toBeTruthy();
+    expect(screen.getByText('Eventos del Puerto')).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Confirmar y pagar' })).toBeNull();
+    expect(screen.queryByText('Guardamos este horario para ti.')).toBeNull();
+    expect(screen.getByRole('listitem').textContent).toContain('Quien reservó');
+  });
+
+  it('la propia a nombre del negocio avisa que el negocio se verá, y dice si ya no puede pagar', async () => {
+    show(`/cuenta/reservas/${ID}`, (_, sent) =>
+      sent
+        ? { status: 403, body: { type: '/problems/x', title: 'x', status: 403, code: 'NOT_AUTHORIZED_FOR_COMPANY', correlationId: ID } }
+        : { body: { ...booking(of), history } },
+    );
+    expect(await screen.findByText(/y el nombre público de tu negocio/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: /^Pagar / }));
+    expect(await screen.findByText(/Ya no puedes pagar a nombre de ese negocio/)).toBeTruthy();
+  });
+});

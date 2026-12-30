@@ -1,6 +1,14 @@
 // R2 T194: /companies/{id}/members y /companies/{id}/membership/leave (organizations-api.yaml).
-import { Body, Controller, Delete, Get, Header, HttpCode, Param, Patch, Post, UseGuards } from '@nestjs/common';
-import { type CompanyRole, type Member, type RoleChange, roleChangeSchema, type VerifiedSession } from '@spaceglobal/contracts';
+import { Body, Controller, Delete, Get, Header, HttpCode, Param, Patch, Post, Put, UseGuards } from '@nestjs/common';
+import {
+  type BookingPermission,
+  bookingPermissionSchema,
+  type CompanyRole,
+  type Member,
+  type RoleChange,
+  roleChangeSchema,
+  type VerifiedSession,
+} from '@spaceglobal/contracts';
 import { ZodValidationPipe } from '@spaceglobal/service-kit';
 import { CurrentSession, SessionGuard } from '../identity-client/session.guard.js';
 import { AdministratorOnly, MembershipGuard, MyRole } from './membership.guard.js';
@@ -31,6 +39,18 @@ export class TeamController {
     @Body(new ZodValidationPipe(roleChangeSchema)) body: RoleChange,
   ): Promise<Member> {
     return this.team.changeRole(session.userId, companyId, memberId, body);
+  }
+
+  @Put('members/:memberId/booking-permission')
+  @AdministratorOnly()
+  @Header('Cache-Control', 'no-store')
+  permitBooking(
+    @CurrentSession() session: VerifiedSession,
+    @Param('companyId') companyId: string,
+    @Param('memberId') memberId: string,
+    @Body(new ZodValidationPipe(bookingPermissionSchema)) body: BookingPermission,
+  ): Promise<Member> {
+    return this.team.permitBooking(session.userId, companyId, memberId, body.canBook);
   }
 
   @Delete('members/:memberId')

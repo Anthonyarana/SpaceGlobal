@@ -25,7 +25,9 @@
     "yourRoles": "Tus roles",
     "noRoles": "Todavía no tienes ningún rol asignado. Pídelo al administrador general.",
     "sections": "Secciones",
-    "menu": { "home": "Inicio" },
+    "menu": {
+      "home": "Inicio"
+    },
     "account": "Mi cuenta",
     "section": {
       "accounts": {
@@ -498,7 +500,8 @@
       "REVISION_TERMINADA": "Terminó una revisión",
       "DECISION_TOMADA": "Decidió sobre un negocio",
       "NEGOCIO_CONSULTADO": "Abrió un negocio",
-      "NEGOCIOS_CONSULTADOS": "Vio la lista de negocios"
+      "NEGOCIOS_CONSULTADOS": "Vio la lista de negocios",
+      "PERMISO_RESERVAR": "Cambió quién puede reservar a nombre del negocio"
     },
     "reason": {
       "SOSPECHA_DE_FRAUDE": "Sospecha de fraude o suplantación",

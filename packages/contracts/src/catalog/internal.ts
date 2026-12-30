@@ -23,6 +23,8 @@ export type CatalogEstablishment = z.infer<typeof catalogEstablishmentSchema>;
 export const catalogAccessSchema = z.strictObject({
   role: roleSchema,
   verified: z.boolean(),
+  /** R4: un negocio pendiente puede poner su nombre público; uno suspendido, no. */
+  suspended: z.boolean(),
   establishments: z.array(catalogEstablishmentSchema),
 });
 export type CatalogAccess = z.infer<typeof catalogAccessSchema>;
@@ -71,3 +73,11 @@ export const bookableOfferSchema = z.strictObject({
   timeZone: z.string(),
 });
 export type BookableOffer = z.infer<typeof bookableOfferSchema>;
+
+/** R4 fase 7: reservas pide los nombres públicos de los negocios que reservan. Los que no tienen no vienen. */
+export const businessNamesQuerySchema = z.strictObject({ companyIds: z.array(z.uuid()).min(1).max(100) });
+export type BusinessNamesQuery = z.infer<typeof businessNamesQuerySchema>;
+export const businessNamesSchema = z.strictObject({
+  names: z.array(z.strictObject({ companyId: z.uuid(), publicName: z.string() })),
+});
+export type BusinessNames = z.infer<typeof businessNamesSchema>;

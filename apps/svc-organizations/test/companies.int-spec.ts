@@ -41,7 +41,7 @@ describe('registrar un negocio', () => {
     expect(res.body).toMatchObject({ ...body, myRole: 'ADMINISTRATOR', verificationStatus: 'PENDING', version: 1 });
     const id = (res.body as { id: string }).id;
     expect((await ana.list().expect(200)).body).toEqual([
-      { id, legalName: body.legalName, myRole: 'ADMINISTRATOR', verificationStatus: 'PENDING' },
+      { id, legalName: body.legalName, myRole: 'ADMINISTRATOR', verificationStatus: 'PENDING', canBook: true },
     ]);
     expect(await history(id)).toEqual([{ motivo: 'COMPROBACIONES_AUTOMATICAS_SUPERADAS', estado: 'PENDIENTE' }]);
     expect(await activity(ana.userId)).toEqual(['EMPRESA_REGISTRADA']);

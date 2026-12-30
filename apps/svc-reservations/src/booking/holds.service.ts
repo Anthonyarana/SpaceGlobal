@@ -23,6 +23,7 @@ import { PrismaService, type PrismaTx } from '../infrastructure/persistence/pris
 import { OrganizationsClient } from '../organizations-client/organizations-client.js';
 import { toInstant } from '../schedules/local-time.js';
 import { AvailabilityService } from './availability.service.js';
+import { assertMayBook, isMember } from './business.js';
 import { dbNow, view } from './booking-view.js';
 import { PaymentsService } from './payments.service.js';
 import { isCrossing, lockPerson, lockResource, lockToBook } from './turns.js';
@@ -147,15 +148,35 @@ export class HoldsService implements OnModuleInit, OnModuleDestroy {
     const userId = session.userId;
     // Antes de comprobar nada: repetir un envío sin respuesta dice cómo quedó, aunque hoy ya no se pudiera.
     const before = await this.repeated(this.prisma, userId, input);
-    if (before) return before;
+    if (before) {
+      // Lo del negocio solo se ve mientras siga en él.
+      const company = before.onBehalfOfCompanyId;
+      if (company && !isMember((await this.organizations.booker({ userId })).memberships, company)) {
+        throw Problems.notFound();
+      }
+      return before;
+    }
+    const requester = input.onBehalfOfCompanyId?.toLowerCase();
 
     for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
       const asked = await dbNow(this.prisma);
       const offer = await this.catalog.bookable(input.offerId);
       if (!offer) throw problem(422, ReservationProblemCode.NOT_BOOKABLE, 'Esta oferta ya no se puede reservar');
-      const booker = await this.organizations.booker(userId, offer.companyId);
+      const booker = await this.organizations.booker({
+        userId,
+        offeringCompanyId: offer.companyId,
+        ...(requester ? { onBehalfOfCompanyId: requester } : {}),
+      });
       if (booker.offering.role !== null) {
         throw problem(403, ReservationProblemCode.OWN_COMPANY, 'No se reserva lo del propio negocio');
+      }
+      let onBehalfOf: string | undefined;
+      if (requester) {
+        assertMayBook(booker);
+        onBehalfOf = (await this.catalog.businessNames([requester])).get(requester);
+        if (!onBehalfOf) {
+          throw problem(422, ReservationProblemCode.PUBLIC_NAME_REQUIRED, 'El negocio necesita un nombre público');
+        }
       }
       const price = priceOf({
         price: offer.price,
@@ -167,7 +188,7 @@ export class HoldsService implements OnModuleInit, OnModuleDestroy {
       if (price.total !== input.expectedTotal) throw await this.priceChanged(userId, offer, input, price);
       try {
         const saved = await this.save(userId, offer, input, price, asked);
-        if (saved) return saved;
+        if (saved) return onBehalfOf ? { ...saved, onBehalfOf } : saved;
       } catch (error) {
         if (isCrossing(error)) throw taken();
         throw error;
@@ -246,12 +267,14 @@ export class HoldsService implements OnModuleInit, OnModuleDestroy {
 
       const startsAt = toInstant(input.from, timeZone);
       const endsAt = toInstant(input.to, timeZone);
+      const requesterCompanyId = input.onBehalfOfCompanyId?.toLowerCase() ?? null;
       // Pedir otra vez lo que ya tiene no le reinicia los 15 minutos. Si el total cambió, es otra cosa: se guarda con el
       // que acaba de ver.
       if (
         previous &&
         (previous.payingSince || previous.expiresAt! > now) &&
         previous.offerId === offer.offerId &&
+        previous.requesterCompanyId === requesterCompanyId &&
         previous.quantity === input.quantity &&
         previous.total.toFixed(2) === price.total &&
         previous.startsAt.getTime() === startsAt.getTime() &&
@@ -284,6 +307,7 @@ export class HoldsService implements OnModuleInit, OnModuleDestroy {
           companyId,
           establishmentId,
           userId,
+          requesterCompanyId,
           status: 'HELD',
           title: offer.title,
           startsAt,
@@ -342,6 +366,7 @@ export class HoldsService implements OnModuleInit, OnModuleDestroy {
     if (row.userId !== userId) throw Problems.notFound();
     const same =
       row.offerId === input.offerId.toLowerCase() &&
+      row.requesterCompanyId === (input.onBehalfOfCompanyId?.toLowerCase() ?? null) &&
       row.quantity === input.quantity &&
       row.total.toFixed(2) === input.expectedTotal &&
       row.startsAt.getTime() === toInstant(input.from, row.timeZone).getTime() &&

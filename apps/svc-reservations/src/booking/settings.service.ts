@@ -60,7 +60,7 @@ export class SettingsService {
 
   /** Quien no es del negocio recibe 404. */
   private async member(companyId: string, userId: string) {
-    const found = UUID.test(companyId) ? (await this.organizations.booker(userId, companyId)).offering : null;
+    const found = UUID.test(companyId) ? (await this.organizations.booker({ userId, offeringCompanyId: companyId })).offering : null;
     if (!found?.role) throw Problems.notFound();
     return found;
   }

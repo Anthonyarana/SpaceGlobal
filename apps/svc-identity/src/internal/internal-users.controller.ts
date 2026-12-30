@@ -26,6 +26,13 @@ const PURPOSE_CODE: Record<DisplayPurpose, string> = {
   VERIFICATION_HISTORY: 'HISTORIAL_VERIFICACION',
   STAFF_ACTIVITY: 'HISTORIAL_DE_NEGOCIOS',
   INVENTORY_HISTORY: 'HISTORIAL_DE_INVENTARIO',
+  COMPANY_BOOKINGS: 'RESERVAS_DEL_NEGOCIO',
+};
+
+/** Las finalidades propias de un servicio: solo él las usa, no usa otra y pide solo el nombre. */
+const OWN_PURPOSE: Partial<Record<ServiceName, DisplayPurpose>> = {
+  catalog: 'INVENTORY_HISTORY',
+  reservations: 'COMPANY_BOOKINGS',
 };
 
 @Controller('internal/users')
@@ -58,18 +65,17 @@ export class InternalUsersController {
   }
 
   @Post('display')
-  @AllowServices('organizations', 'catalog')
+  @AllowServices('organizations', 'catalog', 'reservations')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   async display(
     @Body(new ZodValidationPipe(displayUsersSchema)) body: DisplayUsers,
     @ServiceCaller() caller: ServiceName,
   ): Promise<DisplayedUser[]> {
-    // El catálogo pide solo nombres, para el historial de inventario; y esa finalidad es solo suya (FR-042).
-    const forInventory = body.purpose === 'INVENTORY_HISTORY';
-    if (forInventory !== (caller === 'catalog') || (caller === 'catalog' && body.fields.some((f) => f !== 'name'))) {
-      throw forbiddenService();
-    }
+    // Catálogo (FR-042) y reservas (R4) piden solo nombres y cada uno con su finalidad.
+    const own = OWN_PURPOSE[caller];
+    const reserved = Object.values(OWN_PURPOSE).includes(body.purpose);
+    if (own ? body.purpose !== own || body.fields.some((f) => f !== 'name') : reserved) throw forbiddenService();
     const withName = body.fields.includes('name');
     const withEmail = body.fields.includes('email');
     const users = await this.prisma.user.findMany({

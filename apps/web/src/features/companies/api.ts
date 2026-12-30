@@ -103,9 +103,10 @@ export function useMembers(companyId: string) {
 export type TeamAction =
   | { kind: 'role'; memberId: string; change: RoleChange }
   | { kind: 'remove'; memberId: string }
+  | { kind: 'booking'; memberId: string; canBook: boolean }
   | { kind: 'leave' };
 
-/** Cambiar un papel, retirar o salir. Si algo falló, se vuelve a leer: puede que mi papel o el equipo cambiaran. */
+/** Cambiar un papel, autorizar a reservar, retirar o salir. Si algo falló, se vuelve a leer: puede que mi papel o el equipo cambiaran. */
 export function useTeamAction(companyId: string) {
   const queryClient = useQueryClient();
   const userId = useMe().data?.id ?? '';
@@ -115,6 +116,10 @@ export function useTeamAction(companyId: string) {
         return call(`${companyPath(companyId)}/membership/leave`, () => undefined, { method: 'POST' });
       }
       const path = `${companyPath(companyId)}/members/${encodeURIComponent(action.memberId)}`;
+      if (action.kind === 'booking') {
+        const body = JSON.stringify({ canBook: action.canBook });
+        return call(`${path}/booking-permission`, (d) => memberSchema.parse(d), { method: 'PUT', body });
+      }
       return action.kind === 'remove'
         ? call(path, () => undefined, { method: 'DELETE' })
         : call(path, (d) => memberSchema.parse(d), { method: 'PATCH', body: JSON.stringify(action.change) });

@@ -51,11 +51,13 @@ interface Setup {
   answers?: Array<{ status: number; body: object; headers?: Record<string, string> }>;
   /** El horario que el servidor dice que ya tiene guardado. */
   saved?: object | null;
+  /** R4 fase 7: mis negocios. */
+  companies?: object[];
 }
 
 const sent: Array<Record<string, unknown>> = [];
 
-function show(reason?: string, allDay = false, { me = null, search = '', answers = [], saved = null }: Setup = {}) {
+function show(reason?: string, allDay = false, { me = null, search = '', answers = [], saved = null, companies = [] }: Setup = {}) {
   let current = saved;
   /** Cuándo vence lo guardado, como lo sabría el servidor. */
   let ends = Infinity;
@@ -64,6 +66,8 @@ function show(reason?: string, allDay = false, { me = null, search = '', answers
   vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(input as string, 'http://localhost');
     asked.push(url);
+    if (url.pathname.endsWith('/companies')) return Promise.resolve(json(companies));
+    if (url.pathname.endsWith('/profile')) return Promise.resolve(json({ publicName: null, logoId: null, version: 0 }));
     if (url.pathname.endsWith('/bookings/current')) return Promise.resolve(json({ booking: Date.now() < ends ? current : null }));
     if (url.pathname.endsWith('/bookings')) {
       sent.push(JSON.parse(init!.body as string) as Record<string, unknown>);
@@ -369,5 +373,62 @@ describe('«Reservar»', () => {
     await pickAndBook();
     const notice = await screen.findByText(/Podrás guardar otro en 25 minutos\./);
     expect(document.activeElement).toBe(notice.parentElement);
+  });
+
+  // R4 fase 7: a nombre de un negocio (FR-020).
+  const business = (extra: object = {}) => ({
+    id: '0193f3a8-6b5e-7cc2-9a65-0000000000b1',
+    legalName: 'Eventos de Prueba',
+    myRole: 'ADMINISTRATOR',
+    verificationStatus: 'PENDING',
+    canBook: true,
+    ...extra,
+  });
+  const forBusiness = { onBehalfOfCompanyId: business().id, onBehalfOf: 'Eventos del Puerto' };
+
+  it('sin negocio por el que reservar no pregunta quién reserva', async () => {
+    show(undefined, false, { me: ME, companies: [business({ canBook: false, myRole: 'MEMBER' })] });
+    await slot('13:00 Libre');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Reservar' })).toBeTruthy());
+    expect(screen.queryByRole('group', { name: '¿Quién reserva?' })).toBeNull();
+  });
+
+  it('se elige quién reserva y lo guardado dice a nombre de quién', async () => {
+    show(undefined, false, { me: ME, companies: [business()], answers: [{ status: 201, body: booking(forBusiness) }] });
+    const mine = await screen.findByRole('radio', { name: 'Yo' });
+    expect((mine as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(screen.getByRole('radio', { name: 'Eventos de Prueba' }));
+    await pickAndBook();
+    expect(await screen.findByText('Eventos del Puerto')).toBeTruthy();
+    expect(screen.getByText('A nombre de')).toBeTruthy();
+    expect(sent[0]).toMatchObject({ onBehalfOfCompanyId: business().id });
+  });
+
+  it('a nombre propio no se envía negocio', async () => {
+    show(undefined, false, { me: ME, companies: [business()], answers: [{ status: 201, body: booking() }] });
+    await screen.findByRole('radio', { name: 'Yo' });
+    await pickAndBook();
+    await screen.findByText('Tu horario está guardado');
+    expect(sent[0]).not.toHaveProperty('onBehalfOfCompanyId');
+  });
+
+  it('sin nombre público, quien administra lo escribe ahí mismo', async () => {
+    show(undefined, false, { me: ME, companies: [business()], answers: [problem(422, 'PUBLIC_NAME_REQUIRED')] });
+    fireEvent.click(await screen.findByRole('radio', { name: 'Eventos de Prueba' }));
+    await pickAndBook();
+    expect(await screen.findByText(/necesita un nombre público/)).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Elegir nombre público' })).toBeTruthy();
+  });
+
+  it('sin nombre público, a un miembro se le dice a quién pedirlo', async () => {
+    show(undefined, false, {
+      me: ME,
+      companies: [business({ myRole: 'MEMBER' })],
+      answers: [problem(422, 'PUBLIC_NAME_REQUIRED')],
+    });
+    fireEvent.click(await screen.findByRole('radio', { name: 'Eventos de Prueba' }));
+    await pickAndBook();
+    expect(await screen.findByText(/Pide a quien administra/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Elegir nombre público' })).toBeNull();
   });
 });

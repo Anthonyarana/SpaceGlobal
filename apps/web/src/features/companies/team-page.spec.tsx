@@ -99,4 +99,20 @@ describe('equipo', () => {
     click('Sí, salir');
     expect((await screen.findByRole('alert')).textContent).toContain('necesita a alguien que lo administre');
   });
+
+  // R4 fase 7 (FR-020).
+  it('quien administra autoriza a un miembro a reservar y se lo quita', async () => {
+    show('ADMINISTRATOR', [{ ...ana, canBook: true }, { ...luis, canBook: false }]);
+    const box = screen.getByRole('checkbox', { name: 'Puede reservar a nombre del negocio' });
+    expect((box as HTMLInputElement).checked).toBe(false);
+    fireEvent.click(box);
+    await waitFor(() => expect(act).toHaveBeenCalledWith({ kind: 'booking', memberId: 'm2', canBook: true }));
+    expect(await screen.findByText('Luis Prueba ya puede reservar a nombre del negocio.')).toBeTruthy();
+    expect(screen.getByText('Reserva a nombre del negocio por su papel.')).toBeTruthy();
+  });
+
+  it('un miembro no ve permisos de nadie', () => {
+    show('MEMBER', [{ ...ana, isMe: false }, { ...luis, isMe: true }]);
+    expect(screen.queryByRole('checkbox')).toBeNull();
+  });
 });

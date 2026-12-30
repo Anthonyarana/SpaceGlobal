@@ -21,7 +21,11 @@ paths:
   /organizations/internal/catalog/places:
     post: { summary: "catalog: { country, division, city } -> establecimientos activos y verificados de esa ciudad", responses: { "200": { description: "{ establishmentIds }" } } }
   /organizations/internal/reservations/booker:
-    post: { summary: "reservations: { userId, offeringCompanyId } -> { offering: { role: ADMINISTRATOR | MEMBER | null, verified } }. Desde la fase de reservar a nombre del negocio suma onBehalfOfCompanyId, puede reservar, motivo y qué negocios puede ver", responses: { "200": { description: Permisos } } }
+    post: { summary: "reservations: { userId, offeringCompanyId?, onBehalfOfCompanyId? } -> { offering: { role: ADMINISTRATOR | MEMBER | null, verified }, onBehalfOf?: { allowed, reason?: NOT_AUTHORIZED | SUSPENDED }, memberships: [{ companyId, role }] }", responses: { "200": { description: Permisos } } }
+  /catalog/internal/companies/names:
+    post: { summary: "reservations (fase 7): { companyIds: 1..100 } -> { names: [{ companyId, publicName }] }; el que no tiene nombre público no aparece. Token de reservations", responses: { "200": { description: Nombres } } }
+  /identity/internal/users:
+    post: { summary: "Ruta de R2. Desde la fase 7, reservations puede pedir solo nombres con el propósito COMPANY_BOOKINGS (no vale otro); queda en el historial", responses: { "200": { description: Personas } } }
   /organizations/internal/reservations/address:
     post: { summary: "reservations: { userId, companyId, establishmentId, bookingId } -> { address } (dirección, ciudad y división) para quien reservó; queda registrado el acceso", responses: { "200": { description: Dirección }, "404": { description: El establecimiento no es de ese negocio } } }
   /organizations/internal/reservations/suspended:
@@ -37,3 +41,5 @@ paths:
     get: { summary: "Comprobar pago", parameters: [{ name: bookingId, in: path, required: true, schema: { type: string, format: uuid } }], responses: { "200": { description: Estado }, "404": { description: No hubo cobro } } }
   /identity/internal/users/display:
     post: { summary: "Ruta de R2. reservations puede pedir name y email con la finalidad RESERVATION_RECEIVED; queda registrado", responses: { "200": { description: Usuarios } } }
+x-cambios-de-la-fase-7:
+  catalog-access: "La respuesta de organizaciones al catálogo suma `suspended`: un negocio pendiente puede poner su nombre público; suspendido, no"

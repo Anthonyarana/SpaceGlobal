@@ -1,6 +1,6 @@
 // R3 T409: nombre público del negocio (spec 004, FR-030 y FR-041), con axe y desde 320 px. La primera parte es contra
-// los servicios reales. Para elegir el nombre hace falta un negocio verificado, y aquí no se crean cuentas internas en
-// la base local: esa parte responde con datos simulados (el servidor real se prueba en apps/svc-catalog/test).
+// los servicios reales. El resto (guardar, choques y sesión vencida) responde con datos simulados de un negocio
+// verificado, porque aquí no se crean cuentas internas (el servidor real se prueba en apps/svc-catalog/test).
 import type { Page } from '@playwright/test';
 import { expect, test } from '../support/axe.js';
 import { createAccount, expectNoSideScroll, registerBusinessAndOpenTeam } from '../support/team.js';
@@ -17,7 +17,8 @@ async function journey(page: Page, expectAccessible: () => Promise<void>) {
   const card = page.getByRole('region', { name: 'Nombre público' });
   // Real: el catálogo pregunta a identidad y a organizaciones.
   await expect(card.getByText('Todavía no tiene nombre público.')).toBeVisible();
-  await expect(card.getByText(/cuando el negocio esté verificado/)).toBeVisible();
+  // Desde R4 fase 7, con el negocio pendiente ya se puede elegir (lo necesita para reservar).
+  await expect(card.getByRole('button', { name: 'Elegir nombre público' })).toBeVisible();
   await check();
 
   let profile = { publicName: null as string | null, logoId: null, version: 0 };

@@ -234,7 +234,10 @@
       "HOLD_LIMIT_one": "Ya guardaste 10 horarios en la última hora. Podrás guardar otro en {{count}} minuto.",
       "HOLD_LIMIT_many": "Ya guardaste 10 horarios en la última hora. Podrás guardar otro en {{count}} minutos.",
       "HOLD_LIMIT_other": "Ya guardaste 10 horarios en la última hora. Podrás guardar otro en {{count}} minutos.",
-      "PAYMENT_IN_PROGRESS": "Tu horario anterior tiene un pago en curso. Míralo en «Mis reservas»; cuando sepamos cómo quedó podrás guardar otro."
+      "PAYMENT_IN_PROGRESS": "Tu horario anterior tiene un pago en curso. Míralo en «Mis reservas»; cuando sepamos cómo quedó podrás guardar otro.",
+      "COMPANY_SUSPENDED": "El negocio está suspendido: no puede reservar.",
+      "NOT_AUTHORIZED_FOR_COMPANY": "Ya no puedes reservar a nombre de ese negocio.",
+      "PUBLIC_NAME_REQUIRED": "Para reservar a su nombre, el negocio necesita un nombre público."
     },
     "other_offer": "Ya tienes guardado un horario en {{title}}. Si guardas otro, ese se suelta.",
     "seeOther": "Ver ese horario",
@@ -242,7 +245,11 @@
     "toPay": "Revisar y pagar",
     "seePayment": "Ver cómo va el pago",
     "minePaying": "Tienes un pago en curso: el {{date}}, de {{from}} a {{to}}. No se suelta hasta saber cómo quedó.",
-    "other_paying": "Tienes un pago en curso en {{title}}. Hasta saber cómo quedó no puedes guardar otro horario."
+    "other_paying": "Tienes un pago en curso en {{title}}. Hasta saber cómo quedó no puedes guardar otro horario.",
+    "who": "¿Quién reserva?",
+    "me": "Yo",
+    "onBehalf": "A nombre de",
+    "askAdmin": "Pide a quien administra el negocio que lo elija, y vuelve a tocar «Reservar»."
   },
   "bookings": {
     "title": "Mis reservas",
@@ -282,8 +289,18 @@
     "by": {
       "PERSON": "Tú",
       "BUSINESS": "El negocio",
-      "SYSTEM": "Automático"
-    }
+      "SYSTEM": "Automático",
+      "OTHER": "Quien reservó"
+    },
+    "whose": "De quién",
+    "all": "Todas",
+    "onBehalf": "A nombre de",
+    "bookedBy": "Reservó",
+    "onBehalfCard": "A nombre de {{name}}",
+    "bookedByCard": "Reservó {{name}}",
+    "byOther": "La guardó {{name}}. Solo esa persona puede pagarla.",
+    "byOtherUnnamed": "La guardó otra persona del negocio. Solo ella puede pagarla.",
+    "addressNoteBusiness": "La ven quien reservó y quienes administran el negocio. Cada consulta queda registrada."
   },
   "pay": {
     "title": "Confirmar y pagar",
@@ -307,6 +324,9 @@
     "unknown": "No pudimos saber cómo quedó el pago. Compruébalo antes de volver a intentar.",
     "expired": "El horario guardado venció y se soltó.",
     "unavailable": "Esta oferta ya no se puede reservar y soltamos el horario.",
-    "released": "No tienes que hacer nada: si el pago simulado se llegó a aprobar, queda anotada su devolución."
+    "released": "No tienes que hacer nada: si el pago simulado se llegó a aprobar, queda anotada su devolución.",
+    "sharedBusiness": "Al confirmar, el negocio verá tu nombre, tu correo y el nombre público de tu negocio.",
+    "notAuthorized": "Ya no puedes pagar a nombre de ese negocio. El horario se soltará solo cuando se acabe el tiempo.",
+    "suspended": "El negocio está suspendido y no se puede pagar a su nombre. El horario se soltará solo cuando se acabe el tiempo."
   }
 }

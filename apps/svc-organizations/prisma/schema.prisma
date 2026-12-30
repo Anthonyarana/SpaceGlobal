@@ -187,6 +187,8 @@ model Member {
   endReason String?   @map("motivo_fin") @db.VarChar(20)
   endedBy   String?   @map("finalizado_por") @db.Uuid
   version   Int       @default(1)
+  /// R4: autorizado a reservar a nombre del negocio; quien administra puede por su papel
+  canBook   Boolean   @default(false) @map("puede_reservar")
 
   company Company @relation(fields: [companyId], references: [id])
 

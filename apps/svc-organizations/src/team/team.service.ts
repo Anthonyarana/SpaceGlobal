@@ -29,6 +29,7 @@ interface Row {
   role: string;
   since: Date;
   version: number;
+  canBook: boolean;
 }
 
 @Injectable()
@@ -45,7 +46,7 @@ export class TeamService {
       orderBy: [{ since: 'asc' }, { id: 'asc' }],
     });
     const users = await this.display(userId, myRole, rows);
-    return rows.map((row) => this.present(row, userId, users));
+    return rows.map((row) => this.present(row, userId, users, myRole));
   }
 
   async changeRole(userId: string, companyId: string, memberId: string, input: RoleChange): Promise<Member> {
@@ -61,7 +62,9 @@ export class TeamService {
       if (current.version !== input.version) throw versionConflict();
       if (current.role === role) return current;
       if (current.role === ADMIN) await this.assertAnotherAdministrator(tx, companyId);
-      const row = await tx.member.update({ where: { id: memberId }, data: { role, version: { increment: 1 } } });
+      // El permiso de reservar no sobrevive a un cambio de papel: quien vuelve a ser miembro empieza sin él.
+      const data = { role, canBook: false, version: { increment: 1 } };
+      const row = await tx.member.update({ where: { id: memberId }, data });
       await this.activity.record(
         { type: 'PAPEL_CAMBIADO', actorUserId: userId, companyId, objectId: memberId, detail: { papel: role } },
         tx,
@@ -69,7 +72,35 @@ export class TeamService {
       if (current.role === ADMIN) await this.cancelInvitations(tx, companyId, current.userId, userId, 'PAPEL_CAMBIADO');
       return row;
     });
-    return this.present(updated, userId, users);
+    return this.present(updated, userId, users, 'ADMINISTRATOR');
+  }
+
+  /** R4 (FR-020): autorizar a un miembro a reservar a nombre del negocio, o quitárselo. Repetible. */
+  async permitBooking(userId: string, companyId: string, memberId: string, canBook: boolean): Promise<Member> {
+    const target = await this.find(companyId, memberId);
+    const users = await this.display(userId, 'ADMINISTRATOR', [target]);
+    const updated = await this.locked(companyId, userId, async (tx, actor) => {
+      if (actor.role !== ADMIN) throw forbidden();
+      const current = await this.active(tx, companyId, memberId);
+      if (current.role === ADMIN) {
+        throw problem(409, CompanyProblemCode.ADMINISTRATOR, 'Quien administra ya puede reservar por su papel');
+      }
+      if (current.canBook === canBook) return current;
+      // No toca la versión: no estorba a un cambio de papel abierto en otra pantalla.
+      const row = await tx.member.update({ where: { id: memberId }, data: { canBook } });
+      await this.activity.record(
+        {
+          type: 'PERMISO_RESERVAR',
+          actorUserId: userId,
+          companyId,
+          objectId: memberId,
+          detail: { puedeReservar: canBook },
+        },
+        tx,
+      );
+      return row;
+    });
+    return this.present(updated, userId, users, 'ADMINISTRATOR');
   }
 
   async remove(userId: string, companyId: string, memberId: string): Promise<void> {
@@ -164,7 +195,7 @@ export class TeamService {
     return users;
   }
 
-  private present(row: Row, userId: string, users: Map<string, DisplayedUser>): Member {
+  private present(row: Row, userId: string, users: Map<string, DisplayedUser>, myRole: CompanyRole): Member {
     const user = users.get(row.userId);
     return {
       id: row.id,
@@ -174,6 +205,7 @@ export class TeamService {
       since: row.since.toISOString(),
       isMe: row.userId === userId,
       version: row.version,
+      ...(myRole === 'ADMINISTRATOR' ? { canBook: row.role === ADMIN || row.canBook } : {}),
     };
   }
 }

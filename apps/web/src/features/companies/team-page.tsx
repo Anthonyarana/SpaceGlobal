@@ -103,6 +103,8 @@ export function TeamPage() {
             ? 'team.errors.lastAdministrator'
             : code === CompanyProblemCode.VERSION_CONFLICT
               ? 'team.errors.conflict'
+              : code === CompanyProblemCode.ADMINISTRATOR
+                ? 'team.errors.administrator'
               : code === CompanyProblemCode.FORBIDDEN_ROLE
                 ? 'team.errors.forbidden'
                 : 'team.errors.failed',
@@ -153,6 +155,33 @@ export function TeamPage() {
                   </Badge>
                 </div>
                 {isAdmin && member.email ? <p className="break-all">{member.email}</p> : null}
+                {/* R4 (FR-020): quién puede reservar a nombre del negocio. */}
+                {isAdmin && member.role === 'ADMINISTRATOR' ? (
+                  <p className="text-sm text-muted-foreground">{t('team.canBookByRole')}</p>
+                ) : null}
+                {isAdmin && member.role === 'MEMBER' ? (
+                  <label className="flex min-h-11 items-center gap-3">
+                    <input
+                      type="checkbox"
+                      // Mientras se guarda, se ve lo que se acaba de marcar.
+                      checked={
+                        action.isPending && action.variables?.kind === 'booking' && action.variables.memberId === member.id
+                          ? action.variables.canBook
+                          : !!member.canBook
+                      }
+                      disabled={action.isPending}
+                      aria-describedby={titleId}
+                      className="size-6 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2"
+                      onChange={(event) =>
+                        void run(
+                          { kind: 'booking', memberId: member.id, canBook: event.target.checked },
+                          t(event.target.checked ? 'team.allowed' : 'team.disallowed', { name: nameOf(member) }),
+                        )
+                      }
+                    />
+                    {t('team.canBook')}
+                  </label>
+                ) : null}
                 {isAdmin && !member.isMe ? (
                   asking === member.id ? (
                     <Confirm

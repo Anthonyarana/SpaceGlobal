@@ -35,12 +35,12 @@ function server() {
   return state;
 }
 
-function show(props: { canManage?: boolean; verified?: boolean } = {}) {
+function show(props: { canManage?: boolean; suspended?: boolean } = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   client.setQueryData(['identity', 'me'], { id: ID });
   render(
     <QueryClientProvider client={client}>
-      <PublicNameCard companyId={ID} canManage={props.canManage ?? true} verified={props.verified ?? true} />
+      <PublicNameCard companyId={ID} canManage={props.canManage ?? true} suspended={props.suspended ?? false} />
     </QueryClientProvider>,
   );
   return client;
@@ -140,16 +140,17 @@ describe('nombre público', () => {
 
   it('suspendido, el nombre se conserva y dice cuándo podrá cambiarlo', async () => {
     server();
-    show({ verified: false });
+    show({ suspended: true });
     expect(await screen.findByText('Salones del Río')).toBeTruthy();
-    expect(screen.getByText('Podrás cambiarlo cuando el negocio esté verificado.')).toBeTruthy();
+    expect(screen.getByText('No se puede cambiar mientras el negocio esté suspendido.')).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
-  it('sin verificar, quien administra todavía no puede elegirlo', async () => {
+  // Desde R4 fase 7: un negocio pendiente lo necesita para reservar.
+  it('pendiente, quien administra ya puede elegirlo', async () => {
     const state = server();
     state.profile = { publicName: null, logoId: null, version: 0 };
-    show({ verified: false });
-    expect(await screen.findByText(/cuando el negocio esté verificado/)).toBeTruthy();
-    expect(screen.queryByRole('button')).toBeNull();
+    show();
+    expect(await screen.findByRole('button', { name: 'Elegir nombre público' })).toBeTruthy();
   });
 });

@@ -45,6 +45,7 @@ describe('migraciones de sg_organizations', () => {
       '20270102000200_consulta_de_negocios',
       '20270103000100_historial_consultado',
       '20270128000100_direccion_consultada',
+      '20270130000100_permiso_reservar',
     ]);
   });
 

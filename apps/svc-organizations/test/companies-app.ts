@@ -79,6 +79,14 @@ export async function startCompaniesApp(overrides: Partial<AppConfig> = {}) {
           .set('Cookie', cookie)
           .set('Origin', ORIGIN)
           .send(body),
+      permission: (id: string, memberId: string, body: object) =>
+        request(base)
+          .put(`/companies/${id}/members/${memberId}/booking-permission`)
+          .set('Cookie', cookie)
+          .set('Origin', ORIGIN)
+          .send(body),
+      permissionFrom: (origin: string, path: string) =>
+        request(base).put(path).set('Cookie', cookie).set('Origin', origin).send({ canBook: true }),
       members: (id: string) => request(base).get(`/companies/${id}/members`).set('Cookie', cookie),
       changeRole: (id: string, memberId: string, body: object) =>
         request(base)

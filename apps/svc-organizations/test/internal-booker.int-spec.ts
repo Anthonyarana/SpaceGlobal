@@ -36,7 +36,10 @@ describe('POST /internal/reservations/booker', () => {
   it('da el papel y si el negocio está verificado', async () => {
     const { owner, companyId } = await business();
     const query = { userId: owner.userId, offeringCompanyId: companyId };
-    expect((await booker(query).expect(200)).body).toEqual({ offering: { role: 'ADMINISTRATOR', verified: false } });
+    expect((await booker(query).expect(200)).body).toEqual({
+      offering: { role: 'ADMINISTRATOR', verified: false },
+      memberships: [{ companyId, role: 'ADMINISTRATOR' }],
+    });
 
     // La base solo admite los cambios de estado del flujo (spec 003): aquí se saltan como superusuario, para la prueba.
     const db = await connectAs(inject('db').superuser, 'sg_organizations');
@@ -44,12 +47,15 @@ describe('POST /internal/reservations/booker', () => {
     await db.client.query('SET session_replication_role = replica');
     await db.client.query(`UPDATE proveedores.expediente SET estado = 'VERIFICADA' WHERE empresa_id = $1`, [companyId]);
     await db.client.end();
-    expect((await booker(query).expect(200)).body).toEqual({ offering: { role: 'ADMINISTRATOR', verified: true } });
+    expect((await booker(query).expect(200)).body).toEqual({
+      offering: { role: 'ADMINISTRATOR', verified: true },
+      memberships: [{ companyId, role: 'ADMINISTRATOR' }],
+    });
   });
 
   it('quien no es del negocio, o un negocio que no existe, no tiene papel', async () => {
     const { companyId } = await business();
-    const nobody = { offering: { role: null, verified: false } };
+    const nobody = { offering: { role: null, verified: false }, memberships: [] };
     expect((await booker({ userId: randomUUID(), offeringCompanyId: companyId }).expect(200)).body).toEqual(nobody);
     expect((await booker({ userId: randomUUID(), offeringCompanyId: randomUUID() }).expect(200)).body).toEqual(nobody);
   });

@@ -8,7 +8,7 @@ import {
   type VerifiedSession,
 } from '@spaceglobal/contracts';
 import { Problems, RequirePermission, ZodValidationPipe } from '@spaceglobal/service-kit';
-import { ChangesCatalog, CompanyAccessGuard } from '../access/company-access.guard.js';
+import { ChangesPublicName, CompanyAccessGuard } from '../access/company-access.guard.js';
 import { CurrentSession, SessionGuard } from '../identity-client/session.guard.js';
 import { ProfileService } from './profile.service.js';
 
@@ -26,7 +26,7 @@ export class ProfileController {
   }
 
   @Put()
-  @ChangesCatalog()
+  @ChangesPublicName()
   @Header('Cache-Control', 'no-store')
   rename(
     @CurrentSession() session: VerifiedSession,

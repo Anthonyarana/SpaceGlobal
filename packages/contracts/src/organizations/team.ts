@@ -11,9 +11,15 @@ export const memberSchema = z.object({
   since: z.iso.datetime({ offset: true }),
   isMe: z.boolean(),
   version: z.int(),
+  /** R4: puede reservar a nombre del negocio. Solo lo ve quien administra; cada quien lo suyo, en «mis negocios». */
+  canBook: z.boolean().optional(),
 });
 export type Member = z.infer<typeof memberSchema>;
 export const membersSchema = z.array(memberSchema);
 
 export const roleChangeSchema = z.strictObject({ role: roleSchema, version: z.int().min(1) });
 export type RoleChange = z.infer<typeof roleChangeSchema>;
+
+/** R4 (FR-020): autorizar a un miembro a reservar a nombre del negocio, o quitárselo. */
+export const bookingPermissionSchema = z.strictObject({ canBook: z.boolean() });
+export type BookingPermission = z.infer<typeof bookingPermissionSchema>;

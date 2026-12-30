@@ -102,6 +102,7 @@ export async function startOrganizationsStub() {
   const places = new Map<string, CatalogEstablishment[]>();
   /** Lo que organizaciones sabe de cada negocio para el catálogo público. */
   const verifiedCompanies = new Set<string>();
+  const suspendedCompanies = new Set<string>();
   /** Cuántos pares trajo cada consulta de visibilidad. */
   const visibility: number[] = [];
   const placesAsked: Array<{ country: string; division: string; city: string }> = [];
@@ -132,7 +133,10 @@ export async function startOrganizationsStub() {
     if (path !== '/internal/catalog/access') return { status: 404 };
     const { userId, companyId } = body as { userId: string; companyId: string };
     const found = members.get(`${companyId}:${userId}`);
-    return found ? { status: 200, body: { ...found, establishments: places.get(companyId) ?? [] } } : { status: 404 };
+    const suspended = suspendedCompanies.has(companyId);
+    return found
+      ? { status: 200, body: { ...found, suspended, establishments: places.get(companyId) ?? [] } }
+      : { status: 404 };
   });
   return {
     token,
@@ -143,6 +147,11 @@ export async function startOrganizationsStub() {
       const list = places.get(companyId) ?? [];
       places.set(companyId, list);
       return list;
+    },
+    /** Suspendido por el personal: ni verificado ni puede poner su nombre. */
+    suspend(companyId: string) {
+      suspendedCompanies.add(companyId);
+      this.verify(companyId, false);
     },
     visibility,
     /** Las ciudades por las que se preguntó. */

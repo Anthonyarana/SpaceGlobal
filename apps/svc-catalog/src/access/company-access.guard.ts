@@ -11,6 +11,10 @@ const CHANGES = 'changesCatalog';
 /** La ruta cambia datos del negocio. */
 export const ChangesCatalog = () => SetMetadata(CHANGES, true);
 
+const NAMES = 'changesPublicName';
+/** R4 (FR-020): el nombre público también lo pone un negocio pendiente, para poder reservar; uno suspendido no. */
+export const ChangesPublicName = () => SetMetadata(NAMES, true);
+
 const ADMINISTRATOR_ONLY = 'administratorOnly';
 /** La ruta solo lee, pero lo que muestra es de quien administra. */
 export const AdministratorOnly = () => SetMetadata(ADMINISTRATOR_ONLY, true);
@@ -42,12 +46,13 @@ export class CompanyAccessGuard implements CanActivate {
     if (!access) throw Problems.notFound();
     req.companyAccess = access;
     const changes = this.reflector.get<boolean>(CHANGES, context.getHandler());
-    if (changes || this.reflector.get<boolean>(ADMINISTRATOR_ONLY, context.getHandler())) {
+    const names = this.reflector.get<boolean>(NAMES, context.getHandler());
+    if (changes || names || this.reflector.get<boolean>(ADMINISTRATOR_ONLY, context.getHandler())) {
       const forbidden = (code: string, title: string) => new ProblemException({ status: 403, code, title });
       if (access.role !== 'ADMINISTRATOR') {
         throw forbidden(CatalogProblemCode.FORBIDDEN_ROLE, 'Solo quien administra puede hacerlo');
       }
-      if (changes && !access.verified) {
+      if ((changes && !access.verified) || (names && access.suspended)) {
         throw forbidden(CatalogProblemCode.COMPANY_NOT_VERIFIED, 'El negocio todavía no está verificado');
       }
     }

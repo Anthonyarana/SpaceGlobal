@@ -26,13 +26,26 @@ export const scheduleSummarySchema = z.strictObject({
 });
 export type ScheduleSummary = z.infer<typeof scheduleSummarySchema>;
 
-/** R4: reservas pregunta a organizaciones qué es una persona en un negocio. */
-export const bookerQuerySchema = z.strictObject({ userId: z.uuid(), offeringCompanyId: z.uuid() });
+/**
+ * R4: reservas pregunta a organizaciones qué es una persona: en el negocio que ofrece, si puede reservar a nombre de otro
+ * y en qué negocios está (para saber qué reservas puede ver).
+ */
+export const bookerQuerySchema = z.strictObject({
+  userId: z.uuid(),
+  offeringCompanyId: z.uuid().optional(),
+  onBehalfOfCompanyId: z.uuid().optional(),
+});
 export type BookerQuery = z.infer<typeof bookerQuerySchema>;
 
+export const BOOKER_REFUSALS = ['NOT_AUTHORIZED', 'SUSPENDED'] as const;
+
 export const bookerSchema = z.strictObject({
-  /** `role` es `null` si la persona no es del negocio, o si el negocio no existe. */
+  /** `role` es `null` si la persona no es del negocio, si el negocio no existe o si no se preguntó por uno. */
   offering: z.strictObject({ role: roleSchema.nullable(), verified: z.boolean() }),
+  /** Solo si se preguntó: si puede reservar a su nombre y, si no, por qué. */
+  onBehalfOf: z.strictObject({ allowed: z.boolean(), reason: z.enum(BOOKER_REFUSALS).optional() }).optional(),
+  /** Los negocios a los que pertenece ahora. */
+  memberships: z.array(z.strictObject({ companyId: z.uuid(), role: roleSchema })),
 });
 export type Booker = z.infer<typeof bookerSchema>;
 

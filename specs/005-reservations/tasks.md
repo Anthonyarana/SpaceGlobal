@@ -171,15 +171,15 @@ editan migraciones aplicadas. Antes de probar una fase marcada **con migración*
 
 ## Fase 7: reservar a nombre del negocio (con migración)
 
-- [ ] T549 Pruebas: administradora o miembro autorizado; sin autorización o al quitarla se rechaza y las hechas siguen;
+- [x] T549 Pruebas: administradora o miembro autorizado; sin autorización o al quitarla se rechaza y las hechas siguen;
   quien sale deja de verlas en la siguiente petición; pendiente sí, suspendido no; quien es del negocio que ofrece no, ni por
   otro; sin nombre público `PUBLIC_NAME_REQUIRED`; un pendiente puede ponerlo y un suspendido no; la dirección también a sus
   administradoras (FR-017, FR-020, FR-021, FR-031, SC-005)
-- [ ] T550 `miembro.puede_reservar`, su ruta en Equipo y `canBook` en mis negocios (`organizations-api.yaml`); nombre público para pendientes; `onBehalfOfCompanyId` y el filtro
+- [x] T550 `miembro.puede_reservar`, su ruta en Equipo y `canBook` en mis negocios (`organizations-api.yaml`); nombre público para pendientes; `onBehalfOfCompanyId` y el filtro
   por negocio (FR-020, FR-021, FR-031)
-- [ ] T551 `apps/web`: autorizar en Equipo, "¿Quién reserva?", pedir el nombre público y reservas del negocio (FR-020,
+- [x] T551 `apps/web`: autorizar en Equipo, "¿Quién reserva?", pedir el nombre público y reservas del negocio (FR-020,
   FR-031, FR-040)
-- [ ] T552 Cierre de la fase 7
+- [x] T552 Cierre de la fase 7
 
 **Antes de probar**: copia y reconstruir.
 **Vas a ver**: autorizas a un miembro, reserva por el negocio; le quitas el permiso y ya no puede.

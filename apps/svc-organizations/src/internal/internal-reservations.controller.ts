@@ -1,5 +1,6 @@
 // R4 T511 y T546: rutas internas para reservas (specs/005-reservations/contracts/internal-api.yaml).
-// - `booker`: qué es una persona en un negocio y si el negocio está verificado. Sin nombres, RUC ni direcciones.
+// - `booker`: qué es una persona en un negocio, si puede reservar a nombre de otro y en cuáles está. Sin nombres, RUC
+//   ni direcciones.
 // - `address` (FR-017): la dirección exacta de un establecimiento, para quien reservó. Quién puede verla lo decide
 //   reservas; aquí queda registrado cada acceso, sin la dirección.
 import { Body, Controller, Header, HttpCode, Post, UseGuards } from '@nestjs/common';
@@ -53,18 +54,35 @@ export class InternalReservationsController {
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   async booker(@Body(new ZodValidationPipe(bookerQuerySchema)) body: BookerQuery): Promise<Booker> {
-    const { userId, offeringCompanyId: companyId } = body;
-    const member = await this.prisma.member.findFirst({
-      where: { companyId, userId, until: null },
-      select: { role: true },
+    const { userId, offeringCompanyId, onBehalfOfCompanyId } = body;
+    const members = await this.prisma.member.findMany({
+      where: { userId, until: null },
+      select: { companyId: true, role: true, canBook: true },
+      orderBy: { since: 'asc' },
     });
-    if (!member) return { offering: { role: null, verified: false } };
-    const file = await this.prisma.verificationFile.findUnique({ where: { companyId }, select: { status: true } });
+    const of = (companyId: string | undefined) => members.find((m) => m.companyId === companyId?.toLowerCase());
+    const roleOf = (role: string) => (role === 'ADMINISTRADORA' ? ('ADMINISTRATOR' as const) : ('MEMBER' as const));
+    const status = async (companyId: string) =>
+      (await this.prisma.verificationFile.findUnique({ where: { companyId }, select: { status: true } }))?.status;
+
+    const offering = of(offeringCompanyId);
+    let onBehalfOf: Booker['onBehalfOf'];
+    if (onBehalfOfCompanyId) {
+      const own = of(onBehalfOfCompanyId);
+      // A quien no puede no se le dice el estado del negocio.
+      if (!own || (own.role !== 'ADMINISTRADORA' && !own.canBook)) {
+        onBehalfOf = { allowed: false, reason: 'NOT_AUTHORIZED' };
+      } else {
+        onBehalfOf =
+          (await status(own.companyId)) === 'SUSPENDIDA' ? { allowed: false, reason: 'SUSPENDED' } : { allowed: true };
+      }
+    }
     return {
-      offering: {
-        role: member.role === 'ADMINISTRADORA' ? 'ADMINISTRATOR' : 'MEMBER',
-        verified: file?.status === 'VERIFICADA',
-      },
+      offering: offering
+        ? { role: roleOf(offering.role), verified: (await status(offering.companyId)) === 'VERIFICADA' }
+        : { role: null, verified: false },
+      ...(onBehalfOf ? { onBehalfOf } : {}),
+      memberships: members.map((m) => ({ companyId: m.companyId, role: roleOf(m.role) })),
     };
   }
 }
