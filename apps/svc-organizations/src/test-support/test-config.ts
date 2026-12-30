@@ -16,6 +16,7 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     catalogToken: randomBytes(32).toString('base64url'),
     reservationsToken: randomBytes(32).toString('base64url'),
     identity: { url: 'http://127.0.0.1:9', token: 'token-de-servicio-solo-para-pruebas-0123456789' },
+    reservations: { url: 'http://127.0.0.1:9', token: 'token-de-organizaciones-ante-reservas-01234' },
     database: {
       host: '127.0.0.1',
       port: 5432,

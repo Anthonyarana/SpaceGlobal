@@ -68,6 +68,12 @@ const secrets = [
     create: password,
     description: 'token de svc-reservations ante svc-organizations',
   },
+  // R4 fase 5: organizaciones pide permiso a reservas antes de cambiar un establecimiento.
+  {
+    name: 'organizations-to-reservations-token',
+    create: password,
+    description: 'token de svc-organizations ante svc-reservations',
+  },
 ];
 
 /** Un archivo. Si Docker arrancó cuando faltaba, dejó en su lugar una carpeta vacía: eso no es una clave. */

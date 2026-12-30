@@ -106,7 +106,7 @@ export class BlocksService {
       }
       const period = { from: startsAt, to: endsAt, unitIds };
       const inTheWay = await pendingOf(tx, resourceId, await dbNow(tx), period);
-      if (inTheWay.length > 0) throw booked(inTheWay, timeZone);
+      if (inTheWay.length > 0) throw booked(inTheWay);
       const row = await tx.block.create({
         data: { id: input.id, resourceId, startsAt, endsAt, type: input.type, createdBy: userId },
       });
@@ -123,7 +123,7 @@ export class BlocksService {
       const inTheWay = await this.prisma.$transaction(async (tx) => pendingOf(tx, resourceId, await dbNow(tx), period));
       // Lo que estorbaba acaba de soltarse: que lo intente otra vez.
       if (inTheWay.length === 0) throw Problems.unavailable();
-      throw booked(inTheWay, timeZone);
+      throw booked(inTheWay);
     });
   }
 

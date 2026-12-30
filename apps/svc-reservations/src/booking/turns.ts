@@ -5,6 +5,10 @@ import type { PrismaTx } from '../infrastructure/persistence/prisma.service.js';
 export const lockResource = (tx: PrismaTx, resourceId: string) =>
   tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${resourceId.toLowerCase()}, 0))`;
 
+/** El de un establecimiento, para él solo: lo toma quien va a desactivarlo o a cambiarle la zona. */
+export const lockEstablishment = (tx: PrismaTx, establishmentId: string) =>
+  tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`establecimiento:${establishmentId.toLowerCase()}`}, 0))`;
+
 /** El primero de todos: mientras dura, nadie más toca lo guardado de esa persona. */
 export const lockPerson = (tx: PrismaTx, userId: string) =>
   tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`persona:${userId}`}, 0))`;
@@ -18,8 +22,8 @@ export async function lockToBook(
   { companyId, establishmentId, resourceIds }: { companyId: string; establishmentId: string; resourceIds: string[] },
 ): Promise<void> {
   // Compartidos: dos personas reservan a la vez en el mismo lugar; quien suspende o pausa los tomará para él solo.
-  await tx.$executeRaw`SELECT pg_advisory_xact_lock_shared(hashtextextended(${`negocio:${companyId}`}, 0))`;
-  await tx.$executeRaw`SELECT pg_advisory_xact_lock_shared(hashtextextended(${`establecimiento:${establishmentId}`}, 0))`;
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock_shared(hashtextextended(${`negocio:${companyId.toLowerCase()}`}, 0))`;
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock_shared(hashtextextended(${`establecimiento:${establishmentId.toLowerCase()}`}, 0))`;
   for (const resourceId of [...new Set(resourceIds.map((id) => id.toLowerCase()))].sort()) {
     await lockResource(tx, resourceId);
   }

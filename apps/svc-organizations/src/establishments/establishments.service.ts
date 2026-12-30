@@ -1,18 +1,21 @@
 // R2 T188: establecimientos de un negocio (FR-025 a FR-027). Los pueden gestionar la administradora y el miembro
 // (FR-023). No se borran: se desactivan y se reactivan con sus datos (RN-013). Cada cambio queda registrado en la
 // misma transacción (FR-032).
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import {
+  type ChangeRequest,
   CompanyProblemCode,
   type Establishment,
   type EstablishmentInput,
   type EstablishmentUpdate,
 } from '@spaceglobal/contracts';
 import { geo } from '@spaceglobal/geo';
-import { ProblemException, Problems } from '@spaceglobal/service-kit';
+import { ChangePermission, LOGGER, ProblemException, Problems } from '@spaceglobal/service-kit';
+import type { Logger } from 'pino';
 import { ActivityService, type ActivityType } from '../activity/activity.service.js';
 import { assertLocation } from '../companies/companies.service.js';
 import { CompanyCrypto } from '../companies/company-crypto.js';
+import { APP_CONFIG, type AppConfig } from '../config/config.js';
 import { PrismaService } from '../infrastructure/persistence/prisma.service.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -39,11 +42,17 @@ interface Row {
 
 @Injectable()
 export class EstablishmentsService {
+  private readonly permission: ChangePermission;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly crypto: CompanyCrypto,
     private readonly activity: ActivityService,
-  ) {}
+    @Inject(APP_CONFIG) config: AppConfig,
+    @Inject(LOGGER) logger: Logger,
+  ) {
+    this.permission = new ChangePermission(config.reservations, logger);
+  }
 
   async list(companyId: string): Promise<Establishment[]> {
     const rows = await this.prisma.establishment.findMany({
@@ -107,26 +116,36 @@ export class EstablishmentsService {
     if (active !== before.active) actions.push(active ? 'ESTABLECIMIENTO_REACTIVADO' : 'ESTABLECIMIENTO_DESACTIVADO');
     if (actions.length === 0) return before;
 
-    await this.prisma.$transaction(async (tx) => {
-      const { count } = await tx.establishment.updateMany({
-        where: { id, companyId, version: input.version },
-        data: {
-          name,
-          countryCode: location.country,
-          divisionCode: location.division,
-          cityCode: location.city,
-          addressEncrypted: this.crypto.encrypt(address, 'establecimiento.direccion'),
-          timeZone,
-          active,
-          updatedBy: userId,
-          version: { increment: 1 },
-        },
-      });
-      if (count !== 1) throw versionConflict();
-      for (const type of actions) {
-        await this.activity.record({ type, actorUserId: userId, companyId, objectId: id }, tx);
-      }
-    });
+    // R4 (FR-024): desactivarlo o cambiarle la zona estorba a lo reservado en él, así que se pide permiso antes.
+    // Corregir su nombre o su dirección sigue libre.
+    const scope = { establishmentId: id };
+    const change = (): ChangeRequest | null => {
+      if (before.active && !active) return { scope, kind: 'DEACTIVATE' };
+      return timeZone === before.timeZone ? null : { scope, kind: 'TIME_ZONE' };
+    };
+    await this.permission.during(change, (inTime) =>
+      this.prisma.$transaction(async (tx) => {
+        const { count } = await tx.establishment.updateMany({
+          where: { id, companyId, version: input.version },
+          data: {
+            name,
+            countryCode: location.country,
+            divisionCode: location.division,
+            cityCode: location.city,
+            addressEncrypted: this.crypto.encrypt(address, 'establecimiento.direccion'),
+            timeZone,
+            active,
+            updatedBy: userId,
+            version: { increment: 1 },
+          },
+        });
+        if (count !== 1) throw versionConflict();
+        for (const type of actions) {
+          await this.activity.record({ type, actorUserId: userId, companyId, objectId: id }, tx);
+        }
+        inTime();
+      }),
+    );
     return { id, name, location, address, timeZone, active, version: input.version + 1 };
   }
 

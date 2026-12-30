@@ -1,8 +1,12 @@
 // R4 T530 (FR-012): con BOOKED, qué reservas estorban: fecha, horas y cantidad, en la hora del lugar. Sin datos de quien
 // reservó.
-import type { Blocking } from '@spaceglobal/contracts';
+import { type Blocking, blockingSchema } from '@spaceglobal/contracts';
 import { useTranslation } from 'react-i18next';
 import { longDate } from '@/features/public/dates';
+
+/** La lista que viene con un BOOKED, o `null` si no la trae. */
+export const blockingOf = (error: unknown): Blocking | null =>
+  blockingSchema.safeParse((error as { problem?: { current?: unknown } }).problem?.current).data ?? null;
 
 export function BookedList({ blocking }: { blocking: Blocking }) {
   const { t } = useTranslation('companies', { keyPrefix: 'resources.booked' });

@@ -8,6 +8,7 @@ const content: Record<string, string> = {
   '/s/catalog': 'token-de-reservas-ante-el-catalogo-0123456789',
   '/s/caller': 'token-del-catalogo-ante-reservas-0123456789',
   '/s/organizations': 'token-de-reservas-ante-organizaciones-012345',
+  '/s/organizations-caller': 'token-de-organizaciones-ante-reservas-01234',
   '/s/short': 'corto',
 };
 const read = (path: string) => {
@@ -23,6 +24,7 @@ const env = {
   IDENTITY_TOKEN_FILE: '/s/identity',
   CATALOG_TOKEN_FILE: '/s/catalog',
   CATALOG_CALLER_TOKEN_FILE: '/s/caller',
+  ORGANIZATIONS_CALLER_TOKEN_FILE: '/s/organizations-caller',
   ORGANIZATIONS_TOKEN_FILE: '/s/organizations',
 };
 
@@ -41,6 +43,8 @@ describe('loadConfig de svc-reservations', () => {
     expect(() => loadConfig({ ...env, CATALOG_CALLER_TOKEN_FILE: '/s/short' }, read)).toThrow(/demasiado corto/);
     expect(() => loadConfig({ ...env, CATALOG_CALLER_TOKEN_FILE: '/s/catalog' }, read)).toThrow(/distinto/);
     expect(() => loadConfig({ ...env, ORGANIZATIONS_TOKEN_FILE: '/s/catalog' }, read)).toThrow(/distinto/);
+    expect(() => loadConfig({ ...env, ORGANIZATIONS_CALLER_TOKEN_FILE: '/s/short' }, read)).toThrow(/demasiado corto/);
+    expect(() => loadConfig({ ...env, ORGANIZATIONS_CALLER_TOKEN_FILE: '/s/caller' }, read)).toThrow(/distinto/);
   });
 
   it('nombra lo que falta, sin mostrar valores', () => {

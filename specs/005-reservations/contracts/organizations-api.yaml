@@ -16,5 +16,8 @@ paths:
         "200": { description: "El miembro, con `canBook`. Queda en el registro de actividad" }
         "404": { description: No es de tu negocio }
         "409": { description: "ADMINISTRATOR: ya puede reservar por su papel" }
+x-cambios-que-ahora-preguntan-a-reservas:
+  afecta: [desactivar un establecimiento, cambiar su zona horaria]
+  respuestas: { "409": "BOOKED, con las reservas que estorban en `current`", "503": "CHANGE_UNCHECKED: no se pudo consultar reservas; no se cambió nada. Trae Retry-After" }
 security: [{ session: [] }]
 components: { securitySchemes: { session: { type: apiKey, in: cookie, name: sg_session } } }

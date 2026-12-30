@@ -120,17 +120,17 @@ editan migraciones aplicadas. Antes de probar una fase marcada **con migración*
 
 ## Fase 5: permiso antes de cambiar
 
-- [ ] T532 Pruebas de `changes/prepare` y `finish`: cada caso de la tabla del plan; **dos a la vez** (cambio y guardado) no
+- [x] T532 Pruebas de `changes/prepare` y `finish`: cada caso de la tabla del plan; **dos a la vez** (cambio y guardado) no
   se cruzan; la veda vence sola en 60 s; el otro servicio abandona a los 15 s; `finish` repetido; sin reservas 503 y nada
   cambia; turnos compartidos y exclusivos sin trabarse (FR-011, FR-024)
-- [ ] T533 Pruebas del cambio de unidad: baja, salida, ajuste o traslado de una unidad apartada con otra libre pasa la
+- [x] T533 Pruebas del cambio de unidad: baja, salida, ajuste o traslado de una unidad apartada con otra libre pasa la
   reserva y queda en el historial; sin otra libre se rechaza; igual al bajar la cantidad de un servicio (FR-011, FR-024)
-- [ ] T534 `prepare` y `finish` en reservas, con la versión comprobada al guardar (FR-011, FR-024)
-- [ ] T535 `svc-catalog` pide permiso antes de editar aforo, establecimiento o cantidad, mover, dar de baja y archivar (FR-024)
-- [ ] T536 `svc-organizations` pide permiso antes de desactivar un establecimiento o cambiar su zona, con token y llamada
+- [x] T534 `prepare` y `finish` en reservas, con la versión comprobada al guardar (FR-011, FR-024)
+- [x] T535 `svc-catalog` pide permiso antes de editar aforo, establecimiento o cantidad, mover, dar de baja y archivar (FR-024)
+- [x] T536 `svc-organizations` pide permiso antes de desactivar un establecimiento o cambiar su zona, con token y llamada
   nuevos (pieza nueva); corregir la dirección sigue libre (FR-024)
-- [ ] T537 `apps/web`: en cada pantalla afectada, las reservas que estorban y el aviso si no responde reservas (FR-024, FR-040)
-- [ ] T538 Cierre de la fase 5
+- [x] T537 `apps/web`: en cada pantalla afectada, las reservas que estorban y el aviso si no responde reservas (FR-024, FR-040)
+- [x] T538 Cierre de la fase 5
 
 **Antes de probar**: `pnpm secrets:dev` y reconstruir.
 **Vas a ver**: con un horario guardado intentas archivar la sala y no deja; pausar la oferta sí.

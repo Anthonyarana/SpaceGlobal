@@ -1,5 +1,6 @@
 // Servidores falsos de las API internas de identidad y de organizaciones (contracts/internal-api.yaml de 004). Exigen
 // su token como los reales, que se prueban en sus propios servicios.
+import { randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import {
@@ -27,7 +28,7 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
 
 type Answer = { status: number; body?: unknown };
 
-async function serve(token: string, handle: (path: string, body: unknown) => Answer) {
+async function serve(token: string, handle: (path: string, body: unknown) => Answer | Promise<Answer>) {
   const state = { down: false };
   const server = createServer((req, res) => {
     void (async () => {
@@ -36,7 +37,7 @@ async function serve(token: string, handle: (path: string, body: unknown) => Ans
         ? { status: 503 }
         : req.headers.authorization !== `Bearer ${token}`
           ? { status: 403 }
-          : handle(req.url ?? '', body);
+          : await handle(req.url ?? '', body);
       res.writeHead(answer.status, { 'Content-Type': 'application/json' });
       res.end(answer.body === undefined ? '' : JSON.stringify(answer.body));
     })();
@@ -171,7 +172,41 @@ export async function startReservationsStub() {
   const busy = new Map<string, Array<{ from: string; to: string; unitIds: string[] }>>();
   /** Lo que el catálogo preguntó sobre periodos. */
   const asked: AvailabilityQuery[] = [];
-  const server = await serve(token, (path, body) => {
+  /** R4 fase 5: los permisos pedidos antes de un cambio, en orden. */
+  const changes: {
+    asked: Array<Record<string, unknown>>;
+    finished: Array<{ changeId: string; applied: boolean }>;
+    /** Con qué se responde en lugar de dar el permiso. */
+    refuse?: Answer;
+    /** Para hacer algo mientras el catálogo espera el permiso. */
+    meanwhile?: () => Promise<void> | void;
+    /** Como reservas: un cambio a la vez por recurso. */
+    open: Map<string, string>;
+  } = { asked: [], finished: [], open: new Map() };
+  const busyAnswer = { status: 503, body: { code: 'CHANGE_BUSY' } };
+  let version = 0;
+  const server = await serve(token, async (path, body) => {
+    if (path === '/internal/changes/version') {
+      const { scope } = body as { scope: { resourceId: string } };
+      return changes.open.has(scope.resourceId) ? busyAnswer : { status: 200, body: { version } };
+    }
+    if (path === '/internal/changes/prepare') {
+      const { resourceId } = (body as { scope: { resourceId: string } }).scope;
+      if (changes.open.has(resourceId)) return busyAnswer;
+      changes.asked.push(body as Record<string, unknown>);
+      if (changes.refuse) return changes.refuse;
+      const changeId = randomUUID();
+      changes.open.set(resourceId, changeId);
+      version += 1;
+      await changes.meanwhile?.();
+      return { status: 200, body: { changeId } };
+    }
+    if (path === '/internal/changes/finish') {
+      const done = body as { changeId: string; applied: boolean };
+      changes.finished.push(done);
+      for (const [resourceId, open] of changes.open) if (open === done.changeId) changes.open.delete(resourceId);
+      return { status: 204 };
+    }
     if (path === '/internal/availability') {
       asked.push(body as AvailabilityQuery);
       const { resources, from, to } = body as AvailabilityQuery;
@@ -202,6 +237,7 @@ export async function startReservationsStub() {
     reasons,
     busy,
     asked,
+    changes,
     set down(value: boolean) {
       server.state.down = value;
     },

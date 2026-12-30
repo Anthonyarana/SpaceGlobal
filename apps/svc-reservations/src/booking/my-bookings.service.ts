@@ -5,8 +5,8 @@ import {
   type BookingList,
   type BookingListQuery,
   BOOKINGS_PAGE,
-  type BookingStatus,
   type CurrentBooking,
+  type HistoryStep,
 } from '@spaceglobal/contracts';
 import { Problems } from '@spaceglobal/service-kit';
 import { UUID } from '../access/resource-access.guard.js';
@@ -85,7 +85,7 @@ export class MyBookingsService {
     if (!row) throw Problems.notFound();
     const booking = view(row, await dbNow(this.prisma));
     const history = row.history.map(({ status, at }) => ({
-      status: status as BookingStatus,
+      status: status as HistoryStep,
       // Venció a su hora, aunque se anotara después.
       at: (status === 'EXPIRED' && row.expiresAt && row.expiresAt < at ? row.expiresAt : at).toISOString(),
     }));

@@ -49,4 +49,4 @@ paths:
       responses: { "200": { description: Oferta } }
 x-cambios-que-ahora-preguntan-a-reservas:
   afecta: [editar recurso (aforo, establecimiento, cantidad), movimientos, archivar]
-  respuestas: { "409": "BOOKED, con las reservas que estorban", "503": "No se pudo consultar reservas; no se cambió nada" }
+  respuestas: { "409": "BOOKED, con las reservas que estorban en `current`", "503": "CHANGE_UNCHECKED: no se pudo consultar reservas; no se cambió nada. Trae Retry-After" }

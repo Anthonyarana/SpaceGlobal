@@ -90,7 +90,7 @@ components:
         conditions: { type: string }
         annulReason: { enum: [BUSINESS_UNAVAILABLE] }
         address: { type: string }
-        history: { type: array, items: { type: object, properties: { status: { type: string }, at: { type: string, format: date-time }, by: { type: string } } } }
+        history: { type: array, items: { type: object, properties: { status: { type: string, description: "Los estados de la reserva y REASSIGNED (pasó a otra unidad)" }, at: { type: string, format: date-time }, by: { type: string } } } }
     ReceivedBooking:
       description: Lo que ve el negocio que ofrece. Los datos de la persona se piden a identidad y no se guardan aquí.
       allOf:

@@ -20,7 +20,7 @@ no se editan. Modelo previsto: [plan.md](../../specs/004-catalog/plan.md) y, des
 | `reservas.reserva` | Horario guardado o reservado con lo que valía entonces: precio, desglose, total, comisión, cancelación, condiciones, tiempo libre, moneda, país y zona | Leer, insertar, actualizar solo `estado` y `vence_en` |
 | `reservas.reserva_historial` | Cada estado por el que pasó | Leer, insertar |
 | `reservas.asignacion_recurso` | Una fila por unidad o lugar apartado, con su periodo (incluye el tiempo libre) y si sigue activa | Leer, insertar, actualizar solo `activa` |
-| `reservas.control` | Cambios en curso o recientes de un recurso, establecimiento o negocio | Leer, insertar, actualizar |
+| `reservas.control` | Versión, veda (`vedado_hasta`) y permiso en curso (`cambio_id`) de cada recurso o establecimiento que cambia | Leer, insertar, actualizar |
 
 ## Lo que la base impide sola (R4)
 

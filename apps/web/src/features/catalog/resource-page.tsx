@@ -9,6 +9,7 @@ import {
   type Resource,
   type ResourceInput,
   resourceSchema,
+  type Blocking,
 } from '@spaceglobal/contracts';
 import { cityLabel, geo } from '@spaceglobal/geo';
 import { useEffect, useRef, useState } from 'react';
@@ -19,6 +20,7 @@ import { LoadingBlock, SkeletonRows, SkeletonTitle } from '@/components/ui/skele
 import type { ApiError } from '@/features/account/api';
 import { useCompany, useEstablishments } from '@/features/companies/api';
 import { BackLink } from '@/components/ui/back-link';
+import { BookedList, blockingOf } from './booked-list';
 import { BlocksSection } from './blocks-section';
 import { CategoryDrawing } from './category-drawing';
 import { InventorySection } from './inventory-section';
@@ -121,6 +123,8 @@ export function ResourcePage() {
   } | null>(null);
   const [errors, setErrors] = useState<ResourceField[]>([]);
   const [problem, setProblem] = useState<ResourceProblem | null>(null);
+  /** Las reservas que estorban al último cambio que se intentó. */
+  const [booked, setBooked] = useState<Blocking | null>(null);
   const [done, setDone] = useState<Done | null>(null);
   const [position, setPosition] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -184,6 +188,7 @@ export function ResourcePage() {
       await work();
       return true;
     } catch (error) {
+      setBooked(blockingOf(error));
       fail(resourceProblem(error as ApiError));
       return false;
     } finally {
@@ -307,6 +312,7 @@ export function ResourcePage() {
       const apiError = error as ApiError;
       const key = resourceProblem(apiError);
       if (key === 'conflict') setConflict(true);
+      setBooked(blockingOf(error));
       fail(key);
     } finally {
       setBusy(false);
@@ -460,6 +466,7 @@ export function ResourcePage() {
               quantity: resource?.quantity,
               kind: resource ? t(`kinds.${resource.kind}`) : '',
             })}
+            {problem === 'booked' && booked ? <BookedList blocking={booked} /> : null}
           </div>
         ) : null}
       </div>

@@ -155,7 +155,9 @@
     "errors": {
       "name": "Escribe el nombre del establecimiento (de 2 a 120 caracteres).",
       "timeZone": "Elige la zona horaria."
-    }
+    },
+    "booked": "Hay reservas u horarios guardados en este establecimiento. No se cambió nada:",
+    "unchecked": "No se pudo comprobar las reservas, así que no se cambió nada. Inténtalo otra vez en un momento."
   },
   "problems": {
     "taken": "Ese RUC ya está registrado. Pide una invitación a quien administra ese negocio.",
@@ -379,7 +381,9 @@
       "other": "No se pudo guardar. Intenta de nuevo en un momento.",
       "alreadyRegistered": "Este recurso ya se había registrado con {{quantity}} unidades y la cantidad no se cambió. Lo demás que escribiste sigue aquí: guárdalo y sube las fotos.",
       "otherKind": "Este recurso ya se había registrado como «{{kind}}» y la clase no se cambia. Si era otra cosa, archívalo y regístralo de nuevo.",
-      "photoRequired": "Es la única foto de una oferta publicada. Pausa la oferta o sube otra antes de quitarla."
+      "photoRequired": "Es la única foto de una oferta publicada. Pausa la oferta o sube otra antes de quitarla.",
+      "booked": "Hay reservas u horarios guardados que no dejan hacer este cambio. No se cambió nada:",
+      "unchecked": "No se pudo comprobar las reservas, así que no se cambió nada. Inténtalo otra vez en un momento."
     },
     "photos": {
       "title": "Fotos",
@@ -552,7 +556,9 @@
         "limit": "Pasaría de 1000 unidades y no se agregó ninguna.",
         "same": "Alguna de las elegidas ya está en ese establecimiento.",
         "unsure": "No sabemos si se guardó. Vuelve a guardar: si ya estaba registrado, no se repite.",
-        "other": "No se pudo guardar. Intenta de nuevo en un momento."
+        "other": "No se pudo guardar. Intenta de nuevo en un momento.",
+        "booked": "Hay reservas u horarios guardados en esas unidades y no hay otra libre a esa hora. No se registró nada:",
+        "unchecked": "No se pudo comprobar las reservas, así que no se cambió nada. Inténtalo otra vez en un momento."
       },
       "history": {
         "title": "Historial",

@@ -80,11 +80,13 @@ export async function startCatalogStub() {
   /** R4: las ofertas que hoy se pueden guardar. Sin ella, 404 como una pausada o de un negocio suspendido. */
   const offers = new Map<string, BookableOffer>();
   /** Para hacer algo mientras reservas espera la respuesta. */
-  const hooks: { beforeOffer?: () => Promise<void> } = {};
+  const hooks: { beforeOffer?: () => Promise<void>; afterOffer?: () => Promise<void> } = {};
   const server = await serve(token, async (path, body) => {
     if (path === '/internal/offers/bookable') {
       await hooks.beforeOffer?.();
       const offer = offers.get((body as { offerId: string }).offerId);
+      // La respuesta ya está decidida: lo que pase aquí, reservas no lo ve en ella.
+      await hooks.afterOffer?.();
       return offer ? { status: 200, body: offer } : { status: 404 };
     }
     if (path !== '/internal/resources/access') return { status: 404 };

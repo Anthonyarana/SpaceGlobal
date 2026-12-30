@@ -1,13 +1,19 @@
 openapi: 3.1.0
 info: { title: Llamadas entre servicios (R4), version: 0.2.0, description: "Puerto interno 3001, red de Docker, un token por cada par. Se suma al de R3." }
 paths:
+  /reservations/internal/changes/version:
+    post: { summary: "catalog: { scope: { resourceId } } -> { version }. Se lee antes de juntar los datos de UNITS_REMOVED o QUANTITY. Otro token, 403", responses: { "200": { description: "{ version }" }, "503": { description: "CHANGE_BUSY: hay un cambio en curso" } } }
   /reservations/internal/changes/prepare:
     post:
       summary: "catalog u organizations: pedir permiso antes de cambiar. Comprueba, sube la versión y veda 60 s"
-      description: "scope: { resourceId | establishmentId | companyId }; kind: UNITS_REMOVED (unitIds, remainingUnitIds) | QUANTITY | CAPACITY (nuevo valor) | MOVE | ARCHIVE | DEACTIVATE | TIME_ZONE | SUSPEND. UNITS_REMOVED pasa las reservas a otra unidad libre si la hay. SUSPEND nunca se rechaza."
-      responses: { "200": { description: "{ changeId }" }, "409": { description: "BOOKED, con las reservas (id, periodo, cantidad; sin datos de personas)" } }
+      description: "catalog: scope { resourceId }; kind UNITS_REMOVED (unitIds, remainingUnitIds, seenVersion) | QUANTITY (value, seenVersion) | CAPACITY (value) | MOVE | ARCHIVE. organizations: scope { establishmentId }; kind DEACTIVATE | TIME_ZONE. UNITS_REMOVED y QUANTITY pasan las reservas a otra unidad libre si la hay. El ámbito { companyId } y SUSPEND (nunca se rechaza) llegan en la fase 9."
+      responses:
+        "200": { description: "{ changeId }. Quien pide guarda en menos de 15 s o abandona" }
+        "403": { description: Ese token no puede pedir sobre ese ámbito }
+        "409": { description: "BOOKED, con `current`: { total, bookings: hasta 50 de { id, from, to, quantity } }, sin datos de personas" }
+        "503": { description: "CHANGE_BUSY: hay otro cambio en curso, o pasó uno desde `seenVersion`" }
   /reservations/internal/changes/finish:
-    post: { summary: "{ changeId, applied }: sube la versión y quita la veda; repetible", responses: { "204": { description: Hecho } } }
+    post: { summary: "{ changeId, applied }: sube la versión y quita la veda de ese permiso; repetible", responses: { "204": { description: Hecho } } }
   /reservations/internal/availability:
     post: { summary: "catalog: { resources: 1..100 de { resourceId, companyId, timeZone }, from, to } en hora del lugar, hasta 48 h (si no, 400). Por recurso: { resourceId, slots: [{ start, reason?: TOO_SOON | TOO_FAR | BLOCKED }] } solo en horario de atención, y busy: [{ from, to, unitIds }] de los bloqueos de unidades. El catálogo descuenta", responses: { "200": { description: "{ resources }" } } }
   /catalog/internal/offers/bookable:

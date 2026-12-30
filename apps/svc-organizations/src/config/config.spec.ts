@@ -14,6 +14,7 @@ function files(overrides: Record<string, string> = {}) {
     '/run/secrets/organizations-to-identity-token': key(),
     '/run/secrets/catalog-to-organizations-token': randomBytes(32).toString('base64url'),
     '/run/secrets/organizations-files-key': key(),
+    '/run/secrets/organizations-to-reservations-token': randomBytes(32).toString('base64url'),
     '/run/secrets/reservations-to-organizations-token': randomBytes(32).toString('base64url'),
     ...overrides,
   };
@@ -36,6 +37,7 @@ const env = {
   CATALOG_TOKEN_FILE: '/run/secrets/catalog-to-organizations-token',
   RESERVATIONS_TOKEN_FILE: '/run/secrets/reservations-to-organizations-token',
   FILES_KEY_FILE: '/run/secrets/organizations-files-key',
+  RESERVATIONS_CALL_TOKEN_FILE: '/run/secrets/organizations-to-reservations-token',
 };
 
 describe('loadConfig de svc-organizations', () => {
@@ -55,6 +57,12 @@ describe('loadConfig de svc-organizations', () => {
     const local = loadConfig({ ...env, APP_ENV: 'local', ORIGIN_LIMIT_INVITATION_MAX: '1000' }, files());
     expect(local.invitationLimitMax).toBe(1000);
     expect(loadConfig(env, files()).invitationLimitMax).toBeUndefined();
+  });
+
+  it('pide permiso a reservas con un token propio, distinto del que reservas presenta', () => {
+    expect(loadConfig(env, files()).reservations.url).toBe('http://svc-reservations:3001');
+    const same = { ...env, RESERVATIONS_CALL_TOKEN_FILE: env.RESERVATIONS_TOKEN_FILE };
+    expect(() => loadConfig(same, files())).toThrow(/distinto/);
   });
 
   it('rechaza claves que no miden 32 bytes', () => {

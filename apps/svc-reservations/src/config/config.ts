@@ -19,6 +19,8 @@ const envSchema = z.object({
   /** Puerto solo de la red de Docker, para el resumen de horarios que pide el catálogo. */
   INTERNAL_PORT: z.coerce.number().int().min(1).max(65535).default(3001),
   CATALOG_CALLER_TOKEN_FILE: z.string().min(1),
+  /** R4 fase 5: organizaciones pide permiso antes de desactivar un establecimiento o cambiar su zona. */
+  ORGANIZATIONS_CALLER_TOKEN_FILE: z.string().min(1),
   IDENTITY_URL: z.url().default('http://svc-identity:3001'),
   IDENTITY_TOKEN_FILE: z.string().min(1),
   CATALOG_URL: z.url().default('http://svc-catalog:3001'),
@@ -53,6 +55,8 @@ export interface AppConfig {
   internalPort: number;
   /** El token con el que se presenta el catálogo al pedir el resumen de horarios. */
   catalogCallerToken: string;
+  /** El de organizaciones, que solo sirve para pedir permiso antes de un cambio. */
+  organizationsCallerToken: string;
   database: {
     host: string;
     port: number;
@@ -88,7 +92,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, read: ReadFile 
   const organizations = peer(e.ORGANIZATIONS_URL, e.ORGANIZATIONS_TOKEN_FILE, 'organizaciones');
   const catalogCallerToken = read(e.CATALOG_CALLER_TOKEN_FILE);
   if (catalogCallerToken.length < 32) throw new Error('El token de servicio del catálogo es demasiado corto');
-  if (new Set([identity.token, catalog.token, organizations.token, catalogCallerToken]).size < 4) {
+  const organizationsCallerToken = read(e.ORGANIZATIONS_CALLER_TOKEN_FILE);
+  if (organizationsCallerToken.length < 32)
+    throw new Error('El token de servicio de organizaciones es demasiado corto');
+  const tokens = [identity.token, catalog.token, organizations.token, catalogCallerToken, organizationsCallerToken];
+  if (new Set(tokens).size < tokens.length) {
     throw new Error('Cada par de servicios debe usar un token distinto');
   }
   if (e.INTERNAL_PORT === e.PORT) throw new Error('INTERNAL_PORT debe ser distinto de PORT');
@@ -105,6 +113,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, read: ReadFile 
     organizations,
     internalPort: e.INTERNAL_PORT,
     catalogCallerToken,
+    organizationsCallerToken,
     database: {
       host: e.DB_HOST,
       port: e.DB_PORT,

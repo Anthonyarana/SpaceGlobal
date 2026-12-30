@@ -51,3 +51,4 @@ export {
 } from './limits/origin-limit.service.js';
 export { InternalListener, isInternalRequest, separatePorts } from './internal/internal-listener.js';
 export { serviceCallers } from './internal/service-token.js';
+export { ChangeBusy, ChangePermission } from './internal/change-permission.js';

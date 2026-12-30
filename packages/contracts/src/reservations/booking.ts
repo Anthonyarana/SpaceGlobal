@@ -69,8 +69,12 @@ export type BookingListQuery = z.infer<typeof bookingListQuerySchema>;
 export const bookingListSchema = z.strictObject({ items: z.array(bookingSchema), nextCursor: z.string().optional() });
 export type BookingList = z.infer<typeof bookingListSchema>;
 
+/** Los pasos del historial: los estados y que un cambio del negocio la pasó a otra unidad. */
+export const HISTORY_STEPS = [...BOOKING_STATUSES, 'REASSIGNED'] as const;
+export type HistoryStep = (typeof HISTORY_STEPS)[number];
+
 export const bookingDetailSchema = bookingSchema.extend({
-  history: z.array(z.strictObject({ status: z.enum(BOOKING_STATUSES), at: z.iso.datetime() })),
+  history: z.array(z.strictObject({ status: z.enum(HISTORY_STEPS), at: z.iso.datetime() })),
 });
 export type BookingDetail = z.infer<typeof bookingDetailSchema>;
 

@@ -25,6 +25,9 @@ const envSchema = z.object({
   INTERNAL_PORT: z.coerce.number().int().min(1).max(65535).default(3001),
   CATALOG_TOKEN_FILE: z.string().min(1),
   RESERVATIONS_TOKEN_FILE: z.string().min(1),
+  /** R4 fase 5: antes de desactivar un establecimiento o cambiar su zona se pide permiso a reservas. */
+  RESERVATIONS_URL: z.url().default('http://svc-reservations:3001'),
+  RESERVATIONS_CALL_TOKEN_FILE: z.string().min(1),
   DB_HOST: z.string().min(1),
   DB_PORT: z.coerce.number().int().default(5432),
   DB_NAME: z.string().min(1).default('sg_organizations'),
@@ -62,6 +65,8 @@ export interface AppConfig {
   /** Token que presenta svc-reservations. */
   reservationsToken: string;
   identity: { url: string; token: string };
+  /** Con este token organizaciones pide permiso a reservas. */
+  reservations: { url: string; token: string };
   database: {
     host: string;
     port: number;
@@ -130,7 +135,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, read: ReadFile 
   if (catalogToken.length < 32) throw new Error('El token de servicio del catálogo es demasiado corto');
   const reservationsToken = read(e.RESERVATIONS_TOKEN_FILE);
   if (reservationsToken.length < 32) throw new Error('El token de servicio de reservas es demasiado corto');
-  if (new Set([identityToken, catalogToken, reservationsToken]).size < 3) {
+  const callToken = read(e.RESERVATIONS_CALL_TOKEN_FILE);
+  if (callToken.length < 32) throw new Error('El token de servicio ante reservas es demasiado corto');
+  if (new Set([identityToken, catalogToken, reservationsToken, callToken]).size < 4) {
     throw new Error('Cada par de servicios debe usar un token distinto');
   }
 
@@ -150,6 +157,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, read: ReadFile 
     catalogToken,
     reservationsToken,
     identity: { url: e.IDENTITY_URL.replace(/\/+$/, ''), token: identityToken },
+    reservations: { url: e.RESERVATIONS_URL.replace(/\/+$/, ''), token: callToken },
     database: {
       host: e.DB_HOST,
       port: e.DB_PORT,

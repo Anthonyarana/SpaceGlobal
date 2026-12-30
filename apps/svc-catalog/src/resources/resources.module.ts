@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
-import { InternalListener } from '@spaceglobal/service-kit';
+import { ChangePermission, InternalListener, LOGGER } from '@spaceglobal/service-kit';
+import type { Logger } from 'pino';
+import { APP_CONFIG, type AppConfig } from '../config/config.js';
 import { CompanyAccessGuard } from '../access/company-access.guard.js';
 import { OffersController } from '../offers/offers.controller.js';
 import { OffersService } from '../offers/offers.service.js';
@@ -45,6 +47,11 @@ import { UnitsService } from './units.service.js';
     PublicService,
     BookingService,
     ReservationsClient,
+    {
+      provide: ChangePermission,
+      useFactory: (config: AppConfig, logger: Logger) => new ChangePermission(config.reservations, logger),
+      inject: [APP_CONFIG, LOGGER],
+    },
   ],
 })
 export class ResourcesModule {}

@@ -7,6 +7,7 @@ import {
   type Establishment,
   type EstablishmentInput,
   establishmentNameSchema,
+  ReservationProblemCode,
 } from '@spaceglobal/contracts';
 import { geo } from '@spaceglobal/geo';
 import { useEffect, useRef, useState } from 'react';
@@ -18,6 +19,7 @@ import { RequiredMark } from '@/components/forms/required-mark';
 import { TextField } from '@/components/forms/text-field';
 import { Button } from '@/components/ui/button';
 import type { ApiError } from '@/features/account/api';
+import { BookedList, blockingOf } from '@/features/catalog/booked-list';
 import { LocationFields, type LocationValue } from '@/features/location/location-fields';
 
 const formSchema = z.object({
@@ -98,6 +100,8 @@ export function EstablishmentForm({ establishment, country, onSubmit, onCancel, 
     if (serverError) alertRef.current?.focus();
   }, [serverError]);
 
+  const blocked = serverError?.code === ReservationProblemCode.BOOKED ? blockingOf(serverError) : null;
+
   const submit = handleSubmit(async (data) => {
     setServerError(null);
     try {
@@ -132,8 +136,13 @@ export function EstablishmentForm({ establishment, country, onSubmit, onCancel, 
             {t(
               serverError.code === CompanyProblemCode.VERSION_CONFLICT
                 ? 'establishments.conflict'
-                : 'problems.unavailable',
+                : serverError.code === ReservationProblemCode.BOOKED
+                  ? 'establishments.booked'
+                  : serverError.code === ReservationProblemCode.CHANGE_UNCHECKED
+                    ? 'establishments.unchecked'
+                    : 'problems.unavailable',
             )}
+            {blocked ? <BookedList blocking={blocked} /> : null}
           </div>
         ) : null}
       </div>

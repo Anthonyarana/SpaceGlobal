@@ -1,5 +1,8 @@
 import { Module } from '@nestjs/common';
 import { CatalogClient } from '../catalog-client/catalog-client.js';
+import { ChangeCallerGuard } from '../changes/caller.guard.js';
+import { ChangesController } from '../changes/changes.controller.js';
+import { ChangesService } from '../changes/changes.service.js';
 import { OrganizationsClient } from '../organizations-client/organizations-client.js';
 import { CatalogTokenGuard } from '../schedules/catalog-token.guard.js';
 import { AvailabilityService } from './availability.service.js';
@@ -11,7 +14,17 @@ import { SettingsController } from './settings.controller.js';
 import { SettingsService } from './settings.service.js';
 
 @Module({
-  controllers: [SettingsController, InternalAvailabilityController, BookingsController],
-  providers: [SettingsService, AvailabilityService, HoldsService, MyBookingsService, OrganizationsClient, CatalogClient, CatalogTokenGuard],
+  controllers: [SettingsController, InternalAvailabilityController, BookingsController, ChangesController],
+  providers: [
+    SettingsService,
+    AvailabilityService,
+    HoldsService,
+    MyBookingsService,
+    OrganizationsClient,
+    CatalogClient,
+    CatalogTokenGuard,
+    ChangesService,
+    ChangeCallerGuard,
+  ],
 })
 export class BookingModule {}

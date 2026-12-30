@@ -305,6 +305,24 @@ Hasta la fase 6 no hay reservas confirmadas. Antes de la fase 9, suspender un ne
 - Al revisar: al cargar la ficha, el aviso de lo guardado no toma el foco; sí al volver de verlo. El de otra oferta se quita
   al vencer. En «Mis reservas» cada una cuenta el tiempo desde que llegó, y «Ver más» lleva el foco a la primera nueva.
 
+## Decidido al programar la fase 5
+
+- Las rutas internas son `changes/version`, `changes/prepare` y `changes/finish`. Solo las aceptan el token del catálogo
+  (recursos) y el de organizaciones (establecimientos). El ámbito «negocio» y `SUSPEND` llegan en la fase 9 (T560).
+- Un solo cambio a la vez por recurso o establecimiento. Mientras dura, otro recibe `CHANGE_BUSY`. Quien pide vuelve a
+  leer y a pedir durante 5 s; si no lo logra, 503 `CHANGE_UNCHECKED` con `Retry-After: 5`.
+- Para quitar unidades o bajar la cantidad de un servicio, el catálogo lee primero la versión (`changes/version`) y la
+  manda en `seenVersion`: nada se decide con datos leídos antes de otro cambio.
+- La veda dura 60 s. El otro servicio comprueba, justo antes de confirmar su transacción, que no hayan pasado 15 s desde
+  que pidió; si pasaron, no guarda. `finish` se puede repetir y solo quita la veda de su `changeId` (columna
+  `control.cambio_id`, migración `20270126000100_permiso_cambios`). Si no llega, la veda vence sola.
+- Guardar un horario de una oferta se repite si hubo veda en cualquier momento desde que empezó.
+- La reserva pasa a una unidad que esté libre todo su período, contando el tiempo libre, y sin bloqueo. Si una no cabe
+  en ningún lado, no se mueve ninguna. La asignación anterior queda inactiva y el historial suma `REASSIGNED` (la
+  persona ve «Pasó a otra unidad por un cambio del negocio»).
+- El catálogo no pide permiso cuando no puede estorbar: entradas, traer de vuelta, quitar unidades que no se ofrecen,
+  repetir un movimiento, ni cambiar nombre, precio u oferta. Organizaciones solo lo pide al desactivar o cambiar la zona.
+
 ## Memoria
 
 `svc-reservations` y `svc-finance`: 256 MB. `svc-catalog`: 384 MB. `redis-events`: 128 MB, sin expulsar datos y guardando

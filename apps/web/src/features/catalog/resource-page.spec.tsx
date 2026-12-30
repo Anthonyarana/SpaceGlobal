@@ -243,6 +243,13 @@ async function fill() {
   write(/Aforo/, '20');
 }
 
+const BLOCKING = {
+  total: 1,
+  bookings: [
+    { id: '0193f3a8-6b5e-7cc2-9a65-000000000050', from: '2027-01-04T10:00', to: '2027-01-04T12:00', quantity: 1 },
+  ],
+};
+
 describe('mis recursos', () => {
   afterEach(() => {
     cleanup();
@@ -377,6 +384,30 @@ describe('mis recursos', () => {
     press('Guardar cambios');
     expect(await screen.findByText('Se guardaron los cambios.')).toBeTruthy();
     expect(state.sent[1]?.body).toEqual({ version: 2, name: 'Sala Guayacán' });
+  });
+
+  it('archivar con algo reservado muestra lo que estorba y el recurso sigue', async () => {
+    const state = server({ resource: saved() });
+    show(`/${ID}`);
+    await waitFor(() => expect(field(/^Nombre/).value).toBe('Sala Los Ceibos'));
+    state.fail.set('DELETE', () => problem(409, 'BOOKED', { current: BLOCKING }));
+    press('Archivar');
+    press('Sí, archivarlo');
+    const list = await screen.findByRole('list', { name: 'Reservas que estorban' });
+    expect(list.textContent).toContain('de 10:00 a 12:00');
+    expect(screen.getByRole('alert').textContent).toContain('No se cambió nada');
+    expect(state.exists).toBe(true);
+  });
+
+  it('si reservas no responde, lo dice y lo escrito sigue ahí', async () => {
+    const state = server({ resource: saved() });
+    show(`/${ID}`);
+    await waitFor(() => expect(field(/^Nombre/).value).toBe('Sala Los Ceibos'));
+    state.fail.set('PATCH', () => problem(503, 'CHANGE_UNCHECKED'));
+    write(/Aforo/, '5');
+    press('Guardar cambios');
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('No se pudo comprobar las reservas'));
+    expect(field(/Aforo/).value).toBe('5');
   });
 
   it('si otra persona cambió lo mismo y llegan los datos nuevos al subir u ordenar fotos, no se pisa sin avisar', async () => {

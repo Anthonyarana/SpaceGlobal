@@ -1,6 +1,6 @@
 // R2 T189: /negocios/:id/establecimientos. Los gestionan quien administra y el equipo (FR-023). No se borran: se
 // desactivan y se reactivan (FR-027).
-import { CompanyProblemCode, type Establishment } from '@spaceglobal/contracts';
+import { CompanyProblemCode, type Establishment, ReservationProblemCode } from '@spaceglobal/contracts';
 import { cityLabel, geo } from '@spaceglobal/geo';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -12,6 +12,7 @@ import { useMe } from '@/features/account/api';
 import { useLocationNames } from '@/features/location/location-fields';
 import { Badge } from '@/components/ui/badge';
 import { BackLink } from '@/components/ui/back-link';
+import { BookedList, blockingOf } from '@/features/catalog/booked-list';
 import { useCompany, useEstablishments, useSaveEstablishment } from './api';
 import { EstablishmentForm } from './establishment-form';
 
@@ -77,6 +78,23 @@ function Card({ item, busy, onEdit, onToggle }: CardProps) {
   );
 }
 
+/** Por qué no se pudo desactivar o reactivar; con algo reservado, cuáles estorban. */
+function ToggleProblem({ failure }: { failure: ApiError }) {
+  const { t } = useTranslation('companies', { keyPrefix: 'establishments' });
+  const blocking = failure.code === ReservationProblemCode.BOOKED ? blockingOf(failure) : null;
+  const key = blocking
+    ? 'booked'
+    : failure.code === ReservationProblemCode.CHANGE_UNCHECKED
+      ? 'unchecked'
+      : 'toggleFailed';
+  return (
+    <div role="alert" className="rounded-md border border-destructive bg-destructive-soft p-3 text-sm">
+      {t(key)}
+      {blocking ? <BookedList blocking={blocking} /> : null}
+    </div>
+  );
+}
+
 export function EstablishmentsPage() {
   const { t } = useTranslation('companies');
   const { companyId = '' } = useParams();
@@ -87,7 +105,8 @@ export function EstablishmentsPage() {
   /** `'new'`, el id del que se corrige o nada. */
   const [open, setOpen] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
+  /** El fallo al desactivar o reactivar. */
+  const [failed, setFailed] = useState<ApiError | null>(null);
   /** Tras un conflicto se muestran los datos actuales sobre el formulario, para compararlos con lo escrito. */
   const [conflict, setConflict] = useState(false);
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -102,7 +121,7 @@ export function EstablishmentsPage() {
 
   const start = (next: string) => {
     setNotice(null);
-    setFailed(false);
+    setFailed(null);
     setConflict(false);
     setOpen(next);
   };
@@ -112,12 +131,12 @@ export function EstablishmentsPage() {
   };
   const toggle = async (item: Establishment) => {
     setNotice(null);
-    setFailed(false);
+    setFailed(null);
     try {
       await save.mutateAsync({ id: item.id, body: { version: item.version, active: !item.active } });
       setNotice(t(item.active ? 'establishments.deactivated' : 'establishments.reactivated', { name: item.name }));
-    } catch {
-      setFailed(true);
+    } catch (error) {
+      setFailed(error as ApiError);
     }
   };
 
@@ -234,11 +253,7 @@ export function EstablishmentsPage() {
           {notice}
         </p>
       ) : null}
-      {failed && list.error?.status !== 404 ? (
-        <p role="alert" className="rounded-md border border-destructive bg-destructive-soft p-3 text-sm">
-          {t('establishments.toggleFailed')}
-        </p>
-      ) : null}
+      {failed && list.error?.status !== 404 ? <ToggleProblem failure={failed} /> : null}
       {body}
     </section>
   );

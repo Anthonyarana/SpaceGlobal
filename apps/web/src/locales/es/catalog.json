@@ -267,7 +267,8 @@
       "EXPIRED": "Vencida",
       "CONFIRMED": "Confirmada",
       "COMPLETED": "Completada",
-      "ANNULLED": "Anulada"
+      "ANNULLED": "Anulada",
+      "REASSIGNED": "Pasó a otra unidad por un cambio del negocio"
     }
   }
 }

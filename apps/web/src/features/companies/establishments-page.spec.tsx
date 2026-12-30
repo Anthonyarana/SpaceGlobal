@@ -106,4 +106,40 @@ describe('establecimientos', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reactivar' }));
     await waitFor(() => expect(save).toHaveBeenCalledWith({ id: 'e2', body: { version: 3, active: true } }));
   });
+
+  it('desactivar con algo reservado muestra lo que estorba', async () => {
+    save.mockRejectedValueOnce({
+      code: 'BOOKED',
+      status: 409,
+      problem: {
+        current: {
+          total: 1,
+          bookings: [
+            {
+              id: '0193f3a8-6b5e-7cc2-9a65-000000000050',
+              from: '2027-01-04T10:00',
+              to: '2027-01-04T12:00',
+              quantity: 1,
+            },
+          ],
+        },
+      },
+    });
+    show([item]);
+    fireEvent.click(screen.getByRole('button', { name: 'Desactivar' }));
+    expect((await screen.findByRole('list', { name: 'Reservas que estorban' })).textContent).toContain(
+      'de 10:00 a 12:00',
+    );
+    expect(screen.getByRole('alert').textContent).toContain('No se cambió nada');
+  });
+
+  it('cambiar la zona sin poder preguntar a reservas lo dice en el formulario', async () => {
+    save.mockRejectedValueOnce({ code: 'CHANGE_UNCHECKED', status: 503 });
+    show([item]);
+    fireEvent.click(screen.getByRole('button', { name: 'Corregir' }));
+    choose(/^Provincia/, 'Galápagos');
+    choose(/^Ciudad/, /Santa Cruz/);
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('No se pudo comprobar las reservas'));
+  });
 });

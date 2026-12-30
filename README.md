@@ -14,7 +14,7 @@ apps/gateway/          Nginx: TLS, cabeceras de seguridad, web estática y rutas
 apps/svc-identity/     Servicio de identidad (NestJS + Prisma, esquema `identidad`)
 apps/svc-organizations/ Servicio de negocios (NestJS + Prisma, esquemas `organizacion` y `proveedores`)
 apps/svc-catalog/      Servicio de catálogo (NestJS + Prisma, esquema `catalogo`)
-apps/svc-reservations/ Servicio de reservas (por ahora horarios y bloqueos, esquema `reservas`)
+apps/svc-reservations/ Servicio de reservas (horarios, bloqueos, horarios guardados y permiso antes de cambiar; esquema `reservas`)
 apps/web/              Aplicación React (Vite, Tailwind, shadcn/ui)
 packages/contracts/    Esquemas Zod compartidos entre servicios y web
 packages/geo/          Países, provincias y cantones

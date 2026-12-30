@@ -170,6 +170,13 @@ function entry(quantity: string) {
   press('Revisar');
 }
 
+const BLOCKING = {
+  total: 1,
+  bookings: [
+    { id: '0193f3a8-6b5e-7cc2-9a65-000000000050', from: '2027-01-04T10:00', to: '2027-01-04T12:00', quantity: 1 },
+  ],
+};
+
 describe('inventario', () => {
   afterEach(() => {
     cleanup();
@@ -357,6 +364,28 @@ describe('inventario', () => {
     press('Guardar movimiento');
     await shows('Movimiento registrado.');
     expect(state.sent[1]?.body.id).not.toBe(state.sent[0]?.body.id);
+  });
+
+  it.each([
+    [
+      () => problem(409, 'BOOKED', { current: BLOCKING }),
+      'no hay otra libre a esa hora',
+      'de 10:00 a 12:00 · cantidad: 1',
+    ],
+    [() => problem(503, 'CHANGE_UNCHECKED'), 'No se pudo comprobar las reservas', 'No se pudo comprobar'],
+  ])('si las reservas estorban o no responden, no se da por guardado', async (answer, message, shown) => {
+    const state = server();
+    await open();
+    state.fail.push(answer);
+    write(/^Movimiento/, 'EXIT');
+    write(/^Cuántas/, '5');
+    write(/^Motivo/, 'RETURN');
+    press('Revisar');
+    press('Guardar movimiento');
+    await shows(message);
+    expect(body()).toContain(shown);
+    expect(body()).not.toContain('No sabemos si se guardó.');
+    expect(field(/^Cuántas/).value).toBe('5');
   });
 
   it('si mientras tanto quedaron menos, lo dice y muestra lo que hay', async () => {

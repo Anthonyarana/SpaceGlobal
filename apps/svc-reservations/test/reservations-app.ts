@@ -13,6 +13,7 @@ import { connectAs, integrationConfig } from './support.js';
 
 export const ORIGIN = 'https://localhost';
 export const CATALOG_TOKEN = 'token-del-catalogo-ante-reservas-0123456789';
+export const ORGANIZATIONS_TOKEN = 'token-de-organizaciones-ante-reservas-01234';
 
 export async function startReservationsApp() {
   const identity = await startIdentityStub();
@@ -23,6 +24,7 @@ export async function startReservationsApp() {
     catalog: { url: catalog.url, token: catalog.token },
     organizations: { url: organizations.url, token: organizations.token },
     catalogCallerToken: CATALOG_TOKEN,
+    organizationsCallerToken: ORGANIZATIONS_TOKEN,
   });
   const moduleRef = await Test.createTestingModule({ imports: [AppModule.forRoot(config)] }).compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>({ bodyParser: false });

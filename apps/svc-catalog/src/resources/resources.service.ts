@@ -7,6 +7,7 @@ import {
   type CatalogAccess,
   type CatalogEstablishment,
   CatalogProblemCode,
+  type ChangeRequest,
   type Category,
   hasUnits,
   isService,
@@ -19,7 +20,7 @@ import {
   type ResourceUpdate,
   type Space,
 } from '@spaceglobal/contracts';
-import { ProblemException, Problems } from '@spaceglobal/service-kit';
+import { ChangePermission, ProblemException, Problems } from '@spaceglobal/service-kit';
 import { PrismaService, type PrismaTx } from '../infrastructure/persistence/prisma.service.js';
 import { toOffer } from '../offers/offer.js';
 import { stockOf } from './stock.js';
@@ -69,7 +70,10 @@ const featureRows = (resourceId: string, space: Space) =>
 
 @Injectable()
 export class ResourcesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly permission: ChangePermission,
+  ) {}
 
   async categories(): Promise<Category[]> {
     const rows = await this.prisma.category.findMany({ orderBy: { order: 'asc' } });
@@ -247,16 +251,34 @@ export class ResourcesService {
       ...(place ? { establishmentId: place.establishmentId, country: place.country, timeZone: place.timeZone } : {}),
       version: { increment: 1 },
     };
-    const saved = await this.prisma.$transaction(async (tx) => {
-      const { count } = await tx.resource.updateMany({
-        where: { id: resourceId, companyId, version, archivedAt: null },
-        data,
-      });
-      if (count === 0) return false;
-      if (space) await this.replaceSpace(tx, resourceId, space);
-      if (place) await this.moveUnits(tx, { companyId, resourceId, userId }, place.establishmentId);
-      return true;
-    }, LONG_TRANSACTION);
+    const save = (inTime: () => void) =>
+      this.prisma.$transaction(async (tx) => {
+        const { count } = await tx.resource.updateMany({
+          where: { id: resourceId, companyId, version, archivedAt: null },
+          data,
+        });
+        if (count === 0) return false;
+        if (space) await this.replaceSpace(tx, resourceId, space);
+        if (place) await this.moveUnits(tx, { companyId, resourceId, userId }, place.establishmentId);
+        inTime();
+        return true;
+      }, LONG_TRANSACTION);
+    // R4 (FR-024): lo que puede estorbar a una reserva pide permiso antes. Mover ya exige que no quede ninguna.
+    const scope = { resourceId };
+    const change = async (): Promise<ChangeRequest | null> => {
+      if (place) return { scope, kind: 'MOVE' };
+      if (space && current.space && space.capacity < current.space.capacity) {
+        return { scope, kind: 'CAPACITY', value: space.capacity };
+      }
+      if (fields.quantity === undefined || row.quantity === null || fields.quantity >= row.quantity) return null;
+      // Reservas mira lo que había; si mientras tanto pasó otro cambio, se ve aquí y no se pide nada.
+      const seenVersion = await this.permission.version(resourceId);
+      if ((await this.find(companyId, resourceId)).version !== version) {
+        throw await this.conflict(companyId, resourceId, access);
+      }
+      return { scope, kind: 'QUANTITY', value: fields.quantity, seenVersion };
+    };
+    const saved = await this.permission.during(change, save);
     if (!saved) throw await this.conflict(companyId, resourceId, access);
     return this.get(companyId, resourceId, access);
   }
@@ -305,13 +327,17 @@ export class ResourcesService {
     });
     if (!row) throw Problems.notFound();
     if (row.archivedAt) return;
-    await this.prisma.$transaction(async (tx) => {
-      const { count } = await tx.resource.updateMany({
-        where: { id: resourceId, companyId, archivedAt: null },
-        data: { archivedAt: new Date(), version: { increment: 1 } },
-      });
-      if (count > 0) await tx.offer.updateMany({ where: { resourceId }, data: { status: 'ARCHIVED' } });
-    });
+    const change = () => ({ scope: { resourceId }, kind: 'ARCHIVE' as const });
+    await this.permission.during(change, (inTime) =>
+      this.prisma.$transaction(async (tx) => {
+        const { count } = await tx.resource.updateMany({
+          where: { id: resourceId, companyId, archivedAt: null },
+          data: { archivedAt: new Date(), version: { increment: 1 } },
+        });
+        if (count > 0) await tx.offer.updateMany({ where: { resourceId }, data: { status: 'ARCHIVED' } });
+        inTime();
+      }),
+    );
   }
 
   private async find(companyId: string, resourceId: string) {

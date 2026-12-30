@@ -23,6 +23,10 @@ export const ReservationProblemCode = {
   BLOCK_MISMATCH: 'BLOCK_MISMATCH',
   /** R4: ya hay una reserva o un horario guardado ahí. */
   BOOKED: 'BOOKED',
+  /** R4: 503. No se pudo preguntar a reservas, así que el cambio no se hizo. */
+  CHANGE_UNCHECKED: 'CHANGE_UNCHECKED',
+  /** Entre servicios: hay otro cambio en curso, o ya pasó uno. Se vuelve a leer y a pedir. */
+  CHANGE_BUSY: 'CHANGE_BUSY',
   // Guardar un horario.
   INTERNAL_ACCOUNT: 'INTERNAL_ACCOUNT',
   OWN_COMPANY: 'OWN_COMPANY',

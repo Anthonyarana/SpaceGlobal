@@ -2,6 +2,7 @@
 // (antes de guardar ve qué va a cambiar) y ve el historial. Si algo falla o vence la sesión, lo escrito sigue ahí.
 import {
   addsUnits,
+  type Blocking,
   CatalogProblemCode,
   type Establishment,
   MOVEMENT_DIRECTIONS,
@@ -16,6 +17,7 @@ import {
   REASONS_BY_TYPE,
   type Resource,
   type Stock,
+  ReservationProblemCode,
 } from '@spaceglobal/contracts';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -24,6 +26,7 @@ import { TextField } from '@/components/forms/text-field';
 import { Button } from '@/components/ui/button';
 import { LoadingBlock, SkeletonRows } from '@/components/ui/skeleton';
 import type { ApiError } from '@/features/account/api';
+import { BookedList, blockingOf } from './booked-list';
 import { MovementHistory } from './movement-history';
 import { whole } from './resource-fields';
 import { useInventoryActions, useUnits } from './resources-api';
@@ -73,6 +76,8 @@ type Problem =
   | 'limit'
   | 'same'
   | 'unsure'
+  | 'booked'
+  | 'unchecked'
   | 'other';
 
 function problemOf(failure: ApiError): Problem {
@@ -85,6 +90,8 @@ function problemOf(failure: ApiError): Problem {
   if (failure.code === CatalogProblemCode.UNIT_LIMIT) return 'limit';
   if (failure.code === CatalogProblemCode.SAME_ESTABLISHMENT) return 'same';
   if (failure.code === CatalogProblemCode.ESTABLISHMENT_INACTIVE) return 'inactive';
+  if (failure.code === ReservationProblemCode.BOOKED) return 'booked';
+  if (failure.code === ReservationProblemCode.CHANGE_UNCHECKED) return 'unchecked';
   // Sin respuesta, o un fallo a medias: pudo quedar registrado.
   const unavailable = failure.code === 'SERVICE_UNAVAILABLE';
   return failure.status === 0 || (failure.status >= 500 && !unavailable) ? 'unsure' : 'other';
@@ -308,6 +315,7 @@ function MovementForm({
   const [errors, setErrors] = useState<Errors>({});
   const [reviewing, setReviewing] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
+  const [booked, setBooked] = useState<Blocking | null>(null);
   /** Lo enviado cuando no se supo si se guardó. Reintentar manda exactamente eso, y el servidor no lo repite. */
   const [unsure, setUnsure] = useState<MovementInput | null>(null);
   const [saved, setSaved] = useState(false);
@@ -413,10 +421,12 @@ function MovementForm({
     } catch (error) {
       const key = problemOf(error as ApiError);
       // Sin sesión tampoco se sabe si el envío anterior quedó.
-      if (key !== 'session' && key !== 'other') setUnsure(key === 'unsure' ? body : null);
+      // Sin poder preguntar a reservas no se guardó nada nuevo: lo que estaba en duda sigue igual.
+      if (key !== 'session' && key !== 'other' && key !== 'unchecked') setUnsure(key === 'unsure' ? body : null);
       // Ese id ya quedó con otros datos: lo que se envíe después, tras verlo, es otro movimiento.
       if (key === 'mismatch') setId(crypto.randomUUID());
-      if (key === 'mismatch' || key === 'notEnough' || key === 'unavailable') setReviewing(false);
+      if (key === 'mismatch' || key === 'notEnough' || key === 'unavailable' || key === 'booked') setReviewing(false);
+      setBooked(blockingOf(error));
       if (key === 'unavailable') setValues((v) => ({ ...v, picked: [] }));
       setProblem(key);
     } finally {
@@ -440,9 +450,10 @@ function MovementForm({
           </p>
         ) : null}
         {problem ? (
-          <p role="alert" className="rounded-md border border-destructive bg-destructive-soft p-3 text-sm">
+          <div role="alert" className="rounded-md border border-destructive bg-destructive-soft p-3 text-sm">
             {t(`problems.${problem}`)}
-          </p>
+            {problem === 'booked' && booked ? <BookedList blocking={booked} /> : null}
+          </div>
         ) : null}
       </div>
       <Select

@@ -12,13 +12,19 @@ import { configureApp } from '../src/bootstrap.js';
 import type { AppConfig } from '../src/config/config.js';
 import { createLogger } from '../src/config/logging.js';
 import { type IdentityStub, startIdentityStub } from './identity-stub.js';
+import { startReservationsStub } from './reservations-stub.js';
 import { connectAs, integrationConfig } from './support.js';
 
 export const ORIGIN = 'https://localhost';
 
 export async function startCompaniesApp(overrides: Partial<AppConfig> = {}) {
   const stub: IdentityStub = await startIdentityStub();
-  const config = integrationConfig({ identity: { url: stub.url, token: stub.token }, ...overrides });
+  const reservations = await startReservationsStub();
+  const config = integrationConfig({
+    identity: { url: stub.url, token: stub.token },
+    reservations: { url: reservations.url, token: reservations.token },
+    ...overrides,
+  });
   const lines: string[] = [];
   const stream = new Writable({
     write(chunk: Buffer, _enc, cb) {
@@ -94,6 +100,7 @@ export async function startCompaniesApp(overrides: Partial<AppConfig> = {}) {
   return {
     app,
     stub,
+    reservations,
     person,
     /** Sin sesión, desde la dirección que se indique. */
     anonymous: (path: string, ip: string) =>
@@ -102,6 +109,7 @@ export async function startCompaniesApp(overrides: Partial<AppConfig> = {}) {
     close: async () => {
       await app.close();
       await stub.close();
+      await reservations.close();
     },
   };
 }

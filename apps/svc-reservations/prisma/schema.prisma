@@ -153,6 +153,8 @@ model Control {
   version    Int
   closedUntil DateTime? @map("vedado_hasta") @db.Timestamptz(6)
   changedAt  DateTime  @default(now()) @map("cambiado_en") @db.Timestamptz(6)
+  /** El permiso en curso: solo quien lo tiene quita la veda. */
+  changeId    String?   @unique(map: "control_cambio_id_key") @map("cambio_id") @db.Uuid
 
   @@map("control")
   @@schema("reservas")

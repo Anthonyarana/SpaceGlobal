@@ -5,6 +5,7 @@ import {
   addsUnits,
   type CatalogAccess,
   CatalogProblemCode,
+  type ChangeRequest,
   hasUnits,
   HISTORY_CODES_MAX,
   HISTORY_PAGE_SIZE,
@@ -18,7 +19,7 @@ import {
   type ResourceKind,
   type Stock,
 } from '@spaceglobal/contracts';
-import { LOGGER, ProblemException, Problems } from '@spaceglobal/service-kit';
+import { ChangeBusy, ChangePermission, LOGGER, ProblemException, Problems } from '@spaceglobal/service-kit';
 import type { Logger } from 'pino';
 import { IdentityClient } from '../identity-client/identity-client.js';
 import { PrismaService, type PrismaTx } from '../infrastructure/persistence/prisma.service.js';
@@ -30,6 +31,27 @@ import { UUID } from './uuid.js';
 const conflict = (code: string, title: string, current?: unknown) =>
   new ProblemException({ status: 409, code, title, ...(current !== undefined ? { current } : {}) });
 const unprocessable = (code: string, title: string) => new ProblemException({ status: 422, code, title });
+
+/** Lo que hace falta para pedir permiso antes de quitar unidades. */
+type Removal = Extract<ChangeRequest, { kind: 'UNITS_REMOVED' }>;
+
+/** A donde llegan unidades (el destino, o el del recurso en una entrada) tiene que estar activo. */
+function checkArrival(access: CatalogAccess, resource: Locked, input: MovementInput): void {
+  const toId = input.toEstablishmentId ?? null;
+  const arrival = toId ?? (addsUnits(input.type, input.direction) ? resource.establishmentId : null);
+  if (arrival === null) return;
+  const place = access.establishments.find((e) => e.establishmentId === arrival);
+  if (toId !== null && !place) throw Problems.notFound();
+  if (!place?.active) {
+    throw unprocessable(CatalogProblemCode.ESTABLISHMENT_INACTIVE, 'El establecimiento está desactivado');
+  }
+}
+
+/** De las elegidas, las que dejan de ofrecerse: las del establecimiento del recurso que no se quedan en él. */
+const leaving = (resource: Locked, input: MovementInput, units: Array<{ id: string; establishmentId: string }>) =>
+  addsUnits(input.type, input.direction) || input.toEstablishmentId === resource.establishmentId
+    ? []
+    : units.filter((u) => u.establishmentId === resource.establishmentId).map((u) => u.id);
 
 interface Locked {
   id: string;
@@ -54,6 +76,7 @@ export class InventoryService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly identity: IdentityClient,
+    private readonly permission: ChangePermission,
     @Inject(LOGGER) private readonly logger: Logger,
   ) {}
 
@@ -65,23 +88,63 @@ export class InventoryService {
     input: MovementInput,
   ): Promise<MovementResult> {
     if (!UUID.test(resourceId)) throw Problems.notFound();
-    try {
-      return await this.prisma.$transaction(async (tx) => {
+    const save = (inTime: () => void, removal: Removal | null) =>
+      this.prisma.$transaction(async (tx) => {
         // El turno del negocio primero, como al registrar un recurso: una entrada escribe códigos.
         if (addsUnits(input.type, input.direction)) await lockCodes(tx, companyId);
         const resource = await lockResource(tx, companyId, resourceId);
         const done = await this.alreadyDone(tx, companyId, resourceId, input);
-        if (!done) await this.apply(tx, companyId, userId, access, resource, input);
+        if (!done) await this.apply(tx, companyId, userId, access, resource, input, removal?.unitIds ?? []);
         const stock = await stockOf(tx, resource.id, resource.establishmentId);
         const owner = { companyId, resourceId: resource.id, userId };
-        return { offerPaused: await this.afterStockChange(tx, owner, stock), stock };
+        const result = { offerPaused: await this.afterStockChange(tx, owner, stock), stock };
+        inTime();
+        return result;
       }, LONG_TRANSACTION);
+    try {
+      // R4 (FR-024): si dejan de ofrecerse unidades, reservas pasa lo reservado a otras antes de que se vayan.
+      return await this.permission.during(() => this.removal(companyId, resourceId, access, input), save);
     } catch (error) {
       // El mismo id a la vez en otro recurso: el que llega segundo se compara con lo que quedó.
       if ((error as { code?: unknown }).code !== 'P2002') throw error;
       if (!(await this.prisma.inventoryMovement.count({ where: { id: input.id } }))) throw error;
       return this.register(companyId, resourceId, userId, access, input);
     }
+  }
+
+  /**
+   * Qué unidades dejarían de ofrecerse y cuáles quedarían, mirado sin abrir ninguna transacción. `null` si no se va
+   * ninguna, o si el movimiento ya se hizo. Al guardar se vuelve a comprobar.
+   */
+  private async removal(
+    companyId: string,
+    resourceId: string,
+    access: CatalogAccess,
+    input: MovementInput,
+  ): Promise<Removal | null> {
+    if (addsUnits(input.type, input.direction)) return null;
+    const read = () =>
+      this.prisma.resource.findFirst({
+        where: { id: resourceId, companyId, archivedAt: null },
+        select: { id: true, establishmentId: true, kind: true, categoryCode: true },
+      });
+    const found = await read();
+    // Lo que no existe o no lleva inventario lo dice el guardado.
+    if (!found || !hasUnits(found.kind as ResourceKind)) return null;
+    if (await this.prisma.inventoryMovement.count({ where: { id: input.id } })) return null;
+    const seenVersion = await this.permission.version(resourceId);
+    const resource = (await read()) ?? found;
+    checkArrival(access, resource, input);
+    const unitIds = leaving(resource, input, await this.pick(this.prisma, resource, input));
+    if (unitIds.length === 0) return null;
+    const gone = new Set(unitIds);
+    const offered = await this.prisma.inventoryUnit.findMany({
+      where: { resourceId, establishmentId: resource.establishmentId, removedAt: null },
+      orderBy: { number: 'asc' },
+      select: { id: true },
+    });
+    const remainingUnitIds = offered.flatMap((u) => (gone.has(u.id) ? [] : [u.id]));
+    return { scope: { resourceId }, kind: 'UNITS_REMOVED', unitIds, remainingUnitIds, seenVersion };
   }
 
   /** Si este id ya se registró con los mismos datos. Con otros, avisa y no cambia nada. */
@@ -123,21 +186,15 @@ export class InventoryService {
     access: CatalogAccess,
     resource: Locked,
     input: MovementInput,
+    /** Las que reservas dio permiso para quitar. */
+    allowed: string[],
   ): Promise<void> {
     if (!hasUnits(resource.kind as ResourceKind)) {
       throw unprocessable(CatalogProblemCode.NO_INVENTORY, 'Este recurso no lleva inventario');
     }
     const toId = input.toEstablishmentId ?? null;
     const added = addsUnits(input.type, input.direction);
-    // A donde llegan unidades (el destino, o el del recurso en una entrada) tiene que estar activo.
-    const arrival = toId ?? (added ? resource.establishmentId : null);
-    if (arrival !== null) {
-      const place = access.establishments.find((e) => e.establishmentId === arrival);
-      if (toId !== null && !place) throw Problems.notFound();
-      if (!place?.active) {
-        throw unprocessable(CatalogProblemCode.ESTABLISHMENT_INACTIVE, 'El establecimiento está desactivado');
-      }
-    }
+    checkArrival(access, resource, input);
     let units: Array<{ id: string; establishmentId: string }>;
     if (added) {
       units = await this.add(tx, companyId, resource, input.quantity ?? 0);
@@ -147,6 +204,8 @@ export class InventoryService {
         throw unprocessable(CatalogProblemCode.SAME_ESTABLISHMENT, 'Ya están en ese establecimiento');
       }
     }
+    // Entre que se preguntó y ahora cambió qué se va: sin permiso para esas, no se hace.
+    if (leaving(resource, input, units).some((id) => !allowed.includes(id))) throw new ChangeBusy();
     await tx.inventoryMovement.create({
       data: {
         id: input.id,
@@ -184,7 +243,7 @@ export class InventoryService {
   }
 
   /** Las elegidas, o las de número más alto que estén en el establecimiento del recurso. */
-  private async pick(tx: PrismaTx, resource: Locked, input: MovementInput) {
+  private async pick(tx: PrismaTx | PrismaService, resource: Locked, input: MovementInput) {
     const select = { id: true, establishmentId: true, removedAt: true };
     if (input.unitIds) {
       const found = await tx.inventoryUnit.findMany({

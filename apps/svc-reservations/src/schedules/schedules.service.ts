@@ -73,7 +73,7 @@ export class SchedulesService {
         const from = toLocal(b.startsAt > now ? b.startsAt : new Date(now.getTime() - (now.getTime() % 1_800_000)), timeZone);
         return halfHoursBetween(from, toLocal(b.endsAt, timeZone)).some((slot) => isOpen(current, slot) && !isOpen(ranges, slot));
       });
-      if (inTheWay.length > 0) throw booked(inTheWay, timeZone);
+      if (inTheWay.length > 0) throw booked(inTheWay);
       const minimum = access.published ? (access.minimumHours ?? 0) : 0;
       if (longestStretch(ranges) < minimum * 60) {
         throw new ProblemException({

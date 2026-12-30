@@ -177,6 +177,9 @@ services:
       CATALOG_TOKEN_FILE: /run/secrets/catalog-to-organizations-token
       # R4: svc-reservations pregunta quién es administradora, con su propio token.
       RESERVATIONS_TOKEN_FILE: /run/secrets/reservations-to-organizations-token
+      # R4: antes de desactivar un establecimiento o cambiar su zona se pide permiso a reservas.
+      RESERVATIONS_URL: http://svc-reservations:3001
+      RESERVATIONS_CALL_TOKEN_FILE: /run/secrets/organizations-to-reservations-token
     volumes:
       - documentos:/data/documents
     secrets:
@@ -188,6 +191,7 @@ services:
       - organizations-to-identity-token
       - catalog-to-organizations-token
       - reservations-to-organizations-token
+      - organizations-to-reservations-token
     networks: [backend]
     mem_limit: 256m
     memswap_limit: 256m
@@ -329,15 +333,17 @@ services:
       CATALOG_TOKEN_FILE: /run/secrets/reservations-to-catalog-token
       ORGANIZATIONS_URL: http://svc-organizations:3001
       ORGANIZATIONS_TOKEN_FILE: /run/secrets/reservations-to-organizations-token
-      # API interna para svc-catalog (resumen de horarios). Solo en la red de Docker.
+      # API interna para svc-catalog (resumen de horarios) y para pedir permiso antes de un cambio. Solo en la red de Docker.
       INTERNAL_PORT: "3001"
       CATALOG_CALLER_TOKEN_FILE: /run/secrets/catalog-to-reservations-token
+      ORGANIZATIONS_CALLER_TOKEN_FILE: /run/secrets/organizations-to-reservations-token
     secrets:
       - reservations-app-password
       - reservations-to-identity-token
       - reservations-to-catalog-token
       - reservations-to-organizations-token
       - catalog-to-reservations-token
+      - organizations-to-reservations-token
     networks: [backend]
     # R3: 256 MB (plan.md, "Memoria").
     mem_limit: 256m
@@ -450,6 +456,8 @@ secrets:
     file: ./.secrets/catalog-to-reservations-token
   reservations-to-organizations-token:
     file: ./.secrets/reservations-to-organizations-token
+  organizations-to-reservations-token:
+    file: ./.secrets/organizations-to-reservations-token
   tls-cert:
     file: ./.secrets/tls/localhost.crt
   tls-key:

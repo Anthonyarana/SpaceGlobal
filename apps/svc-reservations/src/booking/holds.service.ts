@@ -56,7 +56,7 @@ function refusal(reason: QuoteReason, isSpace: boolean) {
 }
 
 /** Vence lo guardado de un recurso que pasó de su hora. Con el turno del recurso ya tomado. */
-async function expireOverdue(tx: PrismaTx, resourceId: string, at: Date): Promise<number> {
+export async function expireOverdue(tx: PrismaTx, resourceId: string, at: Date): Promise<number> {
   const rows = await tx.booking.updateManyAndReturn({
     where: { resourceId, status: 'HELD', expiresAt: { lte: at } },
     data: { status: 'EXPIRED' },
@@ -213,7 +213,8 @@ export class HoldsService implements OnModuleInit, OnModuleDestroy {
       const changed = await tx.control.count({
         where: {
           scopeId: { in: [resourceId, establishmentId, companyId] },
-          OR: [{ closedUntil: { gt: now } }, { changedAt: { gte: asked } }],
+          // Vedado en algún momento desde que se preguntó, o cambiado desde entonces.
+          OR: [{ closedUntil: { gt: asked } }, { changedAt: { gte: asked } }],
         },
       });
       if (changed > 0) return null;

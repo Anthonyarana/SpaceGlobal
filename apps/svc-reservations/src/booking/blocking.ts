@@ -10,21 +10,22 @@ export interface Pending {
   startsAt: Date;
   endsAt: Date;
   quantity: number;
+  timeZone: string;
 }
 
 /**
- * Lo sin terminar de un recurso: lo guardado que no venció y lo confirmado. Con `period`, solo lo que se cruza con él y,
- * si además hay unidades, lo que usa alguna de ellas.
+ * Lo sin terminar de un recurso o de un establecimiento: lo guardado que no venció y lo confirmado. Con `period`, solo lo
+ * que se cruza con él y, si además hay unidades, lo que usa alguna de ellas.
  */
 export function pendingOf(
   tx: PrismaTx,
-  resourceId: string,
+  of: string | { establishmentId: string },
   at: Date,
   period?: { from: Date; to: Date; unitIds: string[] },
 ): Promise<Pending[]> {
   return tx.booking.findMany({
     where: {
-      resourceId,
+      ...(typeof of === 'string' ? { resourceId: of } : of),
       endsAt: { gt: period && period.from > at ? period.from : at },
       OR: [{ status: 'HELD', expiresAt: { gt: at } }, { status: 'CONFIRMED' }],
       ...(period ? { startsAt: { lt: period.to } } : {}),
@@ -33,24 +34,25 @@ export function pendingOf(
         : {}),
     },
     orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
-    select: { id: true, startsAt: true, endsAt: true, quantity: true },
+    select: { id: true, startsAt: true, endsAt: true, quantity: true, timeZone: true },
   });
 }
 
-export function booked(bookings: Pending[], timeZone: string): ProblemException {
+/** Cada una en la hora de su lugar, que es la que se guardó con ella. */
+export function booked(bookings: Pending[]): ProblemException {
   const current: Blocking = {
     total: bookings.length,
     bookings: bookings.slice(0, BLOCKING_LIST_MAX).map((b) => ({
       id: b.id,
-      from: toLocal(b.startsAt, timeZone),
-      to: toLocal(b.endsAt, timeZone),
+      from: toLocal(b.startsAt, b.timeZone),
+      to: toLocal(b.endsAt, b.timeZone),
       quantity: b.quantity,
     })),
   };
   return new ProblemException({
     status: 409,
     code: ReservationProblemCode.BOOKED,
-    title: 'Ya hay una reserva o un horario guardado en ese periodo',
+    title: 'Hay reservas u horarios guardados que estorban',
     current,
   });
 }
