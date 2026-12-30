@@ -250,7 +250,8 @@
     "whoUnavailable": "No pudimos cargar tus negocios. Lo que guardes ahora será a tu nombre.",
     "me": "Yo",
     "onBehalf": "A nombre de",
-    "askAdmin": "Pide a quien administra el negocio que lo elija, y vuelve a tocar «Reservar»."
+    "askAdmin": "Pide a quien administra el negocio que lo elija, y vuelve a tocar «Reservar».",
+    "checking": "Comprobando tu horario…"
   },
   "bookings": {
     "title": "Mis reservas",
@@ -303,7 +304,15 @@
     "bookedByCard": "Reservó {{name}}",
     "byOther": "La guardó {{name}}. Solo esa persona puede pagarla.",
     "byOtherUnnamed": "La guardó otra persona del negocio. Solo ella puede pagarla.",
-    "addressNoteBusiness": "La ven quien reservó y quienes administran el negocio. Cada consulta queda registrada."
+    "addressNoteBusiness": "La ven quien reservó y quienes administran el negocio. Cada consulta queda registrada.",
+    "notAvailable": {
+      "title": "El negocio no está disponible",
+      "annulled": "Se anuló la reserva y se devuelve todo: {{amount}} (pago simulado).",
+      "annulledPlain": "Se anuló la reserva.",
+      "refunded": "Soltamos el horario guardado y se devuelve todo: {{amount}} (pago simulado).",
+      "released": "Soltamos el horario guardado. No se cobró nada.",
+      "history": "Soltada: el negocio no está disponible"
+    }
   },
   "pay": {
     "title": "Confirmar y pagar",

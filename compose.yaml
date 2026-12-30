@@ -416,6 +416,9 @@ services:
       target: runtime
     restart: unless-stopped
     environment:
+      # R4 fase 9B: avisos de reservas (devoluciones).
+      REDIS_URL: redis://redis-events:6379
+      REDIS_PASSWORD_FILE: /run/secrets/redis-events-password
       DB_HOST: postgres
       DB_PORT: "5432"
       DB_NAME: sg_finance
@@ -429,6 +432,7 @@ services:
       INTERNAL_PORT: "3001"
       RESERVATIONS_CALLER_TOKEN_FILE: /run/secrets/reservations-to-finance-token
     secrets:
+      - redis-events-password
       - finance-app-password
       - reservations-to-finance-token
     networks: [backend]
@@ -442,6 +446,8 @@ services:
     depends_on:
       finance-migrate:
         condition: service_completed_successfully
+      redis-events:
+        condition: service_started
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 10s

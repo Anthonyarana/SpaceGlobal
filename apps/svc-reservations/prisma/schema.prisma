@@ -153,10 +153,13 @@ model OutboxEvent {
   data       Json      @map("datos")
   occurredAt DateTime  @default(dbgenerated("clock_timestamp()")) @map("ocurrido_en") @db.Timestamptz(6)
   sentAt     DateTime? @map("enviado_en") @db.Timestamptz(6)
+  /** Cuándo confirmó finanzas la devolución */
+  confirmedAt DateTime? @map("confirmado_en") @db.Timestamptz(6)
 
   booking Booking @relation(fields: [bookingId], references: [id])
 
   @@unique([bookingId, type], map: "evento_outbox_uno_por_reserva")
+  @@index([id], map: "evento_outbox_por_confirmar_idx", where: raw("confirmado_en IS NULL"))
   @@map("evento_outbox")
   @@schema("reservas")
 }

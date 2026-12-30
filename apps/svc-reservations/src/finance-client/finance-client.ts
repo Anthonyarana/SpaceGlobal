@@ -1,7 +1,13 @@
 // R4 6A: cliente de la API interna de svc-finance. Si no responde, o responde algo que no se entiende, no se sabe qué pasó
 // con el cobro: termina en 503 y quien llama no da nada por hecho.
 import { Inject, Injectable } from '@nestjs/common';
-import { type ChargeRequest, type ChargeState, chargeStateSchema } from '@spaceglobal/contracts';
+import {
+  type ChargeRequest,
+  type ChargeState,
+  chargeStateSchema,
+  type RefundReason,
+  refundStateSchema,
+} from '@spaceglobal/contracts';
 import { LOGGER, Problems } from '@spaceglobal/service-kit';
 import type { Logger } from 'pino';
 import { APP_CONFIG, type AppConfig } from '../config/config.js';
@@ -39,6 +45,16 @@ export class FinanceClient {
     const path = `${PATH}/${bookingId}`;
     const res = await this.call(path);
     return res.status === 404 ? null : this.read(path, res);
+  }
+
+  /** R4 9B: `false` si finanzas no tiene un cobro que devolver. Repetible. */
+  async refund(bookingId: string, reason: RefundReason): Promise<boolean> {
+    const path = '/internal/refunds';
+    const res = await callInternal(this.logger, 'finanzas', this.config.finance, path, { bookingId, reason });
+    if (res.status === 404) return false;
+    if (res.status === 200 && refundStateSchema.safeParse(await res.json().catch(() => undefined)).success) return true;
+    this.logger.error({ path, status: res.status }, 'respuesta inesperada de finanzas');
+    throw Problems.unavailable();
   }
 
   private call(path: string, body?: object) {

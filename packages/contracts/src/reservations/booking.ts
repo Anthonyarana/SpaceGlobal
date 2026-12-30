@@ -50,6 +50,8 @@ export const bookingSchema = z.strictObject({
   gapMinutes: z.int().min(0).optional(),
   /** Hay un pago del que todavía no se sabe cómo quedó: no vence ni se suelta hasta saberlo. */
   paymentPending: z.literal(true).optional(),
+  /** Anulada, o guardada que se soltó, porque el negocio que ofrece no está disponible (FR-025). */
+  annulReason: z.literal('BUSINESS_UNAVAILABLE').optional(),
   title: z.string(),
   from: z.iso.datetime(),
   to: z.iso.datetime(),
@@ -101,6 +103,8 @@ export const bookingDetailSchema = bookingSchema.extend({
   address: z.string().optional(),
   /** Le toca verla pero ahora no se pudo consultar. */
   addressUnavailable: z.literal(true).optional(),
+  /** Si hay devolución (simulada): siempre es de todo lo pagado. */
+  refund: z.strictObject({ amount }).optional(),
 });
 export type BookingDetail = z.infer<typeof bookingDetailSchema>;
 
@@ -165,3 +169,7 @@ export const receivedDetailSchema = receivedBookingSchema.extend({
   history: bookingDetailSchema.shape.history,
 });
 export type ReceivedDetail = z.infer<typeof receivedDetailSchema>;
+
+/** R4 (FR-025): cuántas reservas se anularán al suspender. Solo el número. */
+export const annulmentPreviewSchema = z.strictObject({ count: z.int().min(0) });
+export type AnnulmentPreview = z.infer<typeof annulmentPreviewSchema>;

@@ -57,6 +57,7 @@ export async function startReservationsApp(options: { events?: { url: string; pa
       cancelBlock: (resourceId: string, blockId: string) => send('delete', `/resources/${resourceId}/blocks/${blockId}`),
       book: (body: object, origin?: string) => send('post', '/bookings', body, origin),
       mine: (query = '') => get(`/bookings${query}`),
+      annulmentPreview: (companyId: string) => get(`/staff/companies/${companyId}/annulment-preview`),
       current: () => get('/bookings/current'),
       pay: (bookingId: string, body: object, origin?: string) => send('post', `/bookings/${bookingId}/payment`, body, origin),
       detail: (bookingId: string) => get(`/bookings/${bookingId}`),

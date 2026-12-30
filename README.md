@@ -15,7 +15,7 @@ apps/svc-identity/     Servicio de identidad (NestJS + Prisma, esquema `identida
 apps/svc-organizations/ Servicio de negocios (NestJS + Prisma, esquemas `organizacion` y `proveedores`)
 apps/svc-catalog/      Servicio de catálogo (NestJS + Prisma, esquema `catalogo`)
 apps/svc-reservations/ Servicio de reservas (horarios, bloqueos, horarios guardados y permiso antes de cambiar; esquema `reservas`)
-apps/svc-finance/       Servicio de finanzas: cobro simulado, sin ruta en el gateway; solo reservas lo llama (esquema `pagos`)
+apps/svc-finance/       Servicio de finanzas: cobro y devolución simulados, sin ruta en el gateway; solo reservas lo llama y le avisa por Redis (esquema `pagos`)
 apps/web/              Aplicación React (Vite, Tailwind, shadcn/ui)
 packages/contracts/    Esquemas Zod compartidos entre servicios y web
 packages/geo/          Países, provincias y cantones

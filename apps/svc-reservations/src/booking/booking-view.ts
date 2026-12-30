@@ -36,6 +36,8 @@ export function view(row: Row, now: Date): Booking {
       ? { expiresAt: row.expiresAt!.toISOString(), expiresInSeconds: Math.max(0, left), gapMinutes: row.gapMinutes }
       : {}),
     ...(paying ? { paymentPending: true as const } : {}),
+    // Solo se anula por esto.
+    ...(status === 'ANNULLED' ? { annulReason: 'BUSINESS_UNAVAILABLE' as const } : {}),
     title: row.title,
     from: row.startsAt.toISOString(),
     to: row.endsAt.toISOString(),

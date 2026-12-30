@@ -455,6 +455,36 @@ suspender, motivo en pantalla y medición.
 - Para la 9B: a quien tenía un horario guardado y el negocio fue suspendido, la página le dice «Se acabaron los 15 minutos»
   (también si estaba pagando), y no es cierto. Debe decir que el negocio no está disponible.
 
+## Decidido al programar la fase 9B
+
+**Entrega de las devoluciones**
+- Reservas publica cada `booking.refund-due` pendiente en `spaceglobal.reservations` cada 2 s y anota `enviado_en`
+  **después**. Finanzas (grupo `svc-finance`) lo procesa, lo confirma y lo **borra** del Stream; no se recorta por tamaño.
+- Red de seguridad: cada 30 s reservas pide por HTTP interno (`POST /finance/internal/refunds`, el token que ya existía) las
+  que llevan más de 20 s sin confirmar y anota `confirmado_en` (migración `20270202000100_entrega_devoluciones`). Así llegan
+  también sin Redis o si Redis las pierde, incluidas las anotadas desde la 6A.
+- Finanzas guarda una devolución por reserva (`pagos.devolucion`, migración `20270202000100_devoluciones`), por el total del
+  cobro aprobado. Sin cobro aprobado no devuelve nada: lo anota en el registro y reservas lo vuelve a preguntar.
+- No hay claves, bases ni servicios nuevos. `svc-finance` usa además Redis (`ioredis` y la contraseña que ya existía).
+
+**Motivo en la reserva**
+- Anulada: siempre `BUSINESS_UNAVAILABLE` (la suspensión es lo único que anula).
+- Guardado que venció: se deduce, sin columna nueva, cuando hay un aviso de suspensión posterior a la reserva y anterior a su
+  vencimiento. Lo que venció por tiempo o soltó la persona no lo lleva.
+- Si al pagar el negocio ya no se puede reservar, se hace el repaso antes de soltar, para saber si fue la suspensión.
+- El detalle suma `refund: { amount }` cuando hay devolución anotada.
+
+**Pantallas**
+- Antes de decir «Se acabaron los 15 minutos», la página vuelve a preguntar al servidor. Si no puede preguntar (sin
+  conexión o con error), dice el texto de siempre.
+- El número se pide al abrir «Suspender» y no se guarda. Si no se puede saber, se avisa y se puede suspender igual.
+  Cuenta las confirmadas que aún no empiezan; lo guardado sin pagar no entra en el número.
+
+**Memoria (T563), medida fuera de Docker** con el tope de memoria de Node de cada Dockerfile, 500 ofertas, carga de 30 s y
+100 devoluciones (todas hechas, en menos de 5 s). Pico del proceso: finanzas 178 MiB y reservas 233 MiB, de 256. Fuera de
+Docker la cifra incluye bibliotecas compartidas (sin ellas: 120 y 135 MiB), así que **no es comparable con el límite**:
+`node scripts/measure-r3.mjs` (ya incluye las devoluciones) se corre en la PC en la fase 10 y ahí se juzga el 85 %.
+
 ## Memoria
 
 `svc-reservations` y `svc-finance`: 256 MB. `svc-catalog`: 384 MB. `redis-events`: 128 MB, sin expulsar datos y guardando

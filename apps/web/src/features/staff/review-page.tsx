@@ -2,12 +2,15 @@
 // avisa y la persona decide cuándo verlo, así nunca decide sobre algo que no miró (FR-024). Lo escrito en un motivo
 // vive aquí y no se borra si algo falla, si vence la sesión o si la acción deja de corresponder.
 import {
+  type AnnulmentPreview as AnnulmentPreviewData,
+  annulmentPreviewSchema,
   type CompanyDecision,
   REVIEW_NOTE_MAX,
   reviewNoteSchema,
   type ReviewDetail,
   ReviewProblemCode,
 } from '@spaceglobal/contracts';
+import { useQuery } from '@tanstack/react-query';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useBeforeUnload, useBlocker, useParams } from 'react-router';
@@ -15,7 +18,8 @@ import { StaffPublicName } from '@/features/catalog/staff-public-name';
 import { NotFoundPage } from '@/components/layout/not-found-page';
 import { Button } from '@/components/ui/button';
 import { PrivatePageSkeleton } from '@/components/ui/skeleton';
-import { type ApiError, useMe } from '@/features/account/api';
+import { type ApiError, request, useMe } from '@/features/account/api';
+import { RESERVATIONS_API } from '@/features/catalog/reservations-api';
 import { StatusBadge } from '@/features/companies/status-badge';
 import { useLocationNames } from '@/features/location/location-fields';
 import { BackLink } from '@/components/ui/back-link';
@@ -219,6 +223,45 @@ function Documents({ detail, canReview, actions }: { detail: ReviewDetail; canRe
   );
 }
 
+/** FR-025: cuántas reservas se anularán, antes de suspender. No saberlo no impide suspender. */
+function AnnulmentPreview({ companyId }: { companyId: string }) {
+  const { t } = useTranslation('staff');
+  const preview = useQuery<AnnulmentPreviewData, ApiError>({
+    queryKey: ['organizations', 'annulment-preview', companyId],
+    queryFn: () =>
+      request(
+        `/staff/companies/${encodeURIComponent(companyId)}/annulment-preview`,
+        (d) => annulmentPreviewSchema.parse(d),
+        {},
+        RESERVATIONS_API,
+      ),
+    // Se cuenta cada vez que se abre: un número de antes engañaría.
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
+  });
+  if (preview.isError) {
+    return (
+      <div role="alert" className="grid justify-items-start gap-2 rounded-md border border-primary bg-background p-3">
+        <p className="text-sm font-medium">{t('reviews.preview.unknown')}</p>
+        <Button type="button" variant="outline" size="sm" onClick={() => void preview.refetch()}>
+          {t('panel.retry')}
+        </Button>
+      </div>
+    );
+  }
+  const count = preview.data?.count;
+  return (
+    <p role="status" className="rounded-md border border-primary bg-background p-3 text-sm font-medium">
+      {count === undefined
+        ? t('reviews.preview.loading')
+        : count === 0
+          ? t('reviews.preview.none')
+          : t('reviews.preview.count', { count })}
+    </p>
+  );
+}
+
 const DECISIONS = {
   AWAITING_DECISION: ['APPROVE', 'REJECT'],
   VERIFIED: ['SUSPEND'],
@@ -262,13 +305,15 @@ function Decisions({ detail, actions }: { detail: ReviewDetail; actions: Actions
             </div>
           </div>
         ) : (
-          <NoteForm
-            key={decision}
-            kind={decision}
-            noteKey={decision}
-            actions={actions}
-            onSubmit={(note) => actions.run('/decisions', { decision, note, ...seen }, decision, decision)}
-          />
+          <div key={decision} className="grid gap-3">
+            {decision === 'SUSPEND' ? <AnnulmentPreview companyId={detail.companyId} /> : null}
+            <NoteForm
+              kind={decision}
+              noteKey={decision}
+              actions={actions}
+              onSubmit={(note) => actions.run('/decisions', { decision, note, ...seen }, decision, decision)}
+            />
+          </div>
         ),
       )}
     </div>

@@ -36,3 +36,15 @@ model Charge {
   @@map("pago")
   @@schema("pagos")
 }
+
+/// La devolución total de una reserva. Solo se agrega.
+model Refund {
+  bookingId String   @id(map: "devolucion_pkey") @map("reserva_id") @db.Uuid
+  reason    String   @map("motivo") @db.VarChar(30)
+  amount    Decimal  @map("monto") @db.Decimal(18, 2)
+  currency  String   @map("moneda") @db.Char(3)
+  createdAt DateTime @default(dbgenerated("clock_timestamp()")) @map("creado_en") @db.Timestamptz(6)
+
+  @@map("devolucion")
+  @@schema("pagos")
+}

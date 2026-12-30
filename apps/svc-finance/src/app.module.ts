@@ -6,6 +6,7 @@ import type { AppConfig } from './config/config.js';
 import { ConfigModule } from './config/config.module.js';
 import { HealthModule } from './health/health.module.js';
 import { PersistenceModule } from './infrastructure/persistence/persistence.module.js';
+import { RefundsModule } from './refunds/refunds.module.js';
 
 @Module({})
 export class AppModule implements NestModule {
@@ -13,7 +14,7 @@ export class AppModule implements NestModule {
   static forRoot(config?: AppConfig): DynamicModule {
     return {
       module: AppModule,
-      imports: [ConfigModule.forRoot(config), PersistenceModule, HealthModule, ChargesModule],
+      imports: [ConfigModule.forRoot(config), PersistenceModule, HealthModule, ChargesModule, RefundsModule],
       providers: [{ provide: APP_FILTER, useClass: ProblemFilter }],
     };
   }

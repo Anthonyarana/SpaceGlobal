@@ -53,6 +53,7 @@ function Row({ booking }: { booking: ReadBooking }) {
           {t('hold.left')} <span className="font-semibold tabular-nums">{clock(seconds)}</span> {t('hold.minutes')}
         </p>
       ) : null}
+      {booking.annulReason ? <p className="text-sm font-medium">{t('bookings.notAvailable.title')}</p> : null}
       {pending && !booking.byOther ? <p className="text-sm font-medium">{t('pay.pending')}</p> : null}
       <p className="font-semibold tabular-nums">{money({ amount: booking.total, currency: booking.currency })}</p>
     </li>

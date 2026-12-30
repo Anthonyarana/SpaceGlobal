@@ -6,8 +6,9 @@ const env = {
   DB_HOST: 'postgres',
   DB_USER: 'sg_finance_app',
   DB_PASSWORD_FILE: 'clave',
+  REDIS_PASSWORD_FILE: 'redis',
 };
-const files: Record<string, string> = { token: 'x'.repeat(43), clave: 'secreta' };
+const files: Record<string, string> = { token: 'x'.repeat(43), clave: 'secreta', redis: 'r'.repeat(43) };
 const read = (path: string) => files[path] ?? '';
 
 describe('configuración de svc-finance', () => {
@@ -20,6 +21,11 @@ describe('configuración de svc-finance', () => {
   it('no arranca con un token corto ni con los cobros en el puerto público', () => {
     expect(() => loadConfig(env, () => 'corto')).toThrow(/demasiado corto/);
     expect(() => loadConfig({ ...env, INTERNAL_PORT: '3000' }, read)).toThrow(/INTERNAL_PORT/);
+  });
+
+  it('lee la contraseña de redis-events y rechaza una corta', () => {
+    expect(loadConfig(env, read).events?.url).toBe('redis://redis-events:6379');
+    expect(() => loadConfig(env, (path) => (path === 'redis' ? 'corta' : read(path)))).toThrow(/Redis es demasiado corta/);
   });
 
   it('dice qué variable falta, sin valores', () => {

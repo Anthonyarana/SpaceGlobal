@@ -5,6 +5,7 @@
 // si un servicio pasa del 85 % de su límite o se reinicia, o si hay respuestas inesperadas.
 // R4 T544: al final, varias personas guardan y pagan a la vez (rechazado y aprobado repetido) y comprueba que en
 // `sg_finance` quede un cobro por reserva; así se mide también la memoria de svc-finance.
+// R4 9B (T563): después suspende esos negocios y comprueba una devolución por cada reserva anulada.
 //
 // **No toca tu base ni tus fotos.** Levanta una copia aparte del proyecto ("spaceglobal-medicion", en los puertos 8444 y
 // 8081), con bases y volúmenes propios y vacíos, y al terminar la apaga y borra solo esos tres volúmenes. Usa las mismas
@@ -427,6 +428,32 @@ async function payments(businesses) {
   return { reservas: confirmed, cobros: rows };
 }
 
+// --- R4 9B: al suspender, se anulan las reservas y se devuelve todo (para la memoria de reservas, finanzas y Redis). ---
+
+/**
+ * Suspende los negocios que cobraron y espera las devoluciones: una por cada reserva anulada. Sin cuenta interna, el
+ * estado y el aviso se escriben en la copia temporal como los deja organizaciones al suspender.
+ */
+async function refunds(businesses, expected) {
+  const count = async () => Number(await sql('sg_finance', 'SELECT count(*) FROM pagos.devolucion;'));
+  const before = await count();
+  await setStatus(businesses, 'SUSPENDIDA');
+  await sql(
+    'sg_organizations',
+    `INSERT INTO organizacion.evento_outbox (tipo, version, empresa_id, datos)
+     SELECT 'company.suspended', 1, id, jsonb_build_object('companyId', id)
+       FROM organizacion.empresa WHERE id IN (${quoted(businesses.map((b) => b.id))});`,
+  );
+  const start = Date.now();
+  let done = 0;
+  while (done < expected && Date.now() - start < 90_000) {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    done = (await count()) - before;
+  }
+  if (done !== expected) note(`devoluciones: ${done} de ${expected}`);
+  return { esperadas: expected, hechas: done, segundos: Math.round((Date.now() - start) / 1000) };
+}
+
 /**
  * Copia en la base cada molde hasta llegar a la cantidad de ofertas: registrarlas una por una tardaría horas. Cada copia
  * tiene su foto (un enlace al mismo archivo, para no llenar el disco). Cerca de 1 de cada 7 es de un negocio suspendido,
@@ -745,7 +772,10 @@ async function measure() {
   const whole = await walk(visible);
 
   console.error('Reservando y pagando…');
-  const paid = await payments(businesses.filter((b) => !b.hidden));
+  const payable = businesses.filter((b) => !b.hidden);
+  const paid = await payments(payable);
+  console.error('Suspendiendo y devolviendo…');
+  const returned = await refunds(payable.slice(0, PAYERS), paid.cobros);
 
   const times = Object.fromEntries(
     ['catalogo', 'oferta', 'listaDatos', 'ofertaDatos', 'busqueda', 'cuadricula', 'recorrido', 'subida', 'pago'].map((key) => [key, summary(durations[key])]),
@@ -761,6 +791,7 @@ async function measure() {
   const failed = [
     ...(Object.keys(unexpected).length ? ['respuestas inesperadas'] : []),
     ...slow.map((key) => `tiempo de ${key}`),
+    ...(returned.hechas === returned.esperadas ? [] : ['devoluciones']),
     ...SERVICES.filter((s) => used[s]?.resultado === 'NO cumple').map((s) => `memoria de ${s}`),
   ];
   return {
@@ -771,6 +802,7 @@ async function measure() {
     ofertasDistintasVistasEnLaCarga: seen.offers.size,
     listaCompleta: whole,
     pagos: paid,
+    devoluciones: returned,
     respuestasInesperadas: unexpected,
     tiempoMs: times,
     ...(DOCKER ? { memoria: used } : {}),

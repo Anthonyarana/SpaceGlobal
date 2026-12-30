@@ -16,7 +16,7 @@ import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/focused-notice';
 import { ApiError, request, useMe } from '@/features/account/api';
-import { bookingsKey, currentKey, useCurrentBooking } from '@/features/bookings/api';
+import { bookingsKey, currentKey, useBooking, useCurrentBooking } from '@/features/bookings/api';
 import { clock, localOf, useSecondsLeft } from '@/features/bookings/time';
 import { RESERVATIONS_API } from '@/features/catalog/reservations-api';
 import { useAvailability } from './api';
@@ -270,6 +270,66 @@ export function ElsewhereNotice({ booking, until }: { booking: Booking; until: n
   );
 }
 
+/**
+ * Lo guardado ya no lo está. Antes de decir que se acabó el tiempo se pregunta por qué: si lo soltó la suspensión del
+ * negocio (FR-025), se dice eso y no se ofrece guardarlo otra vez.
+ */
+function ExpiredView({
+  bookingId,
+  range,
+  saving,
+  onAgain,
+  onBack,
+}: {
+  bookingId: string;
+  range: { from: string; to: string };
+  saving: boolean;
+  onAgain: () => void;
+  onBack: () => void;
+}) {
+  const { t } = useTranslation('catalog', { keyPrefix: 'hold' });
+  const unavailable = useTranslation('catalog', { keyPrefix: 'bookings.notAvailable' }).t;
+  const detail = useBooking(bookingId);
+  // Lo que hubiera en memoria es de antes; sin conexión no se puede saber y queda el aviso de siempre.
+  const asking = !detail.isFetchedAfterMount && !detail.isError && detail.fetchStatus !== 'paused';
+  const gone = !!detail.data?.annulReason;
+  const refund = detail.data?.refund;
+
+  if (asking) {
+    return (
+      <p role="status" className="max-w-2xl">
+        {t('checking')}
+      </p>
+    );
+  }
+  return (
+    <section aria-labelledby="held-title" className="grid max-w-2xl gap-4">
+      <Notice key={gone ? 'unavailable' : 'expired'} className="border-destructive bg-destructive-soft">
+        <h2 id="held-title" className="text-xl font-semibold">
+          {gone ? unavailable('title') : t('expiredTitle', { minutes: HOLD_MINUTES })}
+        </h2>
+        <p>
+          {!gone
+            ? t('expired', range)
+            : refund
+              ? unavailable('refunded', { amount: money({ amount: refund.amount, currency: 'USD' }) })
+              : unavailable('released')}
+        </p>
+      </Notice>
+      <div className="flex flex-wrap gap-3">
+        {gone ? null : (
+          <Button type="button" disabled={saving} onClick={onAgain}>
+            {t(saving ? 'saving' : 'again')}
+          </Button>
+        )}
+        <Button type="button" variant="outline" onClick={onBack}>
+          {t('other')}
+        </Button>
+      </div>
+    </section>
+  );
+}
+
 export function HeldView({
   offer,
   held,
@@ -295,22 +355,13 @@ export function HeldView({
 
   if (expired) {
     return (
-      <section aria-labelledby="held-title" className="grid max-w-2xl gap-4">
-        <Notice key="expired" className="border-destructive bg-destructive-soft">
-          <h2 id="held-title" className="text-xl font-semibold">
-            {t('expiredTitle', { minutes: HOLD_MINUTES })}
-          </h2>
-          <p>{t('expired', { from: from.slice(11), to: to.slice(11) })}</p>
-        </Notice>
-        <div className="flex flex-wrap gap-3">
-          <Button type="button" disabled={saving} onClick={onAgain}>
-            {t(saving ? 'saving' : 'again')}
-          </Button>
-          <Button type="button" variant="outline" onClick={onBack}>
-            {t('other')}
-          </Button>
-        </div>
-      </section>
+      <ExpiredView
+        bookingId={booking.id}
+        range={{ from: from.slice(11), to: to.slice(11) }}
+        saving={saving}
+        onAgain={onAgain}
+        onBack={onBack}
+      />
     );
   }
 

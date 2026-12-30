@@ -52,6 +52,7 @@ function server(permissions: string[]) {
     post: () => json(200, detail()),
     get: null as null | (() => Response),
     sent: [] as Array<Record<string, unknown>>,
+    preview: () => json(200, { count: 0 }),
   };
   vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
     const url = input as string;
@@ -60,6 +61,7 @@ function server(permissions: string[]) {
       state.sent.push(JSON.parse(init.body as string) as Record<string, unknown>);
       return Promise.resolve(state.post());
     }
+    if (url.endsWith('/annulment-preview')) return Promise.resolve(state.preview());
     if (url.endsWith(`/reviews/${ID}`)) return Promise.resolve(state.get?.() ?? json(200, state.current));
     return Promise.resolve(json(404, problem(404, 'NOT_FOUND')));
   });
@@ -164,4 +166,30 @@ describe('revisión de un negocio', () => {
     await screen.findByText(/al reactivarlo quedará Pendiente/);
     expect(screen.getByRole('button', { name: 'Reactivar' })).toBeTruthy();
   });
+
+  it.each([
+    [3, 'Se anularán 3 reservas que aún no empiezan, con devolución completa (pago simulado).'],
+    [1, 'Se anulará 1 reserva que aún no empieza, con devolución completa (pago simulado).'],
+    [0, 'No hay reservas por empezar: no se anulará ninguna.'],
+  ])('antes de suspender dice cuántas reservas se anularán (%i)', async (count, text) => {
+    const state = server(['NEGOCIOS_VER', 'NEGOCIOS_DECIDIR']);
+    state.current = detail({ status: 'VERIFIED' });
+    state.preview = () => json(200, { count });
+    show();
+    await click('Suspender');
+    await screen.findByText(text);
+  });
+
+  it('si no se puede saber cuántas, lo dice, deja reintentar y suspender igual', async () => {
+    const state = server(['NEGOCIOS_VER', 'NEGOCIOS_DECIDIR']);
+    state.current = detail({ status: 'VERIFIED' });
+    state.preview = () => json(503, problem(503, 'SERVICE_UNAVAILABLE'));
+    show();
+    await click('Suspender');
+    await screen.findByText(/No pudimos saber cuántas reservas se anularán/, {}, { timeout: 8000 });
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Suspender el negocio' }).disabled).toBe(false);
+    state.preview = () => json(200, { count: 2 });
+    await click('Reintentar');
+    await screen.findByText(/^Se anularán 2 reservas/);
+  }, 15_000);
 });

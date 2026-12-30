@@ -9,6 +9,7 @@ import {
   type BookingListQuery,
   BOOKINGS_PAGE,
   type CurrentBooking,
+  REFUND_DUE,
 } from '@spaceglobal/contracts';
 import { Problems } from '@spaceglobal/service-kit';
 import { UUID } from '../access/resource-access.guard.js';
@@ -19,6 +20,7 @@ import { PrismaService } from '../infrastructure/persistence/prisma.service.js';
 import { OrganizationsClient } from '../organizations-client/organizations-client.js';
 import { administers, isMember, visibleTo } from './business.js';
 import { dbNow, historyOf, view } from './booking-view.js';
+import { withReleaseReason } from '../suspensions/suspended.js';
 import { PaymentsService } from './payments.service.js';
 
 const invalidCursor = () => Problems.validation([{ field: 'cursor', code: 'INVALID' }]);
@@ -82,7 +84,11 @@ export class MyBookingsService {
     const items = rows.slice(0, BOOKINGS_PAGE);
     const last = items.at(-1);
     return {
-      items: await this.named(userId, items, items.map((row) => view(row, now))),
+      items: await this.named(
+        userId,
+        items,
+        await withReleaseReason(this.prisma, items, items.map((row) => view(row, now))),
+      ),
       ...(rows.length > BOOKINGS_PAGE && last ? { nextCursor: cursorOf(name, last.startsAt, last.id) } : {}),
       ...(memberships ? {} : { businessUnavailable: true as const }),
     };
@@ -163,9 +169,13 @@ export class MyBookingsService {
       await this.payments.check(row.id);
       row = await find();
     }
-    const [booking] = (await this.named(userId, [row], [view(row, await dbNow(this.prisma))])) as [Booking];
+    const viewed = await withReleaseReason(this.prisma, [row], [view(row, await dbNow(this.prisma))]);
+    const [booking] = (await this.named(userId, [row], viewed)) as [Booking];
     const history = historyOf(row, booking.status);
-    if (booking.status !== 'CONFIRMED' && booking.status !== 'COMPLETED') return { ...booking, history };
+    if (booking.status !== 'CONFIRMED' && booking.status !== 'COMPLETED') {
+      const due = await this.prisma.outboxEvent.count({ where: { bookingId: row.id, type: REFUND_DUE } });
+      return { ...booking, history, ...(due > 0 ? { refund: { amount: booking.total } } : {}) };
+    }
     const { companyId, establishmentId } = row;
     const address = await this.organizations.address({ userId, companyId, establishmentId, bookingId: row.id });
     return { ...booking, history, ...(address ? { address } : { addressUnavailable: true as const }) };

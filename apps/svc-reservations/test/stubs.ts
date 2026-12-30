@@ -230,7 +230,11 @@ export async function startFinanceStub() {
     afterCharge?: (order: ChargeRequest) => Promise<void>;
     /** La respuesta se pierde después de anotar. */
     lose?: boolean;
+    /** R4 fase 9B: finanzas no atiende devoluciones. */
+    refundsDown?: boolean;
   } = {};
+  /** Lo devuelto, y cuántas veces se pidió cada cosa. */
+  const refunds = new Map<string, number>();
   const of = (bookingId: string) => {
     const found = charges.get(bookingId) ?? [];
     charges.set(bookingId, found);
@@ -248,6 +252,13 @@ export async function startFinanceStub() {
     if (bookingId) {
       const found = final(bookingId) ?? of(bookingId)[0];
       return found ? { status: 200, body: { status: found.status } } : { status: 404 };
+    }
+    if (path === '/internal/refunds' && method === 'POST') {
+      if (hooks.refundsDown) return { status: 503 };
+      const { bookingId: id } = body as { bookingId: string };
+      if (final(id)?.status !== 'APPROVED') return { status: 404 };
+      refunds.set(id, (refunds.get(id) ?? 0) + 1);
+      return { status: 200, body: { status: 'REFUNDED' } };
     }
     if (path !== '/internal/charges' || method !== 'POST') return { status: 404 };
     const order = body as ChargeRequest;
@@ -271,6 +282,9 @@ export async function startFinanceStub() {
     url: server.url,
     close: server.close,
     orders,
+    refunds,
+    /** Como si finanzas hubiera perdido ese cobro. */
+    forget: (bookingId: string) => charges.delete(bookingId),
     hooks,
     /** Los cobros aprobados de una reserva. */
     approved: (bookingId: string) => of(bookingId).filter((c) => c.status === 'APPROVED'),

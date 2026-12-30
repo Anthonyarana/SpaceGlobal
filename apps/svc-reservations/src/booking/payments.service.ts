@@ -62,9 +62,12 @@ const changedSince = async (tx: PrismaTx, row: Row, asked: Date) =>
 /** Guardada → Vencida. Deja de apartar. */
 async function expire(tx: PrismaTx, row: Row): Promise<void> {
   const now = await dbNow(tx);
+  // Si la suspendieron mientras se pagaba, se anota que se soltó ahora, aunque su tiempo ya hubiera pasado: la pantalla
+  // dice que el negocio no está disponible y no que se acabaron los 15 minutos.
+  const gone = !!row.payingSince && (await suspendedSince(tx, row));
   const { count } = await tx.booking.updateMany({
     where: { id: row.id, status: 'HELD' },
-    data: { status: 'EXPIRED', payingSince: null, expiresAt: row.expiresAt! < now ? row.expiresAt! : now },
+    data: { status: 'EXPIRED', payingSince: null, expiresAt: !gone && row.expiresAt! < now ? row.expiresAt! : now },
   });
   if (count > 0) await tx.bookingHistory.create({ data: { bookingId: row.id, status: 'EXPIRED' } });
 }
@@ -127,6 +130,8 @@ export class PaymentsService {
       // FR-012, antes de cobrar: publicada, de un negocio verificado y un establecimiento activo.
       // Ni lo guardado antes de una suspensión, aunque el negocio ya se haya reactivado (FR-025).
       if ((await suspendedSince(this.prisma, row)) || !(await this.catalog.bookable(row.offerId))) {
+        // Puede ser una suspensión cuyo aviso no ha llegado: se anota para poder decirlo.
+        await this.suspensions.review().catch(() => undefined);
         const released = await this.prisma.$transaction(async (tx) => {
           const fresh = await lockBooking(tx, row);
           if (fresh.status !== 'HELD' || fresh.payingSince) return false;

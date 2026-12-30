@@ -43,8 +43,9 @@ export async function connectAs(
   }
 }
 
-export async function startFinanceApp() {
-  const config = integrationConfig();
+/** `events`: el Redis de los avisos (R4 fase 9B). Sin él, solo la ruta interna. */
+export async function startFinanceApp(options: { events?: { url: string; password: string } } = {}) {
+  const config = integrationConfig(options.events ? { events: options.events } : {});
   const moduleRef = await Test.createTestingModule({ imports: [AppModule.forRoot(config)] }).compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>({ bodyParser: false });
   configureApp(app);
@@ -63,6 +64,7 @@ export async function startFinanceApp() {
     close: (bookingId: string) =>
       request(internal).post(`/internal/charges/${bookingId}/close`).set('Authorization', bearer),
     state: (bookingId: string) => request(internal).get(`/internal/charges/${bookingId}`).set('Authorization', bearer),
+    refund: (body: object) => request(internal).post('/internal/refunds').set('Authorization', bearer).send(body),
     stop: () => app.close(),
   };
 }

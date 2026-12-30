@@ -18,3 +18,5 @@ events:
     consumer: svc-finance
     data: { bookingId: uuid, reason: BUSINESS_UNAVAILABLE | NOT_CONFIRMABLE }
     effect: Devolución total simulada, una sola por cobro
+    stream-field: "`event`: el sobre completo en JSON; grupo svc-finance, que borra cada aviso al procesarlo"
+    backup: "Sin confirmar tras 20 s, reservations lo pide por POST /finance/internal/refunds (cada 30 s)"

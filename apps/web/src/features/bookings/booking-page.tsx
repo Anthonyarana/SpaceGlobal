@@ -91,6 +91,11 @@ function Detail({
   const [sawPending, setSawPending] = useState(pending);
   if ((pending || unsure) && !sawPending) setSawPending(true);
   const lapsed = (sawHeld || sawPending) && status === 'EXPIRED';
+  // FR-025: lo que anuló o soltó la suspensión. Manda sobre cualquier otro aviso.
+  const gone = !!booking.annulReason;
+  /** Se volvió a preguntar al acabarse la cuenta: antes no se dice que se acabaron los minutos. */
+  const [checked, setChecked] = useState(false);
+  if (held && checked) setChecked(false);
   // R4 (FR-031): la de otra persona del negocio se ve; pagarla y los avisos de su tiempo son de quien la guardó.
   const others = !!booking.byOther;
   const confirmed = !others && status === 'CONFIRMED' && (payment.outcome === 'paid' || sawPending);
@@ -101,7 +106,7 @@ function Detail({
   const failure = unsure || (held && stillHeld) ? payment.outcome : null;
   const told = payment.outcome === 'expired' || payment.outcome === 'unavailable';
   useEffect(() => {
-    if (lapsed) void client.invalidateQueries({ queryKey: bookingsKey(userId) });
+    if (lapsed) void client.invalidateQueries({ queryKey: bookingsKey(userId) }).then(() => setChecked(true));
   }, [lapsed, client, userId]);
 
   const from = localOf(booking.from, booking.timeZone);
@@ -162,12 +167,23 @@ function Detail({
           ) : null}
         </Notice>
       ) : null}
-      {told ? (
+      {gone ? (
+        <Notice key="unavailable" focus={sawHeld || sawPending} className="border-destructive bg-destructive-soft">
+          <p className="font-semibold">{t('bookings.notAvailable.title')}</p>
+          <p>
+            {booking.refund
+              ? t(`bookings.notAvailable.${booking.status === 'ANNULLED' ? 'annulled' : 'refunded'}`, {
+                  amount: amount(booking.refund.amount),
+                })
+              : t(`bookings.notAvailable.${booking.status === 'ANNULLED' ? 'annulledPlain' : 'released'}`)}
+          </p>
+        </Notice>
+      ) : told ? (
         <Notice key="released" className="border-destructive bg-destructive-soft">
           <p className="font-semibold">{t(`pay.${payment.outcome as 'expired' | 'unavailable'}`)}</p>
           <p>{t('pay.released')}</p>
         </Notice>
-      ) : lapsed && !others ? (
+      ) : lapsed && !others && (checked || booking.status !== 'HELD') ? (
         <Notice key="lapsed" className="border-destructive bg-destructive-soft">
           <p className="font-semibold">{sawPending ? t('pay.expired') : t('hold.expiredTitle', { minutes: HOLD_MINUTES })}</p>
           {/* Si hubo un pago de por medio, no se afirma que no se cobró: se dice qué pasa si se cobró. */}
@@ -233,7 +249,11 @@ function Detail({
             <li key={`${step.status}-${step.at}`} className="flex flex-wrap justify-between gap-x-3 border-b py-2 last:border-b-0">
               <span className="font-medium">
                 {/* Vencer por tiempo no es lo mismo que soltarla. */}
-                {step.status === 'EXPIRED' && step.by === 'PERSON' ? t('bookings.released') : t(`bookings.status.${step.status}`)}
+                {step.status === 'EXPIRED' && gone
+                  ? t('bookings.notAvailable.history')
+                  : step.status === 'EXPIRED' && step.by === 'PERSON'
+                    ? t('bookings.released')
+                    : t(`bookings.status.${step.status}`)}
               </span>
               <span className="text-muted-foreground">
                 {when(step.at)} · {t(`bookings.by.${others && step.by === 'PERSON' ? 'OTHER' : step.by}`)}

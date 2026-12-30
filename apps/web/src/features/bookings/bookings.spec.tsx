@@ -301,8 +301,11 @@ describe('pagar', () => {
   });
 
   it('rechazado y después vencida: ya no dice que sigue guardada', async () => {
+    const until = Date.now() + 2000;
     show(`/cuenta/reservas/${ID}`, (_url, body) =>
-      body ? problem(402, 'PAYMENT_REJECTED') : { body: { ...booking({ expiresInSeconds: 2 }), history } },
+      body
+        ? problem(402, 'PAYMENT_REJECTED')
+        : { body: { ...booking(Date.now() < until ? { expiresInSeconds: 2 } : expired), history } },
     );
     await accept();
     fireEvent.click(screen.getByRole('button', { name: 'Simular un pago rechazado' }));
@@ -456,5 +459,82 @@ describe('reservas del negocio', () => {
     fireEvent.click(screen.getByRole('checkbox'));
     fireEvent.click(screen.getByRole('button', { name: /^Pagar / }));
     expect(await screen.findByText(/Ya no puedes pagar a nombre de ese negocio/)).toBeTruthy();
+  });
+});
+
+// R4 9B (FR-025, FR-030): el motivo cuando el negocio no está disponible, y la devolución.
+describe('el negocio no está disponible', () => {
+  const history = [
+    { status: 'HELD', at: '2027-02-20T18:00:00.000Z', by: 'PERSON' },
+    { status: 'EXPIRED', at: '2027-02-20T18:05:00.000Z', by: 'SYSTEM' },
+  ];
+  const gone = { annulReason: 'BUSINESS_UNAVAILABLE' };
+  const problem = (status: number, code: string) => ({
+    status,
+    body: { type: `/problems/${code}`, title: 'No', status, code, correlationId: ID },
+  });
+  const box = () => screen.getByRole<HTMLInputElement>('checkbox', { name: 'Leí las reglas del lugar y las acepto' });
+  const accept = async () => {
+    await screen.findByRole('heading', { name: 'Confirmar y pagar' });
+    fireEvent.click(box());
+  };
+  const approve = () => fireEvent.click(screen.getByRole('button', { name: /^Pagar .*\(simulado\)$/ }));
+
+  it('la anulada dice por qué y cuánto se devuelve', async () => {
+    show(`/cuenta/reservas/${ID}`, () => ({
+      body: {
+        ...booking({ ...expired, ...gone, status: 'ANNULLED' }),
+        refund: { amount: '20.00' },
+        history: [history[0], { status: 'ANNULLED', at: '2027-02-21T18:00:00.000Z', by: 'SYSTEM' }],
+      },
+    }));
+    await screen.findByText('El negocio no está disponible');
+    expect(screen.getByText(/Se anuló la reserva y se devuelve todo: .*20[,.]00.*pago simulado/)).toBeTruthy();
+    expect(screen.queryByText(/Se acabaron/)).toBeNull();
+  });
+
+  it('lo guardado que se soltó no dice que se acabó el tiempo ni que se cobró', async () => {
+    show(`/cuenta/reservas/${ID}`, () => ({ body: { ...booking({ ...expired, ...gone }), history } }));
+    await screen.findByText('El negocio no está disponible');
+    expect(screen.getByText('Soltamos el horario guardado. No se cobró nada.')).toBeTruthy();
+    expect(screen.getByText('Soltada: el negocio no está disponible')).toBeTruthy();
+    expect(screen.queryByText(/Se acabaron/)).toBeNull();
+  });
+
+  it('si la cuenta llega a cero mientras la mira y la habían soltado, lo dice y nunca «se acabaron»', async () => {
+    let reads = 0;
+    show(`/cuenta/reservas/${ID}`, () => ({
+      body: reads++
+        ? { ...booking({ ...expired, ...gone }), history }
+        : { ...booking({ expiresInSeconds: 1 }), history: [history[0]] },
+    }));
+    const title = await screen.findByText('El negocio no está disponible', {}, { timeout: 3000 });
+    expect(document.activeElement).toBe(title.parentElement);
+    expect(screen.queryByText(/Se acabaron/)).toBeNull();
+  });
+
+  it('si se soltó con el pago enviado, dice la devolución', async () => {
+    let sent = false;
+    show(`/cuenta/reservas/${ID}`, (_url, body) => {
+      if (body) {
+        sent = true;
+        return problem(409, 'NOT_BOOKABLE');
+      }
+      return {
+        body: sent
+          ? { ...booking({ ...expired, ...gone }), refund: { amount: '20.00' }, history }
+          : { ...booking(), history: [history[0]] },
+      };
+    });
+    await accept();
+    approve();
+    await screen.findByText(/Soltamos el horario guardado y se devuelve todo/);
+    expect(screen.queryByText(/ya no se puede reservar|Se acabaron|No se cobró/)).toBeNull();
+  });
+
+  it('en la lista se lee el motivo', async () => {
+    show('/cuenta/reservas', () => ({ body: { items: [booking({ ...expired, ...gone, status: 'ANNULLED' })] } }));
+    await screen.findByRole('link', { name: 'Sala Tortuga' });
+    expect(screen.getByText('El negocio no está disponible')).toBeTruthy();
   });
 });

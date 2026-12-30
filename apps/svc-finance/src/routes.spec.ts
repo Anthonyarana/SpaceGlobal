@@ -20,7 +20,7 @@ describe('rutas de svc-finance', () => {
       [...m.controllers.values()].map((c) => c.metatype as Type),
     );
     const others = controllers.filter((c) => c.name !== 'HealthController');
-    expect(others.map((c) => c.name)).toEqual(['ChargesController']);
+    expect(others.map((c) => c.name)).toEqual(['ChargesController', 'RefundsController']);
     for (const controller of others) {
       expect(String(Reflect.getMetadata(PATH_METADATA, controller))).toMatch(/^internal\//);
       expect(Reflect.getMetadata(GUARDS_METADATA, controller)).toContain(ReservationsCallerGuard);

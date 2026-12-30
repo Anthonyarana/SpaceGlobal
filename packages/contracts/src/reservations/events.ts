@@ -26,3 +26,25 @@ export const suspensionsSchema = z.strictObject({
   next: z.uuid().optional(),
 });
 export type Suspensions = z.infer<typeof suspensionsSchema>;
+
+/** El Redis Stream donde reservas publica lo suyo. Finanzas quita cada aviso al procesarlo. */
+export const RESERVATIONS_STREAM = 'spaceglobal.reservations';
+export const REFUND_DUE = 'booking.refund-due';
+
+export const REFUND_REASONS = ['BUSINESS_UNAVAILABLE', 'NOT_CONFIRMABLE'] as const;
+export type RefundReason = (typeof REFUND_REASONS)[number];
+
+export const refundDueSchema = z.strictObject({
+  eventId: z.uuid(),
+  type: z.literal(REFUND_DUE),
+  version: z.literal(1),
+  occurredAt: z.iso.datetime(),
+  data: z.strictObject({ bookingId: z.uuid(), reason: z.enum(REFUND_REASONS) }),
+});
+export type RefundDue = z.infer<typeof refundDueSchema>;
+
+/** Lo mismo por la ruta interna, por si el aviso no llegó. El monto no viaja: es el del cobro. */
+export const refundRequestSchema = z.strictObject({ bookingId: z.uuid(), reason: z.enum(REFUND_REASONS) });
+export type RefundRequest = z.infer<typeof refundRequestSchema>;
+export const refundStateSchema = z.strictObject({ status: z.literal('REFUNDED') });
+export type RefundState = z.infer<typeof refundStateSchema>;

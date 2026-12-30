@@ -39,6 +39,8 @@ paths:
     post: { summary: "reservations: antes de soltar una reserva con un pago en curso. Repetible", parameters: [{ name: bookingId, in: path, required: true, schema: { type: string, format: uuid } }], responses: { "200": { description: "{ status: APPROVED } si ya se había cobrado; si no, { status: CLOSED } y no admite más cobros" } } }
   /finance/internal/charges/{bookingId}:
     get: { summary: "Comprobar pago", parameters: [{ name: bookingId, in: path, required: true, schema: { type: string, format: uuid } }], responses: { "200": { description: Estado }, "404": { description: No hubo cobro } } }
+  /finance/internal/refunds:
+    post: { summary: "reservations: respaldo del aviso booking.refund-due. Devolución total, una sola por reserva", requestBody: { content: { application/json: { schema: { type: object, required: [bookingId, reason], properties: { bookingId: { type: string, format: uuid }, reason: { enum: [BUSINESS_UNAVAILABLE, NOT_CONFIRMABLE] } } } } } }, responses: { "200": { description: "{ status: REFUNDED }, también al repetir" }, "404": { description: No hay cobro aprobado } } }
   /identity/internal/users/display:
     post: { summary: "Ruta de R2. reservations puede pedir name y email con la finalidad RESERVATION_RECEIVED; queda registrado", responses: { "200": { description: Usuarios } } }
 x-cambios-de-la-fase-7:

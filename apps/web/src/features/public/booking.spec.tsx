@@ -49,6 +49,8 @@ interface Setup {
   search?: string;
   /** Lo que responde cada POST /bookings, en orden. */
   answers?: Array<{ status: number; body: object; headers?: Record<string, string> }>;
+  /** Lo que responde al preguntar por una reserva; sin él, no se encuentra. */
+  detail?: object;
   /** El horario que el servidor dice que ya tiene guardado. */
   saved?: object | null;
   /** R4 fase 7: mis negocios. */
@@ -61,7 +63,7 @@ interface Setup {
 let client: QueryClient;
 const sent: Array<Record<string, unknown>> = [];
 
-function show(reason?: string, allDay = false, { me = null, search = '', answers = [], saved = null, companies = [], companiesDown = () => false }: Setup = {}) {
+function show(reason?: string, allDay = false, { me = null, search = '', answers = [], saved = null, companies = [], companiesDown = () => false, detail }: Setup = {}) {
   let current = saved;
   /** Cuándo vence lo guardado, como lo sabría el servidor. */
   let ends = Infinity;
@@ -75,6 +77,9 @@ function show(reason?: string, allDay = false, { me = null, search = '', answers
     }
     if (url.pathname.endsWith('/profile')) return Promise.resolve(json({ publicName: null, logoId: null, version: 0 }));
     if (url.pathname.endsWith('/bookings/current')) return Promise.resolve(json({ booking: Date.now() < ends ? current : null }));
+    if (/\/bookings\/[0-9a-f-]{36}$/.test(url.pathname)) {
+      return Promise.resolve(detail ? json(detail) : new Response('{}', { status: 404 }));
+    }
     if (url.pathname.endsWith('/bookings')) {
       sent.push(JSON.parse(init!.body as string) as Record<string, unknown>);
       const { status, body, headers } = answers.shift()!;
@@ -320,6 +325,25 @@ describe('«Reservar»', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Guardar el horario otra vez' }));
     await screen.findByRole('heading', { name: 'Tu horario está guardado' });
     expect(sent[1]!.id).not.toBe(sent[0]!.id);
+  });
+
+  it('si lo soltaron porque el negocio no está disponible, no dice que se acabó el tiempo', async () => {
+    show(undefined, false, {
+      me: ME,
+      answers: [{ status: 201, body: booking({ expiresInSeconds: 1 }) }],
+      detail: booking({
+        status: 'EXPIRED',
+        expiresAt: undefined,
+        expiresInSeconds: undefined,
+        annulReason: 'BUSINESS_UNAVAILABLE',
+        history: [],
+      }),
+    });
+    await pickAndBook();
+    await screen.findByRole('heading', { name: 'El negocio no está disponible' }, { timeout: 4000 });
+    expect(screen.queryByText(/Se acabaron/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Guardar el horario otra vez' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Elegir otro horario' })).toBeTruthy();
   });
 
   // Fase 4B. El horario guardado, tal como lo devuelve el servidor: mañana de 14:30 a 15:30 en el lugar.

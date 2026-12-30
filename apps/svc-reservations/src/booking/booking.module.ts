@@ -16,6 +16,8 @@ import { ReceivedController } from './received.controller.js';
 import { ReceivedService } from './received.service.js';
 import { SettingsController } from './settings.controller.js';
 import { SettingsService } from './settings.service.js';
+import { StaffController } from './staff.controller.js';
+import { RefundsRelay } from '../refunds/refunds-relay.js';
 import { SuspensionConsumer } from '../suspensions/suspension-consumer.js';
 import { SuspensionsService } from '../suspensions/suspensions.service.js';
 
@@ -26,6 +28,7 @@ import { SuspensionsService } from '../suspensions/suspensions.service.js';
     BookingsController,
     ReceivedController,
     ChangesController,
+    StaffController,
   ],
   providers: [
     SettingsService,
@@ -42,6 +45,7 @@ import { SuspensionsService } from '../suspensions/suspensions.service.js';
     ChangeCallerGuard,
     SuspensionsService,
     SuspensionConsumer,
+    RefundsRelay,
   ],
 })
 export class BookingModule {}

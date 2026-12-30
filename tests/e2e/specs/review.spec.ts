@@ -89,6 +89,9 @@ async function journey(page: Page, expectAccessible: () => Promise<void>) {
     });
   });
 
+  // R4 (FR-025): solo llega la cantidad.
+  await page.route('**/api/reservations/staff/companies/*/annulment-preview', (route) => route.fulfill({ json: { count: 2 } }));
+
   await page.route('**/api/catalog/staff/companies/*/profile', (route) =>
     route.fulfill({
       json: {
@@ -138,7 +141,10 @@ async function journey(page: Page, expectAccessible: () => Promise<void>) {
   await expectAccessible();
   await page.getByRole('button', { name: 'Sí, aprobar' }).click();
   await page.getByRole('button', { name: 'Suspender', exact: true }).click();
+  await expect(page.getByText(/^Se anularán 2 reservas que aún no empiezan/)).toBeVisible();
   await page.getByRole('textbox', { name: 'Motivo de la suspensión' }).fill(NOTE);
+  await expectAccessible();
+  await expectNoSideScroll(page);
   await page.getByRole('button', { name: 'Suspender el negocio' }).click();
   await expect(page.getByRole('button', { name: 'Reactivar' })).toBeVisible();
   await expectAccessible();

@@ -12,6 +12,9 @@ const envSchema = z.object({
   INTERNAL_PORT: z.coerce.number().int().min(1).max(65535).default(3001),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   RESERVATIONS_CALLER_TOKEN_FILE: z.string().min(1),
+  /** R4 fase 9B: el Redis de los avisos entre servicios. */
+  REDIS_URL: z.url().default('redis://redis-events:6379'),
+  REDIS_PASSWORD_FILE: z.string().min(1),
   DB_HOST: z.string().min(1),
   DB_PORT: z.coerce.number().int().default(5432),
   DB_NAME: z.string().min(1).default('sg_finance'),
@@ -30,6 +33,8 @@ export interface AppConfig {
   logLevel: string;
   /** El token con el que se presenta reservas, el único que puede llamar. */
   reservationsCallerToken: string;
+  /** Sin él (solo en las pruebas), no se escucha por Redis. */
+  events?: { url: string; password: string };
   database: {
     host: string;
     port: number;
@@ -58,6 +63,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, read: ReadFile 
   if (reservationsCallerToken.length < 32) throw new Error('El token de servicio de reservas es demasiado corto');
   if (e.INTERNAL_PORT === e.PORT) throw new Error('INTERNAL_PORT debe ser distinto de PORT');
 
+  const redisPassword = read(e.REDIS_PASSWORD_FILE);
+  if (redisPassword.length < 32) throw new Error('La contraseña de Redis es demasiado corta');
+
   return {
     env: e.NODE_ENV,
     appEnv: e.APP_ENV,
@@ -65,6 +73,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, read: ReadFile 
     internalPort: e.INTERNAL_PORT,
     logLevel: e.LOG_LEVEL,
     reservationsCallerToken,
+    events: { url: e.REDIS_URL, password: redisPassword },
     database: {
       host: e.DB_HOST,
       port: e.DB_PORT,

@@ -370,6 +370,14 @@
       "none": "Este negocio todavía no tiene nombre público.",
       "current": "Actual",
       "since": "Desde {{date}}"
+    },
+    "preview": {
+      "loading": "Contando las reservas…",
+      "count_one": "Se anulará {{count}} reserva que aún no empieza, con devolución completa (pago simulado).",
+      "count_many": "Se anularán {{count}} reservas que aún no empiezan, con devolución completa (pago simulado).",
+      "count_other": "Se anularán {{count}} reservas que aún no empiezan, con devolución completa (pago simulado).",
+      "none": "No hay reservas por empezar: no se anulará ninguna.",
+      "unknown": "No pudimos saber cuántas reservas se anularán. Puedes suspender igual."
     }
   },
   "customers": {
