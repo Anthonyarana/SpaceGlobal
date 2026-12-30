@@ -1,6 +1,6 @@
 # Aviso de privacidad de SpaceGlobal 360
 
-**Borrador 0.4, pendiente de revisión legal profesional.** Este texto no es definitivo y puede cambiar antes de
+**Borrador 0.5, pendiente de revisión legal profesional.** Este texto no es definitivo y puede cambiar antes de
 que el servicio acepte usuarios reales. Se toma como referencia la Ley Orgánica de Protección de Datos
 Personales del Ecuador.
 
@@ -37,6 +37,13 @@ Lo que un negocio publique en el catálogo lo ve cualquiera, tenga o no cuenta: 
 fotos, las descripciones, las condiciones y los precios. No pongas ahí datos de personas. La razón social, el RUC
 y las direcciones no se publican. Queda registrado quién hace cada cambio, y el personal de SpaceGlobal ve también
 los nombres públicos anteriores.
+
+### Cuando reservas
+
+El negocio que ofrece lo que reservas podrá ver tu nombre y tu correo para atenderte; tu teléfono no. Guardamos tus
+reservas, su historial y el texto de las condiciones que aceptaste, y no se borran. La dirección exacta del lugar
+solo la ves con tu reserva confirmada o completada, y queda registrado cada vez que se consulta. El pago es
+simulado: no se pide tarjeta ni ningún dato de pago.
 
 ## 2. Cómo protegemos tus datos
 

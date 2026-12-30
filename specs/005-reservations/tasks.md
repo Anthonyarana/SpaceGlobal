@@ -158,13 +158,13 @@ editan migraciones aplicadas. Antes de probar una fase marcada **con migración*
 
 ## Fase 6B: dirección, historial y privacidad (con migración)
 
-- [ ] T545 Pruebas: dirección solo confirmada o completada y solo a quien reservó, con acceso registrado y sin copiarla;
+- [x] T545 Pruebas: dirección solo confirmada o completada y solo a quien reservó, con acceso registrado y sin copiarla;
   "Completada" al terminar; historial con fecha y quién, que no se edita ni borra; ninguna ajena (FR-017, FR-030, FR-031,
   SC-005)
-- [ ] T546 `/organizations/internal/reservations/address`, barrido de completadas y aviso de privacidad nuevo en
+- [x] T546 `/organizations/internal/reservations/address`, barrido de completadas y aviso de privacidad nuevo en
   `svc-identity` (FR-017, FR-030)
-- [ ] T547 `apps/web`: dirección en el detalle, historial y aviso nuevo (FR-017, FR-030, FR-040)
-- [ ] T548 Cierre de la fase 6B
+- [x] T547 `apps/web`: dirección en el detalle, historial y aviso nuevo (FR-017, FR-030, FR-040)
+- [x] T548 Cierre de la fase 6B
 
 **Antes de probar**: copia y reconstruir.
 **Vas a ver**: el aviso nuevo, la dirección exacta en tu reserva confirmada y su historial.

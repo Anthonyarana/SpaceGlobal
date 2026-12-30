@@ -76,8 +76,16 @@ export type BookingList = z.infer<typeof bookingListSchema>;
 export const HISTORY_STEPS = [...BOOKING_STATUSES, 'REASSIGNED'] as const;
 export type HistoryStep = (typeof HISTORY_STEPS)[number];
 
+/** Quién dio cada paso (FR-030): quien reservó, el negocio que ofrece o el sistema solo. */
+export const HISTORY_BY = ['PERSON', 'BUSINESS', 'SYSTEM'] as const;
+export type HistoryBy = (typeof HISTORY_BY)[number];
+
 export const bookingDetailSchema = bookingSchema.extend({
-  history: z.array(z.strictObject({ status: z.enum(HISTORY_STEPS), at: z.iso.datetime() })),
+  history: z.array(z.strictObject({ status: z.enum(HISTORY_STEPS), at: z.iso.datetime(), by: z.enum(HISTORY_BY) })),
+  /** La dirección exacta: solo confirmada o completada (FR-017). No se guarda en reservas. */
+  address: z.string().optional(),
+  /** Le toca verla pero ahora no se pudo consultar. */
+  addressUnavailable: z.literal(true).optional(),
 });
 export type BookingDetail = z.infer<typeof bookingDetailSchema>;
 

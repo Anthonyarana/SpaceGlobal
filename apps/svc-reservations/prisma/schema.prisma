@@ -163,6 +163,8 @@ model BookingHistory {
   bookingId String   @map("reserva_id") @db.Uuid
   status    String   @map("estado") @db.VarChar(10)
   at        DateTime @default(dbgenerated("clock_timestamp()")) @map("en") @db.Timestamptz(6)
+  /// PERSON, BUSINESS o SYSTEM
+  by        String   @default("SYSTEM") @map("por") @db.VarChar(8)
 
   booking Booking @relation(fields: [bookingId], references: [id])
 

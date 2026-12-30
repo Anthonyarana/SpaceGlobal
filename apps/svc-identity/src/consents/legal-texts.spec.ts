@@ -40,12 +40,25 @@ describe('textos legales en borrador (T041)', () => {
   });
 
   // R3 T408: la versión nueva sigue a la que esté vigente en la base (el panel pudo publicar otra): la migración le
-  // agrega la sección a ese texto. Sin cambios desde el panel, el resultado es exactamente privacidad.md.
-  it('el aviso vigente es el 0.3 más la sección de lo que se publica', () => {
+  // agrega la sección a ese texto. Sin cambios desde el panel, el 0.4 es exactamente privacidad-0.4.md.
+  it('el aviso 0.4 es el 0.3 más la sección de lo que se publica', () => {
     const sql = migration('20270110000100_privacidad_catalogo');
     const section = /\$seccion\$([\s\S]*?)\$seccion\$/.exec(sql)?.[1] ?? '';
     expect(section).toContain('lo ve cualquiera');
     const before = read('prisma/legal/es/privacidad-0.3.md').replace('Borrador 0.3', 'Borrador 0.4');
+    const at = before.indexOf('\n## 2.');
+    expect(read('prisma/legal/es/privacidad-0.4.md')).toBe(`${before.slice(0, at)}\n${section}${before.slice(at)}`);
+  });
+
+  // R4 T546: igual que el anterior, con lo que pasa al reservar.
+  it('el aviso vigente es el 0.4 más la sección de las reservas', () => {
+    const sql = migration('20270128000100_privacidad_reservas');
+    const section = /\$seccion\$([\s\S]*?)\$seccion\$/.exec(sql)?.[1] ?? '';
+    for (const said of ['tu nombre y tu correo', 'no se borran', 'dirección exacta', 'queda registrado', 'es\nsimulado']) {
+      expect(section).toContain(said);
+    }
+    expect(section).not.toMatch(/empresa/i);
+    const before = read('prisma/legal/es/privacidad-0.4.md').replace('Borrador 0.4', 'Borrador 0.5');
     const at = before.indexOf('\n## 2.');
     expect(read('prisma/legal/es/privacidad.md')).toBe(`${before.slice(0, at)}\n${section}${before.slice(at)}`);
   });

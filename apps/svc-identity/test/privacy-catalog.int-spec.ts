@@ -23,10 +23,12 @@ async function inTransaction(work: (client: pg.Client) => Promise<void>) {
 }
 
 describe('aviso de privacidad del catálogo', () => {
-  it('en una base nueva queda vigente el 0.4, con el texto de privacidad.md', () =>
+  it('en una base nueva el 0.4 quedó con el texto de privacidad-0.4.md', () =>
     inTransaction(async (client) => {
-      const { rows } = await client.query<{ version: string; contenido: string; es_borrador: boolean }>(LATEST);
-      expect(rows[0]).toEqual({ version: '0.4', contenido: read('prisma/legal/es/privacidad.md'), es_borrador: true });
+      const { rows } = await client.query<{ version: string; contenido: string; es_borrador: boolean }>(
+        `SELECT version, contenido, es_borrador FROM identidad.documento_legal WHERE tipo = 'PRIVACIDAD' AND version = '0.4'`,
+      );
+      expect(rows[0]).toEqual({ version: '0.4', contenido: read('prisma/legal/es/privacidad-0.4.md'), es_borrador: true });
     }));
 
   it('si desde el panel se publicó otro, sigue su número y conserva su texto', () =>

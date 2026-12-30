@@ -221,8 +221,9 @@ describe('pagar y confirmar', () => {
       [h.id],
     );
     expect(((await h.person.mine('?when=past')).body as BookingList).items.map((b) => b.id)).toContain(h.id);
+    // Desde la fase 6B, el barrido la pasa a «Completada».
     await t.app.get(HoldsService).sweep();
-    expect((await row(h.id)).estado).toBe('CONFIRMED');
+    expect((await row(h.id)).estado).toBe('COMPLETED');
   });
 });
 

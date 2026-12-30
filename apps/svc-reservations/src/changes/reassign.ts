@@ -137,6 +137,6 @@ export async function apply(tx: PrismaTx, moves: Array<{ move: Assigned; to: str
       JOIN reservas.asignacion_recurso a ON a.reserva_id = m.reserva AND a.unidad_id = m.unidad
     ON CONFLICT (reserva_id, unidad_id) DO UPDATE SET activa = true`;
   await tx.bookingHistory.createMany({
-    data: [...new Set(bookings)].map((bookingId) => ({ bookingId, status: 'REASSIGNED' })),
+    data: [...new Set(bookings)].map((bookingId) => ({ bookingId, status: 'REASSIGNED', by: 'BUSINESS' })),
   });
 }

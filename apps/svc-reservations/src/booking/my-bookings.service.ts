@@ -6,12 +6,14 @@ import {
   type BookingListQuery,
   BOOKINGS_PAGE,
   type CurrentBooking,
+  type HistoryBy,
   type HistoryStep,
 } from '@spaceglobal/contracts';
 import { Problems } from '@spaceglobal/service-kit';
 import { UUID } from '../access/resource-access.guard.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../infrastructure/persistence/prisma.service.js';
+import { OrganizationsClient } from '../organizations-client/organizations-client.js';
 import { dbNow, view } from './booking-view.js';
 import { PaymentsService } from './payments.service.js';
 
@@ -33,6 +35,7 @@ export class MyBookingsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly payments: PaymentsService,
+    private readonly organizations: OrganizationsClient,
   ) {}
 
   /** Próximas, la más cercana primero; pasadas, la más reciente primero. El orden es (inicio, id), que no cambia. */
@@ -82,7 +85,10 @@ export class MyBookingsService {
     return { booking: row ? view(row, now) : null };
   }
 
-  /** También es «comprobar pago»: si hay uno sin respuesta, se pregunta a finanzas antes de contestar. */
+  /**
+   * También es «comprobar pago»: si hay uno sin respuesta, se pregunta a finanzas antes de contestar. Confirmada o
+   * completada, lleva la dirección exacta (FR-017), que se pide cada vez y no se guarda.
+   */
   async detail(userId: string, bookingId: string): Promise<BookingDetail> {
     const find = async () => {
       const found = UUID.test(bookingId)
@@ -100,15 +106,23 @@ export class MyBookingsService {
       row = await find();
     }
     const booking = view(row, await dbNow(this.prisma));
-    const history = row.history.map(({ status, at }) => ({
+    const history = row.history.map(({ status, at, by }) => ({
       status: status as HistoryStep,
+      by: by as HistoryBy,
       // Venció a su hora, aunque se anotara después.
       at: (status === 'EXPIRED' && row.expiresAt && row.expiresAt < at ? row.expiresAt : at).toISOString(),
     }));
     // El barrido todavía no la anotó, pero ya venció.
     if (booking.status === 'EXPIRED' && row.status === 'HELD') {
-      history.push({ status: 'EXPIRED', at: row.expiresAt!.toISOString() });
+      history.push({ status: 'EXPIRED', at: row.expiresAt!.toISOString(), by: 'SYSTEM' });
     }
-    return { ...booking, history };
+    // Lo mismo con lo que ya terminó.
+    if (booking.status === 'COMPLETED' && row.status === 'CONFIRMED') {
+      history.push({ status: 'COMPLETED', at: row.endsAt.toISOString(), by: 'SYSTEM' });
+    }
+    if (booking.status !== 'CONFIRMED' && booking.status !== 'COMPLETED') return { ...booking, history };
+    const { companyId, establishmentId } = row;
+    const address = await this.organizations.address({ userId, companyId, establishmentId, bookingId: row.id });
+    return { ...booking, history, ...(address ? { address } : { addressUnavailable: true as const }) };
   }
 }

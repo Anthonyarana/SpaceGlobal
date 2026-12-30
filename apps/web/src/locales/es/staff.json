@@ -474,6 +474,7 @@
       "CLIENTE_BLOQUEADO": "Bloqueó una cuenta de cliente",
       "CLIENTE_DESBLOQUEADO": "Desbloqueó una cuenta de cliente",
       "HISTORIAL_CONSULTADO": "Vio el historial",
+      "DIRECCION_CONSULTADA": "Vio la dirección de un establecimiento",
       "EMPRESA_REGISTRADA": "Se registró un negocio",
       "EMPRESA_CORREGIDA": "Se corrigieron datos de un negocio",
       "RUC_CORREGIDO": "Se corrigió el RUC de un negocio",

@@ -62,6 +62,7 @@ export const ORGANIZATION_ACTIONS = [
   'NEGOCIO_CONSULTADO',
   'NEGOCIOS_CONSULTADOS',
   'HISTORIAL_CONSULTADO',
+  'DIRECCION_CONSULTADA',
 ] as const;
 export type OrganizationAction = (typeof ORGANIZATION_ACTIONS)[number];
 
@@ -86,6 +87,7 @@ export const VIEW_ACTIONS: readonly string[] = [
   'DOCUMENTO_CONSULTADO',
   'NEGOCIO_CONSULTADO',
   'NEGOCIOS_CONSULTADOS',
+  'DIRECCION_CONSULTADA',
 ] satisfies readonly (IdentityAction | OrganizationAction)[];
 
 export const ACTIVITY_PAGE_SIZE = 20;

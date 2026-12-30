@@ -3,7 +3,7 @@
 import { randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import type { BookableOffer, ChargeRequest, ResourceAccess } from '@spaceglobal/contracts';
+import type { PlaceAddressQuery, BookableOffer, ChargeRequest, ResourceAccess } from '@spaceglobal/contracts';
 
 export interface StubSession {
   userId: string;
@@ -108,10 +108,18 @@ export async function startCatalogStub() {
   };
 }
 
+export const STUB_ADDRESS = 'Calle Inventada 123 y Pasaje Dos, Ciudad de Prueba, Provincia de Prueba';
+
 export async function startOrganizationsStub() {
   const token = 'token-de-reservas-ante-organizaciones-012345';
   const members = new Map<string, { role: 'ADMINISTRATOR' | 'MEMBER'; verified: boolean }>();
+  /** R4 6B: cada vez que reservas pidió una dirección; la real lo deja registrado. */
+  const addressAsks: PlaceAddressQuery[] = [];
   const server = await serve(token, (path, body) => {
+    if (path === '/internal/reservations/address') {
+      addressAsks.push(body as PlaceAddressQuery);
+      return { status: 200, body: { address: STUB_ADDRESS } };
+    }
     if (path !== '/internal/reservations/booker') return { status: 404 };
     const { userId, offeringCompanyId } = body as { userId: string; offeringCompanyId: string };
     const found = members.get(`${offeringCompanyId}:${userId}`);
@@ -122,6 +130,7 @@ export async function startOrganizationsStub() {
     url: server.url,
     close: server.close,
     members,
+    addressAsks,
     set down(value: boolean) {
       server.state.down = value;
     },

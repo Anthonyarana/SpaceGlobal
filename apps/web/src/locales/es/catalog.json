@@ -273,6 +273,14 @@
       "COMPLETED": "Completada",
       "ANNULLED": "Anulada",
       "REASSIGNED": "Pasó a otra unidad por un cambio del negocio"
+    },
+    "address": "Dirección exacta",
+    "addressNote": "Solo la ves tú, con tu reserva confirmada. Cada consulta queda registrada.",
+    "addressUnavailable": "No pudimos cargar la dirección. Tu reserva sigue igual.",
+    "by": {
+      "PERSON": "Tú",
+      "BUSINESS": "El negocio",
+      "SYSTEM": "Automático"
     }
   },
   "pay": {

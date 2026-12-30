@@ -79,7 +79,10 @@ describe('unidades que dejan de estar', () => {
     expect([second, third]).toContain(unit);
     expect(await history(db, booking.id)).toEqual(['HELD', 'REASSIGNED']);
     const detail = await booking.person.detail(booking.id);
-    expect(read(detail).history.map((s) => s.status)).toEqual(['HELD', 'REASSIGNED']);
+    expect((read(detail).history as { status: string; by: string }[]).map((s) => [s.status, s.by])).toEqual([
+      ['HELD', 'PERSON'],
+      ['REASSIGNED', 'BUSINESS'],
+    ]);
     expect(read(detail).status).toBe('HELD');
   });
 

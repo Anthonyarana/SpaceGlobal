@@ -11,6 +11,7 @@
 // quitarla del horario, y ve cuál estorba.
 // R4 fase 6A: quien guardó lee las reglas, un pago rechazado la deja guardada, y con doble toque en «Pagar» queda una
 // sola reserva confirmada con un solo cobro. Confirmada, sigue estorbando igual.
+// R4 fase 6B: la dirección exacta aparece solo al confirmar, y el historial dice quién.
 import { randomUUID } from 'node:crypto';
 import type { APIRequestContext, Page } from '@playwright/test';
 import { expectAccessibleOn as axeOn, expect, test } from '../support/axe.js';
@@ -302,6 +303,8 @@ async function journey(page: Page, expectAccessible: () => Promise<void>, reques
     // Paga (simulado). Sin marcar las reglas no se envía; rechazado, sigue guardada.
     await visitor.goto(booked);
     await expect(visitor.getByRole('heading', { name: 'Confirmar y pagar' })).toBeVisible();
+    // R4 6B: sin confirmar, la dirección exacta no está.
+    await expect(visitor.getByText('Calle Que No Debe Verse', { exact: false })).toHaveCount(0);
     await expect(visitor.getByText('El pago es simulado: no se cobra dinero', { exact: false })).toBeVisible();
     const rulesBox = visitor.getByRole('checkbox', { name: 'Leí las reglas del lugar y las acepto' });
     await expect(rulesBox).not.toBeChecked();
@@ -326,6 +329,10 @@ async function journey(page: Page, expectAccessible: () => Promise<void>, reques
     await expectNoSideScroll(visitor);
     await axeOn(visitor);
     expect(approvedCharges(booked.split('/').pop()!), 'un solo cobro').toBe(1);
+    // Confirmada: la dirección exacta y el historial con quién dio cada paso.
+    await expect(visitor.getByRole('heading', { name: 'Dirección exacta' })).toBeVisible();
+    await expect(visitor.getByText(/^Calle Que No Debe Verse 9, /)).toBeVisible();
+    await expect(visitor.getByRole('listitem').filter({ hasText: 'Confirmada' })).toContainText('· Tú');
     // Después de recargar, en la lista y en la ficha sigue confirmada y ya no se ofrece pagar ni se cuenta el tiempo.
     await visitor.reload();
     await expect(visitor.getByRole('heading', { name: 'Historial' })).toBeVisible();

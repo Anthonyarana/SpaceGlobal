@@ -35,3 +35,15 @@ export const bookerSchema = z.strictObject({
   offering: z.strictObject({ role: roleSchema.nullable(), verified: z.boolean() }),
 });
 export type Booker = z.infer<typeof bookerSchema>;
+
+/** R4 6B (FR-017): la dirección de un establecimiento para quien reservó. Organizaciones registra cada consulta. */
+export const placeAddressQuerySchema = z.strictObject({
+  userId: z.uuid(),
+  companyId: z.uuid(),
+  establishmentId: z.uuid(),
+  bookingId: z.uuid(),
+});
+export type PlaceAddressQuery = z.infer<typeof placeAddressQuerySchema>;
+
+export const placeAddressSchema = z.strictObject({ address: z.string().min(1) });
+export type PlaceAddress = z.infer<typeof placeAddressSchema>;

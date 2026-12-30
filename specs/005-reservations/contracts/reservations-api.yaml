@@ -89,8 +89,9 @@ components:
         cancellation: { type: string }
         conditions: { type: string }
         annulReason: { enum: [BUSINESS_UNAVAILABLE] }
-        address: { type: string }
-        history: { type: array, items: { type: object, properties: { status: { type: string, description: "Los estados de la reserva y REASSIGNED (pasó a otra unidad)" }, at: { type: string, format: date-time }, by: { type: string } } } }
+        address: { type: string, description: "Solo en el detalle, Confirmada o Completada" }
+        addressUnavailable: { type: boolean, description: "Está confirmada pero la dirección no se pudo pedir ahora" }
+        history: { type: array, items: { type: object, properties: { status: { type: string, description: "Los estados de la reserva y REASSIGNED (pasó a otra unidad)" }, at: { type: string, format: date-time }, by: { enum: [PERSON, BUSINESS, SYSTEM] } } } }
     ReceivedBooking:
       description: Lo que ve el negocio que ofrece. Los datos de la persona se piden a identidad y no se guardan aquí.
       allOf:

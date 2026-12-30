@@ -77,6 +77,14 @@ describe('la migración del guardado único', () => {
     expect(by[newest]).toEqual(['HELD', 1, 'HELD']);
     expect(by[only]).toEqual(['HELD', 1, 'HELD']);
     for (const id of [older, gone, lapsed]) expect(by[id]).toEqual(['EXPIRED', 0, 'HELD,EXPIRED']);
+    // R4 6B: lo anotado antes dice después quién fue.
+    const who = await db.query<{ estado: string; por: string }>(
+      'SELECT DISTINCT estado, por FROM reservas.reserva_historial ORDER BY estado',
+    );
+    expect(who.rows).toEqual([
+      { estado: 'EXPIRED', por: 'SYSTEM' },
+      { estado: 'HELD', por: 'PERSON' },
+    ]);
     await expect(hold(one, 0, 15)).rejects.toMatchObject({ code: '23505' });
   });
 });

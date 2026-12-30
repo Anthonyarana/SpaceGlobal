@@ -78,7 +78,9 @@ async function release(tx: PrismaTx, bookingId: string, expiresAt: Date, at: Dat
     where: { id: bookingId, status: 'HELD' },
     data: { status: 'EXPIRED', expiresAt: expiresAt < at ? expiresAt : at },
   });
-  if (count > 0) await tx.bookingHistory.create({ data: { bookingId, status: 'EXPIRED' } });
+  // Si ya había pasado su hora, no la soltó la persona: venció.
+  const by = expiresAt > at ? 'PERSON' : 'SYSTEM';
+  if (count > 0) await tx.bookingHistory.create({ data: { bookingId, status: 'EXPIRED', by } });
 }
 
 @Injectable()
@@ -118,8 +120,24 @@ export class HoldsService implements OnModuleInit, OnModuleDestroy {
         await expireOverdue(tx, resourceId, await dbNow(tx));
       });
     }
+    await this.complete();
     // Y lo que se estaba pagando y se quedó sin respuesta.
     await this.payments.sweep();
+  }
+
+  /**
+   * FR-030: lo confirmado que ya terminó pasa a «Completada», anotado con su hora de fin. El cambio es condicionado y
+   * salta lo que otra pasada ya tomó: una sola fila en el historial aunque se crucen.
+   */
+  private async complete(): Promise<void> {
+    await this.prisma.$executeRaw`
+      WITH terminadas AS (
+        UPDATE reservas.reserva SET estado = 'COMPLETED'
+         WHERE estado = 'CONFIRMED' AND id IN (
+           SELECT id FROM reservas.reserva WHERE estado = 'CONFIRMED' AND fin <= clock_timestamp()
+            ORDER BY fin LIMIT 500 FOR UPDATE SKIP LOCKED)
+        RETURNING id, fin)
+      INSERT INTO reservas.reserva_historial (reserva_id, estado, en) SELECT id, 'COMPLETED', fin FROM terminadas`;
   }
 
   async hold(session: VerifiedSession, input: BookingInput): Promise<Booking> {
@@ -293,7 +311,7 @@ export class HoldsService implements OnModuleInit, OnModuleDestroy {
         SELECT ${row.id}::uuid, ${resourceId}::uuid, unit,
                tstzrange(${startsAt.toISOString()}::timestamptz, ${until.toISOString()}::timestamptz)
           FROM unnest(${units}::uuid[]) AS unit`;
-      await tx.bookingHistory.create({ data: { bookingId: row.id, status: 'HELD' } });
+      await tx.bookingHistory.create({ data: { bookingId: row.id, status: 'HELD', by: 'PERSON' } });
       return view(row, now);
     });
   }

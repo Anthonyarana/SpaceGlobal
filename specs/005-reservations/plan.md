@@ -346,12 +346,26 @@ Hasta la fase 6 no hay reservas confirmadas. Antes de la fase 9, suspender un ne
   vence o queda como está y se anota `booking.refund-due` en la misma transacción.
 - El monto y la moneda los pone reservas con lo guardado. El navegador solo manda el intento, la aceptación y, por ser
   simulado, aprobar o rechazar.
-- «Completada» llega en la 6B.
+- «Completada» llegó en la 6B.
 - Al revisar: si se sabe del cobro cuando la reserva ya empezó, no se confirma. Vence y queda anotada la devolución
   (`NOT_CONFIRMABLE`): a la persona nadie le dijo que la tenía.
 - Al revisar: si los 15 minutos se acaban mientras se envía el pago, la página espera la respuesta en vez de decir que
   venció. «Sigue guardado» se quita al vencer, y «no pudimos saber» al confirmarse.
 - Para el cierre: los pagos rechazados de una reserva no tienen límite de intentos. Con el pago simulado no urge.
+
+## Decidido al programar la fase 6B
+
+- La dirección exacta solo va en el detalle, con la reserva Confirmada o Completada y a quien reservó. Reservas la pide
+  cada vez a organizaciones y no la guarda; listas, historial y eventos no la llevan.
+- Organizaciones comprueba que el establecimiento sea de ese negocio (si no, 404), anota `DIRECCION_CONSULTADA` con la
+  reserva y devuelve dirección, ciudad y división. Si no responde, el detalle sale igual, con `addressUnavailable`.
+- El historial dice quién: la persona, el negocio (cambió la reserva de unidad) o automático. No se guarda el id de quien
+  cambió en el negocio: eso ya queda en la actividad del catálogo y de organizaciones. Los pasos de antes se rellenan en
+  la migración.
+- Una confirmada que terminó se lee Completada al instante; el barrido la cambia y anota el paso con la hora del fin,
+  una sola vez.
+- El aviso de privacidad sube una versión con «Cuando reservas». La finalidad de consultar nombre y correo de quien
+  reservó llega en la fase 8.
 
 ## Memoria
 

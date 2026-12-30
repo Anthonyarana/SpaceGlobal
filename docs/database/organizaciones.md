@@ -30,7 +30,8 @@ Los estados del expediente solo cambian como dice FR-020 de la especificación 0
 `datos_cambiados` marca un negocio suspendido que cambió su RUC o tipo; al reactivarlo vuelve a Pendiente.
 `registro_actividad` guarda quién del personal abrió la lista o un negocio, quién vio o revisó cada documento y quién
 decidió, sin el texto de los motivos. Desde la fase 6 también quién vio el historial de negocios
-(`HISTORIAL_CONSULTADO`, migración `20270103000100_historial_consultado`).
+(`HISTORIAL_CONSULTADO`, migración `20270103000100_historial_consultado`) y cada vez que se entrega la dirección exacta a
+quien reservó (`DIRECCION_CONSULTADA`, con el id de la reserva; migración `20270128000100_direccion_consultada`).
 
 ## Datos protegidos
 

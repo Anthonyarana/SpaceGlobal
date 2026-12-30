@@ -255,7 +255,7 @@ export class PaymentsService {
           data: { status: 'CONFIRMED', payingSince: null },
         });
         if (count === 0) return 'AGAIN' as const;
-        await tx.bookingHistory.create({ data: { bookingId: fresh.id, status: 'CONFIRMED' } });
+        await tx.bookingHistory.create({ data: { bookingId: fresh.id, status: 'CONFIRMED', by: 'PERSON' } });
         return view({ ...fresh, status: 'CONFIRMED', payingSince: null }, now);
       });
 

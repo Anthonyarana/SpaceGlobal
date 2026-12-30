@@ -110,7 +110,7 @@ describe('«Mis reservas»', () => {
 });
 
 describe('el detalle de una reserva', () => {
-  const history = [{ status: 'HELD', at: '2027-02-20T18:00:00.000Z' }];
+  const history = [{ status: 'HELD', at: '2027-02-20T18:00:00.000Z', by: 'PERSON' }];
 
   it('guardada: el foco va al aviso, el tiempo no se anuncia y el historial usa la hora del lugar', async () => {
     show(`/cuenta/reservas/${ID}`, () => ({ body: { ...booking(), history } }));
@@ -142,7 +142,7 @@ describe('el detalle de una reserva', () => {
 });
 
 describe('pagar', () => {
-  const history = [{ status: 'HELD', at: '2027-02-20T18:00:00.000Z' }];
+  const history = [{ status: 'HELD', at: '2027-02-20T18:00:00.000Z', by: 'PERSON' }];
   const problem = (status: number, code: string) => ({
     status,
     body: { type: `/problems/${code}`, title: 'No', status, code, correlationId: ID },
@@ -332,5 +332,53 @@ describe('pagar', () => {
     show('/cuenta/reservas', () => ({ body: { items: [booking({ paymentPending: true, expiresInSeconds: 0 })] } }));
     await screen.findByText('Estamos comprobando tu pago.');
     expect(screen.getByText('Guardada')).toBeTruthy();
+  });
+});
+
+describe('la dirección y el historial de una confirmada o completada', () => {
+  const history = [
+    { status: 'HELD', at: '2027-02-20T18:00:00.000Z', by: 'PERSON' },
+    { status: 'CONFIRMED', at: '2027-02-20T18:05:00.000Z', by: 'PERSON' },
+    { status: 'REASSIGNED', at: '2027-02-21T18:00:00.000Z', by: 'BUSINESS' },
+  ];
+  const confirmed = { ...expired, status: 'CONFIRMED' };
+  const STREET = 'Calle Inventada 123, Quito, Pichincha';
+
+  it('muestra la dirección exacta y quién dio cada paso, con la hora del lugar', async () => {
+    show(`/cuenta/reservas/${ID}`, () => ({ body: { ...booking(confirmed), history, address: STREET } }));
+    expect(await screen.findByRole('heading', { name: 'Dirección exacta' })).toBeTruthy();
+    expect(screen.getByText(STREET)).toBeTruthy();
+    const steps = screen.getAllByRole('listitem').map((item) => item.textContent);
+    expect(steps).toEqual([
+      'Guardada20 de febrero de 2027, 12:00 · Tú',
+      'Confirmada20 de febrero de 2027, 12:05 · Tú',
+      'Pasó a otra unidad por un cambio del negocio21 de febrero de 2027, 12:00 · El negocio',
+    ]);
+  });
+
+  it('completada: lo dice el historial y sigue la dirección', async () => {
+    const done = [...history, { status: 'COMPLETED', at: '2027-03-01T17:00:00.000Z', by: 'SYSTEM' }];
+    show(`/cuenta/reservas/${ID}`, () => ({
+      body: { ...booking({ ...expired, status: 'COMPLETED' }), history: done, address: STREET },
+    }));
+    expect(await screen.findByText(STREET)).toBeTruthy();
+    expect(screen.getAllByRole('listitem').at(-1)!.textContent).toBe('Completada1 de marzo de 2027, 11:00 · Automático');
+    expect(screen.queryByRole('heading', { name: 'Confirmar y pagar' })).toBeNull();
+  });
+
+  it('sin confirmar no hay apartado de dirección', async () => {
+    show(`/cuenta/reservas/${ID}`, () => ({ body: { ...booking(), history: history.slice(0, 1) } }));
+    await screen.findByRole('heading', { name: 'Historial' });
+    expect(screen.queryByRole('heading', { name: 'Dirección exacta' })).toBeNull();
+  });
+
+  it('si la dirección no se pudo cargar lo dice y deja reintentar', async () => {
+    let reads = 0;
+    show(`/cuenta/reservas/${ID}`, () => ({
+      body: { ...booking(confirmed), history, ...(reads++ ? { address: STREET } : { addressUnavailable: true }) },
+    }));
+    expect((await screen.findByRole('alert')).textContent).toContain('No pudimos cargar la dirección');
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByText(STREET)).toBeTruthy();
   });
 });

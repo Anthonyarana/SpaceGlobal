@@ -178,7 +178,7 @@ describe('constancia del aviso de privacidad (spec 003, FR-019)', () => {
     const prisma = t.app.get(PrismaService);
     const older = await signedIn();
     const olderId = await userOf(older.token);
-    const current = await notice('0.4');
+    const current = await notice('0.5');
     const client = new pg.Client({ connectionString: inject('db').superuserUrl });
     await client.connect();
     // Una constancia no se puede borrar; solo así, como superusuario y sin disparadores, se imita una cuenta antigua.
@@ -187,7 +187,7 @@ describe('constancia del aviso de privacidad (spec 003, FR-019)', () => {
     await client.end();
     expect(await shown(olderId)).toEqual({ shown: false });
     const before = await prisma.consent.count({ where: { userId: olderId } });
-    expect((await acknowledge(older.cookie, await notice('0.3'))).status).toBe(409);
+    expect((await acknowledge(older.cookie, await notice('0.4'))).status).toBe(409);
     await acknowledge(older.cookie, current).expect(204);
     await acknowledge(older.cookie, current).expect(204);
     expect(await prisma.consent.count({ where: { userId: olderId } })).toBe(before + 1);
@@ -196,7 +196,7 @@ describe('constancia del aviso de privacidad (spec 003, FR-019)', () => {
   });
 
   it('exige sesión y un origen permitido', async () => {
-    const id = await notice('0.4');
+    const id = await notice('0.5');
     await t.http().post('/me/privacy-notice').set('Origin', 'https://localhost').send({ privacyDocumentId: id }).expect(401);
     await t.http().post('/me/privacy-notice').send({ privacyDocumentId: id }).expect(403);
   });
