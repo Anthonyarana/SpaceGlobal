@@ -480,6 +480,13 @@ suspender, motivo en pantalla y medición.
 - El número se pide al abrir «Suspender» y no se guarda. Si no se puede saber, se avisa y se puede suspender igual.
   Cuenta las confirmadas que aún no empiezan; lo guardado sin pagar no entra en el número.
 
+**Al revisar**
+- «Reservar» no se puede tocar mientras se calcula el total: antes ese toque no hacía nada ni avisaba (venía de la 4A). Si el
+  total falla, tocarlo lo vuelve a pedir; sin verlo no se guarda.
+- Si el horario se pagó, o se está pagando, en otra pestaña, la ficha lo dice al acabarse el tiempo, en vez de «Se acabaron
+  los 15 minutos».
+- Una reserva vencida con cobro muestra cuánto se devuelve, también al volver otro día.
+
 **Memoria (T563), medida fuera de Docker** con el tope de memoria de Node de cada Dockerfile, 500 ofertas, carga de 30 s y
 100 devoluciones (todas hechas, en menos de 5 s). Pico del proceso: finanzas 178 MiB y reservas 233 MiB, de 256. Fuera de
 Docker la cifra incluye bibliotecas compartidas (sin ellas: 120 y 135 MiB), así que **no es comparable con el límite**:

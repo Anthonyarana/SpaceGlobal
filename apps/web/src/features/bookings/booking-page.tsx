@@ -178,10 +178,11 @@ function Detail({
               : t(`bookings.notAvailable.${booking.status === 'ANNULLED' ? 'annulledPlain' : 'released'}`)}
           </p>
         </Notice>
-      ) : told ? (
-        <Notice key="released" className="border-destructive bg-destructive-soft">
-          <p className="font-semibold">{t(`pay.${payment.outcome as 'expired' | 'unavailable'}`)}</p>
-          <p>{t('pay.released')}</p>
+      ) : told || (status === 'EXPIRED' && booking.refund) ? (
+        <Notice key="released" focus={sawHeld || sawPending} className="border-destructive bg-destructive-soft">
+          <p className="font-semibold">{t(`pay.${told ? (payment.outcome as 'expired' | 'unavailable') : 'expired'}`)}</p>
+          {/* Con la devolución anotada se dice cuánto, también al volver otro día. */}
+          <p>{booking.refund ? t('pay.refund', { amount: amount(booking.refund.amount) }) : t('pay.released')}</p>
         </Notice>
       ) : lapsed && !others && (checked || booking.status !== 'HELD') ? (
         <Notice key="lapsed" className="border-destructive bg-destructive-soft">

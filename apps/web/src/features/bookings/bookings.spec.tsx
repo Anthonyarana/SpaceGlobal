@@ -532,6 +532,15 @@ describe('el negocio no está disponible', () => {
     expect(screen.queryByText(/ya no se puede reservar|Se acabaron|No se cobró/)).toBeNull();
   });
 
+  it('vencida, pero cobrada: al volver a verla dice cuánto se devuelve', async () => {
+    show(`/cuenta/reservas/${ID}`, () => ({
+      body: { ...booking(expired), refund: { amount: '20.00' }, history: [history[0]] },
+    }));
+    await screen.findByText('El horario guardado venció y se soltó.');
+    expect(screen.getByText(/Se devuelve todo: .*20[,.]00.*pago simulado/)).toBeTruthy();
+    expect(screen.queryByText(/No se te cobró|si el pago simulado se llegó a aprobar/)).toBeNull();
+  });
+
   it('en la lista se lee el motivo', async () => {
     show('/cuenta/reservas', () => ({ body: { items: [booking({ ...expired, ...gone, status: 'ANNULLED' })] } }));
     await screen.findByRole('link', { name: 'Sala Tortuga' });

@@ -102,6 +102,8 @@ function Booking({
   // Lo ocupado por su propio horario no impide reservar: al guardar el nuevo, ese se suelta.
   const allowed =
     !!quote.data && (quote.data.available || (quote.data.reason === 'TAKEN' && overlaps(own, from, to)));
+  // Con el horario elegido: faltan sus negocios o el total, o ese horario no se puede. Un toque ahora no haría nada.
+  const waiting = companies.isLoading || (quote.data ? !allowed : quote.isFetching);
   const book = () => {
     if (!me.data) {
       const returnTo = `/ofertas/${offer.card.id}${withChoice(search, choice)}`;
@@ -109,8 +111,11 @@ function Booking({
       return;
     }
     setMissing(!from || !to);
+    if (!from || !to) return;
+    // El total no se pudo calcular, y ya lo dice: se vuelve a pedir. Sin verlo no se guarda.
+    if (!quote.data) return void quote.refetch();
     // Lo que no cumple una regla ya lo dice el total.
-    if (!from || !to || !quote.data || !allowed) return;
+    if (!allowed) return;
     hold.save({
       from,
       to,
@@ -187,7 +192,7 @@ function Booking({
         ref={bookRef}
         type="button"
         size="lg"
-        disabled={me.isPending || (companies.isLoading && !!from && !!to) || hold.saving || (!!me.data && !!from && !!to && !!quote.data && !allowed)}
+        disabled={me.isPending || hold.saving || (!!me.data && !!from && !!to && waiting)}
         onClick={book}
       >
         {t(hold.saving ? 'hold.saving' : 'book')}

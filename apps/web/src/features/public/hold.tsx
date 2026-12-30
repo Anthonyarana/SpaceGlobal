@@ -289,17 +289,40 @@ function ExpiredView({
 }) {
   const { t } = useTranslation('catalog', { keyPrefix: 'hold' });
   const unavailable = useTranslation('catalog', { keyPrefix: 'bookings.notAvailable' }).t;
+  const pay = useTranslation('catalog', { keyPrefix: 'pay' }).t;
   const detail = useBooking(bookingId);
   // Lo que hubiera en memoria es de antes; sin conexión no se puede saber y queda el aviso de siempre.
   const asking = !detail.isFetchedAfterMount && !detail.isError && detail.fetchStatus !== 'paused';
   const gone = !!detail.data?.annulReason;
   const refund = detail.data?.refund;
+  // La pagó, o la está pagando, en otra pestaña.
+  const paying = !!detail.data?.paymentPending;
+  const paid = detail.data?.status === 'CONFIRMED' || detail.data?.status === 'COMPLETED';
 
   if (asking) {
     return (
       <p role="status" className="max-w-2xl">
         {t('checking')}
       </p>
+    );
+  }
+  if (paid || paying) {
+    return (
+      <section aria-labelledby="held-title" className="grid max-w-2xl gap-4">
+        <Notice key="paid" className="border-primary bg-soft">
+          <h2 id="held-title" className="text-xl font-semibold">
+            {pay(paid ? 'confirmed' : 'pending')}
+          </h2>
+        </Notice>
+        <div className="flex flex-wrap gap-3">
+          <Button asChild>
+            <Link to={`/cuenta/reservas/${bookingId}`}>{t(paid ? 'seeBooking' : 'seePayment')}</Link>
+          </Button>
+          <Button type="button" variant="outline" onClick={onBack}>
+            {t('other')}
+          </Button>
+        </div>
+      </section>
     );
   }
   return (

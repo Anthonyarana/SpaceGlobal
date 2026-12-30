@@ -55,6 +55,8 @@ interface Setup {
   saved?: object | null;
   /** R4 fase 7: mis negocios. */
   companies?: object[];
+  /** Antes de responder cada total: esperar, o fallar si devuelve `false`. */
+  quoting?: () => Promise<boolean>;
   /** Mis negocios no se pueden cargar mientras sea cierto. */
   companiesDown?: () => boolean;
 }
@@ -63,7 +65,7 @@ interface Setup {
 let client: QueryClient;
 const sent: Array<Record<string, unknown>> = [];
 
-function show(reason?: string, allDay = false, { me = null, search = '', answers = [], saved = null, companies = [], companiesDown = () => false, detail }: Setup = {}) {
+function show(reason?: string, allDay = false, { me = null, search = '', answers = [], saved = null, companies = [], companiesDown = () => false, quoting, detail }: Setup = {}) {
   let current = saved;
   /** Cuándo vence lo guardado, como lo sabría el servidor. */
   let ends = Infinity;
@@ -106,8 +108,9 @@ function show(reason?: string, allDay = false, { me = null, search = '', answers
       return Promise.resolve(json({ timeZone: offer.timeZone, minimumHours: 1, slots }));
     }
     if (url.pathname.endsWith('/quote')) {
-      return Promise.resolve(
-        json({
+      return (quoting?.() ?? Promise.resolve(true)).then((works) => {
+        if (!works) return new Response('{}', { status: 400 });
+        return json({
           total: '17.00',
           currency: 'USD',
           breakdown: [
@@ -116,8 +119,8 @@ function show(reason?: string, allDay = false, { me = null, search = '', answers
           ],
           available: !reason,
           ...(reason ? { reason } : {}),
-        }),
-      );
+        });
+      });
     }
     return Promise.resolve(json(offer));
   });
@@ -224,6 +227,35 @@ describe('«Reservar»', () => {
     await screen.findByText('Total con impuestos');
     fireEvent.click(screen.getByRole('button', { name: 'Reservar' }));
   };
+
+  it('mientras se calcula el total no se puede tocar: no queda un toque que no hace nada', async () => {
+    let ready!: (works: boolean) => void;
+    const total = new Promise<boolean>((resolve) => (ready = resolve));
+    show(undefined, false, { me: ME, quoting: () => total, answers: [{ status: 201, body: booking() }] });
+    fireEvent.click(await slot('13:00 Libre'));
+    fireEvent.click(await slot('13:30 Libre'));
+    await screen.findByText('Calculando el total');
+    const book = screen.getByRole('button', { name: 'Reservar' });
+    expect(book).toHaveProperty('disabled', true);
+    ready(true);
+    await waitFor(() => expect(book).toHaveProperty('disabled', false));
+    fireEvent.click(book);
+    await screen.findByText('Tu horario está guardado');
+  });
+
+  it('si el total no se pudo calcular, «Reservar» lo vuelve a pedir', async () => {
+    let works = false;
+    show(undefined, false, { me: ME, quoting: () => Promise.resolve(works), answers: [{ status: 201, body: booking() }] });
+    fireEvent.click(await slot('13:00 Libre'));
+    fireEvent.click(await slot('13:30 Libre'));
+    await screen.findByText(/No se pudo calcular el total/);
+    works = true;
+    fireEvent.click(screen.getByRole('button', { name: 'Reservar' }));
+    await screen.findByText('Total con impuestos');
+    expect(sent).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Reservar' }));
+    await screen.findByText('Tu horario está guardado');
+  });
 
   it('sin sesión pide entrar y la dirección de vuelta lleva la fecha, las horas y las personas', async () => {
     show();
@@ -344,6 +376,19 @@ describe('«Reservar»', () => {
     expect(screen.queryByText(/Se acabaron/)).toBeNull();
     expect(screen.queryByRole('button', { name: 'Guardar el horario otra vez' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Elegir otro horario' })).toBeTruthy();
+  });
+
+  it('si entretanto la pagó en otra pestaña, no dice que se soltó ni que no se cobró', async () => {
+    show(undefined, false, {
+      me: ME,
+      answers: [{ status: 201, body: booking({ expiresInSeconds: 1 }) }],
+      detail: booking({ status: 'CONFIRMED', expiresAt: undefined, expiresInSeconds: undefined, history: [] }),
+    });
+    await pickAndBook();
+    await screen.findByRole('heading', { name: 'Tu reserva está confirmada.' }, { timeout: 4000 });
+    expect(screen.queryByText(/Se acabaron|No se te cobró/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Guardar el horario otra vez' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Ver mi reserva' }).getAttribute('href')).toMatch(/^\/cuenta\/reservas\//);
   });
 
   // Fase 4B. El horario guardado, tal como lo devuelve el servidor: mañana de 14:30 a 15:30 en el lugar.
