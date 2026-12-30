@@ -146,6 +146,8 @@ R13.
 
 - **Inventario (R3)**: poder recuperar unidades dadas de baja por error, con su mismo código. Hoy un ajuste crea unidades
   nuevas y el código anterior no se reutiliza. No exige cambiar la base. Mejora anotada el 2026-12-27; no frena R3.
+- **Reservas recibidas**: mostrar al negocio qué unidad exacta le reservaron y en qué establecimiento. Mejora anotada el
+  2026-12-30; no frena R4.
 - **R3**: la geolocalización de los establecimientos que pide RF-O-003 queda pendiente. En R2, la ubicación es
   país, provincia, ciudad y dirección. Decidido el 2026-12-24.
 - **Favoritos**: están en el diseño aprobado, pero ningún módulo los incluye (fuera de R4). Hasta entonces la web no los

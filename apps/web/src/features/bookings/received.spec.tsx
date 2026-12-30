@@ -178,6 +178,11 @@ describe('una reserva recibida', () => {
     expect(screen.getByText('Eventos Inventados')).toBeTruthy();
     expect(screen.getByRole('listitem').textContent).toContain('Quien reservó');
     expect(screen.queryByText(/Tú/)).toBeNull();
+    // Habla de quien reservó, no de quien lee: el reembolso no es para el negocio.
+    expect(screen.getByText(/se le devuelve todo/)).toBeTruthy();
+    expect(screen.queryByText(/Te devuelven/)).toBeNull();
+    // En una sala son personas; en una silla, unidades.
+    expect(screen.getByText('Personas o unidades')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Pagar/ })).toBeNull();
     expect(screen.getByRole('link', { name: 'Reservas recibidas' }).getAttribute('href')).toBe(
       `/negocios/${COMPANY}/reservas`,

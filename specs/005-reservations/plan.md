@@ -411,6 +411,9 @@ Hasta la fase 6 no hay reservas confirmadas. Antes de la fase 9, suspender un ne
   catálogo falta el nombre del negocio, no que fue a nombre de un negocio.
 - El aviso de privacidad pasa a la versión 0.6 (migración `20270131000100_privacidad_recibidas`): «Quién ve tus reservas»
   dice lo que ve el negocio que ofrece y que quienes administran un negocio ven quién reservó a su nombre.
+- Al revisar: al negocio se le habla de quien reservó («se le devuelve todo»), no de «te devuelven». La cantidad se lee
+  «Personas o unidades», aquí y en «Mis reservas».
+- Mejora anotada, fuera de R4: decirle al negocio qué unidad exacta le reservaron y en qué establecimiento.
 
 ## Memoria
 

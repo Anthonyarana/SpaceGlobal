@@ -202,7 +202,7 @@ function Detail({
             <ZoneName timeZone={booking.timeZone} />
           </span>
         </dd>
-        <dt className="pt-2 text-muted-foreground">{t('pick.quantity')}</dt>
+        <dt className="pt-2 text-muted-foreground">{t('bookings.quantity')}</dt>
         <dd className="font-medium">{booking.quantity}</dd>
         <dt className="pt-2 text-muted-foreground">{t('total.label')}</dt>
         <dd className="text-lg font-semibold tabular-nums">{amount(booking.total)}</dd>

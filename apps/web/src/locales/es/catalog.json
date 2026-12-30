@@ -294,6 +294,7 @@
       "OTHER": "Quien reservó"
     },
     "businessUnavailable": "Si tienes reservas a nombre de un negocio, no pudimos cargarlas ahora.",
+    "quantity": "Personas o unidades",
     "whose": "De quién",
     "all": "Todas",
     "onBehalf": "A nombre de",
@@ -354,6 +355,11 @@
     "byBusiness": "Por {{name}}",
     "byUnnamed": "A nombre de un negocio",
     "unnamed": "Un negocio",
+    "refunds": {
+      "FLEXIBLE": "Si cancela con 24 horas o más, se le devuelve todo; con menos, nada.",
+      "MODERATE": "Si cancela con 3 días o más, se le devuelve todo; entre 3 días y 24 horas, la mitad; con menos, nada.",
+      "STRICT": "Si cancela con 7 días o más, se le devuelve todo; entre 7 y 3 días, la mitad; con menos, nada."
+    },
     "who": "Quién reservó",
     "email": "Correo",
     "one": "Reserva recibida",

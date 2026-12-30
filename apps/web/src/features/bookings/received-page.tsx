@@ -195,14 +195,14 @@ function Detail({ booking }: { booking: ReceivedDetail }) {
             <ZoneName timeZone={booking.timeZone} />
           </span>
         </dd>
-        <dt className={term}>{t('pick.quantity')}</dt>
+        <dt className={term}>{t('bookings.quantity')}</dt>
         <dd className="font-medium">{booking.quantity}</dd>
         <dt className={term}>{t('total.label')}</dt>
         <dd className="text-lg font-semibold tabular-nums">{amount(booking)}</dd>
       </dl>
       <p>
         <span className="font-semibold">{t(`cancellations.${booking.cancellation}`)}.</span>{' '}
-        {t(`refunds.${booking.cancellation}`)}
+        {t(`received.refunds.${booking.cancellation}`)}
       </p>
       <section aria-labelledby="history-title" className="grid gap-2">
         <h2 id="history-title" className="text-xl font-semibold">
