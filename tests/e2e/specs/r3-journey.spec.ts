@@ -405,6 +405,11 @@ async function journey(page: Page, expectAccessible: () => Promise<void>, reques
           });
           expect.soft(emptied.ok(), 'el horario del recorrido queda vacío').toBe(true);
         }
+      } catch {
+        // Sin base, o con la página ya cerrada porque se acabó el tiempo: la oferta no se pudo pausar.
+      }
+      try {
+        // Aparte: aunque falle lo anterior, el negocio no queda verificado con su oferta a la vista.
         setVerification(companyId, 'SUSPENDIDA');
       } catch {
         // Sin expediente o sin base: no hay nada publicado que ocultar.
@@ -415,7 +420,8 @@ async function journey(page: Page, expectAccessible: () => Promise<void>, reques
 
 test.describe('R3 completo, con los servicios reales', () => {
   test.skip(({ baseURL }) => !isLocal(baseURL ?? 'https://localhost'), 'Solo contra la base local');
-  test.slow();
+  // Casi 600 pasos y una revisión de accesibilidad en cada pantalla: en una PC con Docker encendido pasa de 3 minutos.
+  test.setTimeout(480_000);
 
   test('publicar, verlo sin cuenta, guardar un horario y suspender', async ({ page, expectAccessible, request }) => {
     await journey(page, expectAccessible, request);

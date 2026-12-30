@@ -46,7 +46,7 @@ describe('cada servicio entra solo a su base', () => {
     const out = execFileSync('docker', ['exec', '-u', 'postgres', inject('db').containerId, 'bash', INIT_FINANCE], {
       encoding: 'utf8',
     });
-    expect(out).toContain('init-reservations: base sg_finance y roles listos');
+    expect(out).toContain('init-finance: base sg_finance y roles listos');
     expect(await enters('app', 'sg_finance')).toBe(true);
     expect(await enters('identityApp', 'sg_finance')).toBe(DENIED);
   });
