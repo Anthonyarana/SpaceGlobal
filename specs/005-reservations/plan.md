@@ -394,6 +394,24 @@ Hasta la fase 6 no hay reservas confirmadas. Antes de la fase 9, suspender un ne
 - Para la fase 8: el aviso de privacidad debe decir también que quienes administran un negocio ven quién reservó a su
   nombre. Va en la misma versión nueva que la fase 8 necesita, no en otra.
 
+## Decidido al programar la fase 8
+
+- «Recibida» es solo lo que llegó a confirmarse, aunque después se anule o se complete. Un horario guardado sin pagar no le
+  muestra a nadie el nombre ni el correo.
+- Quien administra las ve aunque su negocio esté pendiente o suspendido: lo confirmado sigue en pie. Un miembro recibe 403
+  y quien no es del negocio, 404.
+- La lista va de la más reciente a la más antigua según cuándo se reservó, 20 por parte; el cursor es el id de la última y
+  tiene que ser de ese negocio.
+- Listar no marca nada. Abrir el detalle pone `reserva.vista_en` una vez, para todas las administradoras.
+- La respuesta lleva lo justo: sin ids de personas ni el del negocio por el que se reservó (solo `forBusiness` y su nombre
+  público).
+- El nombre y el correo se piden cada vez a identidad con el propósito `RESERVATION_RECEIVED` (historial:
+  `RESERVAS_RECIBIDAS`) y no se guardan. Cada servicio solo puede pedir los propósitos y campos que le tocan.
+- Sin identidad, la lista sale sin nombres y el detalle responde 503 sin marcarla como vista. Sin organizaciones, 503. Sin
+  catálogo falta el nombre del negocio, no que fue a nombre de un negocio.
+- El aviso de privacidad pasa a la versión 0.6 (migración `20270131000100_privacidad_recibidas`): «Quién ve tus reservas»
+  dice lo que ve el negocio que ofrece y que quienes administran un negocio ven quién reservó a su nombre.
+
 ## Memoria
 
 `svc-reservations` y `svc-finance`: 256 MB. `svc-catalog`: 384 MB. `redis-events`: 128 MB, sin expulsar datos y guardando

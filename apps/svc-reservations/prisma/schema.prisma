@@ -125,6 +125,8 @@ model Booking {
   payingSince        DateTime? @map("pago_desde") @db.Timestamptz(6)
   acceptedConditions String?   @map("condiciones_aceptadas") @db.VarChar(2000)
   acceptedAt         DateTime? @map("aceptadas_en") @db.Timestamptz(6)
+  /// Cuándo la abrió por primera vez quien administra el negocio que ofrece; sin valor, es nueva
+  viewedAt           DateTime? @map("vista_en") @db.Timestamptz(6)
 
   history     BookingHistory[]
   assignments Assignment[]
@@ -135,6 +137,7 @@ model Booking {
   @@index([userId, createdAt], map: "reserva_usuario_id_creada_en_idx")
   @@index([userId, startsAt, id], map: "reserva_usuario_id_inicio_id_idx")
   @@index([requesterCompanyId, startsAt, id], map: "reserva_empresa_solicitante_id_inicio_id_idx", where: raw("empresa_solicitante_id IS NOT NULL"))
+  @@index([companyId, createdAt, id], map: "reserva_empresa_id_creada_en_id_idx")
   // Un solo horario guardado por persona (FR-010).
   @@unique([userId], map: "reserva_un_guardado", where: raw("(estado)::text = 'HELD'::text"))
   @@map("reserva")

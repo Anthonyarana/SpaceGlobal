@@ -330,5 +330,40 @@
     "sharedBusiness": "Al confirmar, el negocio verá tu nombre, tu correo y el nombre público de tu negocio.",
     "notAuthorized": "Ya no puedes pagar a nombre de ese negocio. El horario se soltará solo cuando se acabe el tiempo.",
     "suspended": "El negocio está suspendido y no se puede pagar a su nombre. El horario se soltará solo cuando se acabe el tiempo."
+  },
+  "received": {
+    "title": "Reservas recibidas",
+    "see": "Ver reservas recibidas",
+    "back": "Volver al negocio",
+    "counting": "Contando las reservas nuevas",
+    "countUnavailable": "No pudimos contar las nuevas.",
+    "none": "No hay reservas nuevas.",
+    "newCount_one": "{{count}} nueva",
+    "newCount_many": "{{count}} nuevas",
+    "newCount_other": "{{count}} nuevas",
+    "new": "Nueva",
+    "loading": "Cargando las reservas recibidas",
+    "unavailable": "No se pudieron cargar las reservas. Intenta de nuevo.",
+    "retry": "Reintentar",
+    "empty": "Todavía no te han reservado nada.",
+    "forbidden": "Solo quien administra el negocio ve sus reservas recibidas.",
+    "notFound": "No encontramos ese negocio.",
+    "more": "Ver más",
+    "loadingMore": "Cargando más",
+    "personUnavailable": "No pudimos cargar quién reservó.",
+    "byBusiness": "Por {{name}}",
+    "byUnnamed": "A nombre de un negocio",
+    "unnamed": "Un negocio",
+    "who": "Quién reservó",
+    "email": "Correo",
+    "one": "Reserva recibida",
+    "loadingOne": "Cargando la reserva",
+    "unavailableOne": "No se pudo cargar la reserva. Intenta de nuevo.",
+    "bookingNotFound": "No encontramos esa reserva.",
+    "by": {
+      "PERSON": "Quien reservó",
+      "BUSINESS": "Tu negocio",
+      "SYSTEM": "Automático"
+    }
   }
 }

@@ -19,6 +19,7 @@ import { RegisterPage } from '@/features/account/register-page';
 import { useAccountLinks } from '@/features/account/account-links';
 import { BookingPage } from '@/features/bookings/booking-page';
 import { BookingsPage } from '@/features/bookings/bookings-page';
+import { ReceivedBookingPage, ReceivedPage } from '@/features/bookings/received-page';
 import { HomePage } from '@/features/home/home-page';
 import { OfferPage } from '@/features/public/offer-page';
 import { RedirectIfSession, RequireSession, WELCOME_PATH } from '@/features/account/require-session';
@@ -190,6 +191,8 @@ export const routes = [
           { path: 'negocios/:companyId', element: <CompanyPage /> },
           { path: 'negocios/:companyId/establecimientos', element: <EstablishmentsPage /> },
           { path: 'negocios/:companyId/equipo', element: <TeamPage /> },
+          { path: 'negocios/:companyId/reservas', element: <ReceivedPage /> },
+          { path: 'negocios/:companyId/reservas/:bookingId', element: <ReceivedBookingPage /> },
           { path: 'negocios/:companyId/recursos', element: <ResourcesPage /> },
           { path: 'negocios/:companyId/recursos/:resourceId', element: <ResourcePage /> },
           { path: 'negocios/:companyId/verificacion', element: <VerificationPage /> },

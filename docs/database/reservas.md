@@ -17,7 +17,7 @@ no se editan. Modelo previsto: [plan.md](../../specs/004-catalog/plan.md) y, des
 | `reservas.bloqueo` | Periodo bloqueado, tipo y quién; no se borra, se anula | Leer, insertar, actualizar solo `anulado_por` y `anulado_en` |
 | `reservas.bloqueo_unidad` | Unidades de un bloqueo; sin filas es todo el recurso | Leer, insertar |
 | `reservas.ajuste_negocio` | Anticipación (2 a 168 horas) y tiempo libre (0 a 120 minutos) de cada negocio, con `version`; sin fila valen 24 horas y sin tiempo libre | Leer, insertar, actualizar |
-| `reservas.reserva` | Horario guardado o reservado con lo que valía entonces: precio, desglose, total, comisión, cancelación, condiciones, tiempo libre, moneda, país y zona | Leer, insertar, actualizar solo `estado`, `vence_en`, `pago_intento_id`, `pago_desde`, `condiciones_aceptadas` y `aceptadas_en` |
+| `reservas.reserva` | Horario guardado o reservado con lo que valía entonces: precio, desglose, total, comisión, cancelación, condiciones, tiempo libre, moneda, país y zona | Leer, insertar, actualizar solo `estado`, `vence_en`, `pago_intento_id`, `pago_desde`, `condiciones_aceptadas`, `aceptadas_en` y `vista_en` |
 | `reservas.reserva_historial` | Cada estado por el que pasó, con la fecha y quién (`por`: la persona, el negocio o automático; migración `20270128000100_historial_quien`). Una reserva confirmada que termina pasa a Completada | Leer, insertar |
 | `reservas.asignacion_recurso` | Una fila por unidad o lugar apartado, con su periodo (incluye el tiempo libre) y si sigue activa | Leer, insertar, actualizar solo `activa` |
 | `reservas.control` | Versión, veda (`vedado_hasta`) y permiso en curso (`cambio_id`) de cada recurso o establecimiento que cambia | Leer, insertar, actualizar |
@@ -41,6 +41,10 @@ unidades y las personas se guardan solo como ids: están en `sg_catalog` y `sg_i
 
 `reserva.empresa_solicitante_id` es el negocio a cuyo nombre se reservó (vacío si es a nombre propio). Desde la fase 7
 tiene su índice parcial para listar (migración `20270130000100_reservas_del_negocio`).
+
+`reserva.vista_en` es cuándo alguien que administra el negocio que ofrece abrió por primera vez la reserva; vacía y
+confirmada alguna vez es «nueva» (migración `20270131000100_reservas_recibidas`, con el índice por negocio y fecha en que se
+hizo). El nombre y el correo de quien reservó no se guardan en esta base.
 
 ## Crear la base en una PC que ya tenía datos
 

@@ -186,13 +186,13 @@ editan migraciones aplicadas. Antes de probar una fase marcada **con migración*
 
 ## Fase 8: reservas recibidas
 
-- [ ] T553 Pruebas: solo administradoras del que ofrece; nombre, correo y negocio, con acceso registrado y sin guardar los
+- [x] T553 Pruebas: solo administradoras del que ofrece; nombre, correo y negocio, con acceso registrado y sin guardar los
   datos en reservas; el número baja al abrirla una administradora, no al listar; miembro y ajeno no ven (FR-031, FR-032,
   SC-005)
-- [ ] T554 Finalidad `RESERVATION_RECEIVED` en identidad, rutas `received` y `vista_en` (FR-031, FR-032). Aviso de
+- [x] T554 Finalidad `RESERVATION_RECEIVED` en identidad, rutas `received` y `vista_en` (FR-031, FR-032). Aviso de
   privacidad nuevo: lo que ve el negocio que ofrece y que quienes administran un negocio ven quién reservó a su nombre
-- [ ] T555 `apps/web`: "Reservas recibidas" con la marca de nuevas (FR-032, FR-040)
-- [ ] T556 Cierre de la fase 8
+- [x] T555 `apps/web`: "Reservas recibidas" con la marca de nuevas (FR-032, FR-040)
+- [x] T556 Cierre de la fase 8
 
 **Vas a ver**: con la cuenta del que alquila, el número de nuevas, el nombre y correo, y el número que baja.
 

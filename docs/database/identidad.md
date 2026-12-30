@@ -292,6 +292,7 @@ la hubo), `CLIENTE_BLOQUEADO` (con el motivo de la lista), `CLIENTE_DESBLOQUEADO
 | `20270101000100_textos_legales_panel` | Borradores, quién publicó, permiso reservado y versiones inmutables (R2B fase 6B) |
 | `20270110000100_privacidad_catalogo` | Aviso de privacidad 0.4: lo que se publica (R3) |
 | `20270128000100_privacidad_reservas` | Aviso de privacidad 0.5: lo que pasa al reservar (R4 fase 6B) |
+| `20270131000100_privacidad_recibidas` | Aviso de privacidad 0.6: quién ve tus reservas (R4 fase 8) |
 
 Una migración aplicada no se edita: cada cambio va en una migración nueva.
 

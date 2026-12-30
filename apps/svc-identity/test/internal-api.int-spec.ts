@@ -178,7 +178,7 @@ describe('constancia del aviso de privacidad (spec 003, FR-019)', () => {
     const prisma = t.app.get(PrismaService);
     const older = await signedIn();
     const olderId = await userOf(older.token);
-    const current = await notice('0.5');
+    const current = await notice('0.6');
     const client = new pg.Client({ connectionString: inject('db').superuserUrl });
     await client.connect();
     // Una constancia no se puede borrar; solo así, como superusuario y sin disparadores, se imita una cuenta antigua.
@@ -187,7 +187,7 @@ describe('constancia del aviso de privacidad (spec 003, FR-019)', () => {
     await client.end();
     expect(await shown(olderId)).toEqual({ shown: false });
     const before = await prisma.consent.count({ where: { userId: olderId } });
-    expect((await acknowledge(older.cookie, await notice('0.4'))).status).toBe(409);
+    expect((await acknowledge(older.cookie, await notice('0.5'))).status).toBe(409);
     await acknowledge(older.cookie, current).expect(204);
     await acknowledge(older.cookie, current).expect(204);
     expect(await prisma.consent.count({ where: { userId: olderId } })).toBe(before + 1);
@@ -196,8 +196,13 @@ describe('constancia del aviso de privacidad (spec 003, FR-019)', () => {
   });
 
   it('exige sesión y un origen permitido', async () => {
-    const id = await notice('0.5');
-    await t.http().post('/me/privacy-notice').set('Origin', 'https://localhost').send({ privacyDocumentId: id }).expect(401);
+    const id = await notice('0.6');
+    await t
+      .http()
+      .post('/me/privacy-notice')
+      .set('Origin', 'https://localhost')
+      .send({ privacyDocumentId: id })
+      .expect(401);
     await t.http().post('/me/privacy-notice').send({ privacyDocumentId: id }).expect(403);
   });
 });
@@ -248,5 +253,26 @@ describe('token interno de reservas', () => {
     }
     await names(TOKEN, body).expect(403);
     await names(CATALOG_TOKEN, body).expect(403);
+  });
+
+  // R4 T553: para las reservas recibidas, nombre y correo (nunca teléfono), con su propia finalidad y registrado.
+  it('pide nombre y correo para las reservas recibidas, solo él, y queda registrado', async () => {
+    const { userId } = await signedIn();
+    const { userId: admin } = await signedIn();
+    const body = {
+      requesterUserId: admin,
+      purpose: 'RESERVATION_RECEIVED',
+      fields: ['name', 'email'],
+      userIds: [userId],
+    };
+    const res = await names(RESERVATIONS_TOKEN, body).expect(200);
+    expect(res.body).toEqual([{ userId, name: NAME, email: expect.stringContaining('@') as string }]);
+    await names(RESERVATIONS_TOKEN, { ...body, fields: ['name', 'phone'] }).expect(400);
+    await names(TOKEN, body).expect(403);
+    await names(CATALOG_TOKEN, body).expect(403);
+    const logged = await t.app
+      .get(PrismaService)
+      .activityLog.findMany({ where: { actorId: admin, action: 'DATOS_PERSONALES_CONSULTADOS' } });
+    expect(logged).toEqual([expect.objectContaining({ reason: 'RESERVAS_RECIBIDAS', fields: ['nombre', 'correo'] })]);
   });
 });

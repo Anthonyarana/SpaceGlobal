@@ -25,7 +25,7 @@ paths:
   /catalog/internal/companies/names:
     post: { summary: "reservations (fase 7): { companyIds: 1..100 } -> { names: [{ companyId, publicName }] }; el que no tiene nombre público no aparece. Token de reservations", responses: { "200": { description: Nombres } } }
   /identity/internal/users:
-    post: { summary: "Ruta de R2. Desde la fase 7, reservations puede pedir solo nombres con el propósito COMPANY_BOOKINGS (no vale otro); queda en el historial", responses: { "200": { description: Personas } } }
+    post: { summary: "Ruta de R2. Desde la fase 7, reservations puede pedir solo nombres con el propósito COMPANY_BOOKINGS; desde la fase 8, también nombre y correo con RESERVATION_RECEIVED (lo que ve el negocio que ofrece). Cualquier otro propósito o campo no vale; todo queda en el historial", responses: { "200": { description: Personas } } }
   /organizations/internal/reservations/address:
     post: { summary: "reservations: { userId, companyId, establishmentId, bookingId } -> { address } (dirección, ciudad y división) para quien reservó; queda registrado el acceso", responses: { "200": { description: Dirección }, "404": { description: El establecimiento no es de ese negocio } } }
   /organizations/internal/reservations/suspended:

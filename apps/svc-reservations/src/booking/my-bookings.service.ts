@@ -9,8 +9,6 @@ import {
   type BookingListQuery,
   BOOKINGS_PAGE,
   type CurrentBooking,
-  type HistoryBy,
-  type HistoryStep,
 } from '@spaceglobal/contracts';
 import { Problems } from '@spaceglobal/service-kit';
 import { UUID } from '../access/resource-access.guard.js';
@@ -20,7 +18,7 @@ import { IdentityClient } from '../identity-client/identity-client.js';
 import { PrismaService } from '../infrastructure/persistence/prisma.service.js';
 import { OrganizationsClient } from '../organizations-client/organizations-client.js';
 import { administers, isMember, visibleTo } from './business.js';
-import { dbNow, view } from './booking-view.js';
+import { dbNow, historyOf, view } from './booking-view.js';
 import { PaymentsService } from './payments.service.js';
 
 const invalidCursor = () => Problems.validation([{ field: 'cursor', code: 'INVALID' }]);
@@ -166,20 +164,7 @@ export class MyBookingsService {
       row = await find();
     }
     const [booking] = (await this.named(userId, [row], [view(row, await dbNow(this.prisma))])) as [Booking];
-    const history = row.history.map(({ status, at, by }) => ({
-      status: status as HistoryStep,
-      by: by as HistoryBy,
-      // Venció a su hora, aunque se anotara después.
-      at: (status === 'EXPIRED' && row.expiresAt && row.expiresAt < at ? row.expiresAt : at).toISOString(),
-    }));
-    // El barrido todavía no la anotó, pero ya venció.
-    if (booking.status === 'EXPIRED' && row.status === 'HELD') {
-      history.push({ status: 'EXPIRED', at: row.expiresAt!.toISOString(), by: 'SYSTEM' });
-    }
-    // Lo mismo con lo que ya terminó.
-    if (booking.status === 'COMPLETED' && row.status === 'CONFIRMED') {
-      history.push({ status: 'COMPLETED', at: row.endsAt.toISOString(), by: 'SYSTEM' });
-    }
+    const history = historyOf(row, booking.status);
     if (booking.status !== 'CONFIRMED' && booking.status !== 'COMPLETED') return { ...booking, history };
     const { companyId, establishmentId } = row;
     const address = await this.organizations.address({ userId, companyId, establishmentId, bookingId: row.id });

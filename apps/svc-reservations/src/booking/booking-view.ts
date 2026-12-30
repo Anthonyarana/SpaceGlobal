@@ -1,7 +1,15 @@
 // R4: cómo se muestra una reserva. Lo guardado que pasó de su hora sale Vencido aunque el barrido no haya pasado, salvo
 // que se esté pagando; y lo confirmado que terminó sale Completada.
-import type { Booking, BookingStatus, Cancellation, PriceLine } from '@spaceglobal/contracts';
-import type { Booking as Row } from '../generated/prisma/client.js';
+import type {
+  Booking,
+  BookingDetail,
+  BookingStatus,
+  Cancellation,
+  HistoryBy,
+  HistoryStep,
+  PriceLine,
+} from '@spaceglobal/contracts';
+import type { Booking as Row, BookingHistory } from '../generated/prisma/client.js';
 import type { PrismaService, PrismaTx } from '../infrastructure/persistence/prisma.service.js';
 
 export const dbNow = async (db: PrismaService | PrismaTx) =>
@@ -39,4 +47,23 @@ export function view(row: Row, now: Date): Booking {
     cancellation: row.cancellation as Cancellation,
     ...(row.conditions ? { conditions: row.conditions } : {}),
   };
+}
+
+/** El historial que se muestra, con los pasos que ya pasaron aunque el barrido todavía no los haya anotado. */
+export function historyOf(row: Row & { history: BookingHistory[] }, status: BookingStatus): BookingDetail['history'] {
+  const history = row.history.map(({ status: step, at, by }) => ({
+    status: step as HistoryStep,
+    by: by as HistoryBy,
+    // Venció a su hora, aunque se anotara después.
+    at: (step === 'EXPIRED' && row.expiresAt && row.expiresAt < at ? row.expiresAt : at).toISOString(),
+  }));
+  // El barrido todavía no la anotó, pero ya venció.
+  if (status === 'EXPIRED' && row.status === 'HELD') {
+    history.push({ status: 'EXPIRED', at: row.expiresAt!.toISOString(), by: 'SYSTEM' });
+  }
+  // Lo mismo con lo que ya terminó.
+  if (status === 'COMPLETED' && row.status === 'CONFIRMED') {
+    history.push({ status: 'COMPLETED', at: row.endsAt.toISOString(), by: 'SYSTEM' });
+  }
+  return history;
 }

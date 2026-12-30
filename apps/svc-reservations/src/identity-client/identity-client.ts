@@ -1,7 +1,14 @@
 // R3 T433: cliente de la API interna de svc-identity. El token de reservas sirve para verificar sesiones y, desde R4
-// fase 7, para pedir el nombre de quien reservó por un negocio.
+// fase 7, para pedir el nombre de quien reservó por un negocio; desde la fase 8, nombre y correo para quien ofrece.
 import { Inject, Injectable } from '@nestjs/common';
-import { displayedUsersSchema, type VerifiedSession, verifiedSessionSchema } from '@spaceglobal/contracts';
+import {
+  type DisplayedUser,
+  displayedUsersSchema,
+  type DisplayPurpose,
+  type DisplayUsers,
+  type VerifiedSession,
+  verifiedSessionSchema,
+} from '@spaceglobal/contracts';
 import { LOGGER, Problems } from '@spaceglobal/service-kit';
 import type { Logger } from 'pino';
 import { APP_CONFIG, type AppConfig } from '../config/config.js';
@@ -34,16 +41,35 @@ export class IdentityClient {
 
   /** Los nombres, o ninguno si identidad no responde: la lista se muestra igual. Identidad registra cada consulta. */
   async names(requesterUserId: string, userIds: string[]): Promise<Map<string, string>> {
-    const found = new Map<string, string>();
+    const people = await this.display(requesterUserId, 'COMPANY_BOOKINGS', ['name'], userIds);
+    return new Map((people ?? []).flatMap(({ userId, name }) => (name ? [[userId, name]] : [])));
+  }
+
+  /**
+   * R4 fase 8 (FR-031): nombre y correo de quienes reservaron, para quien administra el negocio que ofrece. `null` si
+   * identidad no responde. No se guardan.
+   */
+  async contacts(requesterUserId: string, userIds: string[]): Promise<Map<string, DisplayedUser> | null> {
+    const people = await this.display(requesterUserId, 'RESERVATION_RECEIVED', ['name', 'email'], userIds);
+    return people && new Map(people.map((person) => [person.userId, person]));
+  }
+
+  private async display(
+    requesterUserId: string,
+    purpose: DisplayPurpose,
+    fields: DisplayUsers['fields'],
+    userIds: string[],
+  ): Promise<DisplayedUser[] | null> {
     try {
-      const body = { requesterUserId, purpose: 'COMPANY_BOOKINGS', fields: ['name'], userIds };
+      const body = { requesterUserId, purpose, fields, userIds };
       const res = await postInternal(this.logger, 'identidad', this.config.identity, DISPLAY, body);
-      const parsed = res.status === 200 ? displayedUsersSchema.safeParse(await res.json().catch(() => undefined)) : null;
-      if (!parsed?.success) this.logger.error({ path: DISPLAY, status: res.status }, 'respuesta inesperada de identidad');
-      for (const { userId, name } of parsed?.data ?? []) if (name) found.set(userId, name);
+      const parsed =
+        res.status === 200 ? displayedUsersSchema.safeParse(await res.json().catch(() => undefined)) : null;
+      if (parsed?.success) return parsed.data;
+      this.logger.error({ path: DISPLAY, status: res.status }, 'respuesta inesperada de identidad');
     } catch {
       // Ya quedó en el registro que no responde.
     }
-    return found;
+    return null;
   }
 }

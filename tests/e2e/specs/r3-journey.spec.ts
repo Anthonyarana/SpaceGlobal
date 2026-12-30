@@ -385,6 +385,29 @@ async function journey(page: Page, expectAccessible: () => Promise<void>, reques
     await expect(visitor.getByRole('search', { name: 'Buscador' })).toBeVisible();
     await expect(visitor.getByRole('link', { name: title })).toHaveCount(0);
 
+    // R4 fase 8 (FR-031, FR-032): el negocio ve quién reservó, con su nombre y correo, y cuántas son nuevas.
+    await page.goto(`/negocios/${companyId}`);
+    const card = page.getByRole('region', { name: 'Reservas recibidas' });
+    await expect(card.getByText('1 nueva', { exact: true })).toBeVisible();
+    await check();
+    await card.getByRole('link', { name: 'Ver reservas recibidas' }).click();
+    const received = page.getByRole('listitem').filter({ has: page.getByRole('link', { name: title }) });
+    await expect(received).toContainText('Luis Mora');
+    await expect(received).toContainText(first);
+    await expect(received.getByText('Nueva', { exact: true })).toBeVisible();
+    await check();
+    await received.getByRole('link', { name: title }).click();
+    await expect(page.getByRole('link', { name: first })).toBeVisible();
+    await expect(page.getByRole('listitem').filter({ hasText: 'Confirmada' })).toContainText('Quien reservó');
+    await check();
+    await page.getByRole('link', { name: 'Reservas recibidas' }).click();
+    await expect(page.getByText('No hay reservas nuevas.')).toBeVisible();
+    await expect(page.getByText('Nueva', { exact: true })).toHaveCount(0);
+    await check();
+    // Quien reservó no es del negocio: para esa persona, lo recibido no existe.
+    const denied = await visitor.request.get(`/api/reservations/companies/${companyId}/received`);
+    expect(denied.status()).toBe(404);
+
     // R4 fase 7: reservar a nombre de otro negocio.
     await bookForBusiness(context.browser()!, page, new URL(address).pathname, bookingDay(), tag);
 

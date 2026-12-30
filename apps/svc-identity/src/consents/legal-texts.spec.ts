@@ -51,7 +51,7 @@ describe('textos legales en borrador (T041)', () => {
   });
 
   // R4 T546: igual que el anterior, con lo que pasa al reservar.
-  it('el aviso vigente es el 0.4 más la sección de las reservas', () => {
+  it('el aviso 0.5 es el 0.4 más la sección de las reservas', () => {
     const sql = migration('20270128000100_privacidad_reservas');
     const section = /\$seccion\$([\s\S]*?)\$seccion\$/.exec(sql)?.[1] ?? '';
     for (const said of ['tu nombre y tu correo', 'no se borran', 'dirección exacta', 'queda registrado', 'es\nsimulado']) {
@@ -59,6 +59,26 @@ describe('textos legales en borrador (T041)', () => {
     }
     expect(section).not.toMatch(/empresa/i);
     const before = read('prisma/legal/es/privacidad-0.4.md').replace('Borrador 0.4', 'Borrador 0.5');
+    const at = before.indexOf('\n## 2.');
+    expect(read('prisma/legal/es/privacidad-0.5.md')).toBe(`${before.slice(0, at)}\n${section}${before.slice(at)}`);
+  });
+
+  // R4 T554: una sola versión nueva, con lo que ve el negocio que ofrece y el que reserva.
+  it('el aviso vigente es el 0.5 más quién ve las reservas', () => {
+    const sql = migration('20270131000100_privacidad_recibidas');
+    const section = /\$seccion\$([\s\S]*?)\$seccion\$/.exec(sql)?.[1] ?? '';
+    const said = section.replace(/\s+/g, ' ');
+    for (const part of [
+      'administran el negocio que ofrece',
+      'tu nombre y tu correo',
+      'tu teléfono no',
+      'administran ese negocio ven que fuiste tú quien reservó',
+      'queda registrada',
+    ]) {
+      expect(said).toContain(part);
+    }
+    expect(section).not.toMatch(/empresa/i);
+    const before = read('prisma/legal/es/privacidad-0.5.md').replace('Borrador 0.5', 'Borrador 0.6');
     const at = before.indexOf('\n## 2.');
     expect(read('prisma/legal/es/privacidad.md')).toBe(`${before.slice(0, at)}\n${section}${before.slice(at)}`);
   });

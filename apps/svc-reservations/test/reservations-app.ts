@@ -58,6 +58,9 @@ export async function startReservationsApp() {
       current: () => get('/bookings/current'),
       pay: (bookingId: string, body: object, origin?: string) => send('post', `/bookings/${bookingId}/payment`, body, origin),
       detail: (bookingId: string) => get(`/bookings/${bookingId}`),
+      received: (companyId: string, query = '') => get(`/companies/${companyId}/received${query}`),
+      receivedSummary: (companyId: string) => get(`/companies/${companyId}/received/summary`),
+      receivedDetail: (companyId: string, bookingId: string) => get(`/companies/${companyId}/received/${bookingId}`),
       settings: (companyId: string) => get(`/companies/${companyId}/booking-settings`),
       putSettings: (companyId: string, body: object, origin?: string) =>
         send('put', `/companies/${companyId}/booking-settings`, body, origin),

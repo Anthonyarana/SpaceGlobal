@@ -79,7 +79,7 @@ describe('R2: cuentas sin país', () => {
     expect(res.body).toMatchObject({ email, countryRequired: false, location: { country: 'EC' } });
     const after = await consents(a.cookie);
     expect(after).toHaveLength(before.length + 1);
-    expect(after[0]).toMatchObject({ type: 'PRIVACY', action: 'INFORMED', documentVersion: '0.5' });
+    expect(after[0]).toMatchObject({ type: 'PRIVACY', action: 'INFORMED', documentVersion: '0.6' });
     expect(after.slice(1)).toEqual(before);
   });
 

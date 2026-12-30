@@ -15,6 +15,7 @@ import { PublicNameCard } from '@/features/catalog/public-name-card';
 import { BackLink } from '@/components/ui/back-link';
 import { useCompany, useUpdateCompany } from './api';
 import { CompanyForm } from './company-form';
+import { ReceivedCard } from '@/features/bookings/received-card';
 import { VerificationPanel } from './verification-panel';
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
@@ -148,6 +149,8 @@ export function CompanyPage() {
               </Button>
             ) : null}
           </div>
+          {/* R4 (FR-032): solo quien administra ve lo que le han reservado. */}
+          {data.myRole === 'ADMINISTRATOR' ? <ReceivedCard companyId={companyId} /> : null}
           <PublicNameCard
             companyId={companyId}
             canManage={data.myRole === 'ADMINISTRATOR'}

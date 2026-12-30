@@ -12,17 +12,26 @@ import { HoldsService } from './holds.service.js';
 import { InternalAvailabilityController } from './internal-availability.controller.js';
 import { MyBookingsService } from './my-bookings.service.js';
 import { PaymentsService } from './payments.service.js';
+import { ReceivedController } from './received.controller.js';
+import { ReceivedService } from './received.service.js';
 import { SettingsController } from './settings.controller.js';
 import { SettingsService } from './settings.service.js';
 
 @Module({
-  controllers: [SettingsController, InternalAvailabilityController, BookingsController, ChangesController],
+  controllers: [
+    SettingsController,
+    InternalAvailabilityController,
+    BookingsController,
+    ReceivedController,
+    ChangesController,
+  ],
   providers: [
     SettingsService,
     AvailabilityService,
     HoldsService,
     MyBookingsService,
     PaymentsService,
+    ReceivedService,
     FinanceClient,
     OrganizationsClient,
     CatalogClient,

@@ -118,3 +118,50 @@ export const paymentInputSchema = z.strictObject({
   simulate: z.enum(SIMULATIONS),
 });
 export type PaymentInput = z.infer<typeof paymentInputSchema>;
+
+/**
+ * R4 fase 8 (FR-031, FR-032): lo que ven quienes administran el negocio que ofrece. Solo reservas que llegaron a
+ * confirmarse: un horario guardado sin pagar no le muestra a nadie más quién lo guardó.
+ */
+export const receivedBookingSchema = bookingSchema
+  .pick({
+    id: true,
+    offerId: true,
+    status: true,
+    title: true,
+    from: true,
+    to: true,
+    timeZone: true,
+    quantity: true,
+    total: true,
+    currency: true,
+    /** El nombre público del negocio por el que se reservó, y el nombre de quien la hizo. */
+    onBehalfOf: true,
+    bookedBy: true,
+  })
+  .extend({
+    /** De quien reservó. Falta, como el nombre, si identidad no respondió; no se guarda en reservas. */
+    email: z.string().optional(),
+    /** Se reservó a nombre de un negocio, aunque ahora no se sepa su nombre. */
+    forBusiness: z.literal(true).optional(),
+    /** Todavía no la abrió nadie que administre. */
+    isNew: z.boolean(),
+  });
+export type ReceivedBooking = z.infer<typeof receivedBookingSchema>;
+
+export const receivedListQuerySchema = z.strictObject({ cursor: z.string().max(200).optional() });
+export type ReceivedListQuery = z.infer<typeof receivedListQuerySchema>;
+export const receivedListSchema = z.strictObject({
+  items: z.array(receivedBookingSchema),
+  nextCursor: z.string().optional(),
+});
+export type ReceivedList = z.infer<typeof receivedListSchema>;
+
+export const receivedSummarySchema = z.strictObject({ new: z.int().min(0) });
+export type ReceivedSummary = z.infer<typeof receivedSummarySchema>;
+
+export const receivedDetailSchema = receivedBookingSchema.extend({
+  cancellation: cancellationSchema,
+  history: bookingDetailSchema.shape.history,
+});
+export type ReceivedDetail = z.infer<typeof receivedDetailSchema>;

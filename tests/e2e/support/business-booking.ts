@@ -28,6 +28,12 @@ export async function bookForBusiness(browser: Browser, viewer: Page, offer: str
   await member.page.getByRole('button', { name: 'Aceptar invitación' }).click();
   await expect(member.page.getByRole('heading', { level: 1, name: BUSINESS })).toBeVisible();
 
+  // R4 fase 8 (FR-031): un miembro no ve las reservas recibidas del negocio.
+  await expect(member.page.getByRole('link', { name: 'Ver reservas recibidas' })).toHaveCount(0);
+  await member.page.goto(`/negocios/${companyId}/reservas`);
+  await expect(member.page.getByText('Solo quien administra el negocio ve sus reservas recibidas.')).toBeVisible();
+  await check(member.page);
+
   // Sin autorización no se pregunta quién reserva.
   await member.page.goto(offer);
   await expect(member.page.getByRole('button', { name: 'Reservar' })).toBeEnabled();

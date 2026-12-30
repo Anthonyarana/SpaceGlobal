@@ -49,11 +49,24 @@ export async function startIdentityStub() {
   const sessions = new Map<string, StubSession>();
   /** R4 fase 7: los nombres que identidad entrega, sin correo. */
   const names = new Map<string, string>();
+  /** R4 fase 8: los correos, que solo salen para las reservas recibidas. */
+  const emails = new Map<string, string>();
+  /** Identidad sigue verificando sesiones, pero no entrega datos de personas. */
+  const failing = { names: false };
   const server = await serve(token, (path, body) => {
     if (path === '/internal/users/display') {
       const { purpose, fields, userIds } = body as { purpose: string; fields: string[]; userIds: string[] };
-      if (purpose !== 'COMPANY_BOOKINGS' || fields.join() !== 'name') return { status: 403 };
-      return { status: 200, body: userIds.flatMap((userId) => (names.has(userId) ? [{ userId, name: names.get(userId) }] : [])) };
+      const allowed =
+        purpose === 'RESERVATION_RECEIVED' ? 'name,email' : purpose === 'COMPANY_BOOKINGS' ? 'name' : null;
+      if (allowed !== fields.join()) return { status: 403 };
+      if (failing.names) return { status: 503 };
+      const email = (userId: string) => (fields.includes('email') ? { email: emails.get(userId) } : {});
+      return {
+        status: 200,
+        body: userIds.flatMap((userId) =>
+          names.has(userId) ? [{ userId, name: names.get(userId), ...email(userId) }] : [],
+        ),
+      };
     }
     if (path !== '/internal/sessions/verify') return { status: 404 };
     const session = sessions.get((body as { sessionToken: string }).sessionToken);
@@ -76,6 +89,10 @@ export async function startIdentityStub() {
     close: server.close,
     sessions,
     names,
+    emails,
+    set namesDown(value: boolean) {
+      failing.names = value;
+    },
     set down(value: boolean) {
       server.state.down = value;
     },
