@@ -3,8 +3,10 @@
 import type { PrismaTx } from '../infrastructure/persistence/prisma.service.js';
 import type { Pending } from '../booking/blocking.js';
 
-/** Cuántos intentos de acomodar antes de darse por vencido. Con lo que cabe en un recurso sobra. */
+/** Cuántos intentos de acomodar antes de darse por vencido. */
 const STEPS = 20_000;
+/** Con más que esto por mover, no se prueban otras combinaciones: basta con acomodarlas una tras otra. */
+const TRY_ALL_MAX = 500;
 
 interface Assigned {
   bookingId: string;
@@ -47,69 +49,94 @@ export async function plan(
     where: { resourceId, cancelledAt: null, endsAt: { gt: at } },
     select: { startsAt: true, endsAt: true, units: { select: { unitId: true } } },
   });
-  const free = (d: Assigned, unitId: string) =>
-    !rows.some((r) => r.unitId === unitId && overlaps(r, d)) &&
-    !blocks.some(
-      (b) =>
-        overlaps({ from: b.startsAt, to: b.endsAt }, { from: d.startsAt, to: d.endsAt }) &&
-        (b.units.length === 0 || b.units.some((u) => u.unitId === unitId)),
+  // Lo de cada unidad por separado: con cientos de unidades y miles de reservas, mirarlas todas cada vez dejaría el
+  // servicio parado para todos.
+  const byUnit = new Map<string, Assigned[]>();
+  for (const row of rows) {
+    const same = byUnit.get(row.unitId);
+    if (same) same.push(row);
+    else byUnit.set(row.unitId, [row]);
+  }
+  const blocked = blocks.map((b) => ({ from: b.startsAt, to: b.endsAt, units: new Set(b.units.map((u) => u.unitId)) }));
+  // Los bloqueos no cuentan el tiempo libre: se comparan con lo reservado.
+  const unitsFor = (move: Assigned) => {
+    const inTheWay = blocked.filter((b) => overlaps(b, { from: move.startsAt, to: move.endsAt }));
+    if (inTheWay.some((b) => b.units.size === 0)) return [];
+    return targets.filter(
+      (unitId) =>
+        !(byUnit.get(unitId) ?? []).some((other) => overlaps(other, move)) && !inTheWay.some((b) => b.units.has(unitId)),
     );
-  // Primero las que menos opciones tienen.
-  const options = displaced
-    .map((move) => ({ move, units: targets.filter((unitId) => free(move, unitId)) }))
-    .sort((a, b) => a.units.length - b.units.length);
-
-  const taken = new Map<string, Assigned[]>();
-  const open = (move: Assigned, unitId: string) => !(taken.get(unitId) ?? []).some((other) => overlaps(other, move));
-  const chosen: Array<{ move: Assigned; to: string }> = [];
-  let steps = STEPS;
-  const place = (i: number): boolean => {
-    const option = options[i];
-    if (!option) return true;
-    for (const unitId of option.units) {
-      if (!open(option.move, unitId)) continue;
-      if ((steps -= 1) < 0) return false;
-      taken.set(unitId, [...(taken.get(unitId) ?? []), option.move]);
-      chosen.push({ move: option.move, to: unitId });
-      if (place(i + 1)) return true;
-      taken.get(unitId)!.pop();
-      chosen.pop();
-    }
-    return false;
   };
-  if (options.every((o) => o.units.length > 0) && place(0)) return { moves: chosen };
+  // Primero las que menos opciones tienen.
+  const options = displaced.map((move) => ({ move, units: unitsFor(move) })).sort((a, b) => a.units.length - b.units.length);
 
-  // Cuáles estorban: las que se quedan fuera acomodando una tras otra.
-  taken.clear();
+  let taken = new Map<string, Assigned[]>();
+  const open = (move: Assigned, unitId: string) => !(taken.get(unitId) ?? []).some((other) => overlaps(other, move));
+  const take = (move: Assigned, unitId: string) => {
+    const same = taken.get(unitId);
+    if (same) same.push(move);
+    else taken.set(unitId, [move]);
+  };
+
+  // Una tras otra: casi siempre basta.
+  const moves: Array<{ move: Assigned; to: string }> = [];
   const left = new Map<string, Pending>();
   for (const { move, units } of options) {
     const unitId = units.find((u) => open(move, u));
-    if (unitId) taken.set(unitId, [...(taken.get(unitId) ?? []), move]);
-    else {
+    if (unitId) {
+      take(move, unitId);
+      moves.push({ move, to: unitId });
+    } else {
       const { bookingId: id, startsAt, endsAt, quantity, timeZone } = move;
       left.set(id, { id, startsAt, endsAt, quantity, timeZone });
     }
   }
+  if (left.size === 0) return { moves };
+
+  // Si alguna se queda fuera, puede que quepa cambiando de sitio a otra.
+  if (options.length <= TRY_ALL_MAX && options.every((o) => o.units.length > 0)) {
+    taken = new Map();
+    const chosen: Array<{ move: Assigned; to: string }> = [];
+    let steps = STEPS;
+    const place = (i: number): boolean => {
+      const option = options[i];
+      if (!option) return true;
+      for (const unitId of option.units) {
+        if (!open(option.move, unitId)) continue;
+        if ((steps -= 1) < 0) return false;
+        take(option.move, unitId);
+        chosen.push({ move: option.move, to: unitId });
+        if (place(i + 1)) return true;
+        taken.get(unitId)!.pop();
+        chosen.pop();
+      }
+      return false;
+    };
+    if (place(0)) return { moves: chosen };
+  }
+  // Las que estorban son las que se quedaron fuera.
   return { inTheWay: [...left.values()].sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime()) };
 }
 
-/** Lo decidido, y en cada reserva movida queda escrito en su historial. */
+/** Lo decidido, de una vez, y en cada reserva movida queda escrito en su historial. */
 export async function apply(tx: PrismaTx, moves: Array<{ move: Assigned; to: string }>): Promise<void> {
-  // Primero se sueltan todas: la base no deja dos activas sobre la misma unidad ni un momento.
-  for (const { move } of moves) {
-    await tx.$executeRaw`UPDATE reservas.asignacion_recurso SET activa = false
-      WHERE reserva_id = ${move.bookingId}::uuid AND unidad_id = ${move.unitId}::uuid`;
-  }
-  for (const { move, to } of moves) {
-    // Si ya había tenido esa unidad, su fila vuelve a apartar.
-    await tx.$executeRaw`
-      INSERT INTO reservas.asignacion_recurso (reserva_id, recurso_id, unidad_id, periodo)
-      SELECT reserva_id, recurso_id, ${to}::uuid, periodo FROM reservas.asignacion_recurso
-       WHERE reserva_id = ${move.bookingId}::uuid AND unidad_id = ${move.unitId}::uuid
-      ON CONFLICT (reserva_id, unidad_id) DO UPDATE SET activa = true`;
-  }
   if (moves.length === 0) return;
+  const bookings = moves.map((m) => m.move.bookingId);
+  const from = moves.map((m) => m.move.unitId);
+  const to = moves.map((m) => m.to);
+  // Primero se sueltan todas: la base no deja dos activas sobre la misma unidad ni un momento.
+  await tx.$executeRaw`
+    UPDATE reservas.asignacion_recurso a SET activa = false
+      FROM unnest(${bookings}::uuid[], ${from}::uuid[]) AS m(reserva, unidad)
+     WHERE a.reserva_id = m.reserva AND a.unidad_id = m.unidad`;
+  // Si ya había tenido esa unidad, su fila vuelve a apartar.
+  await tx.$executeRaw`
+    INSERT INTO reservas.asignacion_recurso (reserva_id, recurso_id, unidad_id, periodo)
+    SELECT a.reserva_id, a.recurso_id, m.nueva, a.periodo
+      FROM unnest(${bookings}::uuid[], ${from}::uuid[], ${to}::uuid[]) AS m(reserva, unidad, nueva)
+      JOIN reservas.asignacion_recurso a ON a.reserva_id = m.reserva AND a.unidad_id = m.unidad
+    ON CONFLICT (reserva_id, unidad_id) DO UPDATE SET activa = true`;
   await tx.bookingHistory.createMany({
-    data: [...new Set(moves.map((m) => m.move.bookingId))].map((bookingId) => ({ bookingId, status: 'REASSIGNED' })),
+    data: [...new Set(bookings)].map((bookingId) => ({ bookingId, status: 'REASSIGNED' })),
   });
 }

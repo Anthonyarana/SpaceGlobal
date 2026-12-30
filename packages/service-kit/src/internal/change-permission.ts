@@ -3,6 +3,7 @@
 // Nunca se llama con una transacción abierta: se pide, se guarda (en menos de 15 s) y se termina.
 import {
   blockingSchema,
+  CHANGE_PREPARE_MS,
   CHANGE_SAVE_MS,
   changeAnswerSchema,
   type ChangeRequest,
@@ -14,6 +15,8 @@ import { ProblemException } from '../http/problem.js';
 import { currentCorrelationId } from '../http/request-context.js';
 
 const TIMEOUT_MS = 3000;
+/** Más de lo que reservas se da a sí misma: si no lo logra, allí se deshace y aquí se sabe. */
+const PREPARE_TIMEOUT_MS = CHANGE_PREPARE_MS + 3000;
 const PATH = '/internal/changes';
 
 /** 503: no se pudo preguntar (o hay otro cambio en curso), así que no se cambia nada. */
@@ -146,7 +149,7 @@ export class ChangePermission {
         },
         body: JSON.stringify(body),
         redirect: 'error',
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal: AbortSignal.timeout(step === 'prepare' ? PREPARE_TIMEOUT_MS : TIMEOUT_MS),
       });
     } catch (error) {
       this.logger.error(

@@ -143,6 +143,37 @@ describe('unidades que dejan de estar', () => {
     expect([x, y]).toContain(after.get(one.id)![0]);
   });
 
+  it('cientos de unidades con muchas reservas: pasan todas a tiempo', async () => {
+    const p = await publish(t, db, { units: 600 });
+    const units = p.offer.unitIds;
+    // 30 días con 100 sillas reservadas, siempre las mismas: las que se van.
+    await db.query(
+      `WITH nuevas AS (
+         INSERT INTO reservas.reserva (id, recurso_id, oferta_id, empresa_id, establecimiento_id, usuario_id, estado, titulo,
+           inicio, fin, cantidad, precio_hora, total, desglose, moneda, cancelacion, tiempo_libre_minutos, pais, zona_horaria)
+         SELECT gen_random_uuid(), $1::uuid, $1, $1, $1, gen_random_uuid(), 'CONFIRMED', 'Sillas', d, d + interval '2 hours',
+           100, 10, 10, '[]', 'USD', 'FLEXIBLE', 0, 'EC', 'America/Guayaquil'
+           FROM generate_series(now() + interval '1 day', now() + interval '30 days', interval '1 day') d
+         RETURNING id, inicio, fin)
+       SELECT count(*) FROM nuevas`,
+      [p.offer.resourceId],
+    );
+    await db.query(
+      `INSERT INTO reservas.asignacion_recurso (reserva_id, recurso_id, unidad_id, periodo)
+       SELECT r.id, r.recurso_id, u, tstzrange(r.inicio, r.fin) FROM reservas.reserva r, unnest($2::uuid[]) u
+        WHERE r.recurso_id = $1`,
+      [p.offer.resourceId, units.slice(0, 100)],
+    );
+    const res = await c.units(p.offer.resourceId, units.slice(0, 100), units.slice(100));
+    expect(res.status).toBe(200);
+    const { rows } = await db.query<{ total: number; quedan: number }>(
+      `SELECT count(*)::int AS total, count(*) FILTER (WHERE unidad_id = ANY($2::uuid[]))::int AS quedan
+         FROM reservas.asignacion_recurso WHERE recurso_id = $1 AND activa`,
+      [p.offer.resourceId, units.slice(0, 100)],
+    );
+    expect(rows[0]).toEqual({ total: 3000, quedan: 0 });
+  }, 60_000);
+
   it('sin reservas en ellas, no se toca nada', async () => {
     const p = await publish(t, db, { units: 2 });
     const [first, second] = p.offer.unitIds as [string, string];

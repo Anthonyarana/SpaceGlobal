@@ -4,6 +4,7 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import {
+  CHANGE_PREPARE_MS,
   CHANGE_VETO_SECONDS,
   type ChangeFinish,
   type ChangeRequest,
@@ -57,7 +58,7 @@ export class ChangesService {
         update: { version: { increment: 1 }, ...veto },
       });
       return changeId;
-    });
+    }, { timeout: CHANGE_PREPARE_MS });
   }
 
   /** Repetido, o cuando ya hay otro permiso en curso, no cambia nada. */

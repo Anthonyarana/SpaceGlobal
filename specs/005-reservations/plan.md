@@ -322,6 +322,11 @@ Hasta la fase 6 no hay reservas confirmadas. Antes de la fase 9, suspender un ne
   persona ve «Pasó a otra unidad por un cambio del negocio»).
 - El catálogo no pide permiso cuando no puede estorbar: entradas, traer de vuelta, quitar unidades que no se ofrecen,
   repetir un movimiento, ni cambiar nombre, precio u oferta. Organizaciones solo lo pide al desactivar o cambiar la zona.
+- Al revisar: con cientos de unidades y miles de reservas, buscar a dónde pasarlas dejaba el servicio parado más de un
+  minuto. Ahora se acomodan una tras otra mirando solo lo de cada unidad, y se guardan de una vez: 6000 en 2,3 s. Solo si
+  alguna se queda fuera, y son hasta 500, se prueban otras combinaciones.
+- Al revisar: reservas se da 6 s para dar el permiso (`CHANGE_PREPARE_MS`) y quien pide espera 9 s: si no lo logra, allí se
+  deshace y aquí se sabe.
 
 ## Memoria
 

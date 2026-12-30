@@ -7,6 +7,8 @@ import { QUANTITY_MAX } from '../catalog/resource.js';
 export const CHANGE_VETO_SECONDS = 60;
 /** Quien pidió permiso guarda antes de este tiempo o abandona: nunca después de que venza la veda. */
 export const CHANGE_SAVE_MS = 15_000;
+/** Lo que reservas puede tardar en dar el permiso: pasar miles de reservas a otras unidades lleva unos segundos. */
+export const CHANGE_PREPARE_MS = 6_000;
 
 const resource = z.strictObject({ resourceId: z.uuid() });
 const establishment = z.strictObject({ establishmentId: z.uuid() });
