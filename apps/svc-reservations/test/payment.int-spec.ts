@@ -387,6 +387,21 @@ describe('si deja de poder reservarse', () => {
     ]);
   });
 
+  it('cobrado, pero no se supo hasta después de la hora de inicio: no se confirma y queda la devolución', async () => {
+    const h = await held();
+    t.finance.hooks.lose = true;
+    await h.person.pay(h.id, pay()).expect(503);
+    t.finance.hooks.lose = false;
+    await owner.query(
+      `UPDATE reservas.reserva SET inicio = clock_timestamp() - interval '1 hour', fin = clock_timestamp() + interval '1 hour',
+              vence_en = clock_timestamp() - interval '3 hours', pago_desde = clock_timestamp() - interval '3 hours' WHERE id = $1`,
+      [h.id],
+    );
+    await sweep();
+    expect(await row(h.id)).toMatchObject({ estado: 'EXPIRED', pago_desde: null });
+    expect((await refunds(h.id)).map((r) => r.datos)).toEqual([{ bookingId: h.id, reason: 'NOT_CONFIRMABLE' }]);
+  });
+
   it('cobrado y sin poder comprobar la oferta: no dice nada hasta saberlo', async () => {
     const h = await held();
     t.finance.hooks.afterCharge = () => {

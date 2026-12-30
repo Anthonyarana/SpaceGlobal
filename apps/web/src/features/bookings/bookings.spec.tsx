@@ -1,7 +1,7 @@
 // R4 T530 (FR-030, FR-031, FR-040): «Mis reservas» y el detalle: las horas son las del lugar, lo que falta no se anuncia
 // cada segundo, lo vencido se lee «Vencida» y lo ajeno no se encuentra.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '@/i18n';
@@ -39,16 +39,21 @@ const expired = { status: 'EXPIRED', expiresAt: undefined, expiresInSeconds: und
 
 type Sent = { attemptId: string; acceptedRules: boolean; simulate: string };
 
-function show(path: string, respond: (url: URL, sent?: Sent) => { status?: number; body: object }) {
+type Answer = { status?: number; body: object };
+
+/** La de la última pantalla mostrada. */
+let client: QueryClient;
+
+function show(path: string, respond: (url: URL, sent?: Sent) => Answer | Promise<Answer>) {
   const asked: URL[] = [];
-  vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
+  vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(input as string, 'http://localhost');
     asked.push(url);
     const sent = init?.method === 'POST' ? (JSON.parse(init.body as string) as Sent) : undefined;
-    const { status = 200, body } = respond(url, sent);
-    return Promise.resolve(new Response(JSON.stringify(body), { status }));
+    const { status = 200, body } = await respond(url, sent);
+    return new Response(JSON.stringify(body), { status });
   });
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   client.setQueryData(['identity', 'me'], { id: ID, accountType: 'CUSTOMER' });
   client.setQueryDefaults(['identity', 'me'], { staleTime: Infinity });
   const router = createMemoryRouter(
@@ -272,6 +277,55 @@ describe('pagar', () => {
     await screen.findByText(/ya no se puede reservar/);
     expect(screen.getByText(/queda anotada su devolución/)).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Confirmar y pagar' })).toBeNull();
+  });
+
+  it('si el tiempo se acaba mientras se envía el pago, no dice que venció ni que no se cobró', async () => {
+    let answer!: () => void;
+    const arrived = new Promise<void>((resolve) => (answer = resolve));
+    let paid = false;
+    show(`/cuenta/reservas/${ID}`, async (_url, body) => {
+      if (body) {
+        await arrived;
+        paid = true;
+        return { body: booking(confirmed) };
+      }
+      return { body: { ...booking(paid ? confirmed : { expiresInSeconds: 2 }), history } };
+    });
+    await accept();
+    approve();
+    await screen.findByText('0:00', {}, { timeout: 4000 });
+    expect(screen.queryByText(/Se acabaron|No se te cobró|Vencida/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Pagando' })).toBeTruthy();
+    answer();
+    await screen.findByText('Tu reserva está confirmada.');
+  });
+
+  it('rechazado y después vencida: ya no dice que sigue guardada', async () => {
+    show(`/cuenta/reservas/${ID}`, (_url, body) =>
+      body ? problem(402, 'PAYMENT_REJECTED') : { body: { ...booking({ expiresInSeconds: 2 }), history } },
+    );
+    await accept();
+    fireEvent.click(screen.getByRole('button', { name: 'Simular un pago rechazado' }));
+    await screen.findByText(/fue rechazado/);
+    await screen.findByText('Se acabaron los 15 minutos', {}, { timeout: 4000 });
+    expect(screen.queryByText(/sigue guardado/)).toBeNull();
+  });
+
+  it('no se supo cómo quedó y al volver la conexión está confirmada: solo dice eso', async () => {
+    let state: 'held' | 'cut' | 'paid' = 'held';
+    show(`/cuenta/reservas/${ID}`, (_url, body) => {
+      if (body) state = 'cut';
+      if (state === 'cut') return problem(503, 'SERVICE_UNAVAILABLE');
+      return { body: { ...booking(state === 'paid' ? confirmed : {}), history } };
+    });
+    await accept();
+    approve();
+    await screen.findByText(/No pudimos saber cómo quedó/);
+    state = 'paid';
+    // Lo que hace el navegador al recuperar la conexión.
+    await act(() => client.invalidateQueries({ predicate: ({ queryKey }) => queryKey[0] !== 'identity' }));
+    await screen.findByText('Tu reserva está confirmada.');
+    expect(screen.queryByText(/No pudimos saber/)).toBeNull();
   });
 
   it('en la lista, con el pago en curso no se lee «Vencida»', async () => {

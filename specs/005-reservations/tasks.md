@@ -224,7 +224,8 @@ editan migraciones aplicadas. Antes de probar una fase marcada **con migración*
   direcciones que no tocan (FR-031, SC-005)
 - [ ] T566 `measure-r3.mjs` con 5000 ofertas y muchas reservas: p95 bajo 2 s y memoria bajo el 85 % (SC-003)
 - [ ] T567 `docs/database/`, `docs/security/`, guía de arranque, respaldo, lista a mano (con el tiempo de una reserva, menos
-  de 3 minutos), `comprobar.ps1 -Pantalla` en tu PC y cierre de R4 (SC-001, SC-002, SC-004)
+  de 3 minutos), `comprobar.ps1 -Pantalla` en tu PC y cierre de R4 (SC-001, SC-002, SC-004). Decidir el límite de
+  intentos de pago rechazados por reserva (plan.md, fase 6A)
 
 **Vas a ver**: `RESULTADO: TODO BIEN` y la lista para probar a mano.
 

@@ -244,6 +244,12 @@ export class PaymentsService {
           await refundDue(tx, fresh.id, 'BUSINESS_UNAVAILABLE');
           return 'NOT_BOOKABLE' as const;
         }
+        // Se supo del cobro cuando ya había empezado: nadie le dijo que tenía la reserva, así que no se da por usada.
+        if (fresh.startsAt <= now) {
+          await expire(tx, fresh);
+          await refundDue(tx, fresh.id, 'NOT_CONFIRMABLE');
+          return 'EXPIRED' as const;
+        }
         const { count } = await tx.booking.updateMany({
           where: { id: fresh.id, status: 'HELD' },
           data: { status: 'CONFIRMED', payingSince: null },

@@ -347,6 +347,11 @@ Hasta la fase 6 no hay reservas confirmadas. Antes de la fase 9, suspender un ne
 - El monto y la moneda los pone reservas con lo guardado. El navegador solo manda el intento, la aceptación y, por ser
   simulado, aprobar o rechazar.
 - «Completada» llega en la 6B.
+- Al revisar: si se sabe del cobro cuando la reserva ya empezó, no se confirma. Vence y queda anotada la devolución
+  (`NOT_CONFIRMABLE`): a la persona nadie le dijo que la tenía.
+- Al revisar: si los 15 minutos se acaban mientras se envía el pago, la página espera la respuesta en vez de decir que
+  venció. «Sigue guardado» se quita al vencer, y «no pudimos saber» al confirmarse.
+- Para el cierre: los pagos rechazados de una reserva no tienen límite de intentos. Con el pago simulado no urge.
 
 ## Memoria
 

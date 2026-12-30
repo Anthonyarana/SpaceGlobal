@@ -34,16 +34,22 @@ function Detail({
   const payment = usePayment(booking.id, read);
   // Con un pago del que no se sabe, sigue guardada aunque haya pasado su hora.
   const pending = booking.status === 'HELD' && !!booking.paymentPending;
-  const held = booking.status === 'HELD' && !pending && seconds > 0;
-  const status = booking.status === 'HELD' && !held && !pending ? 'EXPIRED' : booking.status;
+  // Lo que no se pudo preguntar tampoco se da por vencido: puede estar cobrado.
+  const unsure = booking.status === 'HELD' && payment.outcome === 'unknown';
+  // Si el tiempo se acaba mientras se envía el pago, manda lo que responda el servidor, no este reloj.
+  const held = booking.status === 'HELD' && !pending && (seconds > 0 || payment.paying);
+  const status = booking.status === 'HELD' && !held && !pending && !unsure ? 'EXPIRED' : booking.status;
   // Si se acabó mientras la miraba, se le dice; una vencida de antes no lleva aviso.
   const [sawHeld] = useState(held);
+  /** En algún momento no se supo cómo quedó un pago. */
   const [sawPending, setSawPending] = useState(pending);
-  if (pending && !sawPending) setSawPending(true);
+  if ((pending || unsure) && !sawPending) setSawPending(true);
   const lapsed = (sawHeld || sawPending) && status === 'EXPIRED';
   const confirmed = status === 'CONFIRMED' && (payment.outcome === 'paid' || sawPending);
   // Mientras se envía, el panel sigue con «Pagando».
   const checking = pending && !payment.paying;
+  // «Sigue guardado» solo mientras lo está.
+  const failure = unsure || (held && (payment.outcome === 'rejected' || payment.outcome === 'failed')) ? payment.outcome : null;
   const told = payment.outcome === 'expired' || payment.outcome === 'unavailable';
   useEffect(() => {
     if (lapsed) void client.invalidateQueries({ queryKey: bookingsKey(userId) });
@@ -90,10 +96,10 @@ function Detail({
           </Button>
         </Notice>
       ) : null}
-      {payment.outcome === 'rejected' || payment.outcome === 'failed' || payment.outcome === 'unknown' ? (
-        <Notice key={payment.outcome} className="justify-items-start border-destructive bg-destructive-soft">
-          <p className="font-semibold">{t(`pay.${payment.outcome}`)}</p>
-          {payment.outcome === 'unknown' && !checking ? (
+      {failure ? (
+        <Notice key={failure} className="justify-items-start border-destructive bg-destructive-soft">
+          <p className="font-semibold">{t(`pay.${failure}`)}</p>
+          {unsure && !checking ? (
             <Button type="button" variant="outline" disabled={payment.checking} onClick={payment.check}>
               {t(payment.checking ? 'pay.checking' : 'pay.check')}
             </Button>
