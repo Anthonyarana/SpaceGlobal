@@ -267,11 +267,12 @@ export async function startFinanceStub() {
     const answer = (): Answer => {
       if (final(order.bookingId)?.status === 'APPROVED') return { status: 200, body: { status: 'APPROVED' } };
       const own = of(order.bookingId).find((c) => c.attemptId === order.attemptId);
-      if (own?.status === 'REJECTED') return { status: 200, body: { status: 'REJECTED' } };
+      const rejected = () => ({ status: 'REJECTED', rejections: of(order.bookingId).filter((c) => c.status === 'REJECTED').length });
+      if (own?.status === 'REJECTED') return { status: 200, body: rejected() };
       if (final(order.bookingId)) return refused;
       const status = order.simulate === 'APPROVE' ? 'APPROVED' : 'REJECTED';
       of(order.bookingId).push({ attemptId: order.attemptId, status, amount: order.amount });
-      return { status: 200, body: { status } };
+      return { status: 200, body: status === 'REJECTED' ? rejected() : { status } };
     };
     const given = answer();
     await hooks.afterCharge?.(order);

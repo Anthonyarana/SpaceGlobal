@@ -71,7 +71,11 @@ export class ChargesService {
     const final = await this.final(bookingId);
     if (final?.status === 'APPROVED') return { status: 'APPROVED' };
     const own = await this.prisma.charge.findUnique({ where: { bookingId_attemptId: { bookingId, attemptId } } });
-    if (own?.status === 'REJECTED') return { status: 'REJECTED' };
+    if (own?.status === 'REJECTED') {
+      // Cuántos van: reservas corta en el límite. Repetir un intento no suma, porque no agrega filas.
+      const rejections = await this.prisma.charge.count({ where: { bookingId, status: 'REJECTED' } });
+      return { status: 'REJECTED', rejections };
+    }
     if (final) throw closed();
     return null;
   }

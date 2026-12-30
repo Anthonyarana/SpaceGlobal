@@ -6,6 +6,9 @@ const baseURL = process.env['E2E_BASE_URL'] ?? 'https://localhost';
 
 export default defineConfig({
   testDir: './specs',
+  // R4 T564: lo que un recorrido cortado haya dejado no queda a la vista ni ocupando horarios.
+  globalSetup: './support/clean-journeys.ts',
+  globalTeardown: './support/clean-journeys.ts',
   fullyParallel: true,
   // En una PC con Docker encendido, más navegadores a la vez agotan el tiempo de los recorridos largos (30 s).
   workers: 4,

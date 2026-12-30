@@ -59,8 +59,8 @@ describe('un solo cobro aprobado', () => {
   it('repetir un intento devuelve su resultado, aunque ahora se pida otra cosa', async () => {
     const bookingId = randomUUID();
     const first = order(bookingId, 'REJECT');
-    expect((await t.charge(first)).body).toEqual({ status: 'REJECTED' });
-    expect((await t.charge({ ...first, simulate: 'APPROVE' })).body).toEqual({ status: 'REJECTED' });
+    expect((await t.charge(first)).body).toEqual({ status: 'REJECTED', rejections: 1 });
+    expect((await t.charge({ ...first, simulate: 'APPROVE' })).body).toEqual({ status: 'REJECTED', rejections: 1 });
     expect(await approved(bookingId)).toHaveLength(0);
   });
 
@@ -72,11 +72,20 @@ describe('un solo cobro aprobado', () => {
     expect(await approved(bookingId)).toHaveLength(1);
   });
 
+  // R4 fase 10: reservas necesita saber cuántos van para cortar en 10. Repetir un intento no suma.
+  it('cada rechazo dice cuántos lleva la reserva, y repetir uno no suma', async () => {
+    const bookingId = randomUUID();
+    const first = order(bookingId, 'REJECT');
+    expect((await t.charge(first)).body).toEqual({ status: 'REJECTED', rejections: 1 });
+    expect((await t.charge(order(bookingId, 'REJECT'))).body).toEqual({ status: 'REJECTED', rejections: 2 });
+    expect((await t.charge(first)).body).toEqual({ status: 'REJECTED', rejections: 2 });
+  });
+
   it('el mismo id de intento en otra reserva no le presta su resultado', async () => {
     const attemptId = randomUUID();
     await t.charge(order(randomUUID(), 'APPROVE', attemptId));
     const other = randomUUID();
-    expect((await t.charge(order(other, 'REJECT', attemptId))).body).toEqual({ status: 'REJECTED' });
+    expect((await t.charge(order(other, 'REJECT', attemptId))).body).toEqual({ status: 'REJECTED', rejections: 1 });
   });
 
   it('la base no admite dos aprobados ni cambiar o borrar un cobro', async () => {

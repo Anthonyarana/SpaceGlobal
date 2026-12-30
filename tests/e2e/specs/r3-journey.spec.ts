@@ -13,13 +13,16 @@
 // sola reserva confirmada con un solo cobro. Confirmada, sigue estorbando igual.
 // R4 fase 6B: la dirección exacta aparece solo al confirmar, y el historial dice quién.
 // R4 fase 7: un miembro autorizado reserva a nombre de su negocio, y sin el permiso ya no puede.
+// R4 fase 10 (T564): al suspender al negocio que ofrece, lo confirmado se anula y se devuelve todo, una sola vez.
+// Lo que deje, también si se corta, lo quita de la vista scripts/clean-journey.mjs.
 import { randomUUID } from 'node:crypto';
 import type { APIRequestContext, Page } from '@playwright/test';
 import { expectAccessibleOn as axeOn, expect, test } from '../support/axe.js';
 import { bookForBusiness } from '../support/business-booking.js';
 import { phonePhoto } from '../support/photo.js';
 import { choose, createAccount, expectNoSideScroll, registerBusinessAndOpenTeam } from '../support/team.js';
-import { approvedCharges, isLocal, releaseBookings, setVerification } from '../support/verification.js';
+import { cleanJourney } from '../support/clean-journeys.js';
+import { announceSuspension, approvedCharges, isLocal, refundsOf, setVerification } from '../support/verification.js';
 
 /** Un día con anticipación de sobra. */
 const bookingDay = () =>
@@ -80,7 +83,6 @@ async function journey(page: Page, expectAccessible: () => Promise<void>, reques
   await createAccount(page, 'Ana Pérez', `recorrido.${tag}@ejemplo.com`);
   await registerBusinessAndOpenTeam(page);
   const companyId = /negocios\/([0-9a-f-]{36})/.exec(page.url())?.[1] ?? '';
-  let resourceUrl = '';
 
   try {
     // El establecimiento, donde estará el espacio.
@@ -156,7 +158,7 @@ async function journey(page: Page, expectAccessible: () => Promise<void>, reques
     }
     await page.getByRole('button', { name: 'Publicar' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'La oferta está publicada.' })).toBeVisible();
-    resourceUrl = page.url();
+    const resourceUrl = page.url();
     await check();
 
     // Sin cuenta, desde otro navegador.
@@ -275,9 +277,22 @@ async function journey(page: Page, expectAccessible: () => Promise<void>, reques
     await expect(visitor.getByText(/^Tienes guardado el .*, de 13:00 a 15:00\./)).toBeVisible();
 
     // «Mis reservas» y el detalle.
+    // R4 T564: también «Mis reservas» muestra siluetas mientras carga, con su texto.
+    let show = () => undefined as void;
+    const wait = new Promise<void>((resolve) => (show = resolve));
+    const list = /\/api\/reservations\/bookings(\?.*)?$/;
+    await visitor.route(list, async (route) => {
+      await wait;
+      await route.continue();
+    });
     await visitor.goto('/cuenta/reservas');
+    const reading = visitor.getByRole('status').filter({ hasText: 'Cargando tus reservas' });
+    await expect(reading.locator('.skeleton').first()).toBeVisible();
+    show();
     const mine = visitor.getByRole('link', { name: title });
     await expect(mine).toBeVisible();
+    await expect(reading).toHaveCount(0);
+    await visitor.unroute(list);
     await expect(visitor.getByText('De 13:00 a 15:00')).toBeVisible();
     await expect(visitor.getByText(/^Te quedan 1\d:\d\d minutos\.$/)).toBeVisible();
     await expectNoSideScroll(visitor);
@@ -413,45 +428,30 @@ async function journey(page: Page, expectAccessible: () => Promise<void>, reques
 
     // Suspendido, desaparece en la consulta siguiente (SC-005).
     setVerification(companyId, 'SUSPENDIDA');
+    announceSuspension(companyId);
     await visitor.goto(address);
     await expect(visitor.getByRole('heading', { name: 'Esta oferta no está disponible' })).toBeVisible();
     await visitor.getByRole('link', { name: 'Volver al catálogo' }).click();
     await expect(visitor.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(visitor.getByRole('status').filter({ hasText: 'Cargando el catálogo' })).toHaveCount(0);
     await expect(visitor.getByRole('link', { name: title })).toHaveCount(0);
+
+    // R4 T564 (FR-025): lo que estaba confirmado se anula y se devuelve todo. El aviso llega en unos segundos; si
+    // Redis lo perdiera, el repaso lo trae en menos de medio minuto.
+    const bookingId = booked.split('/').pop()!;
+    await expect(async () => {
+      await visitor.goto(booked);
+      await expect(visitor.getByText('El negocio no está disponible', { exact: true })).toBeVisible({ timeout: 2_000 });
+    }).toPass({ intervals: [3_000], timeout: 45_000 });
+    await expect(visitor.getByText(/^Se anuló la reserva y se devuelve todo: .*17,00.* \(pago simulado\)\.$/)).toBeVisible();
+    await expect.poll(() => refundsOf(bookingId), { message: 'una sola devolución' }).toBe(1);
+    await expectNoSideScroll(visitor);
+    await axeOn(visitor);
     await context.close();
   } finally {
-    // Si algo falló a medias, lo inventado tampoco queda a la vista en el catálogo local. Además se pausa: el catálogo
-    // revisa hasta 200 publicaciones por parte, y las ocultas que se acumulan dejarían la portada vacía.
-    if (companyId) {
-      try {
-        const resourceId = /recursos\/([0-9a-f-]{36})/.exec(resourceUrl)?.[1];
-        if (resourceId) {
-          expect.soft(releaseBookings(resourceId), 'no queda nada guardado ni confirmado').not.toBeNaN();
-          setVerification(companyId, 'VERIFICADA');
-          const offer = `/api/catalog/companies/${companyId}/resources/${resourceId}/offer/pause`;
-          const paused = await page.request.post(offer, { headers: { Origin: new URL(page.url()).origin } });
-          // «soft»: un fallo aquí no tapa el del recorrido.
-          expect.soft(paused.ok(), 'la oferta del recorrido queda pausada').toBe(true);
-          // Tampoco queda un horario guardado.
-          const hours = `/api/reservations/resources/${resourceId}/schedule`;
-          const { version } = (await (await page.request.get(hours)).json()) as { version: number };
-          const emptied = await page.request.put(hours, {
-            headers: { Origin: new URL(page.url()).origin },
-            data: { ranges: [], version },
-          });
-          expect.soft(emptied.ok(), 'el horario del recorrido queda vacío').toBe(true);
-        }
-      } catch {
-        // Sin base, o con la página ya cerrada porque se acabó el tiempo: la oferta no se pudo pausar.
-      }
-      try {
-        // Aparte: aunque falle lo anterior, el negocio no queda verificado con su oferta a la vista.
-        setVerification(companyId, 'SUSPENDIDA');
-      } catch {
-        // Sin expediente o sin base: no hay nada publicado que ocultar.
-      }
-    }
+    // Si algo falló a medias, lo inventado no queda a la vista ni ocupando horarios. Va directo a la base: funciona
+    // también con la página ya cerrada porque se acabó el tiempo.
+    cleanJourney(tag);
   }
 }
 

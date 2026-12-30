@@ -333,6 +333,8 @@
     "check": "Comprobar pago",
     "checking": "Comprobando",
     "rejected": "El pago simulado fue rechazado. Tu horario sigue guardado y puedes intentar otra vez.",
+    "limit": "Van {{count}} pagos simulados rechazados y este horario ya no admite más intentos.",
+    "limitDetail": "Se suelta solo cuando se acabe el tiempo. Después puedes guardarlo otra vez, o elegir otro ahora en la oferta.",
     "failed": "No se hizo el pago. Tu horario sigue guardado: intenta de nuevo en un momento.",
     "unknown": "No pudimos saber cómo quedó el pago. Compruébalo antes de volver a intentar.",
     "expired": "El horario guardado venció y se soltó.",

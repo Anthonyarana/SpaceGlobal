@@ -24,12 +24,12 @@ export class FinanceClient {
     @Inject(LOGGER) private readonly logger: Logger,
   ) {}
 
-  /** `CLOSED`: la reserva ya se soltó en finanzas y no se cobró. */
-  async charge(order: ChargeRequest): Promise<ChargeStatus> {
+  /** `CLOSED`: la reserva ya se soltó en finanzas y no se cobró. Un rechazo dice cuántos van. */
+  async charge(order: ChargeRequest): Promise<ChargeState> {
     const res = await this.call(PATH, order);
     if (res.status === 409) {
       const body = (await res.json().catch(() => undefined)) as { code?: unknown } | undefined;
-      if (body?.code === 'CLOSED') return 'CLOSED';
+      if (body?.code === 'CLOSED') return { status: 'CLOSED' };
     }
     return this.read(PATH, res);
   }
@@ -37,14 +37,14 @@ export class FinanceClient {
   /** Antes de soltar un horario con un pago en curso: `APPROVED` si ya se cobró; si no, ya no se cobrará. */
   async close(bookingId: string): Promise<ChargeStatus> {
     const path = `${PATH}/${bookingId}/close`;
-    return this.read(path, await this.call(path, {}));
+    return (await this.read(path, await this.call(path, {}))).status;
   }
 
   /** `null` si finanzas no sabe de ningún cobro. */
   async state(bookingId: string): Promise<ChargeStatus | null> {
     const path = `${PATH}/${bookingId}`;
     const res = await this.call(path);
-    return res.status === 404 ? null : this.read(path, res);
+    return res.status === 404 ? null : (await this.read(path, res)).status;
   }
 
   /** R4 9B: `false` si finanzas no tiene un cobro que devolver. Repetible. */
@@ -61,9 +61,9 @@ export class FinanceClient {
     return callInternal(this.logger, 'finanzas', this.config.finance, path, body);
   }
 
-  private async read(path: string, res: Response): Promise<ChargeStatus> {
+  private async read(path: string, res: Response): Promise<ChargeState> {
     const parsed = res.status === 200 ? chargeStateSchema.safeParse(await res.json().catch(() => undefined)) : null;
-    if (parsed?.success) return parsed.data.status;
+    if (parsed?.success) return parsed.data;
     this.logger.error({ path, status: res.status }, 'respuesta inesperada de finanzas');
     throw Problems.unavailable();
   }

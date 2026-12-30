@@ -123,6 +123,8 @@ model Booking {
   paymentAttemptId   String?   @map("pago_intento_id") @db.Uuid
   /// Con valor, hay un pago del que aún no se sabe cómo quedó
   payingSince        DateTime? @map("pago_desde") @db.Timestamptz(6)
+  /// Con 10 no admite más intentos
+  rejectedPayments   Int       @default(0) @map("pagos_rechazados") @db.SmallInt
   acceptedConditions String?   @map("condiciones_aceptadas") @db.VarChar(2000)
   acceptedAt         DateTime? @map("aceptadas_en") @db.Timestamptz(6)
   /// Cuándo la abrió por primera vez quien administra el negocio que ofrece; sin valor, es nueva

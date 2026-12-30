@@ -13,7 +13,7 @@ import { bookingsKey } from './api';
 /** `failed`: seguro que no se cobró. `unknown`: no se pudo saber. */
 export type Outcome = 'paid' | 'rejected' | 'expired' | 'unavailable' | 'failed' | 'unknown' | Refused;
 /** R4: reservada a nombre de un negocio por el que ya no puede pagar. Sigue guardada hasta que venza. */
-type Refused = 'notAuthorized' | 'suspended';
+type Refused = 'notAuthorized' | 'suspended' | 'limit';
 
 type Read = () => Promise<{ data?: BookingDetail | undefined; isError: boolean }>;
 
@@ -56,6 +56,7 @@ export function usePayment(bookingId: string, read: Read) {
     onError: async (error) => {
       const code = error instanceof ApiError ? error.code : '';
       if (code === 'PAYMENT_REJECTED') settle('rejected');
+      else if (code === 'PAYMENT_LIMIT') settle('limit');
       else if (code === 'EXPIRED') settle('expired');
       else if (code === 'NOT_BOOKABLE') settle('unavailable');
       else if (code === 'COMPANY_SUSPENDED') settle('suspended');

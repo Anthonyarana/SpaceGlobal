@@ -9,13 +9,20 @@
 // Hay como máximo un intento sin respuesta por reserva. Si no se sabe cómo quedó, no se dice ni que se pagó ni que falló:
 // «comprobar pago» y el barrido preguntan a finanzas y lo terminan.
 import { Inject, Injectable } from '@nestjs/common';
-import { type Booking, type PaymentInput, ReservationProblemCode, type Simulation } from '@spaceglobal/contracts';
+import {
+  type Booking,
+  type ChargeState,
+  MAX_REJECTED_PAYMENTS,
+  type PaymentInput,
+  ReservationProblemCode,
+  type Simulation,
+} from '@spaceglobal/contracts';
 import { LOGGER, ProblemException, Problems } from '@spaceglobal/service-kit';
 import type { Logger } from 'pino';
 import { UUID } from '../access/resource-access.guard.js';
 import { CatalogClient } from '../catalog-client/catalog-client.js';
 import { OrganizationsClient } from '../organizations-client/organizations-client.js';
-import { type ChargeStatus, FinanceClient } from '../finance-client/finance-client.js';
+import { FinanceClient } from '../finance-client/finance-client.js';
 import type { Booking as Row } from '../generated/prisma/client.js';
 import { PrismaService, type PrismaTx } from '../infrastructure/persistence/prisma.service.js';
 import { suspendedSince } from '../suspensions/suspended.js';
@@ -35,6 +42,7 @@ const problem = (status: number, code: string, title: string) => new ProblemExce
 const expired = () => problem(409, ReservationProblemCode.EXPIRED, 'El horario guardado venció');
 const notBookable = () => problem(409, ReservationProblemCode.NOT_BOOKABLE, 'Esta oferta ya no se puede reservar');
 const rejected = () => problem(402, ReservationProblemCode.PAYMENT_REJECTED, 'El pago simulado fue rechazado');
+const limit = () => problem(409, ReservationProblemCode.PAYMENT_LIMIT, 'Este horario ya no admite más intentos de pago');
 const inProgress = () => problem(409, ReservationProblemCode.PAYMENT_IN_PROGRESS, 'Hay un pago en curso');
 
 const done = (status: string) => status === 'CONFIRMED' || status === 'COMPLETED';
@@ -123,6 +131,9 @@ export class PaymentsService {
         continue;
       }
 
+      // FR-013: con 10 rechazados lo guardado no admite más; sigue apartado hasta que venza.
+      if (row.rejectedPayments >= MAX_REJECTED_PAYMENTS) throw limit();
+
       // Sin permiso o con el negocio suspendido no se empieza un cobro; lo que ya se envió se termina arriba.
       if (booker) assertMayBook(booker);
 
@@ -183,11 +194,11 @@ export class PaymentsService {
     }
     // Pasada su hora, antes de soltar se cierra el cobro. Con tiempo aún, se repite el intento pidiendo rechazo: si
     // finanzas ya lo tenía, contesta lo que decidió; si no, queda rechazado y ya no se cobrará aunque llegue.
-    const status =
+    const state =
       row.expiresAt! <= now
-        ? await this.finance.close(row.id)
+        ? { status: await this.finance.close(row.id) }
         : await this.finance.charge(this.order(row, row.paymentAttemptId!, 'REJECT'));
-    await this.apply(row, row.paymentAttemptId!, status);
+    await this.apply(row, row.paymentAttemptId!, state);
   }
 
   /** Anota el pago en curso, si nada cambió desde que se comprobó la oferta. */
@@ -196,6 +207,7 @@ export class PaymentsService {
       const fresh = await lockBooking(tx, row);
       const now = await dbNow(tx);
       if (fresh.status !== 'HELD' || fresh.payingSince || fresh.expiresAt! <= now) return false;
+      if (fresh.rejectedPayments >= MAX_REJECTED_PAYMENTS) return false;
       if (await changedSince(tx, fresh, asked)) return false;
       await tx.booking.update({
         where: { id: fresh.id },
@@ -219,14 +231,15 @@ export class PaymentsService {
   }
 
   private async charge(row: Row, attemptId: string, simulate: Simulation): Promise<Booking> {
-    const status = await this.finance.charge(this.order(row, attemptId, simulate));
-    const confirmed = await this.apply(row, attemptId, status);
+    const state = await this.finance.charge(this.order(row, attemptId, simulate));
+    const confirmed = await this.apply(row, attemptId, state);
     if (confirmed) return confirmed;
-    throw status === 'REJECTED' ? rejected() : expired();
+    if (state.status !== 'REJECTED') throw expired();
+    throw (state.rejections ?? 0) >= MAX_REJECTED_PAYMENTS ? limit() : rejected();
   }
 
   /** Lo que sigue a una respuesta de finanzas. Devuelve la reserva solo si quedó confirmada. */
-  private async apply(row: Row, attemptId: string, status: ChargeStatus): Promise<Booking | null> {
+  private async apply(row: Row, attemptId: string, { status, rejections }: ChargeState): Promise<Booking | null> {
     if (status === 'APPROVED') return this.confirm(row.id);
     if (status === 'REJECTED') {
       // Sigue guardada y se puede intentar otra vez, salvo que entretanto el negocio se haya suspendido.
@@ -234,7 +247,11 @@ export class PaymentsService {
         const fresh = await lockBooking(tx, row);
         if (fresh.status !== 'HELD' || fresh.paymentAttemptId !== attemptId) return;
         if (await suspendedSince(tx, fresh)) await expire(tx, fresh);
-        else await tx.booking.update({ where: { id: fresh.id }, data: { payingSince: null } });
+        // El número lo dice finanzas: repetir un intento no suma.
+        else {
+          const rejectedPayments = Math.max(fresh.rejectedPayments, rejections ?? 0);
+          await tx.booking.update({ where: { id: fresh.id }, data: { payingSince: null, rejectedPayments } });
+        }
       });
       return null;
     }

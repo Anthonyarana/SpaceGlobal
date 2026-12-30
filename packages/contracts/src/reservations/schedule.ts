@@ -40,6 +40,8 @@ export const ReservationProblemCode = {
   // Pagar (R4 6A).
   /** 402: sigue guardada y se puede intentar otra vez. */
   PAYMENT_REJECTED: 'PAYMENT_REJECTED',
+  /** Ya van 10 rechazados: ese guardado no admite más (FR-013). */
+  PAYMENT_LIMIT: 'PAYMENT_LIMIT',
   /** Hay un pago del que aún no se sabe cómo quedó. */
   PAYMENT_IN_PROGRESS: 'PAYMENT_IN_PROGRESS',
   /** El horario venció o se soltó antes de cobrar. */

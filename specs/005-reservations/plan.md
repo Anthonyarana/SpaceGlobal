@@ -492,6 +492,19 @@ suspender, motivo en pantalla y medición.
 Docker la cifra incluye bibliotecas compartidas (sin ellas: 120 y 135 MiB), así que **no es comparable con el límite**:
 `node scripts/measure-r3.mjs` (ya incluye las devoluciones) se corre en la PC en la fase 10 y ahí se juzga el 85 %.
 
+## Decidido al programar la fase 10
+
+- **Límite de pagos rechazados: 10 por guardado** (decidido por Anthony). El décimo ya responde `PAYMENT_LIMIT`; después
+  no se llama a finanzas, ni para aprobar. El horario sigue apartado hasta vencer y la página lo explica. Guardar otra vez
+  empieza de cero, con el tope de 10 guardados por hora.
+- **Quién cuenta**: finanzas responde cuántos rechazados lleva la reserva (repetir un intento no suma) y reservas lo anota
+  en `reserva.pagos_rechazados` (`20270203000100_limite_de_rechazos`).
+- **Recorrido** (T564): es el mismo `r3-journey.spec.ts`, ahora con siluetas en «Mis reservas» y la suspensión con su
+  aviso: lo confirmado se anula y hay una sola devolución. La limpieza es `scripts/clean-journey.mjs`, directo en la base:
+  la llama cada recorrido y Playwright antes y después de la corrida.
+- **Medición** (T566): las reservas sembradas quedan a nombre de los 10 negocios que no se suspenden al final, para que
+  la devolución siga siendo la de los 100 cobros.
+
 ## Memoria
 
 `svc-reservations` y `svc-finance`: 256 MB. `svc-catalog`: 384 MB. `redis-events`: 128 MB, sin expulsar datos y guardando

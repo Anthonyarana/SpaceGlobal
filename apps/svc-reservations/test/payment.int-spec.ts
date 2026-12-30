@@ -453,3 +453,54 @@ describe('la veda de un cambio en curso', () => {
     expect((await row(h.id)).estado).toBe('CONFIRMED');
   });
 });
+
+// R4 fase 10 (FR-013; decidido por Anthony el 2026-12-30): 10 pagos rechazados y ese guardado no admite más.
+describe('el límite de pagos rechazados', () => {
+  const detail = async (h: Awaited<ReturnType<typeof held>>) => (await h.person.detail(h.id)).body as BookingDetail;
+  const reject = async (h: Awaited<ReturnType<typeof held>>, times: number) => {
+    for (let i = 0; i < times; i += 1) expect(code(await h.person.pay(h.id, pay('REJECT')).expect(402))).toBe('PAYMENT_REJECTED');
+  };
+
+  it('el décimo rechazo ya lo dice; después no se cobra ni aprobando, y sigue guardada', async () => {
+    const h = await held();
+    await reject(h, 9);
+    expect((await detail(h)).paymentsExhausted).toBeUndefined();
+    expect(code(await h.person.pay(h.id, pay('REJECT')).expect(409))).toBe('PAYMENT_LIMIT');
+    const before = t.finance.orders.length;
+    expect(code(await h.person.pay(h.id, pay()).expect(409))).toBe('PAYMENT_LIMIT');
+    expect(t.finance.orders.length).toBe(before);
+    expect(await detail(h)).toMatchObject({ status: 'HELD', paymentsExhausted: true });
+    expect(await row(h.id)).toMatchObject({ estado: 'HELD', pago_desde: null });
+    expect(await busy(h.p, h.date)).toBe(1);
+  });
+
+  it('repetir el mismo intento rechazado no gasta intentos', async () => {
+    const h = await held();
+    const first = pay('REJECT');
+    for (let i = 0; i < 12; i += 1) await h.person.pay(h.id, first).expect(402);
+    await reject(h, 8);
+    expect(booking(await h.person.pay(h.id, pay()).expect(200)).status).toBe('CONFIRMED');
+  });
+
+  it('con 9, diez a la vez dejan llegar uno solo a finanzas', async () => {
+    const h = await held();
+    await reject(h, 9);
+    const before = t.finance.orders.length;
+    const answers = await Promise.all(Array.from({ length: 10 }, () => h.person.pay(h.id, pay('REJECT'))));
+    expect(answers.every((r) => ['PAYMENT_LIMIT', 'PAYMENT_IN_PROGRESS'].includes(code(r)))).toBe(true);
+    expect(t.finance.orders.length).toBe(before + 1);
+  });
+
+  it('cuando vence, se suelta y el mismo horario guardado otra vez empieza de cero', async () => {
+    const h = await held();
+    await reject(h, 9);
+    await h.person.pay(h.id, pay('REJECT')).expect(409);
+    await expire(db, h.id);
+    await sweep();
+    expect((await row(h.id)).estado).toBe('EXPIRED');
+    expect((await detail(h)).paymentsExhausted).toBeUndefined();
+    const again = { ...h.body, id: randomUUID() };
+    await h.person.book(again).expect(201);
+    expect(booking(await h.person.pay(again.id, pay()).expect(200)).status).toBe('CONFIRMED');
+  });
+});

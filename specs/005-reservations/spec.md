@@ -187,7 +187,9 @@ Como administradora, quiero definir descuento, anticipación y tiempo libre, sin
 - **FR-012**: Al confirmar MUST volver a comprobarse que la oferta sigue publicada, el negocio verificado y el
   establecimiento activo.
 - **FR-013**: El pago es simulado: no se pide tarjeta ni se cobra. Repetir un pago MUST NOT duplicar la reserva ni el pago
-  (RN-007). Un pago rechazado no confirma nada y el horario sigue guardado hasta vencer.
+  (RN-007). Un pago rechazado no confirma nada y el horario sigue guardado hasta vencer. Pasados **10 pagos rechazados**,
+  ese guardado MUST NOT admitir más intentos y la página MUST explicarlo; el horario se suelta al vencer (decidido por
+  Anthony el 2026-12-30).
 - **FR-014**: En un espacio se indica cuántas personas, sin pasar el aforo (RN-003); en equipo, mobiliario, servicio o
   personal, cuántos, sin pasar las existencias.
 - **FR-015**: Antes de pagar MUST mostrarse las condiciones de la oferta y el tipo de cancelación, y marcarse "Leí las

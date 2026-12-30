@@ -210,6 +210,38 @@ describe('pagar', () => {
     expect(sent[1]!.attemptId).not.toBe(sent[0]!.attemptId);
   });
 
+  // R4 fase 10: 10 pagos rechazados y ese guardado no admite más.
+  const exhausted = /Van 10 pagos simulados rechazados/;
+
+  it('con el décimo rechazo lo explica, sin ofrecer pagar ni «intentar otra vez»', async () => {
+    let sent = false;
+    show(`/cuenta/reservas/${ID}`, (_url, body) => {
+      if (!body) return { body: { ...booking(), history, ...(sent ? { paymentsExhausted: true } : {}) } };
+      sent = true;
+      return problem(409, 'PAYMENT_LIMIT');
+    });
+    await accept();
+    fireEvent.click(screen.getByRole('button', { name: 'Simular un pago rechazado' }));
+    const title = await screen.findByText(exhausted);
+    expect(document.activeElement).toBe(title.parentElement);
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Confirmar y pagar' })).toBeNull());
+    expect(screen.queryByText(/puedes intentar otra vez/)).toBeNull();
+    expect(screen.getByRole('link', { name: 'Ver la oferta' })).toBeTruthy();
+  });
+
+  it('al volver otro día sigue explicándolo mientras está guardada, y vencida ya no', async () => {
+    let reads = 0;
+    show(`/cuenta/reservas/${ID}`, () => ({
+      body: reads++
+        ? { ...booking(expired), history }
+        : { ...booking({ expiresInSeconds: 1 }), history, paymentsExhausted: true },
+    }));
+    await screen.findByText(exhausted);
+    expect(screen.queryByRole('button', { name: /^Pagar / })).toBeNull();
+    await screen.findByText('Se acabaron los 15 minutos', {}, { timeout: 3000 });
+    expect(screen.queryByText(exhausted)).toBeNull();
+  });
+
   it('si no se sabe, no dice que se pagó ni que falló; «Comprobar pago» trae la respuesta', async () => {
     let state: object = {};
     show(`/cuenta/reservas/${ID}`, (_url, body) => {

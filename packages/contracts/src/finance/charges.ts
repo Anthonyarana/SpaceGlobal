@@ -19,5 +19,9 @@ export const chargeRequestSchema = z.strictObject({
 export type ChargeRequest = z.infer<typeof chargeRequestSchema>;
 
 /** `CLOSED`: la reserva se soltó sin cobrar y ya no admite cobros. */
-export const chargeStateSchema = z.strictObject({ status: z.enum(['APPROVED', 'REJECTED', 'CLOSED']) });
+export const chargeStateSchema = z.strictObject({
+  status: z.enum(['APPROVED', 'REJECTED', 'CLOSED']),
+  /** Al responder un intento rechazado: cuántos lleva la reserva (R4 fase 10). */
+  rejections: z.int().positive().optional(),
+});
 export type ChargeState = z.infer<typeof chargeStateSchema>;

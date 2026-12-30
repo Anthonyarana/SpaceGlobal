@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import type { ResourceAccess } from '@spaceglobal/contracts';
-import { InternalListener } from '@spaceglobal/service-kit';
+import { createLogger, InternalListener, LOGGER } from '@spaceglobal/service-kit';
 import request from 'supertest';
 import { inject } from 'vitest';
 import { AppModule } from '../src/app.module.js';
@@ -15,8 +15,13 @@ export const ORIGIN = 'https://localhost';
 export const CATALOG_TOKEN = 'token-del-catalogo-ante-reservas-0123456789';
 export const ORGANIZATIONS_TOKEN = 'token-de-organizaciones-ante-reservas-01234';
 
-/** `events`: el Redis de los avisos (R4 fase 9). Sin él, la aplicación solo tiene el repaso. */
-export async function startReservationsApp(options: { events?: { url: string; password: string } } = {}) {
+/**
+ * `events`: el Redis de los avisos (R4 fase 9). Sin él, la aplicación solo tiene el repaso.
+ * `logs`: recibe cada línea que el servicio registraría (R4 fase 10).
+ */
+export async function startReservationsApp(
+  options: { events?: { url: string; password: string }; logs?: string[] } = {},
+) {
   const identity = await startIdentityStub();
   const catalog = await startCatalogStub();
   const organizations = await startOrganizationsStub();
@@ -30,7 +35,13 @@ export async function startReservationsApp(options: { events?: { url: string; pa
     organizationsCallerToken: ORGANIZATIONS_TOKEN,
     ...(options.events ? { events: options.events } : {}),
   });
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule.forRoot(config)] }).compile();
+  const builder = Test.createTestingModule({ imports: [AppModule.forRoot(config)] });
+  const { logs } = options;
+  if (logs) {
+    const sink = { write: (line: string) => void logs.push(line) };
+    builder.overrideProvider(LOGGER).useValue(createLogger('debug', sink, { service: 'svc-reservations' }));
+  }
+  const moduleRef = await builder.compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>({ bodyParser: false });
   configureApp(app, config);
   await app.init();

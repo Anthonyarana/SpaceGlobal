@@ -227,14 +227,18 @@ rato. El motivo en pantalla, el número antes de suspender y la devolución lleg
 
 ## Fase 10: cierre
 
-- [ ] T564 Recorrido completo en `tests/e2e`: buscar, reservar, pagar, consultar, a nombre de un negocio y suspender; celular
+- [x] T564 Recorrido completo en `tests/e2e`: buscar, reservar, pagar, consultar, a nombre de un negocio y suspender; celular
   desde 320 px, axe, textos y siluetas; sin dejar ofertas visibles ni horarios ocupados en tu base (FR-040, SC-004)
-- [ ] T565 Prueba de lo que nunca sale: ninguna respuesta pública, ajena o registro da reservas, nombres, correos ni
+- [x] T565 Prueba de lo que nunca sale: ninguna respuesta pública, ajena o registro da reservas, nombres, correos ni
   direcciones que no tocan (FR-031, SC-005)
 - [ ] T566 `measure-r3.mjs` con 5000 ofertas y muchas reservas: p95 bajo 2 s y memoria bajo el 85 % (SC-003)
+  - Hecho sin Docker (2026-12-30): 41 670 reservas sembradas, búsqueda con fecha p95 0,16 s y CUMPLE. **Falta medir la
+    memoria con Docker en la PC**
 - [ ] T567 `docs/database/`, `docs/security/`, guía de arranque, respaldo, lista a mano (con el tiempo de una reserva, menos
   de 3 minutos), `comprobar.ps1 -Pantalla` en tu PC y cierre de R4 (SC-001, SC-002, SC-004). Decidir el límite de
   intentos de pago rechazados por reserva (plan.md, fase 6A)
+  - Hecho: límite de 10, documentos, guía, `docs/security/asvs-reservations.md` y `lista-a-mano.md`. **Faltan la
+    comprobación en la PC, el tiempo de una reserva a mano y la revisión: R4 no está cerrada**
 
 **Vas a ver**: `RESULTADO: TODO BIEN` y la lista para probar a mano.
 

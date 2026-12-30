@@ -1,6 +1,6 @@
 // R4 T530 (FR-030, FR-031, FR-040): una reserva: qué, cuándo, cuánto y su historial. Si está guardada, cuánto falta; el
 // foco pasa al aviso y el tiempo no se anuncia cada segundo. Desde aquí se paga (6A).
-import { type BookingDetail, HOLD_MINUTES } from '@spaceglobal/contracts';
+import { type BookingDetail, HOLD_MINUTES, MAX_REJECTED_PAYMENTS } from '@spaceglobal/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -104,6 +104,8 @@ function Detail({
   // «Sigue guardado» solo mientras lo está.
   const stillHeld = ['rejected', 'failed', 'notAuthorized', 'suspended'].includes(payment.outcome ?? '');
   const failure = unsure || (held && stillHeld) ? payment.outcome : null;
+  // FR-013: con 10 rechazados no se ofrece pagar; el horario se suelta al acabarse el tiempo.
+  const exhausted = held && !others && (!!booking.paymentsExhausted || payment.outcome === 'limit');
   const told = payment.outcome === 'expired' || payment.outcome === 'unavailable';
   useEffect(() => {
     if (lapsed) void client.invalidateQueries({ queryKey: bookingsKey(userId) }).then(() => setChecked(true));
@@ -165,6 +167,12 @@ function Detail({
               {t(payment.checking ? 'pay.checking' : 'pay.check')}
             </Button>
           ) : null}
+        </Notice>
+      ) : null}
+      {exhausted ? (
+        <Notice key="limit" className="border-destructive bg-destructive-soft">
+          <p className="font-semibold">{t('pay.limit', { count: MAX_REJECTED_PAYMENTS })}</p>
+          <p>{t('pay.limitDetail')}</p>
         </Notice>
       ) : null}
       {gone ? (
@@ -238,7 +246,7 @@ function Detail({
           <p>{t('pay.noConditions')}</p>
         )}
       </section>
-      {!others && (held || (pending && payment.paying)) ? (
+      {!others && !exhausted && (held || (pending && payment.paying)) ? (
         <PayPanel booking={booking} paying={payment.paying} onPay={payment.pay} />
       ) : null}
       <section aria-labelledby="history-title" className="grid gap-2">

@@ -91,10 +91,17 @@ pnpm nx run e2e:e2e                    # requiere el entorno levantado
 `eventos` (los avisos entre servicios que Redis guarda hasta entregarlos). Sin `redis-events` todo sigue atendiendo: los
 avisos esperan en la base y se entregan al volver.
 
-## Medir el catálogo (R3)
+El recorrido completo publica una oferta inventada y la quita de la vista al terminar, también si falla. Si cortas
+Playwright a la mitad, se quita así (no borra nada):
+
+```powershell
+node scripts\clean-journey.mjs
+```
+
+## Medir el catálogo y las reservas
 
 Con Docker Desktop abierto. Levanta una copia aparte del proyecto, con bases y volúmenes propios, le siembra 5000 ofertas
-inventadas, mide tiempos y memoria, y la borra. **No toca tu base ni tus fotos.**
+inventadas y unas 40 000 reservas, mide tiempos y memoria, y la borra. **No toca tu base ni tus fotos.**
 
 ```powershell
 node scripts\measure-r3.mjs                    # --ofertas 20000 para probar con más

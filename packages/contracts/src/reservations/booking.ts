@@ -10,6 +10,8 @@ export const HOLD_MINUTES = 15;
 export const COMMISSION_PERCENT = 10;
 /** Cuántas veces puede guardar una persona en una hora (FR-010). */
 export const HOLDS_PER_HOUR = 10;
+/** FR-013: con estos pagos rechazados, lo guardado ya no admite más intentos. */
+export const MAX_REJECTED_PAYMENTS = 10;
 export const BOOKINGS_PAGE = 20;
 export const BOOKING_STATUSES = ['HELD', 'EXPIRED', 'CONFIRMED', 'COMPLETED', 'ANNULLED'] as const;
 export type BookingStatus = (typeof BOOKING_STATUSES)[number];
@@ -103,6 +105,8 @@ export const bookingDetailSchema = bookingSchema.extend({
   address: z.string().optional(),
   /** Le toca verla pero ahora no se pudo consultar. */
   addressUnavailable: z.literal(true).optional(),
+  /** Guardada que ya no admite más pagos: llegó al límite de rechazados. */
+  paymentsExhausted: z.literal(true).optional(),
   /** Si hay devolución (simulada): siempre es de todo lo pagado. */
   refund: z.strictObject({ amount }).optional(),
 });

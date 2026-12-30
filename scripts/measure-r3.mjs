@@ -6,6 +6,8 @@
 // R4 T544: al final, varias personas guardan y pagan a la vez (rechazado y aprobado repetido) y comprueba que en
 // `sg_finance` quede un cobro por reserva; así se mide también la memoria de svc-finance.
 // R4 9B (T563): después suspende esos negocios y comprueba una devolución por cada reserva anulada.
+// R4 fase 10 (T566): las copias llevan además muchas reservas confirmadas (unas 40 000 con 5000 ofertas), para que la
+// búsqueda y la cuadrícula descarten de verdad, y se mide lo que ve quien las recibe.
 //
 // **No toca tu base ni tus fotos.** Levanta una copia aparte del proyecto ("spaceglobal-medicion", en los puertos 8444 y
 // 8081), con bases y volúmenes propios y vacíos, y al terminar la apaga y borra solo esos tres volúmenes. Usa las mismas
@@ -48,6 +50,8 @@ const VISIBLE = 20;
 const HIDDEN = 5;
 /** Ofertas ocultas seguidas: más del doble de las 200 que revisa una consulta (plan.md). */
 const HIDDEN_RUN = 500;
+/** Días hábiles seguidos con una reserva confirmada en cada copia. */
+const BOOKED_DAYS = 10;
 /** Nginx admite 3 subidas a la vez desde una misma dirección. */
 const LANES = 3;
 const PASSWORD = 'caballo correcto batería grapa';
@@ -499,6 +503,7 @@ async function seed(businesses) {
   const lines = output.split('\n').filter((line) => line.includes(','));
   const copies = lines.filter((line) => line.startsWith('copia,')).map((line) => line.split(',').slice(1));
   await seedSchedules(copies);
+  await seedBookings(copies, receivers(businesses));
   return lines.filter((line) => !line.startsWith('copia,'));
 }
 
@@ -520,6 +525,72 @@ async function seedSchedules(copies) {
      COMMIT;
      ANALYZE;`,
   );
+}
+
+/** Los negocios a la vista que no se suspenden al final: a su nombre quedan las reservas sembradas. */
+const receivers = (businesses) => businesses.filter((b) => !b.hidden).slice(PAYERS);
+
+/** Los primeros días de lunes a viernes a partir de dentro de 3. */
+function weekdays(count) {
+  const days = [];
+  for (let ahead = 3; days.length < count; ahead += 1) {
+    const day = new Date(Date.now() - 5 * 3600_000 + ahead * 86_400_000);
+    if (day.getUTCDay() % 6 !== 0) days.push(day.toISOString().slice(0, 10));
+  }
+  return days;
+}
+
+/**
+ * R4 fase 10: cada copia sin bloqueo, con una reserva confirmada de una hora en cada uno de los próximos días hábiles;
+ * 1 de cada 4 cae a las 10:00, la hora que se busca, y las demás a las 14:00. Se anotan a nombre de los negocios que no
+ * se suspenden al final: si no, la suspensión anularía decenas de miles sin cobro detrás.
+ */
+async function seedBookings(copies, owners) {
+  const list = copies.map(([, id]) => `(${quoted([id])})`).join(',');
+  const days = weekdays(BOOKED_DAYS).map((day) => `('${day}'::date)`).join(',');
+  const companies = owners.map((b) => `'${b.id}'::uuid`).join(',');
+  await sql(
+    'sg_reservations',
+    `BEGIN;
+     CREATE TEMP TABLE copia (n serial, id uuid) ON COMMIT DROP;
+     INSERT INTO copia (id) VALUES ${list};
+     CREATE TEMP TABLE sembrada ON COMMIT DROP AS
+       SELECT gen_random_uuid() AS reserva, c.id AS recurso, c.n,
+              (d.dia + CASE WHEN c.n % 4 = 0 THEN time '10:00' ELSE time '14:00' END) AT TIME ZONE 'America/Guayaquil' AS inicio
+         FROM copia c CROSS JOIN (VALUES ${days}) AS d(dia) WHERE c.n % 6 <> 0;
+     INSERT INTO reservas.reserva (id, recurso_id, oferta_id, empresa_id, establecimiento_id, usuario_id, estado, titulo,
+         inicio, fin, cantidad, precio_hora, total, desglose, moneda, cancelacion, tiempo_libre_minutos, pais, zona_horaria)
+       SELECT reserva, recurso, gen_random_uuid(), (ARRAY[${companies}])[1 + n % ${owners.length}], gen_random_uuid(),
+              gen_random_uuid(), 'CONFIRMED', 'Sala de medición', inicio, inicio + interval '1 hour', 1, 12.50, 12.50,
+              '[{"hours": 1, "amount": "12.50", "discountPercent": 0}]', 'USD', 'FLEXIBLE', 0, 'EC', 'America/Guayaquil'
+         FROM sembrada;
+     INSERT INTO reservas.reserva_historial (reserva_id, estado) SELECT reserva, 'CONFIRMED' FROM sembrada;
+     INSERT INTO reservas.asignacion_recurso (reserva_id, recurso_id, unidad_id, periodo)
+       SELECT reserva, recurso, overlay(recurso::text placing '0001' from 33)::uuid, tstzrange(inicio, inicio + interval '1 hour')
+         FROM sembrada;
+     COMMIT;
+     ANALYZE;`,
+  );
+}
+
+/** Lo que mira quien administra un negocio con miles de reservas recibidas: cuántas son nuevas, la lista y una. */
+async function received(owners) {
+  let seenRows = 0;
+  for (const business of owners) {
+    const base = `/companies/${business.id}/received`;
+    const read = (url) => call('reservations', url, { cookie: business.cookie, time: 'recibidas' });
+    await queries();
+    await read(`${base}/summary`);
+    await queries();
+    const first = (await read(base)).body;
+    await queries();
+    if (first.nextCursor) await read(`${base}?cursor=${first.nextCursor}`);
+    await queries();
+    if (first.items[0]) await read(`${base}/${first.items[0].id}`);
+    else note('un negocio con reservas sembradas no recibió ninguna');
+    seenRows += first.items.length;
+  }
+  return { negocios: owners.length, filasVistas: seenRows };
 }
 
 async function linkPhotos(pairs) {
@@ -771,6 +842,10 @@ async function measure() {
   console.error('Recorriendo toda la lista…');
   const whole = await walk(visible);
 
+  console.error('Abriendo las reservas recibidas…');
+  const inbox = await received(receivers(businesses));
+  const booked = Number(await sql('sg_reservations', "SELECT count(*) FROM reservas.reserva WHERE estado = 'CONFIRMED';"));
+
   console.error('Reservando y pagando…');
   const payable = businesses.filter((b) => !b.hidden);
   const paid = await payments(payable);
@@ -778,9 +853,9 @@ async function measure() {
   const returned = await refunds(payable.slice(0, PAYERS), paid.cobros);
 
   const times = Object.fromEntries(
-    ['catalogo', 'oferta', 'listaDatos', 'ofertaDatos', 'busqueda', 'cuadricula', 'recorrido', 'subida', 'pago'].map((key) => [key, summary(durations[key])]),
+    ['catalogo', 'oferta', 'listaDatos', 'ofertaDatos', 'busqueda', 'cuadricula', 'recorrido', 'subida', 'pago', 'recibidas'].map((key) => [key, summary(durations[key])]),
   );
-  const slow = ['catalogo', 'oferta', 'busqueda', 'cuadricula', 'recorrido', 'pago'].filter((key) => times[key].veces === 0 || times[key].p95 >= 2000);
+  const slow = ['catalogo', 'oferta', 'busqueda', 'cuadricula', 'recorrido', 'pago', 'recibidas'].filter((key) => times[key].veces === 0 || times[key].p95 >= 2000);
   const used = {};
   if (DOCKER) {
     for (const service of [...SERVICES, 'postgres', 'gateway']) {
@@ -797,7 +872,8 @@ async function measure() {
   return {
     fecha: new Date().toISOString(),
     entorno: `${BASE} (copia temporal)`,
-    datos: { ofertasPublicadas: total, aLaVista: visible, negociosALaVista: VISIBLE, negociosSuspendidos: HIDDEN },
+    datos: { ofertasPublicadas: total, aLaVista: visible, negociosALaVista: VISIBLE, negociosSuspendidos: HIDDEN, reservasSembradas: booked },
+    recibidas: inbox,
     carga: { segundos: SECONDS, visitantes: VIEWERS, subidas: uploads, subidasALaVez: LANES },
     ofertasDistintasVistasEnLaCarga: seen.offers.size,
     listaCompleta: whole,

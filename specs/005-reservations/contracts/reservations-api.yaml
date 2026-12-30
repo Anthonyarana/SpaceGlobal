@@ -39,7 +39,7 @@ paths:
       responses:
         "200": { description: "CONFIRMED; repetir devuelve lo mismo" }
         "402": { description: "PAYMENT_REJECTED; sigue guardada y se puede intentar otra vez" }
-        "409": { description: "EXPIRED, NOT_BOOKABLE si dejó de poder confirmarse, o PAYMENT_IN_PROGRESS si hay otro intento sin resolver" }
+        "409": { description: "EXPIRED, NOT_BOOKABLE si dejó de poder confirmarse, PAYMENT_IN_PROGRESS si hay otro intento sin resolver, o PAYMENT_LIMIT: con 10 rechazados (el décimo ya responde esto) lo guardado no admite más intentos" }
         "503": { description: "No se sabe aún; consultar el detalle (comprobar pago)" }
   /companies/{companyId}/received:
     parameters: [{ $ref: "#/components/parameters/companyId" }]
@@ -108,6 +108,7 @@ components:
         refund: { type: object, description: "Solo en el detalle, si hay devolución", properties: { amount: { type: string } } }
         address: { type: string, description: "Solo en el detalle, Confirmada o Completada" }
         addressUnavailable: { type: boolean, description: "Está confirmada pero la dirección no se pudo pedir ahora" }
+        paymentsExhausted: { type: boolean, description: "Guardada que ya no admite más pagos: llegó a 10 rechazados" }
         history: { type: array, items: { type: object, properties: { status: { type: string, description: "Los estados de la reserva y REASSIGNED (pasó a otra unidad)" }, at: { type: string, format: date-time }, by: { enum: [PERSON, BUSINESS, SYSTEM] } } } }
     ReceivedBooking:
       description: "Lo que ve el negocio que ofrece. No lleva ids de personas ni el del negocio por el que se reservó. El nombre y el correo se piden a identidad cada vez y no se guardan aquí."

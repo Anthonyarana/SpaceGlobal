@@ -8,6 +8,7 @@ import {
   type BookingList,
   type BookingListQuery,
   BOOKINGS_PAGE,
+  MAX_REJECTED_PAYMENTS,
   type CurrentBooking,
   REFUND_DUE,
 } from '@spaceglobal/contracts';
@@ -174,7 +175,13 @@ export class MyBookingsService {
     const history = historyOf(row, booking.status);
     if (booking.status !== 'CONFIRMED' && booking.status !== 'COMPLETED') {
       const due = await this.prisma.outboxEvent.count({ where: { bookingId: row.id, type: REFUND_DUE } });
-      return { ...booking, history, ...(due > 0 ? { refund: { amount: booking.total } } : {}) };
+      const exhausted = booking.status === 'HELD' && row.rejectedPayments >= MAX_REJECTED_PAYMENTS;
+      return {
+        ...booking,
+        history,
+        ...(exhausted ? { paymentsExhausted: true as const } : {}),
+        ...(due > 0 ? { refund: { amount: booking.total } } : {}),
+      };
     }
     const { companyId, establishmentId } = row;
     const address = await this.organizations.address({ userId, companyId, establishmentId, bookingId: row.id });
