@@ -84,7 +84,7 @@ if ($hayDocker) {
     else { Omitir 'arranque' 'fallaron las imágenes' }
     # Espera (hasta 90 s) a que ningún contenedor siga arrancando.
     for ($i = 0; $arriba -and $i -lt 18 -and ((docker compose ps --format '{{.Health}}') -contains 'starting'); $i++) { Start-Sleep 5 }
-    $null = Paso 'contenedores' 'docker compose ps -a'
+    if ($arriba) { $null = Paso 'contenedores' 'node scripts/check-containers.mjs' }
     if ($Pantalla) {
         if ($arriba) { $null = Paso 'pantalla' 'pnpm nx run e2e:e2e' }
         else { Omitir 'pantalla' 'el entorno no arrancó' }

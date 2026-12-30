@@ -448,6 +448,12 @@ suspender, motivo en pantalla y medición.
   copias por intervalo. La contraseña (`.secrets/redis-events-password`) no va en los argumentos del proceso.
 - Los servicios no esperan a que Redis esté sano para arrancar. La hora de la suspensión la pone la base de organizaciones
   y la de la reserva la de reservas: hoy son el mismo servidor de PostgreSQL.
+- Al revisar: sin Redis todo sigue atendiendo, así que `comprobar.ps1` no notaba si no arrancaba. Ahora
+  `scripts/check-containers.mjs` revisa que cada contenedor esté sano y que las migraciones hayan terminado bien.
+- Al revisar, medido fuera de Docker: 20 000 reservas de un negocio se anulan en 5 s; sin Redis, por el repaso, en menos de
+  30 s; con 12 personas pagando justo al suspender, ningún cobro queda sin reserva o sin devolución.
+- Para la 9B: a quien tenía un horario guardado y el negocio fue suspendido, la página le dice «Se acabaron los 15 minutos»
+  (también si estaba pagando), y no es cierto. Debe decir que el negocio no está disponible.
 
 ## Memoria
 

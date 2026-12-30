@@ -218,7 +218,8 @@ rato. El motivo en pantalla, el número antes de suspender y la devolución lleg
   la fase 6A; el panel recibe solo la cantidad y exige el permiso de suspender (FR-013, FR-025, SC-005)
 - [ ] T561 Relevo de `booking.refund-due` y devolución en finanzas (FR-013, FR-025)
 - [ ] T562 `apps/web`: número antes de suspender y "El negocio no está disponible" en la reserva anulada (`annulReason`
-  todavía no llega en la respuesta) (FR-025, FR-030, FR-040)
+  todavía no llega en la respuesta). Lo mismo en un horario guardado que se soltó por la suspensión: hoy dice «Se acabaron
+  los 15 minutos» (FR-025, FR-030, FR-040)
 - [ ] T563 Cierre de la fase 9, con la medición de memoria
 
 **Vas a ver**: cuántas reservas se anularán antes de suspender, el motivo en la anulada y la devolución.
