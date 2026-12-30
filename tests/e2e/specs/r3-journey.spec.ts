@@ -105,8 +105,11 @@ async function journey(page: Page, expectAccessible: () => Promise<void>, reques
     const logo = page.getByRole('region', { name: 'Logo' });
     const picture = await phonePhoto(page, 1200, 600);
     await logo.getByLabel('Elegir logo').setInputFiles({ name: 'logo.jpg', mimeType: 'image/jpeg', buffer: picture });
-    await logo.getByRole('button', { name: 'Guardar logo' }).click();
-    await expect(logo.getByText('Se guardó el logo.')).toBeVisible();
+    // Otras pruebas también suben: si justo hay muchas, se hace lo que dice el aviso, esperar y volver a guardar.
+    await expect(async () => {
+      await logo.getByRole('button', { name: 'Guardar logo' }).click({ timeout: 2_000 });
+      await expect(logo.getByText('Se guardó el logo.')).toBeVisible();
+    }).toPass({ intervals: [3_000], timeout: 40_000 });
     const rules = page.getByRole('region', { name: 'Reglas para reservar' });
     await rules.getByLabel(/^Anticipación mínima/).fill('4');
     await rules.getByLabel('Tiempo libre entre reservas').selectOption('30');
@@ -128,7 +131,13 @@ async function journey(page: Page, expectAccessible: () => Promise<void>, reques
     await page.getByLabel('Descripción de la foto nueva 1').fill('La sala vista desde la puerta');
     await check();
     await page.getByRole('button', { name: 'Registrar espacio' }).click();
-    await expect(page.getByRole('status').filter({ hasText: 'Se guardó el espacio en borrador.' })).toBeVisible();
+    const stored = page.getByRole('status').filter({ hasText: /Se guardó el espacio en borrador\.|Se subieron las fotos\./ });
+    // Si había muchas subidas, el espacio queda registrado con su foto elegida y se ofrece «Subir fotos».
+    await expect(async () => {
+      const again = page.getByRole('button', { name: 'Subir fotos' });
+      if (await again.isEnabled({ timeout: 500 }).catch(() => false)) await again.click({ timeout: 2_000 });
+      await expect(stored).toBeVisible();
+    }).toPass({ intervals: [3_000], timeout: 40_000 });
 
     // Horario y oferta.
     const schedule = page.getByRole('region', { name: 'Horario semanal' });
@@ -422,6 +431,9 @@ test.describe('R3 completo, con los servicios reales', () => {
   test.skip(({ baseURL }) => !isLocal(baseURL ?? 'https://localhost'), 'Solo contra la base local');
   // Casi 600 pasos y una revisión de accesibilidad en cada pantalla: en una PC con Docker encendido pasa de 3 minutos.
   test.setTimeout(480_000);
+  // De uno en uno en cada aparato: suben fotos de verdad y el gateway admite 3 subidas a la vez por origen. Los cuatro
+  // juntos las piden en el mismo instante y a uno le toca «Hay muchas fotos en proceso».
+  test.describe.configure({ mode: 'default' });
 
   test('publicar, verlo sin cuenta, guardar un horario y suspender', async ({ page, expectAccessible, request }) => {
     await journey(page, expectAccessible, request);
