@@ -204,3 +204,16 @@ model Assignment {
   @@map("asignacion_recurso")
   @@schema("reservas")
 }
+
+/// Avisos de otros servicios ya aplicados: uno repetido no hace nada.
+model ProcessedEvent {
+  eventId     String   @id(map: "evento_procesado_pkey") @map("evento_id") @db.Uuid
+  type        String   @map("tipo") @db.VarChar(40)
+  companyId   String   @map("empresa_id") @db.Uuid
+  occurredAt  DateTime @map("ocurrido_en") @db.Timestamptz(6)
+  processedAt DateTime @default(dbgenerated("clock_timestamp()")) @map("procesado_en") @db.Timestamptz(6)
+
+  @@index([companyId, occurredAt], map: "evento_procesado_empresa_id_ocurrido_en_idx")
+  @@map("evento_procesado")
+  @@schema("reservas")
+}

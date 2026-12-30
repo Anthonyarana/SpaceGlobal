@@ -6,6 +6,9 @@ import {
   bookerSchema,
   type PlaceAddressQuery,
   placeAddressSchema,
+  type Suspensions,
+  suspensionsSchema,
+  type SuspensionsQuery,
 } from '@spaceglobal/contracts';
 import { LOGGER, Problems } from '@spaceglobal/service-kit';
 import type { Logger } from 'pino';
@@ -14,6 +17,7 @@ import { postInternal } from '../infrastructure/http/internal-call.js';
 
 const PATH = '/internal/reservations/booker';
 const ADDRESS = '/internal/reservations/address';
+const SUSPENDED = '/internal/reservations/suspended';
 
 @Injectable()
 export class OrganizationsClient {
@@ -27,6 +31,15 @@ export class OrganizationsClient {
     const parsed = res.status === 200 ? bookerSchema.safeParse(await res.json().catch(() => undefined)) : null;
     if (parsed?.success) return parsed.data;
     this.logger.error({ path: PATH, status: res.status }, 'respuesta inesperada de organizaciones');
+    throw Problems.unavailable();
+  }
+
+  /** R4 fase 9: los avisos de suspensión posteriores al último visto. */
+  async suspensions(query: SuspensionsQuery): Promise<Suspensions> {
+    const res = await postInternal(this.logger, 'organizaciones', this.config.organizations, SUSPENDED, query);
+    const parsed = res.status === 200 ? suspensionsSchema.safeParse(await res.json().catch(() => undefined)) : null;
+    if (parsed?.success) return parsed.data;
+    this.logger.error({ path: SUSPENDED, status: res.status }, 'respuesta inesperada de organizaciones');
     throw Problems.unavailable();
   }
 

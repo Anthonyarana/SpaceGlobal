@@ -87,6 +87,10 @@ pnpm nx run svc-finance:integration
 pnpm nx run e2e:e2e                    # requiere el entorno levantado
 ```
 
+**Volúmenes que nunca se borran** (nada de `docker compose down -v`): `pgdata` (las bases), `documentos`, `fotos` y
+`eventos` (los avisos entre servicios que Redis guarda hasta entregarlos). Sin `redis-events` todo sigue atendiendo: los
+avisos esperan en la base y se entregan al volver.
+
 ## Medir el catálogo (R3)
 
 Con Docker Desktop abierto. Levanta una copia aparte del proyecto, con bases y volúmenes propios, le siembra 5000 ofertas

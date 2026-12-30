@@ -26,6 +26,8 @@ const EXPECTED: Record<string, Privilege[]> = {
   'organizacion.intento_limitado': ['SELECT', 'INSERT', 'DELETE'],
   // Solo inserción: no se modifican ni se borran.
   'organizacion.registro_actividad': ['SELECT', 'INSERT'],
+  // R4 fase 9: los avisos; el relevo solo anota cuándo salieron (permiso de una columna, no de la tabla).
+  'organizacion.evento_outbox': ['SELECT', 'INSERT'],
   'proveedores.expediente': ['SELECT', 'INSERT', 'UPDATE'],
   'proveedores.verificacion': ['SELECT', 'INSERT'],
   // Un borrador reemplazado se borra; lo enviado no (lo impide un disparador).

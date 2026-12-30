@@ -28,6 +28,9 @@ const envSchema = z.object({
   /** R4 fase 5: antes de desactivar un establecimiento o cambiar su zona se pide permiso a reservas. */
   RESERVATIONS_URL: z.url().default('http://svc-reservations:3001'),
   RESERVATIONS_CALL_TOKEN_FILE: z.string().min(1),
+  /** R4 fase 9: el Redis de los avisos entre servicios. */
+  REDIS_URL: z.url().default('redis://redis-events:6379'),
+  REDIS_PASSWORD_FILE: z.string().min(1),
   DB_HOST: z.string().min(1),
   DB_PORT: z.coerce.number().int().default(5432),
   DB_NAME: z.string().min(1).default('sg_organizations'),
@@ -67,6 +70,8 @@ export interface AppConfig {
   identity: { url: string; token: string };
   /** Con este token organizaciones pide permiso a reservas. */
   reservations: { url: string; token: string };
+  /** Sin él (solo en las pruebas), no se publica ni se escucha por Redis. */
+  events?: { url: string; password: string };
   database: {
     host: string;
     port: number;
@@ -146,6 +151,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, read: ReadFile 
     throw new Error(`ORIGIN_LIMIT_INVITATION_MAX supera ${INVITATION_LIMIT.max}: solo se permite con APP_ENV=local o APP_ENV=test`);
   }
 
+  const redisPassword = read(e.REDIS_PASSWORD_FILE);
+  if (redisPassword.length < 32) throw new Error('La contraseña de Redis es demasiado corta');
+
   return {
     env: e.NODE_ENV,
     appEnv: e.APP_ENV,
@@ -158,6 +166,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, read: ReadFile 
     reservationsToken,
     identity: { url: e.IDENTITY_URL.replace(/\/+$/, ''), token: identityToken },
     reservations: { url: e.RESERVATIONS_URL.replace(/\/+$/, ''), token: callToken },
+    events: { url: e.REDIS_URL, password: redisPassword },
     database: {
       host: e.DB_HOST,
       port: e.DB_PORT,

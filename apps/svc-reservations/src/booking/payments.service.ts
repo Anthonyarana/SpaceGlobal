@@ -18,6 +18,8 @@ import { OrganizationsClient } from '../organizations-client/organizations-clien
 import { type ChargeStatus, FinanceClient } from '../finance-client/finance-client.js';
 import type { Booking as Row } from '../generated/prisma/client.js';
 import { PrismaService, type PrismaTx } from '../infrastructure/persistence/prisma.service.js';
+import { suspendedSince } from '../suspensions/suspended.js';
+import { SuspensionsService } from '../suspensions/suspensions.service.js';
 import { assertMayBook, isMember } from './business.js';
 import { dbNow, view } from './booking-view.js';
 import { lockPerson, lockToBook } from './turns.js';
@@ -82,6 +84,7 @@ export class PaymentsService {
     private readonly catalog: CatalogClient,
     private readonly finance: FinanceClient,
     private readonly organizations: OrganizationsClient,
+    private readonly suspensions: SuspensionsService,
     @Inject(LOGGER) private readonly logger: Logger,
   ) {}
 
@@ -122,7 +125,8 @@ export class PaymentsService {
 
       const asked = await dbNow(this.prisma);
       // FR-012, antes de cobrar: publicada, de un negocio verificado y un establecimiento activo.
-      if (!(await this.catalog.bookable(row.offerId))) {
+      // Ni lo guardado antes de una suspensión, aunque el negocio ya se haya reactivado (FR-025).
+      if ((await suspendedSince(this.prisma, row)) || !(await this.catalog.bookable(row.offerId))) {
         const released = await this.prisma.$transaction(async (tx) => {
           const fresh = await lockBooking(tx, row);
           if (fresh.status !== 'HELD' || fresh.payingSince) return false;
@@ -220,10 +224,12 @@ export class PaymentsService {
   private async apply(row: Row, attemptId: string, status: ChargeStatus): Promise<Booking | null> {
     if (status === 'APPROVED') return this.confirm(row.id);
     if (status === 'REJECTED') {
-      // Sigue guardada y se puede intentar otra vez.
-      await this.prisma.booking.updateMany({
-        where: { id: row.id, status: 'HELD', paymentAttemptId: attemptId },
-        data: { payingSince: null },
+      // Sigue guardada y se puede intentar otra vez, salvo que entretanto el negocio se haya suspendido.
+      await this.prisma.$transaction(async (tx) => {
+        const fresh = await lockBooking(tx, row);
+        if (fresh.status !== 'HELD' || fresh.paymentAttemptId !== attemptId) return;
+        if (await suspendedSince(tx, fresh)) await expire(tx, fresh);
+        else await tx.booking.update({ where: { id: fresh.id }, data: { payingSince: null } });
       });
       return null;
     }
@@ -235,8 +241,11 @@ export class PaymentsService {
   private async confirm(bookingId: string): Promise<Booking> {
     for (let turn = 0; turn < ATTEMPTS; turn += 1) {
       const row = await this.prisma.booking.findUniqueOrThrow({ where: { id: bookingId } });
+      if (done(row.status)) return view(row, await dbNow(this.prisma));
+      // FR-025: desde la suspensión no se confirma, aunque su aviso todavía no haya llegado por Redis. Si organizaciones
+      // no responde, el pago sigue en curso y se termina después.
+      await this.suspensions.review();
       const asked = await dbNow(this.prisma);
-      if (done(row.status)) return view(row, asked);
       // Si el catálogo no responde, sale 503 y el pago sigue en curso: se terminará después.
       const offer = row.status === 'HELD' ? await this.catalog.bookable(row.offerId) : null;
 
@@ -244,12 +253,13 @@ export class PaymentsService {
         const fresh = await lockBooking(tx, row);
         const now = await dbNow(tx);
         if (done(fresh.status)) return view(fresh, now);
+        const suspended = await suspendedSince(tx, fresh);
         if (fresh.status !== 'HELD') {
-          await refundDue(tx, fresh.id, 'NOT_CONFIRMABLE');
-          return 'EXPIRED' as const;
+          await refundDue(tx, fresh.id, suspended ? 'BUSINESS_UNAVAILABLE' : 'NOT_CONFIRMABLE');
+          return suspended ? ('NOT_BOOKABLE' as const) : ('EXPIRED' as const);
         }
         if (await changedSince(tx, fresh, asked)) return 'AGAIN' as const;
-        if (!offer) {
+        if (suspended || !offer) {
           await expire(tx, fresh);
           await refundDue(tx, fresh.id, 'BUSINESS_UNAVAILABLE');
           return 'NOT_BOOKABLE' as const;

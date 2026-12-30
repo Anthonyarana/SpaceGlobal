@@ -415,6 +415,40 @@ Hasta la fase 6 no hay reservas confirmadas. Antes de la fase 9, suspender un ne
   «Personas o unidades», aquí y en «Mis reservas».
 - Mejora anotada, fuera de R4: decirle al negocio qué unidad exacta le reservaron y en qué establecimiento.
 
+## Decidido al programar la fase 9A
+
+La 9A es la suspensión con su aviso y Redis (T557, T559, T560). La 9B (T558, T561 a T563): devoluciones, número antes de
+suspender, motivo en pantalla y medición.
+
+**Organizaciones**
+- La veda (`prepare` con `{ companyId }` y `SUSPEND`) solo se pide al suspender, no al reactivar, y **nunca frena la
+  suspensión**: si reservas no responde, se suspende igual.
+- La suspensión y el aviso (`organizacion.evento_outbox`, migración `20270201000100_avisos_de_suspension`) se guardan juntos.
+  Un turno de la base hace que `ocurrido_en` siga el orden en que se confirman, para que el repaso no se salte ninguno.
+- El relevo publica cada 2 s en `spaceglobal.organizations` y anota `enviado_en` **después**: un aviso puede salir
+  repetido, nunca perderse. El Stream se recorta a unos 10 000.
+- `POST /organizations/internal/reservations/suspended`: con un `afterEventId` desconocido responde desde el principio.
+- Los negocios suspendidos **antes** de esta fase no generan aviso.
+
+**Reservas**
+- `reservas.evento_procesado` (migración `20270201000100_suspension`) se escribe en la misma transacción que las
+  anulaciones, con el turno del negocio para él solo: guardar y confirmar lo toman compartido.
+- Se anulan las confirmadas (o ya completadas, si el aviso tardó) que **no habían empezado al suspender** y se hicieron
+  antes. Cada una deja `booking.refund-due` con `BUSINESS_UNAVAILABLE` en `evento_outbox`; **se entrega en la 9B**.
+- Lo guardado sin pagar vence. Lo que se está pagando se deja: no se confirma, vence y, si hubo cobro, queda la
+  devolución. Tampoco se puede pagar después lo guardado antes, aunque el negocio se haya reactivado.
+- Antes de confirmar se hace el repaso: un aviso que aún no llegó también cuenta. Si organizaciones no responde, el pago
+  sigue en curso.
+- El grupo del Stream se crea desde el principio (`0`) y se vuelve a crear si Redis lo perdió. Un mensaje que no se
+  entiende se descarta y se registra; uno que no se pudo aplicar queda pendiente y se repite.
+- El repaso corre al arrancar y cada 30 s. El último visto está en memoria: al arrancar se repasa todo.
+
+**Redis**
+- `redis:8.12.2-trixie`, usuario `redis`, sin puerto publicado, `--maxmemory 64mb` dentro de 128 MB, AOF en `eventos`, sin
+  copias por intervalo. La contraseña (`.secrets/redis-events-password`) no va en los argumentos del proceso.
+- Los servicios no esperan a que Redis esté sano para arrancar. La hora de la suspensión la pone la base de organizaciones
+  y la de la reserva la de reservas: hoy son el mismo servidor de PostgreSQL.
+
 ## Memoria
 
 `svc-reservations` y `svc-finance`: 256 MB. `svc-catalog`: 384 MB. `redis-events`: 128 MB, sin expulsar datos y guardando

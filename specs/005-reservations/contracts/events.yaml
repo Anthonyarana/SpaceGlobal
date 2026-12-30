@@ -10,6 +10,7 @@ events:
     consumer: svc-reservations
     data: { companyId: uuid }
     effect: Anula las reservas recibidas que no empezaron y suelta las guardadas, solo las creadas antes de `occurredAt`
+    stream-field: "`event`: el sobre completo en JSON; grupo de consumidores svc-reservations"
   booking.refund-due:
     version: 1
     stream: spaceglobal.reservations

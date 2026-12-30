@@ -141,6 +141,7 @@ model Company {
   establishments Establishment[]
   members        Member[]
   invitations    Invitation[]
+  events OutboxEvent[]
 
   @@unique([countryCode, taxIdIndex], map: "empresa_pais_identificacion_indice_key")
   @@map("empresa")
@@ -353,4 +354,22 @@ model ProviderDecision {
   @@index([fileId, decidedAt], map: "decision_proveedor_expediente_idx")
   @@map("decision_proveedor")
   @@schema("proveedores")
+}
+
+/// Avisos para otros servicios, escritos con el cambio que los causa (hoy, la suspensión).
+model OutboxEvent {
+  id         String    @id(map: "evento_outbox_pkey") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  type       String    @map("tipo") @db.VarChar(40)
+  version    Int       @db.SmallInt
+  companyId  String    @map("empresa_id") @db.Uuid
+  data       Json      @map("datos")
+  occurredAt DateTime  @default(dbgenerated("clock_timestamp()")) @map("ocurrido_en") @db.Timestamptz(6)
+  sentAt     DateTime? @map("enviado_en") @db.Timestamptz(6)
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@index([type, occurredAt, id], map: "evento_outbox_tipo_ocurrido_en_id_idx")
+  @@index([occurredAt], map: "evento_outbox_por_enviar_idx", where: raw("enviado_en IS NULL"))
+  @@map("evento_outbox")
+  @@schema("organizacion")
 }

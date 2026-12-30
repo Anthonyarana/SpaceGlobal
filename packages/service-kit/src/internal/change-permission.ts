@@ -80,6 +80,20 @@ export class ChangePermission {
     }
   }
 
+  /**
+   * R4 fase 9: veda el negocio mientras se guarda su suspensión. Nunca la frena: si reservas no responde, se sigue sin
+   * veda, porque de todos modos no confirma sin preguntar. Devuelve cómo avisar que se terminó.
+   */
+  async closing(companyId: string): Promise<(applied: boolean) => Promise<void>> {
+    try {
+      const changeId = await this.prepare({ kind: 'SUSPEND', scope: { companyId } });
+      return (applied) => this.finish(changeId, applied);
+    } catch {
+      // Ya quedó anotado.
+      return () => Promise.resolve();
+    }
+  }
+
   private async once<T, C extends ChangeRequest>(
     change: () => Promise<C | null> | C | null,
     save: (inTime: () => void, permitted: C | null) => Promise<T>,

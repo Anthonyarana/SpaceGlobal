@@ -196,26 +196,32 @@ editan migraciones aplicadas. Antes de probar una fase marcada **con migración*
 
 **Vas a ver**: con la cuenta del que alquila, el número de nuevas, el nombre y correo, y el número que baja.
 
-## Fase 9: suspensión y avisos (con migración)
+## Fase 9A: la suspensión con su aviso y Redis (con migración)
 
-- [ ] T557 Pruebas del aviso con PostgreSQL y Redis reales: suspensión y outbox en la misma transacción; repetido no hace
+- [x] T557 Pruebas del aviso con PostgreSQL y Redis reales: suspensión y outbox en la misma transacción; repetido no hace
   nada; **aviso atrasado, tras reactivar, no toca las reservas hechas después**; no confirma nada desde la suspensión, ni con
   el pago en curso; las empezadas siguen; con reservas apagada o Redis caído, al volver termina en menos de 1 minuto; **un
   aviso que Redis pierde** se recupera con el repaso de 30 s, también si el negocio ya se reactivó, y no se aplica dos veces
   (FR-012, FR-025, FR-026)
-- [ ] T558 Pruebas de devoluciones y del número: una sola por cobro aunque el evento se repita, incluidas las anotadas desde
-  la fase 6A; el panel recibe solo la cantidad y exige el permiso de suspender (FR-013, FR-025, SC-005)
-- [ ] T559 `redis-events` (contraseña, sin puerto, AOF, sin expulsar, volumen `eventos`, 128 MB), `ioredis` y todo lo de
+- [x] T559 `redis-events` (contraseña, sin puerto, AOF, sin expulsar, volumen `eventos`, 128 MB), `ioredis` y todo lo de
   "Pieza nueva" (FR-025)
-- [ ] T560 Veda y outbox al suspender en organizaciones, relevo cada 2 s, consumidor en reservas con `evento_procesado`,
+- [x] T560 Veda y outbox al suspender en organizaciones, relevo cada 2 s, consumidor en reservas con `evento_procesado`,
   repaso y `suspended` interna (FR-012, FR-025)
-- [ ] T561 Relevo de `booking.refund-due` y devolución en finanzas (FR-013, FR-025)
-- [ ] T562 `apps/web`: número antes de suspender y "El negocio no está disponible" en la reserva anulada (FR-025, FR-030,
-  FR-040)
-- [ ] T563 Cierre de la fase 9, con la medición de memoria
 
 **Antes de probar**: copia, `pnpm install`, `pnpm secrets:dev` y reconstruir.
-**Vas a ver**: suspendes un negocio con reservas, ves cuántas se anulan y quedan "Anuladas"; también si apagas reservas un rato.
+**Vas a ver**: suspendes un negocio con reservas y las que no empezaron quedan «Anuladas»; también si apagas reservas un
+rato. El motivo en pantalla, el número antes de suspender y la devolución llegan con la 9B.
+
+## Fase 9B: devoluciones, número y pantallas
+
+- [ ] T558 Pruebas de devoluciones y del número: una sola por cobro aunque el evento se repita, incluidas las anotadas desde
+  la fase 6A; el panel recibe solo la cantidad y exige el permiso de suspender (FR-013, FR-025, SC-005)
+- [ ] T561 Relevo de `booking.refund-due` y devolución en finanzas (FR-013, FR-025)
+- [ ] T562 `apps/web`: número antes de suspender y "El negocio no está disponible" en la reserva anulada (`annulReason`
+  todavía no llega en la respuesta) (FR-025, FR-030, FR-040)
+- [ ] T563 Cierre de la fase 9, con la medición de memoria
+
+**Vas a ver**: cuántas reservas se anularán antes de suspender, el motivo en la anulada y la devolución.
 
 ## Fase 10: cierre
 

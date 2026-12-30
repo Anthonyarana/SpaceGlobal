@@ -15,7 +15,8 @@ export const ORIGIN = 'https://localhost';
 export const CATALOG_TOKEN = 'token-del-catalogo-ante-reservas-0123456789';
 export const ORGANIZATIONS_TOKEN = 'token-de-organizaciones-ante-reservas-01234';
 
-export async function startReservationsApp() {
+/** `events`: el Redis de los avisos (R4 fase 9). Sin él, la aplicación solo tiene el repaso. */
+export async function startReservationsApp(options: { events?: { url: string; password: string } } = {}) {
   const identity = await startIdentityStub();
   const catalog = await startCatalogStub();
   const organizations = await startOrganizationsStub();
@@ -27,6 +28,7 @@ export async function startReservationsApp() {
     finance: { url: finance.url, token: finance.token },
     catalogCallerToken: CATALOG_TOKEN,
     organizationsCallerToken: ORGANIZATIONS_TOKEN,
+    ...(options.events ? { events: options.events } : {}),
   });
   const moduleRef = await Test.createTestingModule({ imports: [AppModule.forRoot(config)] }).compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>({ bodyParser: false });

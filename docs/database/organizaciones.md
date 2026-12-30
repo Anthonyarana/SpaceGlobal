@@ -21,6 +21,7 @@ Dueño: `svc-organizations`. Detalle de columnas y reglas:
 | `organizacion.limite_origen` | Límite de enlaces por origen | Leer, insertar, actualizar, borrar |
 | `organizacion.intento_limitado` | Máximo 5 registros o correcciones de RUC, y 30 cargas de documentos, en 24 h | Leer, insertar, borrar |
 | `organizacion.registro_actividad` | Auditoría, sin datos personales | Leer, insertar |
+| `organizacion.evento_outbox` | Avisos para otros servicios, escritos junto con el cambio; solo ids (hoy `company.suspended`; migración `20270201000100_avisos_de_suspension`) | Leer, insertar, actualizar solo `enviado_en` |
 | `proveedores.expediente` | Estado de verificación del negocio | Leer, insertar, actualizar |
 | `proveedores.verificacion` | Historial de ese estado | Leer, insertar |
 | `proveedores.documento_proveedor` | Documentos del negocio; uno enviado no se borra | Leer, insertar, actualizar, borrar |

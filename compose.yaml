@@ -2,7 +2,8 @@
 # Límites de memoria: constitución ("Restricciones técnicas") y plan.md de R2, "Límites de memoria": 384 MB
 # svc-identity (justificado), 256 MB svc-organizations, 64 MB gateway.
 # En local está prohibido borrar el volumen pgdata o usar `docker compose down -v`: tiene los datos de R1. Lo mismo
-# vale para el volumen documentos, con los archivos cifrados de los negocios, y para el volumen fotos, con los logos.
+# vale para el volumen documentos, con los archivos cifrados de los negocios, para el volumen fotos, con los logos, y para
+# el volumen eventos, con los avisos entre servicios que todavía no se han entregado.
 name: spaceglobal
 
 x-db-env: &db-env
@@ -184,6 +185,9 @@ services:
       # R4: antes de desactivar un establecimiento o cambiar su zona se pide permiso a reservas.
       RESERVATIONS_URL: http://svc-reservations:3001
       RESERVATIONS_CALL_TOKEN_FILE: /run/secrets/organizations-to-reservations-token
+      # R4 fase 9: avisos para otros servicios.
+      REDIS_URL: redis://redis-events:6379
+      REDIS_PASSWORD_FILE: /run/secrets/redis-events-password
     volumes:
       - documentos:/data/documents
     secrets:
@@ -196,6 +200,7 @@ services:
       - catalog-to-organizations-token
       - reservations-to-organizations-token
       - organizations-to-reservations-token
+      - redis-events-password
     networks: [backend]
     mem_limit: 256m
     memswap_limit: 256m
@@ -206,6 +211,8 @@ services:
     depends_on:
       organizations-migrate:
         condition: service_completed_successfully
+      redis-events:
+        condition: service_started
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 10s
@@ -344,6 +351,9 @@ services:
       INTERNAL_PORT: "3001"
       CATALOG_CALLER_TOKEN_FILE: /run/secrets/catalog-to-reservations-token
       ORGANIZATIONS_CALLER_TOKEN_FILE: /run/secrets/organizations-to-reservations-token
+      # R4 fase 9: avisos de organizaciones (un negocio suspendido).
+      REDIS_URL: redis://redis-events:6379
+      REDIS_PASSWORD_FILE: /run/secrets/redis-events-password
     secrets:
       - reservations-app-password
       - reservations-to-identity-token
@@ -352,6 +362,7 @@ services:
       - catalog-to-reservations-token
       - organizations-to-reservations-token
       - reservations-to-finance-token
+      - redis-events-password
     networks: [backend]
     # R3: 256 MB (plan.md, "Memoria").
     mem_limit: 256m
@@ -365,6 +376,8 @@ services:
         condition: service_completed_successfully
       # Solo el orden de arranque: sin finanzas, reservas sigue atendiendo.
       svc-finance:
+        condition: service_started
+      redis-events:
         condition: service_started
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
@@ -436,6 +449,37 @@ services:
       retries: 6
       start_period: 15s
 
+  # R4 fase 9: los avisos entre servicios (Redis Streams). Con contraseña, sin puerto publicado, sin expulsar nada y
+  # guardando en disco. Sin él, todo sigue atendiendo: cada quien guarda sus avisos y los entrega o repasa al volver.
+  redis-events:
+    image: redis:8.12.2-trixie
+    restart: unless-stopped
+    user: redis
+    # La contraseña va en un archivo de configuración en memoria, no en los argumentos del proceso.
+    command:
+      - sh
+      - -c
+      - >-
+        printf 'requirepass %s\n' "$$(cat /run/secrets/redis-events-password)" > /tmp/redis.conf &&
+        exec redis-server /tmp/redis.conf --appendonly yes --save '' --maxmemory 64mb
+        --maxmemory-policy noeviction --dir /data
+    secrets:
+      - redis-events-password
+    volumes:
+      - eventos:/data
+    networks: [backend]
+    mem_limit: 128m
+    memswap_limit: 128m
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$(cat /run/secrets/redis-events-password)\" redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+
   gateway:
     build:
       context: .
@@ -482,6 +526,8 @@ volumes:
   documentos: {}
   # Fotos y logos de los negocios. Como los otros dos, no se borra.
   fotos: {}
+  # Los avisos entre servicios que Redis guarda en disco. Tampoco se borra.
+  eventos: {}
 
 secrets:
   postgres-superuser-password:
@@ -538,6 +584,8 @@ secrets:
     file: ./.secrets/finance-app-password
   reservations-to-finance-token:
     file: ./.secrets/reservations-to-finance-token
+  redis-events-password:
+    file: ./.secrets/redis-events-password
   tls-cert:
     file: ./.secrets/tls/localhost.crt
   tls-key:

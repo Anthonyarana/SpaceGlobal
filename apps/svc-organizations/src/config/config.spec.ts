@@ -16,6 +16,7 @@ function files(overrides: Record<string, string> = {}) {
     '/run/secrets/organizations-files-key': key(),
     '/run/secrets/organizations-to-reservations-token': randomBytes(32).toString('base64url'),
     '/run/secrets/reservations-to-organizations-token': randomBytes(32).toString('base64url'),
+    '/run/secrets/redis-events-password': randomBytes(32).toString('base64url'),
     ...overrides,
   };
   return (path: string) => {
@@ -38,6 +39,7 @@ const env = {
   RESERVATIONS_TOKEN_FILE: '/run/secrets/reservations-to-organizations-token',
   FILES_KEY_FILE: '/run/secrets/organizations-files-key',
   RESERVATIONS_CALL_TOKEN_FILE: '/run/secrets/organizations-to-reservations-token',
+  REDIS_PASSWORD_FILE: '/run/secrets/redis-events-password',
 };
 
 describe('loadConfig de svc-organizations', () => {
@@ -63,6 +65,12 @@ describe('loadConfig de svc-organizations', () => {
     expect(loadConfig(env, files()).reservations.url).toBe('http://svc-reservations:3001');
     const same = { ...env, RESERVATIONS_CALL_TOKEN_FILE: env.RESERVATIONS_TOKEN_FILE };
     expect(() => loadConfig(same, files())).toThrow(/distinto/);
+  });
+
+  it('lee la contraseña de redis-events y rechaza una corta', () => {
+    expect(loadConfig(env, files()).events?.url).toBe('redis://redis-events:6379');
+    const short = files({ '/run/secrets/redis-events-password': 'corta' });
+    expect(() => loadConfig(env, short)).toThrow(/Redis es demasiado corta/);
   });
 
   it('rechaza claves que no miden 32 bytes', () => {

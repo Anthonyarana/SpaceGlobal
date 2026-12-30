@@ -21,7 +21,8 @@ no se editan. Modelo previsto: [plan.md](../../specs/004-catalog/plan.md) y, des
 | `reservas.reserva_historial` | Cada estado por el que pasó, con la fecha y quién (`por`: la persona, el negocio o automático; migración `20270128000100_historial_quien`). Una reserva confirmada que termina pasa a Completada | Leer, insertar |
 | `reservas.asignacion_recurso` | Una fila por unidad o lugar apartado, con su periodo (incluye el tiempo libre) y si sigue activa | Leer, insertar, actualizar solo `activa` |
 | `reservas.control` | Versión, veda (`vedado_hasta`) y permiso en curso (`cambio_id`) de cada recurso o establecimiento que cambia | Leer, insertar, actualizar |
-| `reservas.evento_outbox` | Avisos para otros servicios, escritos junto con el cambio (hoy `booking.refund-due`; se entregan en la fase 9) | Leer, insertar, actualizar solo `enviado_en` |
+| `reservas.evento_outbox` | Avisos para otros servicios, escritos junto con el cambio (hoy `booking.refund-due`; se entregan en la fase 9B) | Leer, insertar, actualizar solo `enviado_en` |
+| `reservas.evento_procesado` | Avisos de otros servicios ya aplicados (hoy la suspensión de un negocio; migración `20270201000100_suspension`): uno repetido no hace nada y lo guardado antes de la suspensión no se confirma | Leer, insertar |
 
 ## Lo que la base impide sola (R4)
 

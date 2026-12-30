@@ -1,5 +1,5 @@
 // R4 fase 5 (FR-024, plan §3): pedir permiso a reservas antes de un cambio que puede estorbar a lo reservado. Solo entre
-// servicios: catálogo (recursos) y organizaciones (establecimientos).
+// servicios: catálogo (recursos) y organizaciones (establecimientos y, desde la fase 9, el negocio entero al suspenderlo).
 import { z } from 'zod';
 import { QUANTITY_MAX } from '../catalog/resource.js';
 
@@ -12,6 +12,7 @@ export const CHANGE_PREPARE_MS = 6_000;
 
 const resource = z.strictObject({ resourceId: z.uuid() });
 const establishment = z.strictObject({ establishmentId: z.uuid() });
+const company = z.strictObject({ companyId: z.uuid() });
 const units = z.array(z.uuid()).max(QUANTITY_MAX);
 const amount = z.int().min(0).max(1_000_000);
 /** La que dio `changes/version` antes de leer los datos: si otro cambio pasó en medio, se vuelve a empezar. */
@@ -37,6 +38,8 @@ export const changeRequestSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('ARCHIVE'), scope: resource }),
   z.strictObject({ kind: z.literal('DEACTIVATE'), scope: establishment }),
   z.strictObject({ kind: z.literal('TIME_ZONE'), scope: establishment }),
+  /** Nunca se rechaza: solo veda guardar y confirmar en ese negocio mientras organizaciones lo suspende. */
+  z.strictObject({ kind: z.literal('SUSPEND'), scope: company }),
 ]);
 export type ChangeRequest = z.infer<typeof changeRequestSchema>;
 

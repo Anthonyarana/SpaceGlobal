@@ -16,6 +16,8 @@ import { ReceivedController } from './received.controller.js';
 import { ReceivedService } from './received.service.js';
 import { SettingsController } from './settings.controller.js';
 import { SettingsService } from './settings.service.js';
+import { SuspensionConsumer } from '../suspensions/suspension-consumer.js';
+import { SuspensionsService } from '../suspensions/suspensions.service.js';
 
 @Module({
   controllers: [
@@ -38,6 +40,8 @@ import { SettingsService } from './settings.service.js';
     CatalogTokenGuard,
     ChangesService,
     ChangeCallerGuard,
+    SuspensionsService,
+    SuspensionConsumer,
   ],
 })
 export class BookingModule {}

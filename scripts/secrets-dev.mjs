@@ -78,6 +78,8 @@ const secrets = [
   { name: 'finance-migrator-password', create: password, description: 'rol sg_finance_migrator' },
   { name: 'finance-app-password', create: password, description: 'rol sg_finance_app' },
   { name: 'reservations-to-finance-token', create: password, description: 'token de svc-reservations ante svc-finance' },
+  // R4 fase 9: los avisos entre servicios.
+  { name: 'redis-events-password', create: password, description: 'contraseña de redis-events' },
 ];
 
 /** Un archivo. Si Docker arrancó cuando faltaba, dejó en su lugar una carpeta vacía: eso no es una clave. */

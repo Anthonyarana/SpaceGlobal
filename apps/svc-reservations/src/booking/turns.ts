@@ -9,6 +9,10 @@ export const lockResource = (tx: PrismaTx, resourceId: string) =>
 export const lockEstablishment = (tx: PrismaTx, establishmentId: string) =>
   tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`establecimiento:${establishmentId.toLowerCase()}`}, 0))`;
 
+/** El de un negocio, para él solo: lo toma quien aplica su suspensión o la está guardando. */
+export const lockCompany = (tx: PrismaTx, companyId: string) =>
+  tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`negocio:${companyId.toLowerCase()}`}, 0))`;
+
 /** El primero de todos: mientras dura, nadie más toca lo guardado de esa persona. */
 export const lockPerson = (tx: PrismaTx, userId: string) =>
   tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`persona:${userId}`}, 0))`;

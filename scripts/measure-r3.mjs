@@ -39,7 +39,7 @@ const OFFERS = arg('ofertas', 5000);
 const SECONDS = arg('segundos', 120);
 const VIEWERS = arg('visitantes', 20);
 const PROJECT = 'spaceglobal-medicion';
-const VOLUMES = ['pgdata', 'documentos', 'fotos'].map((name) => `${PROJECT}_${name}`);
+const VOLUMES = ['pgdata', 'documentos', 'fotos', 'eventos'].map((name) => `${PROJECT}_${name}`);
 const BASE = DOCKER ? 'https://localhost:8444' : (process.env['E2E_BASE_URL'] ?? '');
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 /** Negocios que se ven y negocios suspendidos, cuyas ofertas no deben aparecer. */
@@ -51,7 +51,7 @@ const HIDDEN_RUN = 500;
 const LANES = 3;
 const PASSWORD = 'caballo correcto batería grapa';
 /** Con su límite de memoria juzgado (constitución); postgres y gateway solo se informan. */
-const SERVICES = ['svc-identity', 'svc-organizations', 'svc-catalog', 'svc-reservations', 'svc-finance'];
+const SERVICES = ['svc-identity', 'svc-organizations', 'svc-catalog', 'svc-reservations', 'svc-finance', 'redis-events'];
 const CATEGORIES = ['ROOM', 'OFFICE', 'AUDITORIUM', 'TERRACE'];
 const TYPES = [undefined, undefined, undefined, 'rooms', 'offices', 'auditoriums'];
 
@@ -86,7 +86,7 @@ async function removeTemporary() {
   // También sus imágenes («--rmi local» son solo las que se compilaron para la copia); lo compilado queda en caché.
   await docker(compose('down', '--remove-orphans', '--rmi', 'local'));
   for (const volume of VOLUMES) {
-    // Solo los tres de la copia temporal, por su nombre exacto. Los del proyecto no se tocan.
+    // Solo los de la copia temporal, por su nombre exacto. Los del proyecto no se tocan.
     if (!volume.startsWith(`${PROJECT}_`)) throw new Error(`No se borra ${volume}`);
     await docker(['volume', 'rm', volume]).catch((error) => {
       if (!/no such volume/i.test(String(error.stderr))) throw error;

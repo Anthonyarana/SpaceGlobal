@@ -157,12 +157,21 @@ export async function startOrganizationsStub() {
   /** Por `negocio:persona`. */
   const members = new Map<string, StubMember>();
   const suspended = new Set<string>();
+  /** R4 fase 9: los avisos de suspensión que organizaciones tiene guardados, en orden. */
+  const suspensions: Array<{ eventId: string; companyId: string; occurredAt: string }> = [];
   /** R4 6B: cada vez que reservas pidió una dirección; la real lo deja registrado. */
   const addressAsks: PlaceAddressQuery[] = [];
   const server = await serve(token, (path, body) => {
     if (path === '/internal/reservations/address') {
       addressAsks.push(body as PlaceAddressQuery);
       return { status: 200, body: { address: STUB_ADDRESS } };
+    }
+    if (path === '/internal/reservations/suspended') {
+      const after = (body as { afterEventId?: string }).afterEventId;
+      const from = suspensions.findIndex((e) => e.eventId === after) + 1;
+      const events = suspensions.slice(from, from + 100);
+      const next = from + 100 < suspensions.length ? events.at(-1)!.eventId : undefined;
+      return { status: 200, body: { events, ...(next ? { next } : {}) } };
     }
     if (path !== '/internal/reservations/booker') return { status: 404 };
     const { userId, offeringCompanyId, onBehalfOfCompanyId } = body as BookerQuery;
@@ -192,6 +201,7 @@ export async function startOrganizationsStub() {
     members,
     suspended,
     addressAsks,
+    suspensions,
     set down(value: boolean) {
       server.state.down = value;
     },

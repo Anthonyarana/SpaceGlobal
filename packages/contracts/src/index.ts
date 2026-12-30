@@ -33,6 +33,7 @@ export * from './finance/charges.js';
 export * from './reservations/availability.js';
 export * from './reservations/booking.js';
 export * from './reservations/changes.js';
+export * from './reservations/events.js';
 export * from './reservations/internal.js';
 export * from './reservations/local.js';
 export * from './reservations/rules.js';

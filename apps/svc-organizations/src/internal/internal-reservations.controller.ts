@@ -3,6 +3,7 @@
 //   ni direcciones.
 // - `address` (FR-017): la dirección exacta de un establecimiento, para quien reservó. Quién puede verla lo decide
 //   reservas; aquí queda registrado cada acceso, sin la dirección.
+// - `suspended` (FR-025): los avisos de suspensión guardados, por si Redis perdió alguno.
 import { Body, Controller, Header, HttpCode, Post, UseGuards } from '@nestjs/common';
 import {
   type PlaceAddress,
@@ -11,6 +12,11 @@ import {
   type Booker,
   type BookerQuery,
   bookerQuerySchema,
+  COMPANY_SUSPENDED,
+  type Suspensions,
+  SUSPENSIONS_PAGE,
+  type SuspensionsQuery,
+  suspensionsQuerySchema,
 } from '@spaceglobal/contracts';
 import { Problems, ZodValidationPipe } from '@spaceglobal/service-kit';
 import { ActivityService } from '../activity/activity.service.js';
@@ -48,6 +54,21 @@ export class InternalReservationsController {
     const street = this.crypto.decrypt(place.addressEncrypted, 'establecimiento.direccion');
     // La vigente (spec 005, "Casos límite"), con la ciudad y la provincia.
     return { address: `${street}, ${place.city.seatName}, ${place.city.division.name}` };
+  }
+
+  @Post('suspended')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async suspended(@Body(new ZodValidationPipe(suspensionsQuerySchema)) body: SuspensionsQuery): Promise<Suspensions> {
+    // Comparado en la base, con toda su precisión. Con uno que no existe, desde el principio.
+    const rows = await this.prisma.$queryRaw<Array<{ eventId: string; companyId: string; occurredAt: Date }>>`
+      SELECT e.id AS "eventId", e.empresa_id AS "companyId", e.ocurrido_en AS "occurredAt"
+        FROM organizacion.evento_outbox e
+        LEFT JOIN organizacion.evento_outbox last ON last.id = ${body.afterEventId ?? null}::uuid
+       WHERE e.tipo = ${COMPANY_SUSPENDED} AND (last.id IS NULL OR (e.ocurrido_en, e.id) > (last.ocurrido_en, last.id))
+       ORDER BY e.ocurrido_en, e.id LIMIT ${SUSPENSIONS_PAGE + 1}`;
+    const events = rows.slice(0, SUSPENSIONS_PAGE).map((e) => ({ ...e, occurredAt: e.occurredAt.toISOString() }));
+    return { events, ...(rows.length > SUSPENSIONS_PAGE ? { next: events.at(-1)!.eventId } : {}) };
   }
 
   @Post('booker')

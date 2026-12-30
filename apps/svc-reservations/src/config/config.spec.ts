@@ -10,6 +10,7 @@ const content: Record<string, string> = {
   '/s/organizations': 'token-de-reservas-ante-organizaciones-012345',
   '/s/finance': 'token-de-reservas-ante-finanzas-0123456789',
   '/s/organizations-caller': 'token-de-organizaciones-ante-reservas-01234',
+  '/s/redis': 'contrasena-de-redis-para-las-pruebas-012345',
   '/s/short': 'corto',
 };
 const read = (path: string) => {
@@ -28,6 +29,7 @@ const env = {
   ORGANIZATIONS_CALLER_TOKEN_FILE: '/s/organizations-caller',
   ORGANIZATIONS_TOKEN_FILE: '/s/organizations',
   FINANCE_TOKEN_FILE: '/s/finance',
+  REDIS_PASSWORD_FILE: '/s/redis',
 };
 
 describe('loadConfig de svc-reservations', () => {
@@ -39,6 +41,7 @@ describe('loadConfig de svc-reservations', () => {
     expect(config.organizations.url).toBe('http://svc-organizations:3001');
     expect(config.finance.url).toBe('http://svc-finance:3001');
     expect(config.internalPort).toBe(3001);
+    expect(config.events?.url).toBe('redis://redis-events:6379');
   });
 
   it('rechaza un token corto o el mismo token para dos pares', () => {
@@ -50,6 +53,10 @@ describe('loadConfig de svc-reservations', () => {
     expect(() => loadConfig({ ...env, ORGANIZATIONS_CALLER_TOKEN_FILE: '/s/caller' }, read)).toThrow(/distinto/);
     expect(() => loadConfig({ ...env, FINANCE_TOKEN_FILE: '/s/organizations' }, read)).toThrow(/distinto/);
     expect(() => loadConfig({ ...env, FINANCE_TOKEN_FILE: '/s/short' }, read)).toThrow(/demasiado corto/);
+  });
+
+  it('rechaza una contraseña de Redis corta', () => {
+    expect(() => loadConfig({ ...env, REDIS_PASSWORD_FILE: '/s/short' }, read)).toThrow(/Redis es demasiado corta/);
   });
 
   it('nombra lo que falta, sin mostrar valores', () => {

@@ -3,6 +3,7 @@
 // vale la primera (FR-024). Los estados cambian como dice FR-020; PostgreSQL lo vuelve a comprobar.
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  COMPANY_SUSPENDED,
   type CompanyDecision,
   type DocumentFormat,
   type DocumentReview,
@@ -16,10 +17,12 @@ import {
   type ReviewSummary,
   type VerificationStatus,
 } from '@spaceglobal/contracts';
-import { ProblemException, Problems } from '@spaceglobal/service-kit';
+import { ChangePermission, LOGGER, ProblemException, Problems } from '@spaceglobal/service-kit';
+import type { Logger } from 'pino';
 import { ActivityService } from '../activity/activity.service.js';
 import { STATUS_FROM_DB, TYPE_FROM_DB } from '../companies/companies.service.js';
 import { CompanyCrypto } from '../companies/company-crypto.js';
+import { APP_CONFIG, type AppConfig } from '../config/config.js';
 import { DOCUMENT_TO_DB, REPLACED, STATE_FROM_DB } from '../documents/document-types.js';
 import { FILE_STORE, type FileStore } from '../documents/file-store.js';
 import type { DocumentFile } from '../documents/send-document.js';
@@ -52,12 +55,18 @@ const DECISIONS = {
 
 @Injectable()
 export class ReviewsService {
+  private readonly permission: ChangePermission;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly crypto: CompanyCrypto,
     private readonly activity: ActivityService,
     @Inject(FILE_STORE) private readonly store: FileStore,
-  ) {}
+    @Inject(APP_CONFIG) config: AppConfig,
+    @Inject(LOGGER) logger: Logger,
+  ) {
+    this.permission = new ChangePermission(config.reservations, logger);
+  }
 
   /** Del que más tiempo lleva en ese estado al más reciente (US4, escenario 1). Queda anotado quién la vio. */
   async list(userId: string, status: VerificationStatus, page: number): Promise<ReviewList> {
@@ -187,7 +196,21 @@ export class ReviewsService {
     });
   }
 
-  decide(userId: string, companyId: string, input: CompanyDecision): Promise<ReviewDetail> {
+  /** R4 fase 9 (FR-025): mientras se guarda una suspensión, reservas no guarda ni confirma nada de ese negocio. */
+  async decide(userId: string, companyId: string, input: CompanyDecision): Promise<ReviewDetail> {
+    if (input.decision !== 'SUSPEND') return this.#decide(userId, companyId, input);
+    const finish = await this.permission.closing(companyId);
+    let applied = false;
+    try {
+      const detail = await this.#decide(userId, companyId, input);
+      applied = true;
+      return detail;
+    } finally {
+      await finish(applied);
+    }
+  }
+
+  #decide(userId: string, companyId: string, input: CompanyDecision): Promise<ReviewDetail> {
     const rule = DECISIONS[input.decision];
     return this.#act(companyId, input, async (tx, file) => {
       if (file.status !== rule.from) throw notAllowed();
@@ -225,6 +248,14 @@ export class ReviewsService {
         { type: 'DECISION_TOMADA', actorUserId: userId, companyId, objectId: decision.id, reason: rule.type },
         tx,
       );
+      if (input.decision === 'SUSPEND') {
+        // El aviso, en la misma transacción. El turno deja su hora en el orden en que se confirman, que es el orden en
+        // que reservas los repasa.
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended('avisos', 0))`;
+        await tx.outboxEvent.create({
+          data: { type: COMPANY_SUSPENDED, version: 1, companyId, data: { companyId } },
+        });
+      }
     });
   }
 

@@ -4,6 +4,7 @@ import { CustomerCompaniesController, HistoryController } from '../history/histo
 import { HistoryService } from '../history/history.service.js';
 import { ReviewsController } from '../reviews/reviews.controller.js';
 import { ReviewsService } from '../reviews/reviews.service.js';
+import { OutboxRelay } from '../events/outbox-relay.js';
 import { DocumentsController } from '../documents/documents.controller.js';
 import { DocumentsService } from '../documents/documents.service.js';
 import { fileStoreProvider } from '../documents/file-store.provider.js';
@@ -25,6 +26,6 @@ import { CompanyCrypto } from './company-crypto.js';
 
 @Module({
   controllers: [HistoryController, CustomerCompaniesController, ReviewsController, CompaniesController, DocumentsController, VerificationController, EstablishmentsController, TeamController, CompanyInvitationsController, InvitationsController],
-  providers: [HistoryService, ReviewsService, CompaniesService, CompanyCrypto, AttemptLimitService, MembershipGuard, VerificationService, EstablishmentsService, TeamService, InvitationsService, InvitationLimitGuard, CleanupService, DocumentsService, VerificationResetService, fileStoreProvider],
+  providers: [HistoryService, ReviewsService, OutboxRelay, CompaniesService, CompanyCrypto, AttemptLimitService, MembershipGuard, VerificationService, EstablishmentsService, TeamService, InvitationsService, InvitationLimitGuard, CleanupService, DocumentsService, VerificationResetService, fileStoreProvider],
 })
 export class CompaniesModule {}

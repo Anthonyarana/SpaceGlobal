@@ -15,7 +15,7 @@ import { ProblemException } from '@spaceglobal/service-kit';
 import { booked, pendingOf } from '../booking/blocking.js';
 import { dbNow } from '../booking/booking-view.js';
 import { expireOverdue } from '../booking/holds.service.js';
-import { lockEstablishment, lockResource } from '../booking/turns.js';
+import { lockCompany, lockEstablishment, lockResource } from '../booking/turns.js';
 import { PrismaService, type PrismaTx } from '../infrastructure/persistence/prisma.service.js';
 import { apply, plan } from './reassign.js';
 
@@ -38,14 +38,18 @@ export class ChangesService {
 
   prepare(request: ChangeRequest): Promise<string> {
     const scope = request.scope;
-    const scopeId = 'resourceId' in scope ? scope.resourceId : scope.establishmentId;
+    const [scopeId, lock] =
+      'resourceId' in scope
+        ? [scope.resourceId, lockResource]
+        : 'establishmentId' in scope
+          ? [scope.establishmentId, lockEstablishment]
+          : [scope.companyId, lockCompany];
     return this.prisma.$transaction(async (tx) => {
-      if ('resourceId' in scope) await lockResource(tx, scopeId);
-      else await lockEstablishment(tx, scopeId);
+      await lock(tx, scopeId);
       const now = await dbNow(tx);
       const current = await tx.control.findUnique({ where: { scopeId } });
-      // Un cambio a la vez, y nada leído antes de otro cambio.
-      if (current?.closedUntil && current.closedUntil > now) throw busy();
+      // Un cambio a la vez, y nada leído antes de otro cambio. La suspensión nunca se rechaza.
+      if (request.kind !== 'SUSPEND' && current?.closedUntil && current.closedUntil > now) throw busy();
       if ('seenVersion' in request && (current?.version ?? 0) !== request.seenVersion) throw busy();
 
       await this.check(tx, request, now);
@@ -71,6 +75,8 @@ export class ChangesService {
 
   /** Rechaza con lo que estorba; lo que puede pasar a otra unidad, pasa. */
   private async check(tx: PrismaTx, request: ChangeRequest, at: Date): Promise<void> {
+    // Nada la estorba: lo reservado se anula al llegar el aviso (suspensions.service.ts).
+    if (request.kind === 'SUSPEND') return;
     if (request.kind === 'DEACTIVATE' || request.kind === 'TIME_ZONE') {
       const found = await pendingOf(tx, request.scope, at);
       if (found.length > 0) throw booked(found);

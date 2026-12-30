@@ -30,6 +30,9 @@ const envSchema = z.object({
   /** R4 6A: el cobro simulado. */
   FINANCE_URL: z.url().default('http://svc-finance:3001'),
   FINANCE_TOKEN_FILE: z.string().min(1),
+  /** R4 fase 9: el Redis de los avisos entre servicios. */
+  REDIS_URL: z.url().default('redis://redis-events:6379'),
+  REDIS_PASSWORD_FILE: z.string().min(1),
   DB_HOST: z.string().min(1),
   DB_PORT: z.coerce.number().int().default(5432),
   DB_NAME: z.string().min(1).default('sg_reservations'),
@@ -61,6 +64,8 @@ export interface AppConfig {
   catalogCallerToken: string;
   /** El de organizaciones, que solo sirve para pedir permiso antes de un cambio. */
   organizationsCallerToken: string;
+  /** Sin él (solo en las pruebas), no se publica ni se escucha por Redis. */
+  events?: { url: string; password: string };
   database: {
     host: string;
     port: number;
@@ -107,6 +112,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, read: ReadFile 
   }
   if (e.INTERNAL_PORT === e.PORT) throw new Error('INTERNAL_PORT debe ser distinto de PORT');
 
+  const redisPassword = read(e.REDIS_PASSWORD_FILE);
+  if (redisPassword.length < 32) throw new Error('La contraseña de Redis es demasiado corta');
+
   return {
     env: e.NODE_ENV,
     appEnv: e.APP_ENV,
@@ -121,6 +129,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, read: ReadFile 
     internalPort: e.INTERNAL_PORT,
     catalogCallerToken,
     organizationsCallerToken,
+    events: { url: e.REDIS_URL, password: redisPassword },
     database: {
       host: e.DB_HOST,
       port: e.DB_PORT,

@@ -6,7 +6,7 @@ paths:
   /reservations/internal/changes/prepare:
     post:
       summary: "catalog u organizations: pedir permiso antes de cambiar. Comprueba, sube la versión y veda 60 s"
-      description: "catalog: scope { resourceId }; kind UNITS_REMOVED (unitIds, remainingUnitIds, seenVersion) | QUANTITY (value, seenVersion) | CAPACITY (value) | MOVE | ARCHIVE. organizations: scope { establishmentId }; kind DEACTIVATE | TIME_ZONE. UNITS_REMOVED y QUANTITY pasan las reservas a otra unidad libre si la hay. El ámbito { companyId } y SUSPEND (nunca se rechaza) llegan en la fase 9."
+      description: "catalog: scope { resourceId }; kind UNITS_REMOVED (unitIds, remainingUnitIds, seenVersion) | QUANTITY (value, seenVersion) | CAPACITY (value) | MOVE | ARCHIVE. organizations: scope { establishmentId }; kind DEACTIVATE | TIME_ZONE. UNITS_REMOVED y QUANTITY pasan las reservas a otra unidad libre si la hay. organizations (fase 9A): scope { companyId }; kind SUSPEND, que nunca se rechaza; si reservas no responde, se suspende sin veda."
       responses:
         "200": { description: "{ changeId }. Quien pide guarda en menos de 15 s o abandona" }
         "403": { description: Ese token no puede pedir sobre ese ámbito }
@@ -29,7 +29,7 @@ paths:
   /organizations/internal/reservations/address:
     post: { summary: "reservations: { userId, companyId, establishmentId, bookingId } -> { address } (dirección, ciudad y división) para quien reservó; queda registrado el acceso", responses: { "200": { description: Dirección }, "404": { description: El establecimiento no es de ese negocio } } }
   /organizations/internal/reservations/suspended:
-    post: { summary: "reservations: avisos de suspensión desde { afterEventId? }, del outbox (repaso cada 30 s)", responses: { "200": { description: "{ events: [{ eventId, companyId, occurredAt }], next }, 100 por parte" } } }
+    post: { summary: "reservations: avisos de suspensión desde { afterEventId? }, del outbox (repaso cada 30 s y antes de confirmar; un afterEventId desconocido responde desde el principio)", responses: { "200": { description: "{ events: [{ eventId, companyId, occurredAt }], next }, 100 por parte" } } }
   /finance/internal/charges:
     post:
       summary: "reservations: cobro simulado. Un solo cobro aprobado por reserva"

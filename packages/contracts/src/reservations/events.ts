@@ -1,0 +1,28 @@
+// R4 fase 9 (specs/005-reservations/contracts/events.yaml): avisos entre servicios. Solo ids, sin datos personales.
+import { z } from 'zod';
+
+/** El Redis Stream donde organizaciones publica lo suyo. */
+export const ORGANIZATIONS_STREAM = 'spaceglobal.organizations';
+export const COMPANY_SUSPENDED = 'company.suspended';
+
+export const companySuspendedSchema = z.strictObject({
+  /** El consumidor lo anota: repetido no hace nada. */
+  eventId: z.uuid(),
+  type: z.literal(COMPANY_SUSPENDED),
+  version: z.literal(1),
+  occurredAt: z.iso.datetime(),
+  data: z.strictObject({ companyId: z.uuid() }),
+});
+export type CompanySuspended = z.infer<typeof companySuspendedSchema>;
+
+/** El repaso de reservas, por si Redis perdió alguno: los avisos posteriores al último que vio. */
+export const suspensionsQuerySchema = z.strictObject({ afterEventId: z.uuid().optional() });
+export type SuspensionsQuery = z.infer<typeof suspensionsQuerySchema>;
+
+export const SUSPENSIONS_PAGE = 100;
+export const suspensionsSchema = z.strictObject({
+  events: z.array(z.strictObject({ eventId: z.uuid(), companyId: z.uuid(), occurredAt: z.iso.datetime() })),
+  /** Con valor, hay más: se pide desde este. */
+  next: z.uuid().optional(),
+});
+export type Suspensions = z.infer<typeof suspensionsSchema>;
