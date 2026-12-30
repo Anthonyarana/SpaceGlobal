@@ -1,7 +1,7 @@
 // R4 T513 (FR-004, FR-005, FR-040): el día, la cuadrícula con texto, el total con su desglose y la regla que no se
 // cumple.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '@/i18n';
@@ -53,11 +53,15 @@ interface Setup {
   saved?: object | null;
   /** R4 fase 7: mis negocios. */
   companies?: object[];
+  /** Mis negocios no se pueden cargar mientras sea cierto. */
+  companiesDown?: () => boolean;
 }
 
+/** La de la última pantalla mostrada. */
+let client: QueryClient;
 const sent: Array<Record<string, unknown>> = [];
 
-function show(reason?: string, allDay = false, { me = null, search = '', answers = [], saved = null, companies = [] }: Setup = {}) {
+function show(reason?: string, allDay = false, { me = null, search = '', answers = [], saved = null, companies = [], companiesDown = () => false }: Setup = {}) {
   let current = saved;
   /** Cuándo vence lo guardado, como lo sabría el servidor. */
   let ends = Infinity;
@@ -66,7 +70,9 @@ function show(reason?: string, allDay = false, { me = null, search = '', answers
   vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(input as string, 'http://localhost');
     asked.push(url);
-    if (url.pathname.endsWith('/companies')) return Promise.resolve(json(companies));
+    if (url.pathname.endsWith('/companies')) {
+      return Promise.resolve(companiesDown() ? new Response('{}', { status: 503 }) : json(companies));
+    }
     if (url.pathname.endsWith('/profile')) return Promise.resolve(json({ publicName: null, logoId: null, version: 0 }));
     if (url.pathname.endsWith('/bookings/current')) return Promise.resolve(json({ booking: Date.now() < ends ? current : null }));
     if (url.pathname.endsWith('/bookings')) {
@@ -110,7 +116,7 @@ function show(reason?: string, allDay = false, { me = null, search = '', answers
     }
     return Promise.resolve(json(offer));
   });
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   client.setQueryData(['identity', 'me'], me);
   client.setQueryDefaults(['identity', 'me'], { staleTime: Infinity });
   router = createMemoryRouter(
@@ -410,6 +416,38 @@ describe('«Reservar»', () => {
     await pickAndBook();
     await screen.findByText('Tu horario está guardado');
     expect(sent[0]).not.toHaveProperty('onBehalfOfCompanyId');
+  });
+
+  it('si no se pueden cargar sus negocios lo dice, y deja reintentar', async () => {
+    let down = true;
+    show(undefined, false, { me: ME, companies: [business()], companiesDown: () => down });
+    await screen.findByText(/No pudimos cargar tus negocios/);
+    down = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByRole('radio', { name: 'Eventos de Prueba' })).toBeTruthy();
+    expect(screen.queryByText(/No pudimos cargar tus negocios/)).toBeNull();
+  });
+
+  it('si pierde el permiso con el negocio elegido, no se guarda a su nombre sin decirlo', async () => {
+    const companies = [business()];
+    show(undefined, false, {
+      me: ME,
+      companies,
+      answers: [problem(403, 'NOT_AUTHORIZED_FOR_COMPANY'), { status: 201, body: booking() }],
+    });
+    fireEvent.click(await screen.findByRole('radio', { name: 'Eventos de Prueba' }));
+    await slot('13:00 Libre');
+    // Otra pantalla, o volver a la pestaña, vuelve a leer sus negocios: ya no está.
+    companies.length = 0;
+    await act(() => client.invalidateQueries({ queryKey: ['companies'] }));
+    await waitFor(() => expect(screen.queryByRole('group', { name: '¿Quién reserva?' })).toBeNull());
+    await pickAndBook();
+    await screen.findByText(/Ya no puedes reservar a nombre de ese negocio/);
+    expect(sent[0]).toMatchObject({ onBehalfOfCompanyId: business().id });
+    // Ya avisado, la siguiente es a su nombre.
+    fireEvent.click(screen.getByRole('button', { name: 'Reservar' }));
+    await screen.findByText('Tu horario está guardado');
+    expect(sent[1]).not.toHaveProperty('onBehalfOfCompanyId');
   });
 
   it('sin nombre público, quien administra lo escribe ahí mismo', async () => {

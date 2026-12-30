@@ -1,7 +1,7 @@
 // R4 T530 (FR-030, FR-031, FR-040): «Mis reservas», próximas y pasadas. Lo guardado dice cuánto falta, sin anunciarlo
 // cada segundo; al acabarse se lee «Vencida» sin recargar.
 import { BOOKING_LISTS, type BookingListName } from '@spaceglobal/contracts';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
@@ -65,7 +65,16 @@ function List({ when, companyId }: { when: BookingListName; companyId: string })
   const list = useRef<HTMLUListElement>(null);
   // Al llegar más, el foco va a la primera nueva: el botón puede haber desaparecido.
   const before = useRef<number | null>(null);
-  const count = query.data?.length ?? 0;
+  const count = query.data?.items.length ?? 0;
+  const box = useRef<HTMLDivElement>(null);
+  const [asking, setAsking] = useState(false);
+  // El aviso puede quitarse con su botón: el foco se queda en la lista.
+  const again = async () => {
+    setAsking(true);
+    await query.refetch();
+    setAsking(false);
+    box.current?.focus();
+  };
   useEffect(() => {
     if (before.current === null || count <= before.current) return;
     list.current?.querySelectorAll('a')[before.current]?.focus();
@@ -88,26 +97,40 @@ function List({ when, companyId }: { when: BookingListName; companyId: string })
       </div>
     );
   }
-  if (query.data.length === 0) {
-    return when === 'past' ? (
-      <p>{t('nothing')}</p>
+  const { items, businessUnavailable } = query.data;
+  const partial = businessUnavailable ? (
+    <div className="grid justify-items-start gap-2 rounded-xl border border-destructive bg-destructive-soft p-4">
+      <p className="font-medium">{t('businessUnavailable')}</p>
+      <Button type="button" variant="outline" disabled={asking} onClick={() => void again()}>
+        {t(asking ? 'retrying' : 'retry')}
+      </Button>
+    </div>
+  ) : null;
+  const shown =
+    items.length === 0 ? (
+      when === 'past' ? (
+        <p>{t('nothing')}</p>
+      ) : (
+        <div className="grid justify-items-start gap-2 rounded-xl border bg-background p-5">
+          <p className="font-semibold">{t('empty')}</p>
+          <p className="text-sm text-muted-foreground">{t('emptyHint')}</p>
+          <Button asChild>
+            <Link to="/">{t('search')}</Link>
+          </Button>
+        </div>
+      )
     ) : (
-      <div className="grid justify-items-start gap-2 rounded-xl border bg-background p-5">
-        <p className="font-semibold">{t('empty')}</p>
-        <p className="text-sm text-muted-foreground">{t('emptyHint')}</p>
-        <Button asChild>
-          <Link to="/">{t('search')}</Link>
-        </Button>
-      </div>
-    );
-  }
-  return (
-    <>
       <ul ref={list} className="grid gap-3">
-        {query.data.map((booking) => (
+        {items.map((booking) => (
           <Row key={booking.id} booking={booking} />
         ))}
       </ul>
+    );
+  return (
+    <div ref={box} tabIndex={-1} className="grid gap-4 outline-none">
+      {partial}
+      {/* Vacía y sin poder saber lo del negocio, no se afirma que no hay ninguna. */}
+      {items.length === 0 && partial ? null : shown}
       {query.isFetchNextPageError ? <p role="alert">{t('unavailable')}</p> : null}
       {query.hasNextPage ? (
         <Button
@@ -123,7 +146,7 @@ function List({ when, companyId }: { when: BookingListName; companyId: string })
           {t(query.isFetchingNextPage ? 'loadingMore' : 'more')}
         </Button>
       ) : null}
-    </>
+    </div>
   );
 }
 

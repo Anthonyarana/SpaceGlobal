@@ -65,7 +65,7 @@ export class MyBookingsService {
     const rows = await this.prisma.booking.findMany({
       where: {
         AND: [
-          visibleTo(userId, memberships),
+          visibleTo(userId, memberships ?? []),
           companyId ? { requesterCompanyId: companyId } : {},
           when === 'upcoming' ? upcoming : { NOT: upcoming },
           after
@@ -86,20 +86,21 @@ export class MyBookingsService {
     return {
       items: await this.named(userId, items, items.map((row) => view(row, now))),
       ...(rows.length > BOOKINGS_PAGE && last ? { nextCursor: cursorOf(name, last.startsAt, last.id) } : {}),
+      ...(memberships ? {} : { businessUnavailable: true as const }),
     };
   }
 
   /**
-   * Los negocios de la persona. Si organizaciones no responde se sigue viendo lo personal, que no depende de ella; lo de
-   * un negocio no se muestra sin poder comprobarlo.
+   * Los negocios de la persona, o `null` si organizaciones no responde: se sigue viendo lo personal, que no depende de
+   * ella, y se avisa que falta lo de un negocio, que no se muestra sin poder comprobarlo.
    */
-  private async memberships(userId: string, companyId?: string): Promise<Booker['memberships']> {
+  private async memberships(userId: string, companyId?: string): Promise<Booker['memberships'] | null> {
     let memberships: Booker['memberships'];
     try {
       memberships = (await this.organizations.booker({ userId })).memberships;
     } catch (error) {
       if (companyId) throw error;
-      return [];
+      return null;
     }
     if (companyId && !isMember(memberships, companyId)) throw Problems.notFound();
     return memberships;

@@ -415,6 +415,20 @@ describe('reservas del negocio', () => {
     await waitFor(() => expect(asked.at(-1)!.searchParams.get('companyId')).toBe(company));
   });
 
+  it('si no se pudieron cargar las del negocio lo dice, también con la lista vacía, y deja reintentar', async () => {
+    let down = true;
+    show('/cuenta/reservas', (url) =>
+      url.pathname.endsWith('/companies')
+        ? { body: companies }
+        : { body: down ? { items: [], businessUnavailable: true } : { items: [booking(of)] } },
+    );
+    expect(await screen.findByText(/a nombre de un negocio, no pudimos cargarlas/)).toBeTruthy();
+    down = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByText('A nombre de Eventos del Puerto')).toBeTruthy();
+    expect(screen.queryByText(/no pudimos cargarlas/)).toBeNull();
+  });
+
   it('sin negocios no hay filtro', async () => {
     show('/cuenta/reservas', (url) => (url.pathname.endsWith('/companies') ? { body: [] } : { body: { items: [booking()] } }));
     await screen.findByText('Sala Tortuga');

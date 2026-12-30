@@ -20,6 +20,7 @@ afterAll(async () => {
 afterEach(() => {
   t.catalog.down = false;
   t.identity.down = false;
+  t.organizations.down = false;
 });
 
 const code = (res: { body: unknown }) => (res.body as { code?: string }).code;
@@ -211,6 +212,21 @@ describe('quién ve las reservas del negocio (FR-017, FR-031, SC-005)', () => {
     expect(await ids(company.admin)).toEqual([id, personal.id]);
     expect(await ids(company.admin, `?companyId=${company.companyId}`)).toEqual([id]);
     await company.admin.mine('?companyId=no').expect(400);
+  });
+
+  it('si organizaciones no responde, sale lo personal y dice que faltan las del negocio', async () => {
+    const { company, id } = await made();
+    const personal = (await publish(t, db)).request(day(13), '09:00', '10:00');
+    await company.admin.book(personal).expect(201);
+    t.organizations.down = true;
+    const partial = (await company.admin.mine().expect(200)).body as BookingList;
+    expect(partial).toMatchObject({ businessUnavailable: true });
+    expect(partial.items.map((b) => b.id)).toEqual([personal.id]);
+    await company.admin.mine(`?companyId=${company.companyId}`).expect(503);
+    t.organizations.down = false;
+    const all = (await company.admin.mine().expect(200)).body as BookingList;
+    expect(all).not.toHaveProperty('businessUnavailable');
+    expect(all.items.map((b) => b.id)).toEqual([id, personal.id]);
   });
 
   it('si el catálogo o identidad no responden, la lista sale igual, sin nombres', async () => {

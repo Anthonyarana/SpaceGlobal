@@ -387,6 +387,12 @@ Hasta la fase 6 no hay reservas confirmadas. Antes de la fase 9, suspender un ne
   verificado.
 - El mismo id de pedido con otro «a nombre de» es `BOOKING_MISMATCH`; guardar la misma hora para otro solicitante crea un
   guardado nuevo.
+- Al revisar: si la persona pierde el permiso con el negocio ya elegido, se envía igual ese negocio y el servidor lo
+  rechaza. Solo después del aviso la siguiente reserva es a su nombre: nunca se cambia de quién es en silencio.
+- Al revisar: cuando «Mis reservas» sale sin las del negocio, la respuesta lleva `businessUnavailable` y la página lo dice
+  con «Reintentar». Si no se pueden cargar los negocios al reservar, se avisa que será a nombre propio.
+- Para la fase 8: el aviso de privacidad debe decir también que quienes administran un negocio ven quién reservó a su
+  nombre. Va en la misma versión nueva que la fase 8 necesita, no en otra.
 
 ## Memoria
 

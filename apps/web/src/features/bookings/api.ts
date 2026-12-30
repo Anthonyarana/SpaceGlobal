@@ -24,7 +24,7 @@ type Page = Omit<BookingList, 'items'> & { items: ReadBooking[] };
 
 export function useBookings(when: BookingListName, companyId = '') {
   const userId = useMe().data?.id ?? '';
-  return useInfiniteQuery<Page, ApiError, ReadBooking[], unknown[], string>({
+  return useInfiniteQuery<Page, ApiError, Omit<Page, 'nextCursor'>, unknown[], string>({
     queryKey: [...bookingsKey(userId), 'list', when, companyId],
     enabled: userId !== '',
     initialPageParam: '',
@@ -42,7 +42,10 @@ export function useBookings(when: BookingListName, companyId = '') {
       return request(`/bookings?${query.toString()}`, read, {}, RESERVATIONS_API);
     },
     getNextPageParam: (last) => last.nextCursor,
-    select: (data) => data.pages.flatMap((page) => page.items),
+    select: ({ pages }) => ({
+      items: pages.flatMap((page) => page.items),
+      ...(pages.some((page) => page.businessUnavailable) ? { businessUnavailable: true as const } : {}),
+    }),
     retry,
   });
 }

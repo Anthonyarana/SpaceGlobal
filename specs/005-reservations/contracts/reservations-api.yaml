@@ -25,7 +25,7 @@ paths:
     get:
       summary: Mis reservas y las del negocio que puedo ver
       parameters: [{ name: when, in: query, schema: { enum: [upcoming, past] } }, { name: companyId, in: query, description: Solo las hechas a nombre de ese negocio, schema: { type: string, format: uuid } }, { name: cursor, in: query, schema: { type: string } }]
-      responses: { "200": { description: "{ items: Booking[], nextCursor? }, 20 por parte. Las del negocio: quien administra, todas; un miembro, las que él hizo" }, "400": { description: Cursor de otra lista o mal escrito } }
+      responses: { "200": { description: "{ items: Booking[], nextCursor?, businessUnavailable? }, 20 por parte. Las del negocio: quien administra, todas; un miembro, las que él hizo. `businessUnavailable: true` si no se pudo saber de qué negocios es: solo viene lo personal" }, "400": { description: Cursor de otra lista o mal escrito } }
   /bookings/current:
     get: { summary: El horario guardado de la persona, responses: { "200": { description: "{ booking: Booking | null }" } } }
   /bookings/{bookingId}:

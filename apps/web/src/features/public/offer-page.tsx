@@ -89,9 +89,13 @@ function Booking({
   const companies = useCompanies();
   const businesses = companies.data?.filter((c) => c.canBook) ?? [];
   const [who, setWho] = useState('');
-  // Si dejó de poder por ese negocio, vuelve a ser a su nombre.
   const business = businesses.find((c) => c.id === who);
+  // Si dejó de poder por el negocio elegido, se sabe al reservar: el servidor lo rechaza y se dice. Solo entonces vuelve a
+  // ser a su nombre; nunca en silencio.
+  const refused = hold.refusal === 'NOT_AUTHORIZED_FOR_COMPANY' || hold.refusal === 'COMPANY_SUSPENDED';
+  if (refused && who) setWho('');
   const bookRef = useRef<HTMLButtonElement>(null);
+  const whoRef = useRef<HTMLDivElement>(null);
   const { from, to, quantity } = choice;
   // El mismo total que se muestra arriba: es el que la persona vio.
   const quote = useQuote(offer.card.id, from, to, offer.space || quantity === 1 ? undefined : quantity);
@@ -112,7 +116,7 @@ function Booking({
       to,
       quantity,
       expectedTotal: quote.data.total,
-      ...(business ? { onBehalfOfCompanyId: business.id } : {}),
+      ...(who ? { onBehalfOfCompanyId: who } : {}),
     });
   };
   return (
@@ -126,27 +130,38 @@ function Booking({
       <p className="text-sm text-muted-foreground">{t('withTaxes')}</p>
       <p className="text-sm">{t('minimum', { count: offer.minimumHours })}</p>
       {children}
-      {businesses.length > 0 ? (
-        <fieldset className="grid min-w-0">
-          <legend className="pb-1 font-semibold">{t('hold.who')}</legend>
-          {[{ id: '', legalName: t('hold.me') }, ...businesses].map((option) => (
-            <label key={option.id} className="flex min-h-11 items-center gap-3">
-              <input
-                type="radio"
-                name="who"
-                checked={(business?.id ?? '') === option.id}
-                className="size-6 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2"
-                onChange={() => {
-                  setWho(option.id);
-                  // El rechazo era de quien estaba elegido.
-                  hold.dismiss();
-                }}
-              />
-              <span className="min-w-0 [overflow-wrap:anywhere]">{option.legalName}</span>
-            </label>
-          ))}
-        </fieldset>
-      ) : null}
+      {/* Fijo: al reintentar, el botón desaparece y el foco se queda aquí. */}
+      <div ref={whoRef} tabIndex={-1} className="min-w-0 outline-none empty:hidden">
+        {businesses.length > 0 ? (
+          <fieldset className="grid min-w-0">
+            <legend className="pb-1 font-semibold">{t('hold.who')}</legend>
+            {[{ id: '', legalName: t('hold.me') }, ...businesses].map((option) => (
+              <label key={option.id} className="flex min-h-11 items-center gap-3">
+                <input
+                  type="radio"
+                  name="who"
+                  checked={who === option.id}
+                  className="size-6 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2"
+                  onChange={() => {
+                    setWho(option.id);
+                    // El rechazo era de quien estaba elegido.
+                    hold.dismiss();
+                  }}
+                />
+                <span className="min-w-0 [overflow-wrap:anywhere]">{option.legalName}</span>
+              </label>
+            ))}
+          </fieldset>
+        ) : null}
+        {me.data && companies.isError && !companies.data ? (
+          <div className="grid justify-items-start gap-2">
+            <p className="text-sm font-medium">{t('hold.whoUnavailable')}</p>
+            <Button type="button" variant="outline" disabled={companies.isFetching} onClick={() => void companies.refetch().then(() => whoRef.current?.focus())}>
+              {t('retry')}
+            </Button>
+          </div>
+        ) : null}
+      </div>
       {hold.refusal ? (
         <RefusalNotice
           key={hold.refusal}

@@ -79,7 +79,12 @@ export const bookingListQuerySchema = z.strictObject({
   cursor: z.string().max(200).optional(),
 });
 export type BookingListQuery = z.infer<typeof bookingListQuerySchema>;
-export const bookingListSchema = z.strictObject({ items: z.array(bookingSchema), nextCursor: z.string().optional() });
+export const bookingListSchema = z.strictObject({
+  items: z.array(bookingSchema),
+  nextCursor: z.string().optional(),
+  /** R4 fase 7: no se pudo saber de qué negocios es, así que faltan las hechas a nombre de uno. */
+  businessUnavailable: z.literal(true).optional(),
+});
 export type BookingList = z.infer<typeof bookingListSchema>;
 
 /** Los pasos del historial: los estados y que un cambio del negocio la pasó a otra unidad. */
