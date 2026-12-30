@@ -366,6 +366,8 @@ Hasta la fase 6 no hay reservas confirmadas. Antes de la fase 9, suspender un ne
   una sola vez.
 - El aviso de privacidad sube una versión con «Cuando reservas». La finalidad de consultar nombre y correo de quien
   reservó llega en la fase 8.
+- Al revisar: soltar un horario al elegir otro se lee «Soltada al elegir otro horario» en el historial; «Vencida» queda para
+  la que venció por tiempo. Reintentar la dirección dice que está trabajando y deja el foco en su apartado.
 
 ## Memoria
 

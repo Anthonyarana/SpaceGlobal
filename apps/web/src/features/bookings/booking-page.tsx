@@ -2,7 +2,7 @@
 // foco pasa al aviso y el tiempo no se anuncia cada segundo. Desde aquí se paga (6A).
 import { type BookingDetail, HOLD_MINUTES } from '@spaceglobal/contracts';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { BackLink } from '@/components/ui/back-link';
@@ -17,6 +17,44 @@ import { bookingsKey, useBooking } from './api';
 import { PayPanel, usePayment } from './payment';
 import { StatusBadge } from './status';
 import { clock, localOf, useSecondsLeft } from './time';
+
+/** FR-017: la dirección exacta. Si no se pudo cargar, se reintenta y el foco vuelve aquí: el botón puede ya no estar. */
+function AddressCard({ address, read }: { address: string | undefined; read: () => Promise<unknown> }) {
+  const { t } = useTranslation('catalog', { keyPrefix: 'bookings' });
+  const card = useRef<HTMLElement>(null);
+  const [asking, setAsking] = useState(false);
+  const retry = async () => {
+    setAsking(true);
+    await read();
+    setAsking(false);
+    card.current?.focus();
+  };
+  return (
+    <section
+      ref={card}
+      tabIndex={-1}
+      aria-labelledby="address-title"
+      className="grid justify-items-start gap-2 rounded-xl border border-primary bg-soft p-4 focus-visible:outline-2"
+    >
+      <h2 id="address-title" className="text-xl font-semibold">
+        {t('address')}
+      </h2>
+      {address ? (
+        <>
+          <p className="font-medium [overflow-wrap:anywhere]">{address}</p>
+          <p className="text-sm text-muted-foreground">{t('addressNote')}</p>
+        </>
+      ) : (
+        <>
+          <p>{t('addressUnavailable')}</p>
+          <Button type="button" variant="outline" disabled={asking} onClick={() => void retry()}>
+            {t(asking ? 'retrying' : 'retry')}
+          </Button>
+        </>
+      )}
+    </section>
+  );
+}
 
 function Detail({
   booking,
@@ -122,26 +160,7 @@ function Detail({
       <p aria-live="polite" className="sr-only">
         {held && seconds <= 60 ? t('hold.lastMinute') : ''}
       </p>
-      {booking.address || booking.addressUnavailable ? (
-        <section aria-labelledby="address-title" className="grid justify-items-start gap-2 rounded-xl border border-primary bg-soft p-4">
-          <h2 id="address-title" className="text-xl font-semibold">
-            {t('bookings.address')}
-          </h2>
-          {booking.address ? (
-            <>
-              <p className="font-medium [overflow-wrap:anywhere]">{booking.address}</p>
-              <p className="text-sm text-muted-foreground">{t('bookings.addressNote')}</p>
-            </>
-          ) : (
-            <>
-              <p role="alert">{t('bookings.addressUnavailable')}</p>
-              <Button type="button" variant="outline" onClick={() => void read()}>
-                {t('bookings.retry')}
-              </Button>
-            </>
-          )}
-        </section>
-      ) : null}
+      {booking.address || booking.addressUnavailable ? <AddressCard address={booking.address} read={read} /> : null}
       <dl className="grid gap-1 rounded-xl border bg-background p-4">
         <dt className="text-muted-foreground">{t('bookings.when')}</dt>
         <dd className="font-medium">
@@ -182,7 +201,10 @@ function Detail({
         <ol className="grid">
           {booking.history.map((step) => (
             <li key={`${step.status}-${step.at}`} className="flex flex-wrap justify-between gap-x-3 border-b py-2 last:border-b-0">
-              <span className="font-medium">{t(`bookings.status.${step.status}`)}</span>
+              <span className="font-medium">
+                {/* Vencer por tiempo no es lo mismo que soltarla. */}
+                {step.status === 'EXPIRED' && step.by === 'PERSON' ? t('bookings.released') : t(`bookings.status.${step.status}`)}
+              </span>
               <span className="text-muted-foreground">
                 {when(step.at)} · {t(`bookings.by.${step.by}`)}
               </span>

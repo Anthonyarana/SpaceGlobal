@@ -372,13 +372,24 @@ describe('la dirección y el historial de una confirmada o completada', () => {
     expect(screen.queryByRole('heading', { name: 'Dirección exacta' })).toBeNull();
   });
 
-  it('si la dirección no se pudo cargar lo dice y deja reintentar', async () => {
+  it('si la dirección no se pudo cargar lo dice y deja reintentar, con el foco en su apartado', async () => {
     let reads = 0;
     show(`/cuenta/reservas/${ID}`, () => ({
-      body: { ...booking(confirmed), history, ...(reads++ ? { address: STREET } : { addressUnavailable: true }) },
+      body: { ...booking(confirmed), history, ...(++reads > 2 ? { address: STREET } : { addressUnavailable: true }) },
     }));
-    expect((await screen.findByRole('alert')).textContent).toContain('No pudimos cargar la dirección');
+    await screen.findByText(/No pudimos cargar la dirección/);
+    const card = screen.getByRole('region', { name: 'Dirección exacta' });
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+    expect(screen.getByRole('button', { name: 'Reintentando' })).toHaveProperty('disabled', true);
+    // Sigue sin poderse: se vuelve a decir y se puede insistir.
+    fireEvent.click(await screen.findByRole('button', { name: 'Reintentar' }));
     expect(await screen.findByText(STREET)).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(card));
+  });
+
+  it('soltarla al elegir otro horario no se lee como vencida', async () => {
+    const steps = [history[0], { status: 'EXPIRED', at: '2027-02-20T18:03:00.000Z', by: 'PERSON' }];
+    show(`/cuenta/reservas/${ID}`, () => ({ body: { ...booking(expired), history: steps } }));
+    await screen.findByText('Soltada al elegir otro horario');
   });
 });
