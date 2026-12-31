@@ -1,7 +1,5 @@
 # R4: lista para probar a mano
 
-Para probar todos los módulos en orden, desde cero, está el [guion de pruebas](../../docs/guion-de-pruebas.md).
-
 Con la web levantada en `https://localhost` y datos inventados. Necesitas dos navegadores (o una ventana privada): uno con
 tu cuenta de negocio verificado, con una sala publicada, y otro con una cuenta de cliente.
 

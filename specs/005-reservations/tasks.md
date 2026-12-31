@@ -241,7 +241,7 @@ rato. El motivo en pantalla, el número antes de suspender y la devolución lleg
   - Hecho: límite de 10, documentos, guía, `docs/security/asvs-reservations.md` y `lista-a-mano.md`. Revisada por otra
     conversación, sin errores. En el PC (2026-12-30, `5e32646`): calidad, las 5 integraciones, imágenes y 202 recorridos bien;
     Docker Desktop se trabó una vez al crear Redis y bastó reiniciarlo
-  - **Falta solo SC-004**: el tiempo de una reserva a mano. Lo mide el equipo con `docs/guion-de-pruebas.md`, que cubre R1 a R4
+  - **Falta solo SC-004**: el tiempo de una reserva a mano. Lo mide el equipo al probar R1 a R4
 
 **Vas a ver**: `RESULTADO: TODO BIEN` y la lista para probar a mano.
 

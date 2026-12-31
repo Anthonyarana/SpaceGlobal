@@ -7,7 +7,6 @@ Marketplace de espacios. Monorepo Nx + pnpm con TypeScript estricto.
 - Módulos: [R1, identidad](specs/001-user-accounts/spec.md), [R2, negocios y ubicación](specs/002-organizations-locations/spec.md),
   [R2B, administración interna](specs/003-internal-admin/spec.md), [R3, catálogo](specs/004-catalog/spec.md) y
   [R4, reservaciones](specs/005-reservations/spec.md)
-- **Para probar todo a mano, módulo por módulo**: [guion de pruebas](docs/guion-de-pruebas.md)
 
 ## Estructura
 
