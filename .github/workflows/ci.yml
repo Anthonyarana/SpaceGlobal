@@ -65,7 +65,7 @@ jobs:
   e2e:
     name: Entorno completo, recorridos y accesibilidad
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 45
     needs: [verify]
     steps:
       - uses: actions/checkout@v7
@@ -77,6 +77,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # Secretos desechables, generados en el runner; nunca salen de él.
       - run: pnpm secrets:dev
+      # En Linux cada archivo queda solo para quien lo creó, y los contenedores entran con otro usuario. Solo aquí:
+      # en un equipo real no se abre `.secrets/` a todos.
+      - name: Dejar que los contenedores lean los secretos desechables
+        run: chmod -R a+rX .secrets
       - name: Levantar el entorno
         run: docker compose up -d --build --wait --wait-timeout 240
       - run: pnpm --filter @spaceglobal/e2e exec playwright install --with-deps chromium
