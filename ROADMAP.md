@@ -65,6 +65,8 @@ Decidido el 2026-12-25. Tendrá su propia especificación.
 ## Reservaciones (R4)
 
 Decidido el 2026-12-28. Detalle en [005-reservations](specs/005-reservations/spec.md).
+**Programada y comprobada en el PC el 2026-12-30.** Falta que el equipo mida a mano el tiempo de una reserva (SC-004) con el
+[guion de pruebas](docs/guion-de-pruebas.md).
 
 1. La reserva se confirma sola si el horario está libre: el negocio no tiene que aceptarla.
 2. El descuento de hora ociosa va en R4 y lo pone el negocio: qué días y horas, y cuánto.

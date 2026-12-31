@@ -4,8 +4,10 @@ Marketplace de espacios. Monorepo Nx + pnpm con TypeScript estricto.
 
 - Reglas del proyecto: [`.specify/memory/constitution.md`](.specify/memory/constitution.md)
 - Hoja de ruta: [`ROADMAP.md`](ROADMAP.md)
-- Módulos: [R1, identidad](specs/001-user-accounts/spec.md), [R2, negocios y ubicación](specs/002-organizations-locations/spec.md)
-  y [R3, catálogo](specs/004-catalog/spec.md). R4, [reservaciones](specs/005-reservations/spec.md), está en curso
+- Módulos: [R1, identidad](specs/001-user-accounts/spec.md), [R2, negocios y ubicación](specs/002-organizations-locations/spec.md),
+  [R2B, administración interna](specs/003-internal-admin/spec.md), [R3, catálogo](specs/004-catalog/spec.md) y
+  [R4, reservaciones](specs/005-reservations/spec.md)
+- **Para probar todo a mano, módulo por módulo**: [guion de pruebas](docs/guion-de-pruebas.md)
 
 ## Estructura
 
@@ -35,8 +37,9 @@ Docker Desktop, Node.js 24 y pnpm 12 (`corepack enable`).
 ```powershell
 pnpm install
 pnpm secrets:dev              # genera claves y certificado locales en .secrets/ (no se suben a Git)
-docker compose up -d --build
-docker compose ps             # todos los servicios deben aparecer como "healthy"
+docker compose config --services | ForEach-Object { docker compose build $_ }   # de una en una: todas a la vez traban la PC
+docker compose up -d
+node scripts\check-containers.mjs   # pasado un minuto, todas las líneas deben decir "bien"
 ```
 
 La web queda en `https://localhost` y el servicio responde en `https://localhost/api/identity/health`.

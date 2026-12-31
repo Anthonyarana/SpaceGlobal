@@ -231,14 +231,17 @@ rato. El motivo en pantalla, el número antes de suspender y la devolución lleg
   desde 320 px, axe, textos y siluetas; sin dejar ofertas visibles ni horarios ocupados en tu base (FR-040, SC-004)
 - [x] T565 Prueba de lo que nunca sale: ninguna respuesta pública, ajena o registro da reservas, nombres, correos ni
   direcciones que no tocan (FR-031, SC-005)
-- [ ] T566 `measure-r3.mjs` con 5000 ofertas y muchas reservas: p95 bajo 2 s y memoria bajo el 85 % (SC-003)
-  - Hecho sin Docker (2026-12-30): 41 670 reservas sembradas, búsqueda con fecha p95 0,16 s y CUMPLE. **Falta medir la
-    memoria con Docker en la PC**
+- [x] T566 `measure-r3.mjs` con 5000 ofertas y muchas reservas: p95 bajo 2 s y memoria bajo el 85 % (SC-003)
+  - Hecho sin Docker (2026-12-30): 41 670 reservas sembradas, búsqueda con fecha p95 0,16 s y CUMPLE
+  - En el PC, con Docker (2026-12-30, `5e32646`): **CUMPLE**. p95: búsqueda 0,12 s, catálogo 0,22 s, pago 0,44 s. Memoria:
+    catálogo 72 %, organizaciones 64 %, reservas 62 %, finanzas 45 %, Redis 14 %; 100 devoluciones de 100
 - [ ] T567 `docs/database/`, `docs/security/`, guía de arranque, respaldo, lista a mano (con el tiempo de una reserva, menos
   de 3 minutos), `comprobar.ps1 -Pantalla` en tu PC y cierre de R4 (SC-001, SC-002, SC-004). Decidir el límite de
   intentos de pago rechazados por reserva (plan.md, fase 6A)
-  - Hecho: límite de 10, documentos, guía, `docs/security/asvs-reservations.md` y `lista-a-mano.md`. **Faltan la
-    comprobación en la PC, el tiempo de una reserva a mano y la revisión: R4 no está cerrada**
+  - Hecho: límite de 10, documentos, guía, `docs/security/asvs-reservations.md` y `lista-a-mano.md`. Revisada por otra
+    conversación, sin errores. En el PC (2026-12-30, `5e32646`): calidad, las 5 integraciones, imágenes y 202 recorridos bien;
+    Docker Desktop se trabó una vez al crear Redis y bastó reiniciarlo
+  - **Falta solo SC-004**: el tiempo de una reserva a mano. Lo mide el equipo con `docs/guion-de-pruebas.md`, que cubre R1 a R4
 
 **Vas a ver**: `RESULTADO: TODO BIEN` y la lista para probar a mano.
 
